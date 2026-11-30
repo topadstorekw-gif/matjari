@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AdminRole;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -7,6 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -19,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
         $middleware->redirectGuestsTo('/admin.html');
+        $middleware->alias(['admin.role' => AdminRole::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -29,6 +32,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json(['error' => ['message' => 'يجب تسجيل الدخول.']], 401);
+            }
+        });
+        // أخطاء التحقق من البيانات: أول رسالة + رسائل كل حقل
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => [
+                    'message' => collect($e->errors())->flatten()->first(),
+                    'fields' => $e->errors(),
+                ]], 422);
             }
         });
         $exceptions->render(function (TokenMismatchException $e, Request $request) {

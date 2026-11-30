@@ -133,8 +133,9 @@ class DatabaseSeeder extends Seeder
             }
 
             DB::table('settings')->insertOrIgnore([
-                ['key' => 'store', 'value' => json_encode(['name_ar' => 'متجري', 'name_en' => 'Matjari', 'default_country' => 'KW', 'default_currency' => 'KWD'], JSON_UNESCAPED_UNICODE)],
+                ['key' => 'store', 'value' => json_encode(['name_ar' => 'متجري', 'name_en' => 'Matjari', 'email' => '', 'phone' => '', 'default_country' => 'KW', 'default_currency' => 'KWD'], JSON_UNESCAPED_UNICODE)],
                 ['key' => 'payment_methods', 'value' => json_encode(['knet' => true, 'card' => true, 'cod' => true])],
+                ['key' => 'customer_accounts', 'value' => json_encode(['login_enabled' => true, 'register_enabled' => true])],
             ]);
 
             $this->seedAdmin();

@@ -33,13 +33,14 @@ const Api = (function () {
       return request(method, path, body, true);
     }
     if (!res.ok) {
-      throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status });
+      throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields });
     }
     return data;
   }
 
   return {
     get: path => request('GET', path),
-    post: (path, body) => request('POST', path, body)
+    post: (path, body) => request('POST', path, body),
+    put: (path, body) => request('PUT', path, body)
   };
 })();

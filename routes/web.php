@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
+use App\Http\Controllers\Admin\SettingsController as AdminSettings;
+use App\Services\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +36,15 @@ Route::prefix('api')->group(function () {
         });
         Route::post('logout', [AdminAuth::class, 'logout']);
         Route::get('me', [AdminAuth::class, 'me'])->middleware('auth:admin');
+    });
+
+    // إعدادات المتجر العامة (يقرؤها المتجر: هل تسجيل الدخول وفتح الحسابات مفعّلان)
+    Route::get('settings/public', fn (Settings $settings) => $settings->public());
+
+    // ===== لوحة التحكم (تتطلب دخول المدير) =====
+    Route::prefix('admin')->middleware('auth:admin')->group(function () {
+        Route::get('settings', [AdminSettings::class, 'show']);
+        Route::put('settings', [AdminSettings::class, 'update'])->middleware('admin.role:owner,manager');
     });
 
     // أي مسار API غير موجود

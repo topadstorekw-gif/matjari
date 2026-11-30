@@ -27,7 +27,7 @@
     <div class="sep">المتجر</div>
     <button class="nav" data-v="soon" data-title="الشحن والدول"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الشحن والدول</button>
     <button class="nav" data-v="soon" data-title="بوابات الدفع"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>بوابات الدفع</button>
-    <button class="nav" data-v="soon" data-title="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
+    <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 
     <div class="me">
       <div class="av" id="meAv">م</div>
@@ -122,6 +122,69 @@
           <div class="tools"><button class="btn" type="button">+ منتج جديد</button></div>
         </div>
         <div class="card"><div class="tw"><table id="t3"></table></div></div>
+      </section>
+
+      <!-- الإعدادات -->
+      <section id="settings" class="view" hidden>
+        <div class="head">
+          <div><h2>الإعدادات</h2><p>معلومات المتجر والتحكم في حسابات العملاء</p></div>
+        </div>
+
+        <p class="readonly-note" id="settingsReadonly" hidden>صلاحيتك تسمح بعرض الإعدادات فقط. التعديل للمالك أو المدير.</p>
+
+        <form class="settings" id="settingsForm" novalidate>
+          <div class="card">
+            <h3>الإعدادات العامة</h3>
+            <p class="s">تظهر للعملاء في المتجر والفواتير والرسائل</p>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="sNameAr">اسم المتجر بالعربي</label>
+                <input class="fi" id="sNameAr" name="store.name_ar" maxlength="100" required>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="sNameEn">اسم المتجر بالإنجليزي</label>
+                <input class="fi ltr" id="sNameEn" name="store.name_en" maxlength="100">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="sEmail">بريد التواصل</label>
+                <input class="fi ltr" type="email" id="sEmail" name="store.email" placeholder="info@example.com">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="sPhone">رقم التواصل / واتساب</label>
+                <input class="fi ltr" type="tel" id="sPhone" name="store.phone" placeholder="+96551234567">
+                <small class="ferr"></small>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>حسابات العملاء</h3>
+            <p class="s">أوقف أي خيار مؤقتاً، مثلاً أثناء الصيانة أو قبل افتتاح المتجر</p>
+            <div class="sw-row">
+              <div>
+                <b id="lblLogin">تسجيل الدخول</b>
+                <p>يستطيع العملاء الدخول إلى حساباتهم الحالية.</p>
+              </div>
+              <button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblLogin" data-key="login_enabled"></button>
+            </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblRegister">فتح حساب جديد</b>
+                <p>يستطيع الزوار إنشاء حسابات جديدة في المتجر.</p>
+              </div>
+              <button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblRegister" data-key="register_enabled"></button>
+            </div>
+            <p class="sw-warn" id="accountsWarn" hidden>⚠ الخياران متوقفان: لن يظهر للعملاء أي زر للدخول أو التسجيل في المتجر.</p>
+          </div>
+
+          <div class="save-bar">
+            <span class="save-msg" id="settingsMsg" role="status"></span>
+            <button class="btn" type="submit" id="settingsSave">حفظ الإعدادات</button>
+          </div>
+        </form>
       </section>
 
       <!-- صفحات قادمة -->

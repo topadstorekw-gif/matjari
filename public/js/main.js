@@ -289,3 +289,41 @@ document.querySelectorAll('.auth-form').forEach(form => {
     msg.classList.add('show');
   });
 });
+
+// ===== إيقاف / تشغيل تسجيل الدخول وفتح الحساب (من إعدادات لوحة التحكم) =====
+function applyAccountSettings(s) {
+  const login = s.login_enabled !== false;
+  const register = s.register_enabled !== false;
+  const any = login || register;
+  const only = login && !register ? 'login' : !login && register ? 'register' : null;
+
+  // التبويبان يظهران فقط إذا كان الخياران مفعّلين
+  document.querySelectorAll('.auth-tabs').forEach(t => { t.hidden = !(login && register); });
+  document.querySelectorAll('.auth-form[data-form="login"] .switch').forEach(el => { el.hidden = !register; });
+  document.querySelectorAll('.auth-form[data-form="register"] .switch').forEach(el => { el.hidden = !login; });
+
+  // أزرار الدخول في الهيدر: تختفي إذا توقف الخياران، وتفتح الخيار المتاح فقط
+  document.querySelectorAll('[data-open-auth]').forEach(el => {
+    el.hidden = !any;
+    if (only) el.dataset.openAuth = only;
+  });
+  document.querySelectorAll('.auth-box').forEach(box => {
+    if (only) switchTab(box, only, false);
+    // رسالة عندما يكون الخياران متوقفين
+    let note = box.querySelector('.auth-off');
+    if (!any && !note) {
+      note = document.createElement('div');
+      note.className = 'auth-off';
+      note.innerHTML = '<b>الحسابات متوقفة مؤقتاً</b><p>تسجيل الدخول وفتح الحسابات غير متاحين حالياً. تستطيع التسوّق وإتمام الطلب بدون حساب.</p>';
+      box.appendChild(note);
+    }
+    if (note) note.hidden = any;
+    box.querySelectorAll('.auth-form').forEach(f => { if (!any) f.classList.remove('active'); });
+    if (!any) {
+      box.querySelector('.auth-title').textContent = 'حسابي';
+      box.querySelector('.auth-sub').textContent = '';
+    }
+  });
+}
+// في المعاينة بدون خادم يفشل الطلب، فيبقى كل شيء مفعّلاً
+if (typeof Api !== 'undefined') Api.get('settings/public').then(applyAccountSettings).catch(() => {});

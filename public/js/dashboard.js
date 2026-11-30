@@ -160,7 +160,7 @@
   });
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
@@ -168,6 +168,7 @@
     const title = v === 'soon' ? (el && el.dataset.title) || 'قريباً' : TITLES[v];
     $('ttl').textContent = title;
     if (v === 'soon') $('soonTitle').textContent = title + ' · قريباً';
+    if (v === 'settings') loadSettings();
     closeSide();
     window.scrollTo(0, 0);
   }
@@ -196,6 +197,72 @@
     try { localStorage.setItem('admin-theme', root.dataset.theme); } catch (e) {}
   });
 
+  // ===== الإعدادات =====
+  const sForm = $('settingsForm');
+  const toggles = [...sForm.querySelectorAll('.tg[data-key]')];
+  let canEdit = true, settingsLoaded = false;
+
+  const setToggle = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on); };
+  const isOn = btn => btn.getAttribute('aria-checked') === 'true';
+  function updateWarn() { $('accountsWarn').hidden = toggles.some(isOn); }
+  function settingsMsg(text, type) { const m = $('settingsMsg'); m.textContent = text; m.className = 'save-msg ' + (type || ''); }
+
+  toggles.forEach(btn => btn.addEventListener('click', () => {
+    if (!canEdit) return;
+    setToggle(btn, !isOn(btn));
+    updateWarn();
+    settingsMsg('لديك تغييرات غير محفوظة.');
+  }));
+  sForm.addEventListener('input', e => {
+    e.target.closest('.fld')?.classList.remove('invalid');
+    settingsMsg('لديك تغييرات غير محفوظة.');
+  });
+
+  function fillSettings({ store, customer_accounts: acc }) {
+    $('sNameAr').value = store.name_ar || '';
+    $('sNameEn').value = store.name_en || '';
+    $('sEmail').value = store.email || '';
+    $('sPhone').value = store.phone || '';
+    toggles.forEach(btn => setToggle(btn, !!acc[btn.dataset.key]));
+    updateWarn();
+  }
+
+  async function loadSettings() {
+    if (settingsLoaded) return;
+    settingsMsg('جارٍ التحميل…');
+    try {
+      fillSettings(await Api.get('admin/settings'));
+      settingsLoaded = true;
+      settingsMsg('');
+    } catch (err) { settingsMsg(err.message, 'err'); }
+  }
+
+  sForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!canEdit) return;
+    sForm.querySelectorAll('.fld.invalid').forEach(f => f.classList.remove('invalid'));
+    const payload = {
+      store: { name_ar: $('sNameAr').value.trim(), name_en: $('sNameEn').value.trim(), email: $('sEmail').value.trim(), phone: $('sPhone').value.trim() },
+      customer_accounts: Object.fromEntries(toggles.map(b => [b.dataset.key, isOn(b)]))
+    };
+    const btn = $('settingsSave');
+    btn.disabled = true;
+    settingsMsg('جارٍ الحفظ…');
+    try {
+      const r = await Api.put('admin/settings', payload);
+      fillSettings(r);
+      settingsMsg('✓ ' + r.message, 'ok');
+    } catch (err) {
+      // إظهار الخطأ تحت الحقل نفسه
+      Object.entries(err.fields || {}).forEach(([name, msgs]) => {
+        const fld = sForm.querySelector(`[name="${name}"]`)?.closest('.fld');
+        if (fld) { fld.classList.add('invalid'); fld.querySelector('.ferr').textContent = msgs[0]; }
+      });
+      sForm.querySelector('.fld.invalid .fi')?.focus();
+      settingsMsg(err.message, 'err');
+    } finally { btn.disabled = false; }
+  });
+
   // ===== التحقق من تسجيل دخول المدير =====
   const ROLES = { owner: 'المالك', manager: 'مدير', staff: 'موظف' };
   Api.get('admin/auth/me')
@@ -204,6 +271,11 @@
       $('meSub').textContent = `${admin.role_ar || ROLES[admin.role] || admin.role} · ${admin.username || admin.email}`;
       $('meAv').textContent = admin.name.trim().charAt(0) || 'م';
       $('helloName').textContent = admin.name;
+      // الموظف يرى الإعدادات بدون تعديل
+      canEdit = admin.role !== 'staff';
+      $('settingsReadonly').hidden = canEdit;
+      $('settingsSave').hidden = !canEdit;
+      sForm.querySelectorAll('input, .tg').forEach(el => { el.disabled = !canEdit; });
       root.classList.remove('auth-pending');
     })
     .catch(() => { location.replace('admin.html'); });
