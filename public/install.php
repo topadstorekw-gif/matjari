@@ -36,7 +36,12 @@ $checks = [
 foreach (['pdo_mysql', 'mbstring', 'openssl', 'tokenizer', 'xml', 'ctype', 'fileinfo', 'curl'] as $ext) {
     $checks[] = ["إضافة PHP: {$ext}", extension_loaded($ext)];
 }
-$checks[] = ['دالة putenv مفعّلة (aaPanel يعطّلها افتراضياً)', function_exists('putenv')];
+$checks[] = [
+    function_exists('putenv')
+        ? 'دالة putenv مفعّلة'
+        : 'دالة putenv معطّلة. احذفها من disable_functions في الملف: '.(php_ini_loaded_file() ?: 'php.ini').' ثم أعد تشغيل السيرفر',
+    function_exists('putenv'),
+];
 $checks[] = ['ملفات Laravel موجودة (vendor)', is_file($base.'/vendor/autoload.php')];
 $checks[] = ['صلاحية الكتابة على مجلد الموقع (لإنشاء .env)', is_writable($base)];
 $checks[] = ['صلاحية الكتابة على storage', is_writable($base.'/storage')];
