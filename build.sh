@@ -14,6 +14,11 @@ rsync -a ./ dist/matjari-app/ \
   --exclude package.json --exclude vite.config.js --exclude resources/css --exclude resources/js
 rsync -a public/ dist/public_html/
 
+# رقم إصدار لملفات CSS و JS حتى يحمّل المتصفح النسخة الجديدة بعد كل تحديث
+VER=$(date +%Y%m%d%H%M)
+sed -i -E "s#(href=\"css/[^\"]+\.css)\"#\1?v=$VER\"#g; s#(src=\"js/[^\"]+\.js)\"#\1?v=$VER\"#g" dist/public_html/*.html
+echo "$VER" > dist/public_html/version.txt
+
 # مكتبات الإنتاج فقط، بدون ملفات git
 (cd dist/matjari-app && COMPOSER_NO_INTERACTION=1 composer install --no-dev --optimize-autoloader --no-scripts --quiet)
 find dist/matjari-app/vendor -name .git -type d -prune -exec rm -rf {} +
