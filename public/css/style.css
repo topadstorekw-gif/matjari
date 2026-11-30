@@ -261,6 +261,33 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-overlay, .cat-card { transition: none; } }
 
+/* ===== الصفحة الرئيسية: البنر ===== */
+.home { flex: 1; }
+.hero {
+  background: linear-gradient(135deg, #232f3e 0%, #37475a 55%, #ff9900 160%);
+  color: #fff;
+}
+.hero-in {
+  max-width: 1500px;
+  margin: 0 auto;
+  min-height: 260px;
+  padding: 44px max(28px, 4vw) 56px;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px;
+}
+.hero h1 { font-size: clamp(26px, 4vw, 42px); line-height: 1.2; font-weight: 800; text-wrap: balance; }
+.hero p { color: #e3e6e6; max-width: 420px; font-size: 15px; line-height: 1.7; }
+.hero-btn {
+  background: #f1f2f4; color: #111;
+  padding: 10px 22px; border-radius: 10px;
+  font-weight: 700; font-size: 15px;
+  transition: background .15s, transform .15s;
+}
+.hero-btn:hover { background: #fff; transform: translateY(-1px); }
+.hero-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+@media (max-width: 768px) {
+  .hero-in { min-height: 220px; padding: 32px 20px 40px; }
+}
+
 /* مساحة مؤقتة */
 .page-placeholder { flex: 1; display: grid; place-items: center; min-height: 50vh; color: #777; font-size: 16px; }
 
