@@ -1,0 +1,17 @@
+# توجيه كل الطلبات التي ليست ملفات موجودة إلى Laravel
+# (يعمل على OpenLiteSpeed و Apache)
+RewriteEngine On
+
+# منع فتح الملفات المخفية مثل .env
+RewriteRule (^|/)\.(?!well-known) - [F]
+
+# حذف الشرطة في آخر الرابط
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} (.+)/$
+RewriteRule ^ %1 [L,R=301]
+
+# أي رابط ليس ملفاً أو مجلداً موجوداً يذهب إلى index.php
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+

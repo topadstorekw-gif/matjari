@@ -1,0 +1,42 @@
+<?php
+
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
+        // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
+        $middleware->redirectGuestsTo('/admin.html');
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+
+        // رسائل عربية واضحة لأخطاء الـ API
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['error' => ['message' => 'يجب تسجيل الدخول.']], 401);
+            }
+        });
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
+            return response()->json(['error' => ['message' => 'انتهت صلاحية الصفحة. حدّثها وحاول مرة أخرى.', 'code' => 'csrf']], 419);
+        });
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($request->is('api/*') && $e->getStatusCode() === 419) {
+                return response()->json(['error' => ['message' => 'انتهت صلاحية الصفحة. حدّثها وحاول مرة أخرى.', 'code' => 'csrf']], 419);
+            }
+        });
+    })->create();

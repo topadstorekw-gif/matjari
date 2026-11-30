@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# تجهيز ملف التركيب للسيرفر: dist/matjari.zip
+#   matjari-app/  ← ملفات Laravel (خارج المجلد العام، لا يمكن فتحها من المتصفح)
+#   public_html/  ← ملفات المتجر + index.php + install.php
+set -euo pipefail
+cd "$(dirname "$0")"
+rm -rf dist && mkdir -p dist/matjari-app dist/public_html
+
+rsync -a ./ dist/matjari-app/ \
+  --exclude dist --exclude public --exclude .env --exclude .git --exclude node_modules \
+  --exclude tests --exclude 'storage/logs/*.log' --exclude 'storage/framework/sessions/*' \
+  --exclude 'storage/framework/views/*.php' --exclude 'storage/framework/cache/data/*' \
+  --exclude 'storage/installed.lock' --exclude build.sh --exclude INSTALL.md --exclude phpunit.xml \
+  --exclude package.json --exclude vite.config.js --exclude resources/css --exclude resources/js
+rsync -a public/ dist/public_html/
+
+# مكتبات الإنتاج فقط، بدون ملفات git
+(cd dist/matjari-app && COMPOSER_NO_INTERACTION=1 composer install --no-dev --optimize-autoloader --no-scripts --quiet)
+find dist/matjari-app/vendor -name .git -type d -prune -exec rm -rf {} +
+rm -f dist/matjari-app/bootstrap/cache/*.php
+
+cp INSTALL.md dist/
+(cd dist && zip -qr matjari.zip INSTALL.md matjari-app public_html)
+echo "✓ dist/matjari.zip ($(du -h dist/matjari.zip | cut -f1))"

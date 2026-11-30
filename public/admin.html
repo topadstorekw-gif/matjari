@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>دخول لوحة التحكم | متجري</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="shell">
+  <!-- لوحة الهوية (تختفي على الجوال) -->
+  <aside class="brand">
+    <div class="a-logo">
+      <span class="mk">م</span>
+      <span>متجري<small>لوحة التحكم · Admin</small></span>
+    </div>
+    <div>
+      <h2>أدر متجرك من مكان واحد</h2>
+      <p>الطلبات والمنتجات والعملاء والكوبونات والشحن في لوحة واحدة، بالعربي وبكل العملات الخليجية.</p>
+    </div>
+    <div class="stats">
+      <div><b>5</b><span>دول خليجية</span></div>
+      <div><b>20</b><span>قسماً</span></div>
+      <div><b>2</b><span>لغتان</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="box">
+      <div class="mlogo">
+        <div class="a-logo"><span class="mk">م</span><span>متجري<small>لوحة التحكم</small></span></div>
+      </div>
+
+      <div class="card">
+        <!-- 1) تسجيل الدخول -->
+        <form class="view" id="v-login" novalidate>
+          <h1>تسجيل دخول المدير</h1>
+          <p class="sub">أدخل بيانات حسابك للوصول إلى لوحة التحكم.</p>
+
+          <label for="u">البريد الإلكتروني أو اسم المستخدم</label>
+          <input type="text" id="u" class="ltr" autocomplete="username" placeholder="admin">
+
+          <label for="p">كلمة المرور</label>
+          <div class="pw-wrap">
+            <input type="password" id="p" class="ltr pw" autocomplete="current-password" placeholder="••••••••">
+            <button type="button" class="eye" id="eye" aria-label="إظهار كلمة المرور">
+              <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <p class="caps" id="caps" hidden>⚠ زر الأحرف الكبيرة (Caps Lock) مفعّل</p>
+
+          <div class="row">
+            <label class="chk" for="rm"><input type="checkbox" id="rm"> تذكرني على هذا الجهاز</label>
+            <button type="button" class="lnk" data-go="forgot">نسيت كلمة المرور؟</button>
+          </div>
+
+          <div class="msg" id="e1" role="alert"></div>
+          <button class="go" id="b1">تسجيل الدخول</button>
+          <div class="sec">
+            <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            اتصال مشفّر · الدخول للمصرّح لهم فقط
+          </div>
+        </form>
+
+        <!-- 2) التحقق بخطوتين -->
+        <form class="view" id="v-otp" hidden novalidate>
+          <h1>التحقق بخطوتين</h1>
+          <p class="sub">أدخل الرمز المكوّن من 6 أرقام المرسل إلى <b id="hint">وسيلة التحقق المسجلة</b></p>
+          <div class="otp" id="otp"></div>
+          <div class="msg" id="e2" role="alert"></div>
+          <button class="go" id="b2">تأكيد الرمز</button>
+          <div class="row center">
+            <button type="button" class="lnk" id="rs">إعادة إرسال الرمز</button>
+            <span id="cd" class="muted"></span>
+          </div>
+          <button type="button" class="lnk back" data-go="login">‹ رجوع لتسجيل الدخول</button>
+        </form>
+
+        <!-- 3) استعادة كلمة المرور -->
+        <form class="view" id="v-forgot" hidden novalidate>
+          <h1>استعادة كلمة المرور</h1>
+          <p class="sub">اكتب بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.</p>
+          <label for="fe">البريد الإلكتروني</label>
+          <input type="email" id="fe" class="ltr" autocomplete="email" placeholder="admin@example.com">
+          <div class="msg" id="e3" role="alert"></div>
+          <button class="go" id="b3">إرسال رابط الاستعادة</button>
+          <button type="button" class="lnk back" data-go="login">‹ رجوع لتسجيل الدخول</button>
+        </form>
+
+      </div>
+
+      <div class="foot">
+        © <span id="year"></span> متجري
+        <span class="dot">·</span>
+        <button type="button" class="lnk" id="th">الوضع الليلي</button>
+        <span class="dot">·</span>
+        <a href="index.html" class="lnk">العودة للمتجر</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
