@@ -137,8 +137,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 }
 .search-btn:hover { background: var(--accent-hover); }
 
-.lang { display: flex; align-items: center; gap: 4px; }
-.flag { font-size: 18px; }
 
 .cart { display: flex; align-items: flex-end; gap: 2px; }
 .cart-icon { position: relative; display: inline-flex; }
@@ -323,7 +321,7 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 
 /* ===== تابلت وآيباد (حتى 1024px) ===== */
 @media (max-width: 1024px) {
-  .orders, .lang { display: none !important; }
+  .orders { display: none !important; }
   .search-cat { max-width: 70px; }
   .footer-links { grid-template-columns: repeat(2, 1fr); gap: 30px 40px; max-width: 600px; }
 }
