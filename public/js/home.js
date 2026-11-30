@@ -90,7 +90,7 @@
     <section class="prow" aria-labelledby="t-${s.id}">
       <div class="prow-head">
         <h2 id="t-${s.id}">${s.title}</h2>
-        <a href="#" class="lk">عرض الكل</a>
+        <a href="#" class="prow-all">عرض الكل<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
       </div>
       <div class="prow-scroll">
         <button type="button" class="prow-arrow prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
