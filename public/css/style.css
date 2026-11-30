@@ -691,3 +691,33 @@ body.auth-open { overflow: hidden; }
 .auth-off { text-align: center; padding: 18px 12px; border-radius: 10px; background: #f7f8f8; border: 1px solid #e3e6e6; }
 .auth-off b { display: block; font-size: 16px; margin-bottom: 4px; }
 .auth-off p { color: #565959; font-size: 14px; }
+
+/* ===== شريط التنقل السفلي (الجوال فقط) ===== */
+.nbar { display: none; }
+@media (max-width: 768px) {
+  /* مساحة للشريط داخل الفوتر الداكن حتى لا يغطي آخر سطر */
+  .footer-bottom { padding-bottom: calc(30px + 54px + env(safe-area-inset-bottom, 0px)); }
+  .nbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    display: flex; justify-content: space-around;
+    background: #fff; border-top: 1px solid #d5d9d9;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .nbar a {
+    position: relative; flex: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    font-size: 10.5px; font-weight: 700; color: #565959;
+  }
+  .nbar .ni { position: relative; width: 44px; height: 26px; display: grid; place-items: center; }
+  .nbar svg { width: 20px; height: 20px; stroke-width: 1.8; }
+  .nbar a.on { color: #007185; }
+  .nbar a.on::before { content: ""; position: absolute; top: -4px; left: 22%; right: 22%; height: 3px; background: #007185; border-radius: 0 0 3px 3px; }
+  .nbar a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 6px; }
+  .nbar b {
+    position: absolute; top: -3px; inset-inline-end: 4px;
+    min-width: 15px; height: 15px; padding: 0 3px; border-radius: 99px;
+    background: var(--orange); color: #131921; font-size: 9px; font-weight: 800;
+    display: grid; place-items: center;
+  }
+  .nbar b:empty { display: none; }
+}
