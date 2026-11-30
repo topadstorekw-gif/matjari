@@ -57,11 +57,9 @@
     const [whole, fils] = fmt(n).split('.');
     return `<span class="pc-price"><span class="pc-cur">د.ك</span><span class="pc-whole">${whole}</span><span class="pc-fils">.${fils}</span></span>`;
   };
-  // النجوم: طبقة رمادية وفوقها طبقة برتقالية بعرض التقييم
-  const stars = r => `<span class="pc-stars-bg">★★★★★</span><span class="pc-stars-fg" style="width:${(r / 5) * 100}%">★★★★★</span>`;
 
   function card(p, sectionId, i) {
-    const [name, img, price, old, rating, reviews, badge] = p;
+    const [name, img, price, old, , , badge] = p;   // التقييم غير معروض حالياً
     const off = old ? Math.round((1 - price / old) * 100) : 0;
     return `<article class="pc" data-id="${sectionId}-${i}">
       <a href="#" class="pc-img">
@@ -70,15 +68,11 @@
       </a>
       <div class="pc-body">
         <a href="#" class="pc-name">${name}</a>
-        <div class="pc-rate" aria-label="التقييم ${rating} من 5">
-          <span class="pc-stars">${stars(rating)}</span><span class="pc-rnum">${rating.toFixed(1)}</span><span class="pc-cnt">(${reviews.toLocaleString('en')})</span>
-        </div>
         <div class="pc-prices">
           ${off ? `<span class="pc-off">-${off}%</span>` : ''}
           ${priceHtml(price)}
         </div>
         ${old ? `<div class="pc-old">السعر السابق: <s>${fmt(old)} د.ك</s></div>` : ''}
-        <div class="pc-ship">${price >= 10 ? '<b>توصيل مجاني</b> داخل الكويت' : 'توصيل خلال 1-2 يوم'}</div>
         <button type="button" class="pc-add">أضف إلى السلة</button>
       </div>
     </article>`;
