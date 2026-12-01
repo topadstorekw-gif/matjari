@@ -518,6 +518,23 @@ window.AccountUI = window.AccountUI || {};
 // ===== حالة الدخول في الهيدر =====
 function applyCustomer(c) {
   window.Customer = c || null;
+  // تذكّر الاسم لتحميل الصفحة القادمة (يظهر فوراً بدل «سجّل دخولك» للحظة)
+  try {
+    if (c) localStorage.setItem('mj-customer', JSON.stringify({ first: (c.name || '').trim().split(/\s+/)[0] }));
+    else localStorage.removeItem('mj-customer');
+  } catch (e) { /* */ }
+  // خرج من حسابه (أو انتهت الجلسة): نرجع الهيدر لـ«تسجيل الدخول»
+  if (!c) {
+    document.querySelectorAll('header .account[data-logged-in]').forEach(a => {
+      a.setAttribute('data-open-auth', 'login');
+      a.href = '#';
+      delete a.dataset.loggedIn;
+      const small = a.querySelector('.two-line small'), strong = a.querySelector('.two-line strong'), mob = a.querySelector('.account-mobile small');
+      if (small) small.textContent = 'مرحباً، سجّل دخولك';
+      if (strong) strong.textContent = 'الحساب والقوائم ▾';
+      if (mob) mob.textContent = 'تسجيل الدخول ›';
+    });
+  }
   setTimeout(() => document.dispatchEvent(new CustomEvent('customer:ready', { detail: window.Customer })), 0);
   document.querySelectorAll('header .account').forEach(a => {
     if (c) {

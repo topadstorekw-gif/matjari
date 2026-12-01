@@ -63,6 +63,7 @@
   window.addEventListener('hashchange', route);
   $('acLogout').addEventListener('click', async () => {
     try { await Api.post('account/logout'); } catch (e) { /* */ }
+    try { localStorage.removeItem('mj-customer'); } catch (e) { /* */ }
     location.href = 'index.html';
   });
 
@@ -267,6 +268,7 @@
     await withBusy(dl, 'جارٍ الحذف…', async () => {
       try {
         const r = await Api.del('account', { password: $('dlPass').value, confirm: 'حذف' });
+        try { localStorage.removeItem('mj-customer'); } catch (e) { /* */ }
         app.innerHTML = `<div class="acct-bye"><h1>${esc(r.message)}</h1><a href="index.html" class="btn-yellow">العودة للمتجر</a></div>`;
       } catch (err) { fieldErrs(dl, err.fields, { password: 'dlPass', confirm: 'dlConfirm' }); say(dl, esc(err.message)); }
     });

@@ -86,6 +86,7 @@
 
 
 </header>
+<script>/* اسم العميل يظهر فوراً من آخر دخول، ثم يتأكد منه الخادم (js/main.js) */try{var mc=JSON.parse(localStorage.getItem('mj-customer')||'null');if(mc&&mc.first){document.querySelectorAll('header .account').forEach(function(a){a.removeAttribute('data-open-auth');a.href='account.html';a.dataset.loggedIn='1';var s=a.querySelector('.two-line small'),t=a.querySelector('.two-line strong'),m=a.querySelector('.account-mobile small');if(s)s.textContent='مرحباً، '+mc.first;if(t)t.textContent='حسابي ▾';if(m)m.textContent=mc.first+' ›';});}}catch(e){}</script>
 
 <!-- نافذة الأقسام -->
 <div class="drawer-overlay" data-close-drawer></div>
