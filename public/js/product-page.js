@@ -4,23 +4,38 @@
   const kwd = n => `${Number(n).toFixed(3)} د.ك`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  const raw = Catalog.byId[new URLSearchParams(location.search).get('id')];
-  if (!raw) {
+  // منتج من قاعدة البيانات (صفحة /p/الرابط يرسلها الخادم مع window.__PRODUCT__)، أو منتج تجريبي product.html?id=
+  const fromDb = 'window' in self && Object.prototype.hasOwnProperty.call(window, '__PRODUCT__');
+  const x = fromDb ? window.__PRODUCT__ : null;
+  const raw = fromDb ? null : Catalog.byId[new URLSearchParams(location.search).get('id')];
+  if (fromDb ? !x : !raw) {
     document.querySelectorAll('#pd, .pd-card, #pdRows').forEach(el => { el.hidden = true; });
     $('pdNotFound').hidden = false;
     return;
   }
-  const p = Catalog.byId[raw.canonical];
-  const d = Catalog.details(p);
-  const brand = p.brand ? Catalog.BRANDS[p.brand] : null;
+  let p, d, brand, crumbs, specs, alts;
+  if (x) {
+    const gallery = x.images.length ? x.images.map(i => i.url) : ['images/headset.webp'];
+    p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: gallery[0], badge: null, section: null };
+    d = { desc: x.short_description || '', highlights: x.highlights, gallery, sku: x.sku || '—' };
+    brand = x.brand ? { name: x.brand.name, logo: x.brand.logo } : null;
+    specs = x.specs.map(s => [s.k, s.v]);
+    alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
+    crumbs = x.categories.map(c => `<a href="search.html?q=${encodeURIComponent(c.name)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
+  } else {
+    p = Catalog.byId[raw.canonical];
+    d = Catalog.details(p);
+    brand = p.brand ? Catalog.BRANDS[p.brand] : null;
+    specs = Object.entries(d.specs).filter(([k]) => !k.includes('SKU'));
+    alts = d.gallery.map(() => p.name);
+    const sec = Catalog.sectionTitle(p.section);
+    crumbs = `<a href="search.html?q=${encodeURIComponent(sec)}">${sec}</a><span aria-hidden="true">‹</span>`;
+    document.title = `${p.name} | متجري`;
+  }
   const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
-  const sec = Catalog.sectionTitle(p.section);
-  document.title = `${p.name} | متجري`;
 
   // ===== المسار =====
-  $('pdCrumbs').innerHTML = `<a href="index.html">الرئيسية</a><span aria-hidden="true">‹</span>
-    <a href="search.html?q=${encodeURIComponent(sec)}">${sec}</a><span aria-hidden="true">‹</span>
-    <b class="crumb-cur">${esc(p.name)}</b>`;
+  $('pdCrumbs').innerHTML = `<a href="index.html">الرئيسية</a><span aria-hidden="true">‹</span>${crumbs}<b class="crumb-cur">${esc(p.name)}</b>`;
 
   // ===== المعلومات =====
   if (p.badge) {
@@ -32,7 +47,7 @@
   $('pdBrand').hidden = !brand;
   if (brand) {
     $('pdBrand').href = `search.html?q=${encodeURIComponent(brand.name)}`;
-    $('pdBrand').innerHTML = `<img src="${brand.logo}" alt="">${brand.name}`;
+    $('pdBrand').innerHTML = `${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : ''}${esc(brand.name)}`;
   }
   $('pdSku').textContent = d.sku;
   $('pdPrice').textContent = kwd(p.price);
@@ -44,10 +59,12 @@
   $('pdStock').textContent = `● ${stockText}`;
   $('pdStock').className = `pd-stock ${p.stock === 0 ? 'out' : p.stock <= 5 ? 'low' : 'in'}`;
   $('pdShort').textContent = d.desc;
+  $('pdShort').hidden = !d.desc;
   $('pdHighlights').innerHTML = d.highlights.map(h => `<li>${esc(h)}</li>`).join('');
-  $('pdDesc').textContent = d.desc;
-  $('pdSpecs').innerHTML = Object.entries(d.specs).filter(([k]) => !k.includes('SKU'))
-    .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  // وصف المحرر: HTML نظّفه الخادم قبل الحفظ
+  if (x && x.description) { $('pdDesc').innerHTML = x.description; $('pdDesc').classList.add('pd-rich'); } else $('pdDesc').textContent = d.desc || 'لا يوجد وصف لهذا المنتج.';
+  $('pdSpecs').innerHTML = specs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  document.querySelector('.pd-tabs [data-tab="specs"]').hidden = !specs.length;
 
   // النسخ الأخرى (ألوان وسعات الهاتف)
   const vers = Catalog.versions(p);
@@ -105,7 +122,7 @@
   function show(i, dir) {
     cur = (i + imgs.length) % imgs.length;
     img.src = imgs[cur];
-    img.alt = p.name;
+    img.alt = alts[cur] || p.name;
     if (dir) {
       img.style.setProperty('--dx', `${dir > 0 ? -26 : 26}px`);
       img.classList.remove('slide'); void img.offsetWidth; img.classList.add('slide');
@@ -198,7 +215,7 @@
   const tf = x => `translate(${x}px, 0px) scale(1)`;
   let slideToken = 0;
   function lbMeta() {
-    lbImg.alt = `${p.name} - الصورة ${li + 1}`;
+    lbImg.alt = alts[li] || `${p.name} - الصورة ${li + 1}`;
     lb.querySelector('.lb-count').textContent = `${li + 1} / ${imgs.length}`;
     lb.querySelectorAll('.lb-thumbs button').forEach((b, j) => { b.classList.toggle('on', j === li); b.setAttribute('aria-current', j === li); });
     lb.querySelector('.lb-thumbs .on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });

@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AuthController as AdminAuth;
 use App\Http\Controllers\Admin\BrandController as AdminBrands;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
+use App\Http\Controllers\Admin\ProductController as AdminProducts;
+use App\Http\Controllers\StoreProductController;
 use App\Http\Controllers\Admin\SystemController as AdminSystem;
 use App\Http\Controllers\Admin\SettingsController as AdminSettings;
 use App\Services\Settings;
@@ -17,6 +19,11 @@ use Illuminate\Support\Facades\Route;
 
 // الصفحة الرئيسية (لو كان index.php قبل index.html في إعدادات السيرفر)
 Route::get('/', fn () => response()->file(public_path('index.html')));
+
+// صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث
+Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '[^/]+');
+Route::get('sitemap.xml', [StoreProductController::class, 'sitemap']);
+Route::get('robots.txt', [StoreProductController::class, 'robots']);
 
 Route::prefix('api')->group(function () {
 
@@ -48,6 +55,9 @@ Route::prefix('api')->group(function () {
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
 
+    // بيانات منتج للعملاء
+    Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');
+
     // العلامات التجارية الظاهرة (الصفحة الرئيسية وصفحة كل الشركات)
     Route::get('brands', fn () => ['brands' => AdminBrands::publicList()]);
 
@@ -65,6 +75,18 @@ Route::prefix('api')->group(function () {
             Route::patch('categories/{id}/active', [AdminCategories::class, 'toggle'])->whereNumber('id');
             Route::post('categories/{id}/move', [AdminCategories::class, 'move'])->whereNumber('id');
             Route::delete('categories/{id}', [AdminCategories::class, 'destroy'])->whereNumber('id');
+        });
+
+        // المنتجات
+        Route::get('products', [AdminProducts::class, 'index']);
+        Route::get('products/{id}', [AdminProducts::class, 'show'])->whereNumber('id');
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('products', [AdminProducts::class, 'store']);
+            Route::post('products/bulk', [AdminProducts::class, 'bulk']);
+            Route::post('products/{id}', [AdminProducts::class, 'update'])->whereNumber('id');
+            Route::patch('products/{id}/visible', [AdminProducts::class, 'toggle'])->whereNumber('id');
+            Route::post('products/{id}/duplicate', [AdminProducts::class, 'duplicate'])->whereNumber('id');
+            Route::delete('products/{id}', [AdminProducts::class, 'destroy'])->whereNumber('id');
         });
 
         // العلامات التجارية

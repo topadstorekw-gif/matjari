@@ -100,6 +100,9 @@ const MediaLibrary = (function () {
   // ===== إنشاء مكتبة داخل عنصر =====
   function create(root, opts = {}) {
     const pick = !!opts.pick;
+    const multi = () => pick && !!opts.multi?.();
+    const picked = new Map();   // الصور المختارة في وضع الاختيار المتعدد (بترتيب الاختيار)
+    const isSel = id => pick ? picked.has(id) : selected.has(id);
     root.classList.add('ml');
     root.innerHTML = `
       <div class="ml-top">
@@ -172,9 +175,10 @@ const MediaLibrary = (function () {
           <button type="button" class="ml-open" data-folder="${f.id}" aria-label="فتح مجلد ${esc(f.name)}">${ICON.folder}<b>${esc(f.name)}</b><small>${f.files ? imgs(f.files) : 'فارغ'}${f.folders ? ` · ${num(f.folders, 'مجلد', 'مجلدين', 'مجلدات', 'مجلداً')}` : ''}</small></button>
           ${canEdit ? `<div class="ml-fact"><button type="button" class="cbtn" data-rename="${f.id}" aria-label="إعادة تسمية ${esc(f.name)}">${ICON.edit}</button><button type="button" class="cbtn danger" data-delf="${f.id}" aria-label="حذف مجلد ${esc(f.name)}">${ICON.del}</button></div>` : ''}
         </div>`).join('') +
-        files.map(f => `<div class="ml-file${active?.id === f.id ? ' on' : ''}${selected.has(f.id) ? ' sel' : ''}" role="listitem" data-id="${f.id}">
+        files.map(f => `<div class="ml-file${active?.id === f.id ? ' on' : ''}${isSel(f.id) ? ' sel' : ''}" role="listitem" data-id="${f.id}">
           <button type="button" class="ml-thumb" data-pick="${f.id}" aria-label="${esc(f.alt || f.name)}" aria-pressed="${active?.id === f.id}"><img src="${esc(f.thumb)}" alt="" loading="lazy"></button>
-          ${canEdit && !pick ? `<label class="ml-check"><input type="checkbox" data-sel="${f.id}"${selected.has(f.id) ? ' checked' : ''} aria-label="تحديد ${esc(f.alt || f.name)}"><span>${ICON.check}</span></label>` : ''}
+          ${(canEdit && !pick) || multi() ? `<label class="ml-check"><input type="checkbox" data-sel="${f.id}"${isSel(f.id) ? ' checked' : ''} aria-label="تحديد ${esc(f.alt || f.name)}"><span>${ICON.check}</span></label>` : ''}
+          ${multi() && picked.has(f.id) ? `<span class="ml-order">${[...picked.keys()].indexOf(f.id) + 1}</span>` : ''}
           <span class="ml-cap">${f.alt ? esc(f.alt) : `<em>بدون نص بديل</em>`}</span>
           ${f.used ? `<span class="ml-used" title="مستخدمة في ${f.used}">مستخدمة</span>` : ''}
         </div>`).join('');
@@ -184,10 +188,11 @@ const MediaLibrary = (function () {
         : `<b>${crumbs.length ? 'المجلد فارغ' : 'لا توجد صور بعد'}</b><p>${canEdit ? 'اضغط «رفع صور» أو اسحب الصور وأفلتها هنا.' : ''}</p>`;
       renderBulk();
       renderSide();
-      opts.onChange?.(active);
+      opts.onChange?.(active, [...picked.values()]);
     }
 
     function renderBulk() {
+      if (pick) { $('.ml-bulk').hidden = true; return; }
       const n = selected.size;
       $('.ml-bulk').hidden = !n;
       if (!n) return;
@@ -258,6 +263,7 @@ const MediaLibrary = (function () {
       if (pb) {
         const f = files.find(x => x.id === Number(pb.dataset.pick));
         active = active?.id === f.id && !pick ? null : f;
+        if (multi()) { picked.has(f.id) && active === f && pb.getAttribute('aria-pressed') === 'true' ? picked.delete(f.id) : picked.set(f.id, f); }
         render();
         if (active && matchMedia('(max-width: 900px)').matches) side.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
@@ -303,6 +309,7 @@ const MediaLibrary = (function () {
       const c = e.target.closest('[data-sel]');
       if (!c) return;
       const id = Number(c.dataset.sel);
+      if (pick) { c.checked ? picked.set(id, files.find(x => x.id === id)) : picked.delete(id); render(); return; }
       c.checked ? selected.add(id) : selected.delete(id);
       c.closest('.ml-file').classList.toggle('sel', c.checked);
       renderBulk();
@@ -373,6 +380,7 @@ const MediaLibrary = (function () {
           const r = await xhrUpload(fd, p => { li.querySelector('i').style.width = (p * 100) + '%'; li.querySelector('.ml-qs').textContent = Math.round(p * 100) + '%'; });
           li.classList.add('ok'); li.querySelector('i').style.width = '100%'; li.querySelector('.ml-qs').textContent = '✓ تم';
           ok++; lastFile = r.file;
+          if (multi()) picked.set(r.file.id, r.file);
         } catch (err) { li.classList.add('err'); li.querySelector('.ml-qs').textContent = err.message; }
       }
       if (q) { q = ''; $('.ml-q').value = ''; }
@@ -403,7 +411,8 @@ const MediaLibrary = (function () {
     const api = {
       load,
       selected: () => active,
-      reset() { active = null; selected.clear(); },
+      reset() { active = null; selected.clear(); picked.clear(); },
+      picked: () => [...picked.values()],
       refreshRole() {
         $('.ml-newf').hidden = !canEdit;
         $('.ml-up').hidden = !canEdit;
@@ -416,8 +425,9 @@ const MediaLibrary = (function () {
   }
 
   // ===== نافذة اختيار صورة =====
-  let pickDlg, pickLib, pickResolve;
-  function pick({ title = 'اختر صورة', current = null } = {}) {
+  let pickDlg, pickLib, pickResolve, pickMulti = false;
+  function pick({ title = 'اختر صورة', current = null, multiple = false } = {}) {
+    pickMulti = multiple;
     if (!pickDlg) {
       pickDlg = document.createElement('dialog');
       pickDlg.className = 'dlg dlg-lg';
@@ -429,15 +439,24 @@ const MediaLibrary = (function () {
       const done = f => { pickResolve?.(f || null); pickResolve = null; pickDlg.close(); };
       pickLib = create(pickDlg.querySelector('.ml-pick-body'), {
         pick: true,
-        onPick: f => done(f),
-        onChange: f => {
-          pickDlg.querySelector('.ml-pick-ok').disabled = !f;
-          pickDlg.querySelector('.ml-pick-info').textContent = f ? (f.alt || f.name) : 'اختر صورة أو ارفع صورة جديدة';
+        multi: () => pickMulti,
+        onPick: f => done(pickMulti ? [f] : f),
+        onChange: (f, list) => {
+          const ok = pickDlg.querySelector('.ml-pick-ok'), info = pickDlg.querySelector('.ml-pick-info');
+          if (pickMulti) {
+            ok.disabled = !list.length;
+            ok.textContent = list.length ? `إضافة ${list.length === 1 ? 'صورة واحدة' : list.length === 2 ? 'صورتين' : list.length + ' صور'}` : 'إضافة الصور';
+            info.textContent = list.length ? 'الرقم على الصورة هو ترتيبها' : 'حدد صورة أو أكثر، أو ارفع صوراً جديدة';
+            return;
+          }
+          ok.disabled = !f;
+          ok.textContent = 'استخدام الصورة';
+          info.textContent = f ? (f.alt || f.name) : 'اختر صورة أو ارفع صورة جديدة';
         }
       });
       pickDlg.querySelector('.dlg-x').addEventListener('click', () => done(null));
       pickDlg.querySelector('.ml-pick-cancel').addEventListener('click', () => done(null));
-      pickDlg.querySelector('.ml-pick-ok').addEventListener('click', () => done(pickLib.selected()));
+      pickDlg.querySelector('.ml-pick-ok').addEventListener('click', () => done(pickMulti ? pickLib.picked() : pickLib.selected()));
       pickDlg.addEventListener('close', () => { pickResolve?.(null); pickResolve = null; });
       pickDlg.addEventListener('click', e => { if (e.target === pickDlg) done(null); });
     }

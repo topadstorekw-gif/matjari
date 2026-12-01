@@ -1,0 +1,370 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Services\HtmlSanitizer;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * المنتجات في لوحة التحكم
+ * كل منتج له خيار أساسي واحد (product_variants) يحمل السعر والمخزون والوزن ورمز SKU
+ */
+class ProductController extends Controller
+{
+    public function __construct(private HtmlSanitizer $html) {}
+
+    /** رابط مقروء يحافظ على العربي: «سماعة جيمنج HyperX» ← «سماعة-جيمنج-hyperx» */
+    public static function slugify(string $text): string
+    {
+        $s = mb_strtolower(trim($text));
+        $s = preg_replace('/[\x{064B}-\x{065F}\x{0640}]/u', '', $s);   // التشكيل والتطويل
+        $s = preg_replace('/[^\p{L}\p{N}]+/u', '-', $s);
+        $s = trim(preg_replace('/-+/', '-', $s), '-');
+
+        return mb_substr($s, 0, 90);
+    }
+
+    /** GET /api/admin/products?q=&category=&brand=&status=&stock=&page= */
+    public function index(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $per = 25;
+        $base = DB::table('products as p')
+            ->leftJoin('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', "%$q%")->orWhere('p.name_en', 'like', "%$q%")->orWhere('v.sku', 'like', "%$q%")))
+            ->when($request->filled('category'), fn ($w) => $w->whereExists(fn ($e) => $e->from('category_product')->whereColumn('product_id', 'p.id')->where('category_id', $request->integer('category'))))
+            ->when($request->filled('brand'), fn ($w) => $w->where('p.brand_id', $request->integer('brand')))
+            ->when($request->query('status') === 'visible', fn ($w) => $w->where('p.is_visible', true))
+            ->when($request->query('status') === 'hidden', fn ($w) => $w->where('p.is_visible', false))
+            ->when($request->query('stock') === 'out', fn ($w) => $w->where('v.stock_qty', 0))
+            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'));
+
+        $total = (clone $base)->count();
+        $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
+        $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
+            ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', 'b.name as brand']);
+        $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
+
+        return response()->json([
+            'products' => $rows->map(fn ($r) => [
+                'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar, 'sku' => $r->sku,
+                'price' => (float) $r->price, 'compare_at_price' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
+                'stock' => (int) $r->stock_qty, 'low_stock' => (int) $r->low_stock_threshold,
+                'category' => $r->category, 'brand' => $r->brand,
+                'is_visible' => (bool) $r->is_visible, 'is_featured' => (bool) $r->is_featured,
+                'image' => optional(($images[$r->id] ?? collect())->first())->url,
+            ]),
+            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)),
+        ]);
+    }
+
+    /** GET /api/admin/products/{id} — كل تفاصيل المنتج للتعديل */
+    public function show(int $id): JsonResponse
+    {
+        return response()->json(['product' => $this->full($id)]);
+    }
+
+    /** POST /api/admin/products */
+    public function store(Request $request): JsonResponse
+    {
+        $data = $this->validated($request);
+        $id = DB::transaction(function () use ($data, $request) {
+            $id = DB::table('products')->insertGetId($this->productRow($data) + ['created_at' => now()]);
+            $this->saveRelations($id, $data, true);
+
+            return $id;
+        });
+        $this->log($request, 'product.create', $id, ['name' => $data['name_ar']]);
+
+        return response()->json(['product' => $this->full($id), 'message' => 'تمت إضافة المنتج.'], 201);
+    }
+
+    /** POST /api/admin/products/{id} */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
+        $data = $this->validated($request, $id);
+        DB::transaction(function () use ($id, $data) {
+            DB::table('products')->where('id', $id)->update($this->productRow($data));
+            $this->saveRelations($id, $data, false);
+        });
+        $this->log($request, 'product.update', $id, ['name' => $data['name_ar']]);
+
+        return response()->json(['product' => $this->full($id), 'message' => 'تم حفظ المنتج.']);
+    }
+
+    /** PATCH /api/admin/products/{id}/visible */
+    public function toggle(Request $request, int $id): JsonResponse
+    {
+        DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
+        $on = $request->validate(['is_visible' => ['required', 'boolean']])['is_visible'];
+        DB::table('products')->where('id', $id)->update(['is_visible' => $on, 'updated_at' => now()]);
+        $this->log($request, 'product.toggle', $id, ['is_visible' => (bool) $on]);
+
+        return response()->json(['message' => $on ? 'المنتج ظاهر في المتجر.' : 'تم إخفاء المنتج.']);
+    }
+
+    /** POST /api/admin/products/bulk */
+    public function bulk(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:show,hide,delete'],
+            'ids' => ['required', 'array', 'min:1', 'max:1000'],
+            'ids.*' => ['integer'],
+        ], ['ids.required' => 'حدد منتجاً واحداً على الأقل.']);
+        $ids = DB::table('products')->whereIn('id', $data['ids'])->pluck('id');
+        $word = CategoryController::count($ids->count(), 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً');
+
+        if ($data['action'] === 'delete') {
+            $this->deleteProducts($ids->all());
+            $this->log($request, 'product.bulk_delete', $ids->first(), ['ids' => $ids]);
+
+            return response()->json(['message' => "تم حذف $word."]);
+        }
+        DB::table('products')->whereIn('id', $ids)->update(['is_visible' => $data['action'] === 'show', 'updated_at' => now()]);
+        $this->log($request, 'product.bulk_'.$data['action'], $ids->first(), ['ids' => $ids]);
+
+        return response()->json(['message' => ($data['action'] === 'show' ? 'تم إظهار ' : 'تم إخفاء ').$word.'.']);
+    }
+
+    /** POST /api/admin/products/{id}/duplicate — نسخة مخفية من المنتج لتعديلها */
+    public function duplicate(Request $request, int $id): JsonResponse
+    {
+        $src = $this->full($id);
+        $data = $src;
+        $data['name_ar'] = mb_substr($src['name_ar'].' (نسخة)', 0, 200);
+        $data['slug'] = $this->uniqueSlug($src['slug'].'-2');
+        $data['sku'] = null;
+        $data['is_visible'] = false;
+        $data['category_ids'] = $src['category_ids'];
+        $data['images'] = collect($src['images'])->map(fn ($i) => ['url' => $i['url'], 'media_id' => $i['media_id'], 'alt' => $i['alt']])->all();
+        $newId = DB::transaction(function () use ($data) {
+            $nid = DB::table('products')->insertGetId($this->productRow($data) + ['created_at' => now()]);
+            $this->saveRelations($nid, $data, true);
+
+            return $nid;
+        });
+        $this->log($request, 'product.duplicate', $newId, ['from' => $id]);
+
+        return response()->json(['product' => $this->full($newId), 'message' => 'تم إنشاء نسخة مخفية من المنتج.'], 201);
+    }
+
+    /** DELETE /api/admin/products/{id} */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $p = DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
+        $this->deleteProducts([$id]);
+        $this->log($request, 'product.delete', $id, ['name' => $p->name_ar]);
+
+        return response()->json(['message' => "تم حذف «{$p->name_ar}»."]);
+    }
+
+    // ===== أدوات داخلية =====
+
+    private function validated(Request $request, ?int $id = null): array
+    {
+        $slug = self::slugify((string) ($request->input('slug') ?: $request->input('name_en') ?: $request->input('name_ar')));
+        $request->merge([
+            'slug' => $slug,
+            'name_ar' => trim((string) $request->input('name_ar')),
+            'sku' => trim((string) $request->input('sku')) ?: null,
+            'sale_price' => $request->input('sale_price') === '' ? null : $request->input('sale_price'),
+        ]);
+
+        $data = $request->validate([
+            'name_ar' => ['required', 'string', 'max:200'],
+            'name_en' => ['nullable', 'string', 'max:200'],
+            'slug' => ['required', 'string', 'max:90', 'regex:/^[\p{L}\p{N}]+(-[\p{L}\p{N}]+)*$/u'],
+            'short_description' => ['nullable', 'string', 'max:500'],
+            'description' => ['nullable', 'string', 'max:200000'],
+            'highlights' => ['nullable', 'array', 'max:12'],
+            'highlights.*' => ['nullable', 'string', 'max:160'],
+            'specs' => ['nullable', 'array', 'max:60'],
+            'specs.*.k' => ['nullable', 'string', 'max:80'],
+            'specs.*.v' => ['nullable', 'string', 'max:300'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999'],
+            'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
+            'sku' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'low_stock_threshold' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'category_ids' => ['nullable', 'array', 'max:30'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'images' => ['nullable', 'array', 'max:20'],
+            'images.*.media_id' => ['nullable', 'integer', 'exists:media,id'],
+            'images.*.url' => ['required_without:images.*.media_id', 'nullable', 'string', 'max:255'],
+            'images.*.alt' => ['nullable', 'string', 'max:160'],
+            'meta_title' => ['nullable', 'string', 'max:70'],
+            'meta_description' => ['nullable', 'string', 'max:170'],
+            'is_visible' => ['nullable', 'boolean'],
+            'is_featured' => ['nullable', 'boolean'],
+        ], [
+            'name_ar.required' => 'اكتب اسم المنتج.',
+            'name_ar.max' => 'اسم المنتج طويل جداً (200 حرف كحد أقصى).',
+            'slug.required' => 'اكتب رابط المنتج.',
+            'slug.regex' => 'الرابط يقبل أحرفاً وأرقاماً وشرطة بينها فقط.',
+            'short_description.max' => 'الوصف المختصر طويل جداً (500 حرف كحد أقصى).',
+            'price.required' => 'اكتب سعر المنتج.',
+            'price.numeric' => 'السعر يجب أن يكون رقماً.',
+            'price.min' => 'السعر لا يمكن أن يكون سالباً.',
+            'sale_price.lt' => 'سعر الخصم يجب أن يكون أقل من السعر الأصلي.',
+            'sale_price.numeric' => 'سعر الخصم يجب أن يكون رقماً.',
+            'sku.regex' => 'رمز SKU يقبل أحرفاً إنجليزية وأرقاماً و . _ - فقط.',
+            'stock_qty.required' => 'اكتب الكمية المتوفرة.',
+            'stock_qty.integer' => 'الكمية يجب أن تكون رقماً صحيحاً.',
+            'stock_qty.min' => 'الكمية لا يمكن أن تكون سالبة.',
+            'weight_kg.numeric' => 'الوزن يجب أن يكون رقماً.',
+            'meta_title.max' => 'عنوان SEO طويل جداً (70 حرفاً كحد أقصى).',
+            'meta_description.max' => 'وصف SEO طويل جداً (170 حرفاً كحد أقصى).',
+            'images.max' => 'الحد الأقصى 20 صورة للمنتج.',
+            '*.exists' => 'عنصر مختار غير موجود.',
+            'category_ids.*.exists' => 'قسم مختار غير موجود.',
+        ]);
+
+        if (DB::table('products')->where('slug', $data['slug'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
+            throw ValidationException::withMessages(['slug' => 'هذا الرابط مستخدم لمنتج آخر. غيّره قليلاً.']);
+        }
+        if (! empty($data['sku'])) {
+            $variantId = $id ? DB::table('product_variants')->where('product_id', $id)->min('id') : null;
+            if (DB::table('product_variants')->where('sku', $data['sku'])->when($variantId, fn ($q) => $q->where('id', '!=', $variantId))->exists()) {
+                throw ValidationException::withMessages(['sku' => 'رمز SKU مستخدم لمنتج آخر.']);
+            }
+        }
+        return $data;
+    }
+
+    private function productRow(array $d): array
+    {
+        $cats = array_values(array_unique(array_map('intval', $d['category_ids'] ?? [])));
+        $primary = ! empty($d['category_id']) && in_array((int) $d['category_id'], $cats, true) ? (int) $d['category_id'] : ($cats[0] ?? null);
+        $clean = fn ($list) => array_values(array_filter(array_map(fn ($x) => is_string($x) ? trim($x) : $x, $list ?? []), fn ($x) => $x !== '' && $x !== null));
+
+        return [
+            'slug' => $d['slug'],
+            'name_ar' => $d['name_ar'],
+            'name_en' => trim((string) ($d['name_en'] ?? '')) ?: null,
+            'short_description' => trim((string) ($d['short_description'] ?? '')) ?: null,
+            'description_ar' => $this->html->clean($d['description'] ?? null),
+            'highlights' => json_encode($clean($d['highlights'] ?? []), JSON_UNESCAPED_UNICODE),
+            'specs' => json_encode(array_values(array_filter(array_map(
+                fn ($s) => ['k' => trim((string) ($s['k'] ?? '')), 'v' => trim((string) ($s['v'] ?? ''))], $d['specs'] ?? []
+            ), fn ($s) => $s['k'] !== '' && $s['v'] !== '')), JSON_UNESCAPED_UNICODE),
+            'meta_title' => trim((string) ($d['meta_title'] ?? '')) ?: null,
+            'meta_description' => trim((string) ($d['meta_description'] ?? '')) ?: null,
+            'category_id' => $primary,
+            'brand_id' => $d['brand_id'] ?? null,
+            'is_visible' => (bool) ($d['is_visible'] ?? true),
+            'is_featured' => (bool) ($d['is_featured'] ?? false),
+            'updated_at' => now(),
+        ];
+    }
+
+    private function saveRelations(int $id, array $d, bool $new): void
+    {
+        // السعر والمخزون: السعر الأصلي + سعر الخصم ← price = السعر الذي يدفعه العميل، compare_at_price = السعر قبل الخصم
+        $sale = isset($d['sale_price']) && $d['sale_price'] !== '' && $d['sale_price'] !== null;
+        $variant = [
+            'price' => $sale ? $d['sale_price'] : $d['price'],
+            'compare_at_price' => $sale ? $d['price'] : null,
+            'stock_qty' => (int) $d['stock_qty'],
+            'low_stock_threshold' => (int) ($d['low_stock_threshold'] ?? 5),
+            'weight_grams' => isset($d['weight_kg']) && $d['weight_kg'] !== '' ? (int) round($d['weight_kg'] * 1000) : null,
+            'updated_at' => now(),
+        ];
+        $variantId = $new ? null : DB::table('product_variants')->where('product_id', $id)->min('id');
+        if ($variantId) {
+            DB::table('product_variants')->where('id', $variantId)->update($variant + (! empty($d['sku']) ? ['sku' => $d['sku']] : []));
+        } else {
+            DB::table('product_variants')->insert($variant + [
+                'product_id' => $id, 'sku' => $d['sku'] ?? ('P'.$id.'-'.Str::upper(Str::random(5))), 'created_at' => now(),
+            ]);
+        }
+
+        // الأقسام
+        DB::table('category_product')->where('product_id', $id)->delete();
+        foreach (array_unique(array_map('intval', $d['category_ids'] ?? [])) as $cid) {
+            DB::table('category_product')->insert(['category_id' => $cid, 'product_id' => $id]);
+        }
+
+        // الصور بالترتيب: الأولى هي الصورة الرئيسية
+        DB::table('product_images')->where('product_id', $id)->delete();
+        foreach (array_values($d['images'] ?? []) as $i => $img) {
+            $media = ! empty($img['media_id']) ? DB::table('media')->find($img['media_id']) : null;
+            $url = $media->path ?? ($img['url'] ?? null);
+            if (! $url || ! preg_match('#^(uploads|images)/[\w./-]+$#', $url)) {
+                continue;
+            }
+            DB::table('product_images')->insert([
+                'product_id' => $id, 'media_id' => $media->id ?? null, 'url' => $url,
+                'alt_ar' => $media->alt ?? ($img['alt'] ?? null), 'sort_order' => $i,
+            ]);
+        }
+        Cache::forget('sitemap.xml');
+    }
+
+    private function deleteProducts(array $ids): void
+    {
+        if (! $ids) {
+            return;
+        }
+        // الطلبات السابقة تحتفظ باسم المنتج وسعره، لذلك الحذف آمن
+        DB::table('products')->whereIn('id', $ids)->delete();
+        Cache::forget('sitemap.xml');
+    }
+
+    private function uniqueSlug(string $slug): string
+    {
+        $s = $slug;
+        for ($n = 2; DB::table('products')->where('slug', $s)->exists(); $n++) {
+            $s = preg_replace('/-\d+$/', '', $slug)."-$n";
+        }
+
+        return $s;
+    }
+
+    public function full(int $id): array
+    {
+        $p = DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
+        $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->first();
+        $sale = $v && $v->compare_at_price !== null;
+        $images = DB::table('product_images as i')->leftJoin('media as m', 'm.id', '=', 'i.media_id')
+            ->where('i.product_id', $id)->orderBy('i.sort_order')->orderBy('i.id')
+            ->get(['i.url', 'i.media_id', 'm.alt', 'i.alt_ar', 'm.thumb_path']);
+
+        return [
+            'id' => $p->id, 'slug' => $p->slug, 'name_ar' => $p->name_ar, 'name_en' => $p->name_en,
+            'short_description' => $p->short_description, 'description' => $p->description_ar,
+            'highlights' => json_decode($p->highlights ?? '[]', true) ?: [],
+            'specs' => json_decode($p->specs ?? '[]', true) ?: [],
+            'meta_title' => $p->meta_title, 'meta_description' => $p->meta_description,
+            'price' => $v ? (float) ($sale ? $v->compare_at_price : $v->price) : 0,
+            'sale_price' => $sale ? (float) $v->price : null,
+            'sku' => $v->sku ?? null, 'stock_qty' => (int) ($v->stock_qty ?? 0),
+            'low_stock_threshold' => (int) ($v->low_stock_threshold ?? 5),
+            'weight_kg' => $v && $v->weight_grams !== null ? $v->weight_grams / 1000 : null,
+            'category_id' => $p->category_id,
+            'category_ids' => DB::table('category_product')->where('product_id', $id)->pluck('category_id')->map(fn ($x) => (int) $x)->all(),
+            'brand_id' => $p->brand_id,
+            'images' => $images->map(fn ($i) => ['url' => $i->url, 'thumb' => $i->thumb_path ?: $i->url, 'media_id' => $i->media_id, 'alt' => $i->alt ?? $i->alt_ar])->all(),
+            'is_visible' => (bool) $p->is_visible, 'is_featured' => (bool) $p->is_featured,
+            'updated_at' => $p->updated_at,
+        ];
+    }
+
+    private function log(Request $request, string $action, ?int $id, array $details): void
+    {
+        DB::table('audit_log')->insert([
+            'admin_id' => $request->user('admin')->id, 'action' => $action, 'entity' => 'product', 'entity_id' => $id,
+            'details' => json_encode($details, JSON_UNESCAPED_UNICODE), 'ip' => $request->ip(), 'created_at' => now(),
+        ]);
+    }
+}

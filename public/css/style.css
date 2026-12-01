@@ -1696,3 +1696,27 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
 .sr-name:hover { color: #c7511f; text-decoration: underline; }
 .cp-qty { font-size: 12px; font-weight: 500; color: #565959; margin-inline-start: 8px; padding-inline-start: 8px; border-inline-start: 1px solid #d5d9d9; }
 .brand-ph { display: grid; place-items: center; width: 100%; height: 100%; font-size: 15px; font-weight: 800; color: #565959; direction: ltr; }
+
+/* وصف المنتج من محرر لوحة التحكم */
+.pd-rich { line-height: 1.9; color: #1f2937; overflow-wrap: anywhere; }
+.pd-rich > * + * { margin-top: .8em; }
+.pd-rich h2 { font-size: 20px; } .pd-rich h3 { font-size: 17px; } .pd-rich h4 { font-size: 15px; }
+.pd-rich ul, .pd-rich ol { padding-inline-start: 1.4em; }
+.pd-rich ul { list-style: disc; } .pd-rich ol { list-style: decimal; }
+.pd-rich a { color: #007185; text-decoration: underline; }
+.pd-rich img { max-width: 100%; height: auto; border-radius: 8px; }
+.pd-rich blockquote { border-inline-start: 4px solid #d5d9d9; padding: 4px 14px; color: #4b5563; background: #f7f8f8; border-radius: 0 6px 6px 0; }
+.pd-rich pre { background: #0f1111; color: #f3f4f6; padding: 12px; border-radius: 8px; overflow-x: auto; direction: ltr; text-align: left; font-size: 13px; }
+.pd-rich iframe.ql-video { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 8px; }
+.pd-rich .ql-align-center { text-align: center; } .pd-rich .ql-align-right { text-align: right; }
+.pd-rich .ql-align-left { text-align: left; } .pd-rich .ql-align-justify { text-align: justify; }
+.pd-rich .ql-direction-rtl { direction: rtl; }
+.pd-rich .ql-size-small { font-size: .8em; } .pd-rich .ql-size-large { font-size: 1.4em; } .pd-rich .ql-size-huge { font-size: 2em; }
+.pd-rich .ql-indent-1 { padding-inline-start: 2em; }
+.pd-rich .ql-indent-2 { padding-inline-start: 4em; }
+.pd-rich .ql-indent-3 { padding-inline-start: 6em; }
+.pd-rich .ql-indent-4 { padding-inline-start: 8em; }
+.pd-rich .ql-indent-5 { padding-inline-start: 10em; }
+.pd-rich .ql-indent-6 { padding-inline-start: 12em; }
+.pd-rich .ql-indent-7 { padding-inline-start: 14em; }
+.pd-rich .ql-indent-8 { padding-inline-start: 16em; }

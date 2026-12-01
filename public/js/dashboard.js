@@ -85,25 +85,6 @@
     updateNewCount();
   });
 
-  // المنتجات
-  function drawProducts() {
-    $('t3').innerHTML = '<thead><tr><th>المنتج</th><th>القسم</th><th class="num">السعر</th><th>المخزون</th><th>الظهور</th></tr></thead><tbody>' +
-      PRODUCTS.map(p => {
-        const col = p[4] === 0 ? 'var(--r)' : p[4] <= 5 ? 'var(--c1)' : 'var(--g)';
-        const thumb = p[1].includes('/') ? `<img src="${p[1]}" alt="">` : p[1];
-        return `<tr><td><div class="pr"><span class="thumb">${thumb}</span><b>${p[0]}</b></div></td>` +
-          `<td>${p[2]}</td><td class="num">${kwd(p[3])}</td>` +
-          `<td><div class="st"><span class="tr"><i style="width:${Math.min(100, p[4] * 2.5)}%;background:${col}"></i></span><span>${p[4]}</span></div></td>` +
-          `<td><button class="tg${p[5] ? ' on' : ''}" aria-label="الظهور في المتجر: ${p[0]}" aria-pressed="${p[5]}"></button></td></tr>`;
-      }).join('') + '</tbody>';
-  }
-  $('t3').addEventListener('click', e => {
-    const b = e.target.closest('.tg');
-    if (!b) return;
-    b.classList.toggle('on');
-    b.setAttribute('aria-pressed', b.classList.contains('on'));
-  });
-
   // تنبيهات المخزون والأكثر مبيعاً والدول
   $('al').innerHTML = PRODUCTS.filter(p => p[4] <= 5).map(p =>
     `<div><span>${p[0]}</span><span class="pill ${p[4] === 0 ? 'p-x' : 'p-pr'}">${p[4] === 0 ? 'نفد' : 'متبقي ' + p[4]}</span></div>`
@@ -325,7 +306,7 @@
     }
   });
 
-  drawLatest(); drawOrders(); drawProducts(); chart(14); updateNewCount();
+  drawLatest(); drawOrders(); chart(14); updateNewCount();
   // فتح صفحة مباشرة من الرابط، مثل dashboard.html#categories
   const fromHash = () => {
     const v = location.hash.slice(1);
