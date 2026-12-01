@@ -1,7 +1,13 @@
 // فتح وإغلاق القائمة الجانبية
 const body = document.body;
+// روابط بدون صفحة (href="#") مثل «الأقسام» و«السلة»: لا تنتقل لأي صفحة.
+// مهم في صفحات المنتج والقسم والعلامة (فيها <base href="/">) حتى لا ترجع للرئيسية
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href="#"]');
+  if (a) e.preventDefault();
+}, true);
 document.querySelectorAll('[data-open-drawer]').forEach(btn =>
-  btn.addEventListener('click', () => body.classList.add('drawer-open'))
+  btn.addEventListener('click', e => { e.preventDefault(); body.classList.add('drawer-open'); })
 );
 document.querySelectorAll('[data-close-drawer]').forEach(el =>
   el.addEventListener('click', () => body.classList.remove('drawer-open'))
