@@ -107,14 +107,6 @@
     $('clearCart').hidden = empty;
     $('cartSubline').innerHTML = empty ? '' : `المجموع (${t.count} ${t.count === 1 ? 'منتج' : 'منتجات'}): <b>${kwd(t.subtotal)}</b>`;
 
-    // شريط الشحن المجاني
-    const left = t.ship.freeOver - t.subtotal;
-    $('shipProgress').hidden = empty;
-    $('shipProgress').classList.toggle('done', t.freeShip);
-    $('shipProgressText').innerHTML = t.freeShip
-      ? '✓ طلبك مؤهل لـ<b>شحن مجاني</b>'
-      : `أضف منتجات بقيمة <b>${kwd(left)}</b> للحصول على <b>شحن مجاني</b>`;
-    $('shipProgressBar').style.width = `${Math.min(100, (t.subtotal / t.ship.freeOver) * 100)}%`;
 
     // محفوظ لوقت لاحق
     const saved = Cart.saved();
