@@ -98,7 +98,7 @@ const Cart = (function () {
         <button type="button" class="cd-btn cd-continue">متابعة التسوق</button>
         <a href="#" class="cd-btn cd-checkout">التوجه إلى الدفع</a>
       </div>
-      <a href="cart.html" class="cd-full">عرض السلة كاملة</a>
+      <a href="cart.html" class="cd-full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>عرض السلة كاملة</a>
     </div>`;
   document.body.append(overlay, drawer);
 

@@ -953,8 +953,16 @@ body.cart-open { overflow: hidden; }
 .cd-continue:hover { background: #f0f2f2; }
 .cd-checkout { background: #ffd814; border: 1px solid #fcd200; color: #0f1111; }
 .cd-checkout:hover { background: #f7ca00; }
-.cd-full { display: block; text-align: center; margin-top: 10px; font-size: 13px; font-weight: 700; color: #007185; }
-.cd-full:hover { color: #c7511f; text-decoration: underline; }
+.cd-full {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 44px; margin-top: 8px; border-radius: 999px;
+  background: #067d62; border: 1px solid #056b54; color: #fff;
+  font-size: 14px; font-weight: 700; transition: background .15s;
+}
+.cd-full svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.cd-full:hover { background: #056b54; }
+.cd-full:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
+.cart-drawer.is-empty .cd-full { display: none; }
 .cd-btn:focus-visible, .cd-close:focus-visible, .cd-del:focus-visible, .cd-qty button:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .cart-drawer, .cart-overlay, .cd-item { transition: none; } }
 
