@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
 use App\Http\Controllers\Admin\ProductController as AdminProducts;
 use App\Http\Controllers\StoreProductController;
+use App\Http\Controllers\StoreSearchController;
 use App\Http\Controllers\Admin\SystemController as AdminSystem;
 use App\Http\Controllers\Admin\SettingsController as AdminSettings;
 use App\Services\Settings;
@@ -58,6 +59,9 @@ Route::prefix('api')->group(function () {
 
     // الصفحة الرئيسية للمتجر: الأقسام بالترتيب ومنتجاتها
     Route::get('home', fn () => AdminHome::publicData());
+
+    // البحث في المنتجات (البحث المباشر وصفحة النتائج)
+    Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1');
 
     // بيانات منتج للعملاء
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');

@@ -1722,3 +1722,4 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
 .pd-rich .ql-indent-8 { padding-inline-start: 16em; }
 /* بطاقات الأقسام بدون البنر فوقها (ترتيب من واجهة المتجر) */
 .acr-solo .acr { margin-top: 16px !important; }
+.atl-ph { display: grid; place-items: center; width: 100%; height: 100%; font-size: 28px; color: #b0b5b5; background: #f7f8f8; }

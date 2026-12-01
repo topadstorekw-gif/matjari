@@ -28,6 +28,10 @@ class HomeSectionController extends Controller
             $sections = DB::table('home_sections')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
             $active = DB::table('categories')->where('is_active', true)->pluck('name_ar', 'id');
             foreach ($sections as $s) {
+                if ($s->type === 'categories') {
+                    $out[] = ['type' => 'categories', 'title' => $s->title, 'cards' => self::cards($s)];
+                    continue;
+                }
                 if ($s->type !== 'products') {
                     $out[] = ['type' => $s->type, 'title' => $s->title];
                     continue;
@@ -50,6 +54,37 @@ class HomeSectionController extends Controller
 
             return ['sections' => $out];
         });
+    }
+
+    /**
+     * بطاقات الأقسام للمتجر: كل بطاقة لها عنوان وحتى 4 أقسام (صورة واسم)
+     * null = لم تُضبط بعد (يبقى تصميم المتجر الحالي)، [] = لا توجد بطاقات ظاهرة
+     */
+    public static function cards(object $s): ?array
+    {
+        $cfg = json_decode($s->config ?? 'null', true);
+        if (! is_array($cfg) || ! array_key_exists('cards', $cfg)) {
+            return null;
+        }
+        $ids = collect($cfg['cards'])->pluck('category_ids')->flatten()->unique()->all();
+        $cats = DB::table('categories as c')->leftJoin('media as m', 'm.id', '=', 'c.media_id')
+            ->whereIn('c.id', $ids ?: [0])->where('c.is_active', true)
+            ->get(['c.id', 'c.name_ar', 'c.image_url', 'm.alt'])->keyBy('id');
+        $out = [];
+        foreach ($cfg['cards'] as $card) {
+            $items = [];
+            foreach ($card['category_ids'] ?? [] as $id) {
+                if ($c = $cats[$id] ?? null) {
+                    $items[] = ['id' => $c->id, 'name' => $c->name_ar, 'image' => $c->image_url, 'alt' => $c->alt ?: $c->name_ar,
+                        'link' => 'search.html?q='.rawurlencode($c->name_ar)];
+                }
+            }
+            if ($items) {
+                $out[] = ['title' => $card['title'], 'items' => $items, 'link' => $items[0]['link']];
+            }
+        }
+
+        return $out;
     }
 
     /** أقسام البلوك: category_ids، أو category_id للبلوكات القديمة */
@@ -134,9 +169,33 @@ class HomeSectionController extends Controller
         if ($s->type === 'products') {
             DB::table('home_sections')->where('id', $id)->update($this->validated($request) + ['updated_at' => now()]);
         } else {
-            // البنر وبطاقات الأقسام والعلامات: العنوان فقط
-            $title = $request->validate(['title' => ['nullable', 'string', 'max:120']])['title'] ?? null;
-            DB::table('home_sections')->where('id', $id)->update(['title' => $title ?: $s->title, 'updated_at' => now()]);
+            // البنر والعلامات: العنوان فقط. بطاقات الأقسام: العنوان + البطاقات
+            $rules = ['title' => ['nullable', 'string', 'max:120']];
+            if ($s->type === 'categories') {
+                $rules += [
+                    'cards' => ['present', 'array', 'max:8'],
+                    'cards.*.title' => ['required', 'string', 'max:60'],
+                    'cards.*.category_ids' => ['required', 'array', 'min:1', 'max:4'],
+                    'cards.*.category_ids.*' => ['integer', 'exists:categories,id'],
+                ];
+            }
+            $d = $request->validate($rules, [
+                'cards.max' => 'الحد الأقصى 8 بطاقات.',
+                'cards.*.title.required' => 'اكتب عنوان البطاقة.',
+                'cards.*.title.max' => 'عنوان البطاقة طويل جداً (60 حرفاً).',
+                'cards.*.category_ids.required' => 'اختر قسماً واحداً على الأقل في كل بطاقة.',
+                'cards.*.category_ids.min' => 'اختر قسماً واحداً على الأقل في كل بطاقة.',
+                'cards.*.category_ids.max' => 'كل بطاقة تعرض 4 أقسام كحد أقصى.',
+                'cards.*.category_ids.*.exists' => 'قسم مختار غير موجود.',
+            ]);
+            $changes = ['title' => ($d['title'] ?? null) ?: $s->title, 'updated_at' => now()];
+            if ($s->type === 'categories') {
+                $changes['config'] = json_encode(['cards' => array_map(fn ($c) => [
+                    'title' => trim($c['title']),
+                    'category_ids' => array_values(array_unique(array_map('intval', $c['category_ids']))),
+                ], $d['cards'])], JSON_UNESCAPED_UNICODE);
+            }
+            DB::table('home_sections')->where('id', $id)->update($changes);
         }
         $this->touch($request, 'home.update', $id);
 
@@ -294,6 +353,7 @@ class HomeSectionController extends Controller
             'category_names' => array_values(array_filter(array_map(fn ($id) => $names[$id] ?? null, $ids))),
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
             'is_active' => (bool) $s->is_active, 'products' => $count,
+            'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
         ];
     }
 

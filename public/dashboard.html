@@ -487,6 +487,26 @@
         </form>
       </dialog>
 
+      <!-- نافذة بطاقات الأقسام -->
+      <dialog class="dlg dlg-md" id="ccDlg" aria-labelledby="ccDlgTitle">
+        <form id="ccForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="ccDlgTitle">بطاقات الأقسام</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <p class="s">البطاقات تظهر تحت البنر، 4 بطاقات في الصف على الكمبيوتر وبطاقتين على الجوال. كل بطاقة لها عنوان وحتى 4 أقسام تظهر بصورها.</p>
+            <ol class="cc-list" id="ccList"></ol>
+            <button type="button" class="pe-imgs-empty cc-add" id="ccAdd">+ إضافة بطاقة</button>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="ccMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="ccSave">حفظ البطاقات</button>
+          </div>
+        </form>
+      </dialog>
+
       <!-- العلامات التجارية -->
       <section id="brands" class="view" hidden>
         <div class="head mb">

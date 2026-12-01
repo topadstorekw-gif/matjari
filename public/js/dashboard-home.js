@@ -7,7 +7,7 @@
   let picked = [];   // الأقسام المختارة في البلوك بالترتيب
   const TYPE = {
     hero: ['البنر الرئيسي', 'الصورة الكبيرة أعلى الصفحة'],
-    categories: ['بطاقات الأقسام', 'البطاقات الأربع تحت البنر'],
+    categories: ['بطاقات الأقسام', 'بطاقات تحت البنر، في كل بطاقة عنوان وأقسام بصورها'],
     brands: ['العلامات التجارية', 'شعارات الشركات ورابط «عرض كل الشركات»']
   };
   const ICON = {
@@ -39,7 +39,9 @@
       const [name, sub] = prod ? [s.title, null] : TYPE[s.type];
       const detail = prod
         ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج`
-        : esc(sub);
+        : s.type === 'categories'
+          ? (Array.isArray(s.cards) ? (s.cards.length ? `${s.cards.length === 1 ? 'بطاقة واحدة' : s.cards.length === 2 ? 'بطاقتان' : s.cards.length + ' بطاقات'}: ${esc(s.cards.map(c => c.title).join('، '))}` : 'لا توجد بطاقات') : 'التصميم الحالي · اضغط ✎ لاختيار البطاقات والأقسام')
+          : esc(sub);
       const empty = prod && s.products === 0;
       return `<li data-id="${s.id}" class="${s.is_active ? '' : 'off'}">
         <span class="hs-n">${i + 1}</span>
@@ -57,7 +59,9 @@
           <button type="button" class="cbtn" data-act="down" aria-label="إنزال" title="إنزال"${i === sections.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
           <button type="button" class="cbtn" data-act="bottom" aria-label="نقل لأسفل الصفحة" title="لأسفل الصفحة"${i === sections.length - 1 ? ' disabled' : ''}>${ICON.bottom}</button>
           ${prod ? `<button type="button" class="cbtn" data-act="edit" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
-          <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>` : '<span class="hs-fixed" title="قسم أساسي: يمكن إخفاؤه فقط"></span>'}` : ''}
+          <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
+            : s.type === 'categories' ? `<button type="button" class="cbtn" data-act="cards" aria-label="تعديل بطاقات الأقسام" title="تعديل البطاقات">${ICON.edit}</button><span class="hs-fixed hs-fixed-1"></span>`
+            : '<span class="hs-fixed" title="قسم أساسي: يمكن إخفاؤه فقط"></span>'}` : ''}
         </div>
       </li>`;
     }).join('');
@@ -69,6 +73,7 @@
     const s = sections.find(x => x.id === Number(b.closest('li').dataset.id));
     const act = b.dataset.act;
     if (act === 'edit') return openForm(s);
+    if (act === 'cards') return openCards(s);
     b.disabled = true;
     try {
       if (act === 'active') {
@@ -184,6 +189,118 @@
       });
       $('hsFormMsg').textContent = err.message; $('hsFormMsg').className = 'save-msg err';
     } finally { btn.disabled = false; }
+  });
+
+  // ===== بطاقات الأقسام =====
+  const ccDlg = $('ccDlg'), ccList = $('ccList');
+  let ccSection = null, ccCards = [];
+  const MAX_CARDS = 8, MAX_CATS = 4;
+  async function openCards(s) {
+    ccSection = s;
+    try { cats = (await Api.get('admin/categories')).categories; } catch (e) { msg(e.message, 'err'); return; }
+    // أول مرة: نقترح بطاقات من الأقسام الرئيسية حتى يرى صاحب المتجر شكلاً جاهزاً يعدّل عليه
+    ccCards = Array.isArray(s.cards) ? s.cards.map(c => ({ title: c.title, ids: [...c.category_ids], q: '' })) : suggest();
+    $('ccMsg').textContent = '';
+    renderCards();
+    ccDlg.showModal();
+    ccList.querySelector('input')?.focus();
+  }
+  function suggest() {
+    const tops = cats.filter(c => !c.parent_id && c.is_active);
+    const out = [];
+    for (let i = 0; i < Math.min(4, Math.ceil(tops.length / 4)); i++) {
+      const group = tops.slice(i * 4, i * 4 + 4);
+      if (group.length) out.push({ title: `تسوّق ${group[0].name_ar}`, ids: group.map(c => c.id), q: '' });
+    }
+    return out;
+  }
+  const catById = id => cats.find(c => c.id === id);
+  function cardHtml(c, i) {
+    const q = c.q.trim().toLowerCase();
+    const kids = {};
+    cats.forEach(x => { (kids[x.parent_id || 0] = kids[x.parent_id || 0] || []).push(x); });
+    const show = new Set();
+    if (q) cats.filter(x => x.name_ar.toLowerCase().includes(q)).forEach(x => { for (let p = x; p; p = catById(p.parent_id)) show.add(p.id); });
+    const full = c.ids.length >= MAX_CATS;
+    const opts = [];
+    const walk = (pid, d) => (kids[pid] || []).forEach(x => {
+      if (q && !show.has(x.id)) return;
+      const on = c.ids.includes(x.id);
+      opts.push(`<label class="pe-cat" style="--d:${d}"><input type="checkbox" value="${x.id}"${on ? ' checked' : ''}${!on && full ? ' disabled' : ''}> <span>${esc(x.name_ar)}</span>${x.is_active ? '' : ' <em>(مخفي)</em>'}</label>`);
+      walk(x.id, d + 1);
+    });
+    walk(0, 0);
+    return `<li data-i="${i}">
+      <div class="cc-head"><b>البطاقة ${i + 1}</b>
+        <span><button type="button" class="cbtn" data-cc="up" aria-label="تقديم البطاقة"${i === 0 ? ' disabled' : ''}>${ICON.up}</button><button type="button" class="cbtn" data-cc="down" aria-label="تأخير البطاقة"${i === ccCards.length - 1 ? ' disabled' : ''}>${ICON.down}</button><button type="button" class="cbtn danger" data-cc="del" aria-label="حذف البطاقة">${ICON.del}</button></span></div>
+      <div class="fld"><label for="ccT${i}">عنوان البطاقة</label><input class="fi" id="ccT${i}" data-cc-title maxlength="60" value="${esc(c.title)}" placeholder="مثال: تسوّق السماعات"><small class="ferr"></small></div>
+      <div class="cc-tiles">${c.ids.map(id => { const x = catById(id); return x ? `<span class="cc-tile">${x.image ? `<img src="${esc(x.image)}" alt="">` : '<i></i>'}<small>${esc(x.name_ar)}</small><button type="button" data-cc-unpick="${id}" aria-label="إزالة ${esc(x.name_ar)}">×</button></span>` : ''; }).join('')}${c.ids.length < MAX_CATS ? `<span class="cc-tile cc-empty">${MAX_CATS - c.ids.length === MAX_CATS ? 'اختر حتى 4 أقسام' : `+ ${MAX_CATS - c.ids.length}`}</span>` : ''}</div>
+      <details class="cc-pick"${c.ids.length ? '' : ' open'}><summary>اختيار الأقسام (${c.ids.length}/${MAX_CATS})</summary>
+        <input class="fi pe-cat-q" data-cc-q value="${esc(c.q)}" type="search" placeholder="ابحث عن قسم" aria-label="بحث في الأقسام">
+        <div class="pe-cats">${opts.join('') || '<p class="hint">لا توجد أقسام مطابقة.</p>'}</div>
+      </details>
+      <small class="ferr cc-err"></small>
+    </li>`;
+  }
+  function renderCards(focusSel) {
+    const open = [...ccList.querySelectorAll('details')].map(d => d.open);
+    ccList.innerHTML = ccCards.map(cardHtml).join('');
+    ccList.querySelectorAll('details').forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; });
+    $('ccAdd').hidden = ccCards.length >= MAX_CARDS;
+    if (focusSel) ccList.querySelector(focusSel)?.focus();
+  }
+  $('ccAdd').addEventListener('click', () => {
+    ccCards.push({ title: '', ids: [], q: '' });
+    renderCards(`li[data-i="${ccCards.length - 1}"] [data-cc-title]`);
+    ccList.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  ccList.addEventListener('input', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    $('ccMsg').textContent = '';
+    const c = ccCards[Number(li.dataset.i)];
+    if (e.target.matches('[data-cc-title]')) { c.title = e.target.value; e.target.closest('.fld').classList.remove('invalid'); }
+    if (e.target.matches('[data-cc-q]')) { c.q = e.target.value; renderCards(`li[data-i="${li.dataset.i}"] [data-cc-q]`); }
+  });
+  ccList.addEventListener('change', e => {
+    if (e.target.type !== 'checkbox') return;
+    const li = e.target.closest('li'), c = ccCards[Number(li.dataset.i)], id = Number(e.target.value);
+    $('ccMsg').textContent = '';
+    c.ids = e.target.checked ? [...c.ids.filter(x => x !== id), id].slice(0, MAX_CATS) : c.ids.filter(x => x !== id);
+    renderCards();
+  });
+  ccList.addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    const i = Number(li.dataset.i);
+    const un = e.target.closest('[data-cc-unpick]');
+    if (un) { ccCards[i].ids = ccCards[i].ids.filter(x => x !== Number(un.dataset.ccUnpick)); renderCards(); return; }
+    const b = e.target.closest('[data-cc]');
+    if (!b || b.disabled) return;
+    if (b.dataset.cc === 'del') ccCards.splice(i, 1);
+    else { const j = i + (b.dataset.cc === 'up' ? -1 : 1); [ccCards[i], ccCards[j]] = [ccCards[j], ccCards[i]]; }
+    renderCards();
+  });
+  ccDlg.addEventListener('click', e => { if (e.target === ccDlg) ccDlg.close(); });
+  ccDlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => ccDlg.close()));
+  $('ccForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    let bad = null;
+    ccCards.forEach((c, i) => {
+      const li = ccList.children[i];
+      if (!c.title.trim()) { const f = li.querySelector('.fld'); f.classList.add('invalid'); f.querySelector('.ferr').textContent = 'اكتب عنوان البطاقة.'; bad = bad || li.querySelector('[data-cc-title]'); }
+      if (!c.ids.length) { li.querySelector('.cc-err').textContent = 'اختر قسماً واحداً على الأقل.'; li.querySelector('details').open = true; bad = bad || li.querySelector('[data-cc-q]'); }
+    });
+    if (bad) { bad.focus(); bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('ccMsg').textContent = 'أكمل البطاقات المحددة باللون الأحمر.'; $('ccMsg').className = 'save-msg err'; return; }
+    const btn = $('ccSave');
+    btn.disabled = true;
+    $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
+    try {
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids })) });
+      ccDlg.close();
+      await load();
+      msg('✓ تم حفظ بطاقات الأقسام.', 'ok');
+      list.querySelector(`li[data-id="${r.section.id}"]`)?.classList.add('flash');
+    } catch (err) { $('ccMsg').textContent = err.message; $('ccMsg').className = 'save-msg err'; }
+    finally { btn.disabled = false; }
   });
 
   function applyRole(admin) {

@@ -9,15 +9,21 @@
   if (input) input.value = q;
   document.title = q ? `${q} | نتائج البحث | متجري` : 'نتائج البحث | متجري';
 
-  const all = q ? window.ProductSearch.find(q) : [];
+  let all = [], isDb = false;
   const state = { sections: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'relevance' };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // اسم القسم: من الخادم مباشرة، أو من الكتالوج التجريبي
+  const label = id => isDb ? id : Catalog.sectionTitle(id);
+  const cardOf = p => isDb ? Catalog.dbCard(p.db) : Catalog.card(p.raw, p.section, Number(p.id.split('-').pop()));
 
   // ===== الأقسام الموجودة في النتائج مع العدد =====
-  const counts = {};
-  all.forEach(p => { counts[p.section] = (counts[p.section] || 0) + 1; });
-  $('spSections').innerHTML = Object.keys(counts).length
-    ? Object.entries(counts).map(([id, n]) => `<label class="spf-check"><input type="checkbox" value="${id}"> ${Catalog.sectionTitle(id)} <span class="spf-n">(${n})</span></label>`).join('')
-    : '<p class="spf-none">—</p>';
+  function drawSections() {
+    const counts = {};
+    all.forEach(p => { if (p.section) counts[p.section] = (counts[p.section] || 0) + 1; });
+    $('spSections').innerHTML = Object.keys(counts).length
+      ? Object.entries(counts).map(([id, n]) => `<label class="spf-check"><input type="checkbox" value="${esc(id)}"> ${esc(label(id))} <span class="spf-n">(${n})</span></label>`).join('')
+      : '<p class="spf-none">—</p>';
+  }
 
   function filtered() {
     let list = all.filter(p =>
@@ -45,7 +51,7 @@
     $('spFilterCount').textContent = n ? `(${n})` : '';
     $('spClear').hidden = !n;
 
-    $('spGrid').innerHTML = list.map(p => Catalog.card(p.raw, p.section, Number(p.id.split('-').pop()))).join('');
+    $('spGrid').innerHTML = list.map(cardOf).join('');
     $('spGrid').hidden = !list.length;
     const empty = !list.length;
     $('spEmpty').hidden = !empty;
@@ -100,5 +106,19 @@
   $('spFilterBtn').addEventListener('click', () => toggle(!document.querySelector('.sp-filters').classList.contains('open')));
   $('spApply').addEventListener('click', () => { toggle(false); $('spGrid').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
-  render();
+  // النتائج من الخادم (منتجات المتجر)، أو من الكتالوج التجريبي إذا لم يتوفر الخادم
+  async function start() {
+    if (q && typeof Api !== 'undefined') {
+      $('spCount').textContent = 'جارٍ البحث…';
+      try {
+        const r = await Api.get('search?q=' + encodeURIComponent(q) + '&limit=200');
+        isDb = true;
+        all = r.products.map(p => ({ id: 'db-' + p.id, name: p.name, price: p.price, old: p.old, stock: p.stock, section: p.category || '', db: p }));
+      } catch (e) { isDb = false; }
+    }
+    if (!isDb) all = q ? window.ProductSearch.find(q) : [];
+    drawSections();
+    render();
+  }
+  start();
 })();

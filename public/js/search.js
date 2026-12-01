@@ -61,11 +61,33 @@
   window.ProductSearch = { find, highlight: (name, q) => highlight(name, String(q).trim().split(/\s+/)) };
   const resultsUrl = q => `search.html?q=${encodeURIComponent(q.trim())}`;
 
-  let active = -1, results = [];
-  function search(q) {
-    if (!norm(q)) { close(); return; }
+  // ===== البحث في قاعدة البيانات (الخادم)، والكتالوج التجريبي إذا لم يتوفر الخادم =====
+  let apiDown = typeof Api === 'undefined', token = 0;
+  // منتج من الخادم بنفس شكل منتجات الكتالوج (للعرض وزر «أضف»)
+  const fromDb = p => {
+    const id = 'db-' + p.id;
+    Catalog.byId[id] = { id, canonical: id, name: p.name, img: p.image || Catalog.IMG.headset, price: p.price, old: p.old, stock: p.stock };
+    return { id, name: p.name, img: p.image || Catalog.IMG.headset, url: '/p/' + encodeURIComponent(p.slug), stock: p.stock, price: p.price, old: p.old, sectionLabel: p.category || '' };
+  };
+  const fromCatalog = p => ({ id: p.id, name: p.name, img: p.img, url: Catalog.productUrl(p.name), stock: p.stock, price: p.price, old: p.old, sectionLabel: Catalog.sectionTitle(p.section) });
+  async function lookup(q) {
+    if (!apiDown) {
+      try {
+        const r = await Api.get('search?q=' + encodeURIComponent(q.trim()) + '&limit=8');
+        return { items: r.products.map(fromDb), total: r.total };
+      } catch (e) { apiDown = true; }
+    }
     const all = find(q);
-    results = all.slice(0, 8);
+    return { items: all.slice(0, 8).map(fromCatalog), total: all.length };
+  }
+
+  let active = -1, results = [];
+  async function search(q) {
+    if (!norm(q)) { close(); return; }
+    const my = ++token;
+    const { items, total } = await lookup(q);
+    if (my !== token) return;   // وصل رد أقدم بعد رد أحدث
+    results = items;
     active = -1;
     suggest.hidden = true;
     box.hidden = false;
@@ -76,10 +98,10 @@
     const rawWords = q.trim().split(/\s+/);
     box.innerHTML = `<p class="sr-count">${results.length} ${results.length === 1 ? 'نتيجة' : 'نتائج'}</p>` + results.map((p, i) => `
       <div class="sr-item" role="option" id="sr-${i}" data-id="${p.id}" aria-selected="false">
-        <a href="${Catalog.productUrl(p.name)}" class="sr-img" tabindex="-1"><img src="${p.img}" alt=""></a>
+        <a href="${p.url}" class="sr-img" tabindex="-1"><img src="${esc(p.img)}" alt=""></a>
         <span class="sr-info">
-          <a href="${Catalog.productUrl(p.name)}" class="sr-name">${highlight(p.name, rawWords)}</a>
-          <span class="sr-meta">${stockHtml(p.stock)}<span class="sr-sec">${Catalog.sectionTitle(p.section)}</span></span>
+          <a href="${p.url}" class="sr-name">${highlight(p.name, rawWords)}</a>
+          <span class="sr-meta">${stockHtml(p.stock)}${p.sectionLabel ? `<span class="sr-sec">${esc(p.sectionLabel)}</span>` : ''}</span>
         </span>
         <span class="sr-side">
           <b class="sr-price">${kwd(p.price)}</b>
@@ -87,9 +109,10 @@
           <button type="button" class="sr-add"${p.stock === 0 ? ' disabled' : ''} aria-label="أضف ${esc(p.name)} إلى السلة">${p.stock === 0 ? 'غير متوفر' : 'أضف'}</button>
         </span>
       </div>`).join('') +
-      `<a href="${resultsUrl(q)}" class="sr-all">إظهار كل النتائج${all.length > results.length ? ` (${all.length})` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>`;
+      `<a href="${resultsUrl(q)}" class="sr-all">إظهار كل النتائج${total > results.length ? ` (${total})` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>`;
   }
   function close() {
+    token++;
     box.hidden = true;
     box.innerHTML = '';
     suggest.hidden = false;

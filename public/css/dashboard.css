@@ -365,6 +365,27 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .chk-row { display: flex; align-items: center; gap: 8px; height: 42px; font-size: 14px; cursor: pointer; }
 .chk-row input { width: 18px; height: 18px; accent-color: #e77600; }
 
+/* بطاقات الأقسام */
+.dlg-md { width: min(720px, calc(100% - 24px)); }
+.cc-list { list-style: none; display: grid; gap: 12px; margin-top: 10px; }
+.cc-list > li { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; background: var(--card); }
+.cc-head { display: flex; justify-content: space-between; align-items: center; }
+.cc-head span { display: flex; gap: 2px; }
+.cc-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cc-tile { position: relative; display: grid; justify-items: center; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #0f1111; text-align: center; min-width: 0; }
+.cc-tile img, .cc-tile i { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 4px; background: #f7f8f8; display: block; }
+.cc-tile small { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-tile button { position: absolute; top: 3px; inset-inline-end: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(15,17,17,.75); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+.cc-empty { place-content: center; border-style: dashed; color: var(--mut); font-size: 12px; background: var(--soft); min-height: 80px; }
+.cc-pick summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--link); padding: 4px 0; }
+.cc-pick[open] summary { margin-bottom: 8px; }
+.cc-pick .pe-cats { max-height: 200px; margin-top: 6px; }
+.cc-err:empty { display: none; }
+.cc-err { display: block; }
+.cc-add { margin-top: 12px; padding: 16px; }
+.hs-fixed-1 { width: 28px; }
+@media (max-width: 600px) { .cc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* الأقسام المختارة في البلوك */
 .hs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .hs-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 14px; background: var(--ybg); border: 1px solid #e77600; font-size: 13px; font-weight: 600; }

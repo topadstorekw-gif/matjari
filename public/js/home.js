@@ -65,6 +65,18 @@
     r.sections.forEach(s => {
       if (s.type !== 'products') {
         rows = null;
+        // بطاقات الأقسام من لوحة التحكم (null = لم تُضبط بعد فيبقى التصميم الحالي)
+        if (s.type === 'categories' && Array.isArray(s.cards)) {
+          if (!s.cards.length || !blocks.categories) return;
+          blocks.categories.querySelector('.acr').innerHTML = s.cards.map(c => `
+            <div class="ac">
+              <h3>${esc(c.title)}</h3>
+              <div class="ag">${c.items.map(it => `
+                <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy">` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
+              </div>
+              <a href="${esc(c.link)}" class="lk">عرض المزيد</a>
+            </div>`).join('');
+        }
         if (blocks[s.type]) {
           if (s.type === 'brands' && s.title) { const h = blocks.brands.querySelector('h2'); if (h) h.textContent = s.title; }
           frag.appendChild(blocks[s.type]);
