@@ -685,7 +685,7 @@
       <!-- واجهة المتجر -->
       <section id="storefront" class="view" hidden>
         <div class="head mb">
-          <div><h2>واجهة المتجر</h2><p>رتّب أقسام الصفحة الرئيسية، وأضف أقسام منتجات، وأظهر أو أخفِ أي قسم</p></div>
+          <div><h2>واجهة المتجر</h2><p>رتّب أقسام الصفحة الرئيسية وصفوف صفحة المنتج، وأضف أقساماً، وأظهر أو أخفِ أي قسم</p></div>
           <div class="tools"><a class="btn o" href="index.html" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
         </div>
         <p class="readonly-note" id="hsReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
@@ -693,6 +693,23 @@
           <p class="cat-sum">الترتيب هنا هو ترتيب الصفحة الرئيسية من الأعلى إلى الأسفل. الأقسام التي لا تحتوي منتجات ظاهرة لا تظهر للعملاء.</p>
           <ol class="hslist" id="hsList"></ol>
           <p class="save-msg" id="hsMsg" role="status"></p>
+        </div>
+
+        <!-- صفحة المنتج: الصفوف أسفل المنتج -->
+        <div class="card pp-card" id="ppCard">
+          <div class="head mb">
+            <div><h3>صفحة المنتج: الصفوف أسفل المنتج</h3><p class="s">تظهر أسفل كل صفحة منتج بهذا الترتيب. كل المنتجات من قاعدة البيانات، والصف الفارغ لا يظهر.</p></div>
+            <div class="tools pp-add">
+              <select class="fi" id="ppType" aria-label="نوع الصف الجديد"></select>
+              <button type="button" class="btn o" id="ppAdd">+ إضافة صف</button>
+            </div>
+          </div>
+          <ol class="pplist" id="ppList"></ol>
+          <p class="note" id="ppEmpty" hidden>لا توجد صفوف. صفحة المنتج ستظهر بدون منتجات مقترحة.</p>
+          <div class="pp-foot">
+            <span class="save-msg" id="ppMsg" role="status"></span>
+            <button type="button" class="btn" id="ppSave">حفظ صفوف صفحة المنتج</button>
+          </div>
         </div>
       </section>
 
@@ -1090,6 +1107,7 @@
 <script src="js/dashboard-overview.js"></script>
 <script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
+<script src="js/dashboard-product-page.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>
 </body>

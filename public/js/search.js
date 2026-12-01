@@ -1,5 +1,5 @@
 // البحث المباشر في الهيدر: نتائج فورية أثناء الكتابة
-// يبحث في الكتالوج التجريبي، ويُربط ببحث الخادم عند ربط المنتجات
+// يبحث في منتجات المتجر من قاعدة البيانات
 (function () {
   const input = document.getElementById('searchInput');
   const box = document.getElementById('searchResults');
@@ -14,21 +14,6 @@
     .replace(/[ً-ْـ]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
     .replace(/\s+/g, ' ').trim();
-
-  // تبسيط الكلمة: حذف «ال» في البداية وعلامات الجمع (سماعات ← سماع، الشواحن ← شواحن)
-  const stem = w => {
-    if (w.length > 4 && w.startsWith('ال')) w = w.slice(2);
-    if (w.length > 4 && /(ات|ون|ين)$/.test(w)) w = w.slice(0, -2);
-    if (w.length > 3 && w.endsWith('ه')) w = w.slice(0, -1);
-    return w;
-  };
-
-  // منتج واحد لكل اسم (نفس المنتج يظهر في أكثر من قسم)
-  const products = Catalog.all.filter((p, i, arr) => arr.findIndex(x => x.name === p.name) === i)
-    .map(p => {
-      const b = p.brand ? Catalog.BRANDS[p.brand] : null;
-      return { ...p, key: norm(`${p.name} ${Catalog.sectionTitle(p.section)} ${b ? `${b.name} ${b.ar}` : ''}`) };
-    });
 
   function stockHtml(n) {
     if (n === 0) return '<span class="sr-stock out">نفد من المخزون</span>';
@@ -47,52 +32,36 @@
     return html;
   }
 
-  // كل المنتجات المطابقة مرتبة حسب الصلة (تستخدمها صفحة نتائج البحث أيضاً)
-  function find(q) {
-    const nq = norm(q || '');
-    if (!nq) return [];
-    const words = nq.split(' ').map(stem);
-    const score = p => words.filter(w => p.key.includes(w)).length;
-    // أولاً: المنتجات التي فيها كل الكلمات. إذا لا يوجد: التي فيها بعض الكلمات
-    let found = products.filter(p => score(p) === words.length);
-    if (!found.length && words.length > 1) found = products.filter(p => score(p) > 0);
-    return found.sort((a, b) => score(b) - score(a) || (b.stock > 0) - (a.stock > 0) || a.key.indexOf(words[0]) - b.key.indexOf(words[0]));
-  }
-  window.ProductSearch = { find, highlight: (name, q) => highlight(name, String(q).trim().split(/\s+/)) };
   const resultsUrl = q => `search.html?q=${encodeURIComponent(q.trim())}`;
 
-  // ===== البحث في قاعدة البيانات (الخادم)، والكتالوج التجريبي إذا لم يتوفر الخادم =====
-  let apiDown = typeof Api === 'undefined', token = 0;
-  // منتج من الخادم بنفس شكل منتجات الكتالوج (للعرض وزر «أضف»)
+  // ===== البحث في قاعدة البيانات (منتجات المتجر فقط) =====
+  let token = 0;
+  // منتج من الخادم (للعرض وزر «أضف»)
   const fromDb = p => {
     const id = 'db-' + p.id;
-    Catalog.byId[id] = { id, canonical: id, name: p.name, img: p.image || Catalog.IMG.headset, price: p.price, old: p.old, stock: p.stock };
-    return { id, name: p.name, img: p.image || Catalog.IMG.headset, url: '/p/' + encodeURIComponent(p.slug), stock: p.stock, price: p.price, old: p.old, sectionLabel: p.category || '' };
+    Catalog.byId[id] = { id, canonical: id, name: p.name, img: p.image || Catalog.IMG.placeholder, price: p.price, old: p.old, stock: p.stock };
+    return { id, name: p.name, img: p.image || Catalog.IMG.placeholder, url: '/p/' + encodeURIComponent(p.slug), stock: p.stock, price: p.price, old: p.old, sectionLabel: p.category || '' };
   };
-  const fromCatalog = p => ({ id: p.id, name: p.name, img: p.img, url: Catalog.productUrl(p.name), stock: p.stock, price: p.price, old: p.old, sectionLabel: Catalog.sectionTitle(p.section) });
   async function lookup(q) {
-    if (!apiDown) {
-      try {
-        const r = await Api.get('search?q=' + encodeURIComponent(q.trim()) + '&limit=8');
-        return { items: r.products.map(fromDb), total: r.total };
-      } catch (e) { apiDown = true; }
-    }
-    const all = find(q);
-    return { items: all.slice(0, 8).map(fromCatalog), total: all.length };
+    if (typeof Api === 'undefined') return { items: [], total: 0, error: true };
+    try {
+      const r = await Api.get('search?q=' + encodeURIComponent(q.trim()) + '&limit=8');
+      return { items: r.products.map(fromDb), total: r.total };
+    } catch (e) { return { items: [], total: 0, error: true }; }
   }
 
   let active = -1, results = [];
   async function search(q) {
     if (!norm(q)) { close(); return; }
     const my = ++token;
-    const { items, total } = await lookup(q);
+    const { items, total, error } = await lookup(q);
     if (my !== token) return;   // وصل رد أقدم بعد رد أحدث
     results = items;
     active = -1;
     suggest.hidden = true;
     box.hidden = false;
     if (!results.length) {
-      box.innerHTML = `<p class="sr-empty">لا توجد نتائج لـ «${esc(q.trim())}». جرّب كلمة أخرى مثل «سماعة» أو «مروحة».</p>`;
+      box.innerHTML = error ? '<p class="sr-empty">تعذّر البحث الآن. تحقق من الاتصال وحاول مرة أخرى.</p>' : `<p class="sr-empty">لا توجد نتائج لـ «${esc(q.trim())}». جرّب كلمة أخرى.</p>`;
       return;
     }
     const rawWords = q.trim().split(/\s+/);

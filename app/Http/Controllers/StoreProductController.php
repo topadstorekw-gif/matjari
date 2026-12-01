@@ -132,6 +132,23 @@ class StoreProductController extends Controller
             ->header('Content-Type', 'text/html; charset=UTF-8');
     }
 
+    /** GET /api/products/{id}/blocks — صفوف أسفل صفحة المنتج (من لوحة التحكم ← واجهة المتجر ← صفحة المنتج) */
+    public function blocks(int $id): JsonResponse
+    {
+        DB::table('products')->where('id', $id)->where('is_visible', true)->exists() || abort(404, 'المنتج غير موجود.');
+
+        return response()->json(['blocks' => \App\Services\ProductBlocks::forProduct($id)]);
+    }
+
+    /** GET /api/recommend?exclude=1,2&limit=6 — «قد يعجبك أيضاً» في السلة: الأكثر مبيعاً بدون منتجات السلة */
+    public function recommend(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $exclude = array_slice(array_filter(array_map('intval', explode(',', (string) $request->query('exclude', '')))), 0, 200);
+        $limit = max(1, min(24, $request->integer('limit', 6)));
+
+        return response()->json(['products' => \App\Services\ProductBlocks::cards(\App\Services\ProductBlocks::bestSellers($limit, $exclude))]);
+    }
+
     /** GET /sitemap.xml — خريطة الموقع لمحركات البحث */
     public function sitemap(): Response
     {

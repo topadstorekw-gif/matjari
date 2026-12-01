@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategories;
 use App\Http\Controllers\Admin\OrderController as AdminOrders;
 use App\Http\Controllers\Admin\OverviewController as AdminOverview;
 use App\Http\Controllers\Admin\PaymentController as AdminPayments;
+use App\Http\Controllers\Admin\ProductPageController as AdminProductPage;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomers;
 use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
@@ -36,6 +37,12 @@ Route::get('/', fn () => response()->file(public_path('index.html')));
 Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '[^/]+');
 Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
 Route::get('b/{slug}', [StoreBrandController::class, 'page'])->where('slug', '[^/]+');
+// رابط قصير للمنتج برقمه (من السلة): يحوّل لصفحة المنتج
+Route::get('item/{id}', function (int $id) {
+    $slug = \Illuminate\Support\Facades\DB::table('products')->where('id', $id)->value('slug');
+
+    return $slug ? redirect('/p/'.rawurlencode($slug), 301) : redirect('/search.html');
+})->whereNumber('id');
 Route::get('sitemap.xml', [StoreProductController::class, 'sitemap']);
 Route::get('robots.txt', [StoreProductController::class, 'robots']);
 
@@ -111,6 +118,8 @@ Route::prefix('api')->group(function () {
 
     // البحث في المنتجات (البحث المباشر وصفحة النتائج)
     Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1');
+    Route::get('products/{id}/blocks', [StoreProductController::class, 'blocks'])->whereNumber('id')->middleware('throttle:120,1');
+    Route::get('recommend', [StoreProductController::class, 'recommend'])->middleware('throttle:120,1');
 
     // صفحة القسم: القسم وأقسامه الفرعية ومنتجاته
     Route::get('categories/{slug}', [StoreCategoryController::class, 'json'])->where('slug', '[^/]+');
@@ -120,7 +129,7 @@ Route::prefix('api')->group(function () {
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');
 
     // العلامات التجارية الظاهرة (الصفحة الرئيسية وصفحة كل الشركات)
-    Route::get('brands', fn () => ['brands' => AdminBrands::publicList()]);
+    Route::get('brands', fn () => ['brands' => AdminBrands::publicListWithCounts()]);
 
     // ===== لوحة التحكم (تتطلب دخول المدير) =====
     Route::prefix('admin')->middleware('auth:admin')->group(function () {
@@ -136,6 +145,8 @@ Route::prefix('api')->group(function () {
             Route::post('orders/{id}', [AdminOrders::class, 'update'])->whereNumber('id');
             Route::delete('orders/{id}', [AdminOrders::class, 'destroy'])->whereNumber('id');
         });
+        Route::get('product-page', [AdminProductPage::class, 'show']);
+        Route::put('product-page', [AdminProductPage::class, 'update'])->middleware('admin.role:owner,manager');
         Route::get('payments', [AdminPayments::class, 'show']);
         Route::put('payments', [AdminPayments::class, 'update'])->middleware('admin.role:owner,manager');
         Route::get('settings', [AdminSettings::class, 'show']);

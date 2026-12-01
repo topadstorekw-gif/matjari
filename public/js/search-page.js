@@ -12,9 +12,8 @@
   let all = [], isDb = false;
   const state = { sections: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'relevance' };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // اسم القسم: من الخادم مباشرة، أو من الكتالوج التجريبي
-  const label = id => isDb ? id : Catalog.sectionTitle(id);
-  const cardOf = p => isDb ? Catalog.dbCard(p.db) : Catalog.card(p.raw, p.section, Number(p.id.split('-').pop()));
+  const label = id => id;
+  const cardOf = p => Catalog.dbCard(p.db);
 
   // ===== الأقسام الموجودة في النتائج مع العدد =====
   function drawSections() {
@@ -106,19 +105,21 @@
   $('spFilterBtn').addEventListener('click', () => toggle(!document.querySelector('.sp-filters').classList.contains('open')));
   $('spApply').addEventListener('click', () => { toggle(false); $('spGrid').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
-  // النتائج من الخادم (منتجات المتجر)، أو من الكتالوج التجريبي إذا لم يتوفر الخادم
+  // النتائج من قاعدة البيانات (منتجات المتجر فقط)
   async function start() {
     if (q && typeof Api !== 'undefined') {
       $('spCount').textContent = 'جارٍ البحث…';
+      $('spGrid').hidden = false;
+      $('spGrid').innerHTML = Catalog.skeleton(8);
       try {
         const r = await Api.get('search?q=' + encodeURIComponent(q) + '&limit=200');
         isDb = true;
         all = r.products.map(p => ({ id: 'db-' + p.id, name: p.name, price: p.price, old: p.old, stock: p.stock, section: p.category || '', db: p }));
-      } catch (e) { isDb = false; }
+      } catch (e) { all = []; }
     }
-    if (!isDb) all = q ? window.ProductSearch.find(q) : [];
     drawSections();
     render();
+    if (q && !isDb) { $('spEmptyTitle').textContent = 'تعذّر البحث الآن'; $('spEmptyText').textContent = 'تحقق من الاتصال ثم حدّث الصفحة.'; }
   }
   start();
 })();

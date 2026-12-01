@@ -1,37 +1,23 @@
-// صفحة المنتج: product.html?id=...
+// صفحة المنتج: /p/الرابط (من قاعدة البيانات)
 (function () {
   const $ = id => document.getElementById(id);
   const kwd = n => `${Number(n).toFixed(3)} د.ك`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // منتج من قاعدة البيانات (صفحة /p/الرابط يرسلها الخادم مع window.__PRODUCT__)، أو منتج تجريبي product.html?id=
-  const fromDb = 'window' in self && Object.prototype.hasOwnProperty.call(window, '__PRODUCT__');
-  const x = fromDb ? window.__PRODUCT__ : null;
-  const raw = fromDb ? null : Catalog.byId[new URLSearchParams(location.search).get('id')];
-  if (fromDb ? !x : !raw) {
+  // المنتج من قاعدة البيانات: صفحة /p/الرابط يرسلها الخادم مع window.__PRODUCT__
+  const x = Object.prototype.hasOwnProperty.call(window, '__PRODUCT__') ? window.__PRODUCT__ : null;
+  if (!x) {
     document.querySelectorAll('#pd, .pd-card, #pdRows').forEach(el => { el.hidden = true; });
     $('pdNotFound').hidden = false;
     return;
   }
-  let p, d, brand, crumbs, specs, alts;
-  if (x) {
-    const gallery = x.images.length ? x.images.map(i => i.url) : ['images/headset.webp'];
-    p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: gallery[0], badge: null, section: null };
-    d = { desc: x.short_description || '', highlights: x.highlights, gallery, sku: x.sku || '—' };
-    brand = x.brand ? { name: x.brand.name, logo: x.brand.logo, slug: x.brand.slug } : null;
-    specs = x.specs.map(s => [s.k, s.v]);
-    alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
-    crumbs = x.categories.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
-  } else {
-    p = Catalog.byId[raw.canonical];
-    d = Catalog.details(p);
-    brand = p.brand ? Catalog.BRANDS[p.brand] : null;
-    specs = Object.entries(d.specs).filter(([k]) => !k.includes('SKU'));
-    alts = d.gallery.map(() => p.name);
-    const sec = Catalog.sectionTitle(p.section);
-    crumbs = `<a href="search.html?q=${encodeURIComponent(sec)}">${sec}</a><span aria-hidden="true">‹</span>`;
-    document.title = `${p.name} | متجري`;
-  }
+  const gallery = x.images.length ? x.images.map(i => i.url) : [Catalog.IMG.placeholder];
+  const p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: gallery[0], badge: null };
+  const d = { desc: x.short_description || '', highlights: x.highlights, gallery, sku: x.sku || '—' };
+  const brand = x.brand ? { name: x.brand.name, logo: x.brand.logo, slug: x.brand.slug } : null;
+  const specs = x.specs.map(s => [s.k, s.v]);
+  const alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
+  const crumbs = x.categories.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
   const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
 
   // ===== المسار =====
@@ -65,16 +51,6 @@
   if (x && x.description) { $('pdDesc').innerHTML = x.description; $('pdDesc').classList.add('pd-rich'); } else $('pdDesc').textContent = d.desc || 'لا يوجد وصف لهذا المنتج.';
   $('pdSpecs').innerHTML = specs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
   document.querySelector('.pd-tabs [data-tab="specs"]').hidden = !specs.length;
-
-  // النسخ الأخرى (ألوان وسعات الهاتف)
-  const vers = Catalog.versions(p);
-  if (vers.length > 1 && p.section === 'phones') {
-    $('pdVersionsBox').hidden = false;
-    $('pdVersions').innerHTML = vers.map(v => {
-      const label = v.name.replace(/^(\S+\s+\S+\s+\S+)\s*/, '').replace(/^،\s*/, '').split('،').slice(0, 2).join('،') || v.name;
-      return `<a href="product.html?id=${v.id}" class="pd-ver${v.id === p.id ? ' on' : ''}"${v.id === p.id ? ' aria-current="true"' : ''}>${esc(label)}</a>`;
-    }).join('');
-  }
 
   // ===== الكمية والشراء =====
   const maxQty = Math.max(1, Math.min(p.stock || 1, 10));
@@ -357,29 +333,13 @@
     document.querySelectorAll('.pd-panel').forEach(t => { t.hidden = t.dataset.panel !== b.dataset.tab; });
   });
 
-  // ===== صفوف المنتجات: يشترون أيضاً، الأكثر مبيعاً، من نفس القسم =====
-  const pool = Catalog.all.filter(x => x.id === x.canonical && x.id !== p.id);
-  const same = pool.filter(x => x.section === p.section).slice(0, 10);
-  const bySec = {};
-  pool.filter(x => x.section !== p.section).forEach(x => { (bySec[x.section] = bySec[x.section] || []).push(x); });
-  const also = [];
-  for (let i = 0; i < 4; i++) Object.values(bySec).forEach(list => { if (list[i]) also.push(list[i]); });
-  const best = [...pool].sort((a, b) => (b.badge === 'الأكثر مبيعاً') - (a.badge === 'الأكثر مبيعاً') || (b.stock > 0) - (a.stock > 0)).slice(0, 10);
-  const card = x => Catalog.card(x.raw, x.section, Number(x.id.split('-').pop()));
-  const row = (id, title, list) => !list.length ? '' : `
-    <section class="prow" aria-labelledby="t-${id}">
-      <div class="prow-head"><h2 id="t-${id}">${title}</h2></div>
-      <div class="prow-scroll">
-        <button type="button" class="prow-arrow prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-        <div class="prow-track">${list.map(card).join('')}</div>
-        <button type="button" class="prow-arrow next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-      </div>
-    </section>`;
-  $('pdRows').innerHTML = row('also', 'يشترون أيضاً', also.slice(0, 10)) + row('best', 'الأكثر مبيعاً', best) + row('same', 'من نفس القسم', same);
-  $('pdRows').querySelectorAll('.prow-scroll').forEach(box => {
-    const track = box.querySelector('.prow-track');
-    const step = () => track.clientWidth * 0.8;
-    box.querySelector('.next').addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
-    box.querySelector('.prev').addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
-  });
+  // ===== صفوف أسفل الصفحة من لوحة التحكم (واجهة المتجر ← صفحة المنتج): يشترون أيضاً، الأكثر مبيعاً، من نفس القسم... =====
+  const rows = $('pdRows');
+  const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
+  rows.innerHTML = skelRow();
+  if (typeof Api === 'undefined') { rows.innerHTML = ''; return; }
+  Api.get(`products/${x.id}/blocks`).then(r => {
+    rows.innerHTML = r.blocks.map(b => Catalog.row('pb-' + b.id, b.title, b.layout, b.products.map(Catalog.dbCard).join(''))).join('');
+    Catalog.arrows(rows);
+  }).catch(() => { rows.innerHTML = ''; });
 })();

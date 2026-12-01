@@ -11,7 +11,6 @@ document.addEventListener('keydown', e => {
 });
 
 // ===== نافذة الأقسام من قاعدة البيانات (رئيسية ← فرعية ← ...) =====
-// إذا لم يتوفر الخادم تبقى الأقسام المكتوبة في الصفحة كما هي
 (function () {
   const grid = document.querySelector('.drawer .cat-grid');
   const title = document.getElementById('catsTitle');
@@ -73,10 +72,10 @@ document.addEventListener('keydown', e => {
     if (stack.length) { stack = []; render(); }
   }));
   Api.get('categories').then(r => {
-    if (!r.categories || !r.categories.length) return;
-    roots = r.categories;
+    roots = r.categories || [];
+    if (!roots.length) { grid.innerHTML = '<p class="cat-none">لا توجد أقسام بعد.</p>'; return; }
     render();
-  }).catch(() => {});
+  }).catch(() => { grid.innerHTML = '<p class="cat-none">تعذّر تحميل الأقسام. حدّث الصفحة.</p>'; });
 })();
 
 // أكورديون الفوتر على الجوال
@@ -616,13 +615,14 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => { applyStor
   const grid = document.querySelector('.brands .brand-grid');
   if (!grid || typeof Api === 'undefined') return;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const section = grid.closest('.rows-wrap');
   Api.get('brands').then(r => {
-    if (!r.brands || !r.brands.length) return;
+    if (!r.brands || !r.brands.length) { section?.remove(); return; }
     grid.innerHTML = r.brands.slice(0, 8).map(b => `
       <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : 'search.html?q=' + encodeURIComponent(b.name)}" class="brand-tile">
         <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
       </a>`).join('');
-  }).catch(() => {});
+  }).catch(() => section?.remove());
 })();
 

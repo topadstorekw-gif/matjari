@@ -968,3 +968,35 @@ tr.click:hover td { background: var(--soft); }
 .logo-prev b { font-size: 12px; color: #888; }
 .logo-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .logo-actions .hint { color: var(--mut); font-size: 12.5px; }
+
+/* ===== صفوف صفحة المنتج ===== */
+.pp-card { margin-top: 14px; }
+.pp-card .head h3 { margin: 0; }
+.pp-card .head .s { margin: 4px 0 0; }
+.pp-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-add .fi { width: auto; min-width: 190px; }
+.pplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pplist > li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.pplist > li.off { background: var(--soft); }
+.pplist > li.off .pp-type, .pplist > li.off .pp-title { opacity: .55; }
+.pp-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pp-n { width: 24px; height: 24px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.pp-type { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; background: var(--bbg); color: var(--b); white-space: nowrap; }
+.pp-title { flex: 1 1 200px; min-width: 160px; }
+.pp-layout { width: auto; }
+.pp-limit { display: flex; align-items: center; gap: 6px; }
+.pp-limit small { color: var(--mut); font-size: 12px; }
+.pp-limit .fi { width: 64px; }
+.pp-hint { display: block; color: var(--mut); font-size: 12px; margin: 6px 0 0; padding-inline-start: 34px; }
+.pp-manual { margin-top: 10px; padding-inline-start: 34px; }
+.pp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--line); border-radius: 16px; font-size: 13px; background: var(--card); }
+.pp-chip img { width: 22px; height: 22px; border-radius: 4px; object-fit: contain; background: #fff; }
+.pp-chip button { border: 0; background: none; color: var(--mut); cursor: pointer; font-size: 12px; padding: 2px 4px; }
+.pp-chip button:hover { color: var(--r); }
+.pp-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 12px; }
+.pp-foot .save-msg { margin-inline-end: auto; }
+@media (max-width: 600px) {
+  .pp-add .fi { min-width: 0; flex: 1; }
+  .pp-hint, .pp-manual { padding-inline-start: 0; }
+}

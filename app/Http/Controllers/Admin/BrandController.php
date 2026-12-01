@@ -34,6 +34,14 @@ class BrandController extends Controller
         });
     }
 
+    /** العلامات الظاهرة مع عدد منتجاتها الظاهرة (لصفحة كل العلامات) */
+    public static function publicListWithCounts(): array
+    {
+        $counts = DB::table('products')->where('is_visible', true)->whereNotNull('brand_id')->groupBy('brand_id')->pluck(DB::raw('COUNT(*)'), 'brand_id');
+
+        return array_map(fn ($b) => $b + ['count' => (int) ($counts[$b['id']] ?? 0)], self::publicList());
+    }
+
     /** GET /api/admin/brands */
     public function index(): JsonResponse
     {

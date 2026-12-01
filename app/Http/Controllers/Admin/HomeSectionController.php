@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 class HomeSectionController extends Controller
 {
     public const CACHE_KEY = 'home.data';
-    public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
+    public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 
     /** GET /api/home — الصفحة الرئيسية للمتجر بالترتيب، مع منتجات كل قسم */
     public static function publicData(): array
@@ -65,7 +65,13 @@ class HomeSectionController extends Controller
     {
         $cfg = json_decode($s->config ?? 'null', true);
         if (! is_array($cfg) || ! array_key_exists('cards', $cfg)) {
-            return null;
+            // لم تُضبط بعد: بطاقات تلقائية من الأقسام الرئيسية وأقسامها الفرعية (من قاعدة البيانات)
+            $all = DB::table('categories')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'parent_id', 'name_ar']);
+            $cfg = ['cards' => $all->whereNull('parent_id')->take(4)->map(function ($top) use ($all) {
+                $kids = $all->where('parent_id', $top->id)->take(4)->pluck('id')->all();
+
+                return ['title' => $top->name_ar, 'category_ids' => $kids ?: [$top->id]];
+            })->values()->all()];
         }
         $ids = collect($cfg['cards'])->pluck('category_ids')->flatten()->unique()->all();
         $cats = DB::table('categories as c')->leftJoin('media as m', 'm.id', '=', 'c.media_id')
@@ -102,6 +108,11 @@ class HomeSectionController extends Controller
     /** منتجات قسم: الظاهرة فقط، مع السعر والمخزون والصورة الأولى */
     public static function products(object $s): array
     {
+        if ($s->source === 'best') {
+            $limit = max(1, min(24, (int) $s->item_limit));
+
+            return \App\Services\ProductBlocks::cards(\App\Services\ProductBlocks::bestSellers($limit));
+        }
         $q = DB::table('products as p')
             ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
             ->where('p.is_visible', true);

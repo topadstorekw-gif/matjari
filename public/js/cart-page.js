@@ -45,9 +45,9 @@
     const off = i.old ? Math.round((1 - i.price / i.old) * 100) : 0;
     const name = i.name.replace(/"/g, '');
     return `<li class="citem" data-id="${i.id}">
-      <a href="product.html?id=${i.id}" class="ci-img"><img src="${i.img}" alt=""></a>
+      <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-img"><img src="${i.img}" alt=""></a>
       <div class="ci-info">
-        <a href="product.html?id=${i.id}" class="ci-name">${i.name}</a>
+        <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-name">${i.name}</a>
         <span class="ci-stock">متوفر في المخزون</span>
         <div class="ci-price">
           <b>${kwd(i.price)}</b>
@@ -71,9 +71,9 @@
   }
   function savedRow(i) {
     return `<li class="citem" data-id="${i.id}">
-      <a href="product.html?id=${i.id}" class="ci-img"><img src="${i.img}" alt=""></a>
+      <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-img"><img src="${i.img}" alt=""></a>
       <div class="ci-info">
-        <a href="product.html?id=${i.id}" class="ci-name">${i.name}</a>
+        <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-name">${i.name}</a>
         <div class="ci-price"><b>${kwd(i.price)}</b></div>
         <div class="ci-actions">
           <button type="button" class="btn-outline" data-act="move">نقل إلى السلة</button>
@@ -123,13 +123,21 @@
     renderRecommend(t.items);
   }
 
-  // ===== قد يعجبك أيضاً: 6 منتجات ليست في السلة =====
+  // ===== قد يعجبك أيضاً: الأكثر مبيعاً من قاعدة البيانات (بدون منتجات السلة) =====
+  let recKey = null;
   function renderRecommend(items) {
-    const inCart = new Set(items.map(i => i.id));
-    const picks = Catalog.all.filter(p => !inCart.has(p.id) && p.section !== 'phones')
-      .filter((p, idx, arr) => arr.findIndex(x => x.name === p.name) === idx)
-      .slice(0, 6);
-    $('recommendGrid').innerHTML = picks.map(p => Catalog.card(p.raw, p.section, Number(p.id.split('-').pop()))).join('');
+    const ids = items.map(i => String(i.id)).filter(id => id.startsWith('db-')).map(id => id.slice(3)).sort();
+    const key = ids.join(',');
+    if (key === recKey) return;
+    recKey = key;
+    const grid = $('recommendGrid'), box = grid.closest('section') || grid.parentElement;
+    if (typeof Api === 'undefined') { box.hidden = true; return; }
+    if (!grid.children.length) grid.innerHTML = Catalog.skeleton(6);
+    Api.get('recommend?limit=6&exclude=' + key).then(r => {
+      if (key !== recKey) return;
+      box.hidden = !r.products.length;
+      grid.innerHTML = r.products.map(Catalog.dbCard).join('');
+    }).catch(() => { box.hidden = true; });
   }
 
   // ===== الأحداث =====
