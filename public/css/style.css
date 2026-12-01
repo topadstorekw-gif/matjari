@@ -1467,3 +1467,25 @@ body.cart-open { overflow: hidden; }
   .brands-all { font-size: 12px; padding: 5px 8px 5px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .bp-card, .bp-btn svg { transition: none; } }
+
+/* ===== طرق الدفع أسفل الفوتر ===== */
+.pay-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pb {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 32px; min-width: 62px; padding: 0 10px; border-radius: 6px;
+  background: #fff; color: #0f1111; box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  font-weight: 800; font-size: 14px; letter-spacing: .3px; direction: ltr; user-select: none;
+}
+.pb-knet { color: #00529b; font-size: 15px; gap: 0; }
+.pb-knet b { color: #f7a81b; font-weight: 900; }
+.pb-visa { color: #1a1f71; font-style: italic; font-size: 17px; font-weight: 900; letter-spacing: .5px; }
+.pb-mc { gap: 3px; padding: 0 8px; }
+.pb-mc svg { width: 30px; height: 20px; }
+.pb-mc small { font-size: 9.5px; font-weight: 700; color: #231f20; letter-spacing: 0; }
+.pb-apple { background: #000; color: #fff; font-size: 15px; font-weight: 600; gap: 2px; }
+.pb-apple svg { width: 16px; height: 16px; margin-top: -2px; }
+@media (max-width: 768px) {
+  .pay-badges { gap: 6px; }
+  .pb { height: 28px; min-width: 54px; padding: 0 8px; font-size: 13px; }
+  .pb-visa { font-size: 15px; }
+}
