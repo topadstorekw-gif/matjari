@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -108,7 +109,8 @@ class MediaController extends Controller
             $changes['folder_id'] = $data['folder_id'] ?? null;
         }
         DB::table('media')->where('id', $id)->update($changes);
-        Cache::forget(CategoryController::CACHE_KEY);   // النص البديل يظهر في صور الأقسام بالمتجر
+        Cache::forget(CategoryController::CACHE_KEY);   // النص البديل يظهر في صور الأقسام والعلامات بالمتجر
+        Cache::forget(BrandController::CACHE_KEY);
 
         return response()->json(['file' => $this->present(DB::table('media')->find($id), $this->usage([$id])[$id] ?? 0), 'message' => 'تم حفظ بيانات الصورة.']);
     }
@@ -197,12 +199,14 @@ class MediaController extends Controller
         DB::transaction(function () use ($ids) {
             // الأقسام التي تستخدم الصورة تبقى بدون صورة
             DB::table('categories')->whereIn('media_id', $ids)->update(['media_id' => null, 'image_url' => null, 'updated_at' => now()]);
+            DB::table('brands')->whereIn('media_id', $ids)->update(['media_id' => null, 'logo_url' => null, 'updated_at' => now()]);
             DB::table('media')->whereIn('id', $ids)->delete();
         });
         foreach ($files as $m) {
             $this->images->deleteMedia($m->path, $m->thumb_path);
         }
         Cache::forget(CategoryController::CACHE_KEY);
+        Cache::forget(BrandController::CACHE_KEY);
         DB::table('audit_log')->insert([
             'admin_id' => $request->user('admin')->id, 'action' => 'media.delete', 'entity' => 'media',
             'entity_id' => count($ids) === 1 ? $ids[0] : null,
@@ -242,8 +246,17 @@ class MediaController extends Controller
             return [];
         }
 
-        return DB::table('categories')->whereIn('media_id', $ids)->groupBy('media_id')
-            ->pluck(DB::raw('COUNT(*)'), 'media_id')->map(fn ($n) => (int) $n)->all();
+        $used = [];
+        foreach (['categories', 'brands'] as $table) {
+            if (! Schema::hasColumn($table, 'media_id')) {
+                continue;
+            }
+            foreach (DB::table($table)->whereIn('media_id', $ids)->groupBy('media_id')->pluck(DB::raw('COUNT(*)'), 'media_id') as $id => $n) {
+                $used[$id] = ($used[$id] ?? 0) + (int) $n;
+            }
+        }
+
+        return $used;
     }
 
     private function breadcrumbs(?int $id): array

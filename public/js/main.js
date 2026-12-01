@@ -402,3 +402,18 @@ function applyAccountSettings(s) {
 // في المعاينة بدون خادم يفشل الطلب، فيبقى كل شيء مفعّلاً
 if (typeof Api !== 'undefined') Api.get('settings/public').then(applyAccountSettings).catch(() => {});
 
+// ===== «تسوق حسب العلامة التجارية» في الصفحة الرئيسية من قاعدة البيانات =====
+(function () {
+  const grid = document.querySelector('.brands .brand-grid');
+  if (!grid || typeof Api === 'undefined') return;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  Api.get('brands').then(r => {
+    if (!r.brands || !r.brands.length) return;
+    grid.innerHTML = r.brands.slice(0, 8).map(b => `
+      <a href="search.html?q=${encodeURIComponent(b.name)}" class="brand-tile">
+        <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
+        <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
+      </a>`).join('');
+  }).catch(() => {});
+})();
+

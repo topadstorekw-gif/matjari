@@ -18,6 +18,7 @@
     <button class="nav" data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>الطلبات<span class="n" id="newCount">0</span></button>
     <button class="nav" data-v="products"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>المنتجات</button>
     <button class="nav" data-v="categories"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>الأقسام</button>
+<button class="nav" data-v="brands"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>العلامات التجارية</button>
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="soon" data-title="العملاء"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء</button>
 
@@ -224,6 +225,105 @@
         </div>
       </section>
 
+      <!-- العلامات التجارية -->
+      <section id="brands" class="view" hidden>
+        <div class="head mb">
+          <div><h2>العلامات التجارية</h2><p>الشركات التي تظهر في «تسوق حسب العلامة التجارية» وصفحة كل الشركات</p></div>
+          <div class="tools"><button class="btn" type="button" id="brAdd">+ علامة جديدة</button></div>
+        </div>
+        <p class="readonly-note" id="brReadonly" hidden>صلاحيتك تسمح بعرض العلامات فقط. التعديل للمالك أو المدير.</p>
+        <div class="card">
+          <div class="tools mb"><input class="fi grow" id="brQ" type="search" placeholder="ابحث باسم العلامة" aria-label="بحث في العلامات"></div>
+          <div class="cat-bar">
+            <label class="cat-all-chk"><input type="checkbox" id="brAll"> <span id="brAllLbl">تحديد الكل</span></label>
+            <p class="cat-sum" id="brSum"></p>
+          </div>
+          <div class="bulk-bar" id="brBulk" hidden>
+            <b id="brBulkN"></b>
+            <button type="button" class="btn o" data-brbulk="show">إظهار</button>
+            <button type="button" class="btn o" data-brbulk="hide">إخفاء</button>
+            <button type="button" class="btn danger" data-brbulk="delete">حذف</button>
+            <button type="button" class="link" id="brBulkClear">إلغاء التحديد</button>
+          </div>
+          <ul class="brlist" id="brList"></ul>
+          <div class="cat-empty" id="brEmpty" hidden><b>لا توجد علامات تجارية</b><p>اضغط «علامة جديدة» وأضف شعار الشركة واسمها.</p></div>
+          <p class="save-msg" id="brMsg" role="status"></p>
+        </div>
+      </section>
+
+      <!-- نافذة العلامة التجارية -->
+      <dialog class="dlg" id="brDlg" aria-labelledby="brDlgTitle">
+        <form id="brForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="brDlgTitle">علامة جديدة</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="img-pick" id="brImgBox">
+              <button type="button" class="img-drop" id="brDrop" aria-label="اختيار شعار العلامة من مكتبة الوسائط">
+                <img id="brImgPrev" alt="" hidden>
+                <span class="img-hint" id="brImgHint"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>شعار العلامة</span>
+              </button>
+              <div class="img-btns">
+                <button type="button" class="btn o" id="brPick">اختيار من الوسائط</button>
+                <button type="button" class="btn o" id="brImgRemove" hidden>إزالة الشعار</button>
+              </div>
+              <small class="img-note" id="brImgAlt">يفضّل شعار مربع بخلفية بيضاء أو شفافة</small>
+              <small class="ferr" id="brImgErr"></small>
+            </div>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="brNameAr">الاسم بالعربي</label>
+                <input class="fi" id="brNameAr" name="name_ar" maxlength="80" required placeholder="مثال: شاومي">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="brName">الاسم بالإنجليزي</label>
+                <input class="fi ltr" id="brName" name="name" maxlength="80" required placeholder="Xiaomi" dir="ltr">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld span2">
+                <label for="brDesc">وصف قصير <span class="opt">(اختياري)</span></label>
+                <input class="fi" id="brDesc" name="description" maxlength="200" placeholder="مثال: شواحن وإلكترونيات ذكية بأسعار مناسبة">
+                <small class="hint">يظهر تحت اسم العلامة في صفحة كل الشركات.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="brColor">لون العلامة <span class="opt">(اختياري)</span></label>
+                <div class="color-row"><input type="color" id="brColor" name="color" value="#232f3e" aria-label="لون العلامة"><input class="fi ltr" id="brColorHex" maxlength="7" dir="ltr" placeholder="#232f3e" aria-label="كود اللون"></div>
+                <small class="hint">شريط ملوّن أعلى بطاقة العلامة في صفحة كل الشركات.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="brSlug">الرابط <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="brSlug" name="slug" maxlength="90" placeholder="xiaomi" dir="ltr">
+                <small class="hint">يُنشأ تلقائياً من الاسم الإنجليزي.</small>
+                <small class="ferr"></small>
+              </div>
+            </div>
+            <div class="sw-row">
+              <div><b id="brActiveLbl">ظاهرة في المتجر</b><p>عند الإخفاء لا تظهر في الصفحة الرئيسية ولا في صفحة كل الشركات.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="brActiveLbl" id="brActive"></button>
+            </div>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="brFormMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="brSave">حفظ</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- تأكيد حذف علامة -->
+      <dialog class="dlg dlg-sm" id="brDel" aria-labelledby="brDelTitle">
+        <div class="dlg-head"><h3 id="brDelTitle">حذف</h3></div>
+        <div class="dlg-body"><p id="brDelText"></p></div>
+        <div class="dlg-foot">
+          <button type="button" class="btn o" data-close>إلغاء</button>
+          <button type="button" class="btn danger" id="brDelOk">نعم، احذف</button>
+        </div>
+      </dialog>
+
       <!-- مكتبة الوسائط -->
       <section id="media" class="view" hidden>
         <div class="head mb">
@@ -316,5 +416,6 @@
 <script src="js/dashboard.js"></script>
 <script src="js/media-library.js"></script>
 <script src="js/dashboard-categories.js"></script>
+<script src="js/dashboard-brands.js"></script>
 </body>
 </html>

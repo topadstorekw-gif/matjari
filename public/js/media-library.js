@@ -207,7 +207,7 @@ const MediaLibrary = (function () {
           <div><dt>الملف</dt><dd dir="ltr">${esc(f.url.split('/').pop())}</dd></div>
           <div><dt>الأبعاد</dt><dd dir="ltr">${f.width && f.height ? `${f.width} × ${f.height}` : '—'}</dd></div>
           <div><dt>الحجم</dt><dd dir="ltr">${size(f.size)}</dd></div>
-          <div><dt>الاستخدام</dt><dd>${f.used ? `في ${num(f.used, 'قسم واحد', 'قسمين', 'أقسام', 'قسماً')}` : 'غير مستخدمة'}</dd></div>
+          <div><dt>الاستخدام</dt><dd>${f.used ? `في ${num(f.used, 'مكان واحد', 'مكانين', 'أماكن', 'مكاناً')}` : 'غير مستخدمة'}</dd></div>
         </dl>
         <form class="ml-form" novalidate>
           <div class="fld">
@@ -271,7 +271,7 @@ const MediaLibrary = (function () {
       }
       if (t.closest('.ml-del')) {
         const f = active;
-        const ok = await ask({ title: 'حذف الصورة؟', text: f.used ? `الصورة مستخدمة في ${num(f.used, 'قسم واحد', 'قسمين', 'أقسام', 'قسماً')}، وسيصبح بدون صورة. لا يمكن التراجع.` : 'سيتم حذف الصورة من السيرفر نهائياً.', ok: 'حذف', danger: true });
+        const ok = await ask({ title: 'حذف الصورة؟', text: f.used ? `الصورة مستخدمة في ${num(f.used, 'مكان واحد', 'مكانين', 'أماكن', 'مكاناً')} (قسم أو علامة تجارية) وستُزال منها. لا يمكن التراجع.` : 'سيتم حذف الصورة من السيرفر نهائياً.', ok: 'حذف', danger: true });
         if (!ok) return;
         try { const r = await Api.del(`admin/media/${f.id}`); active = null; await load(); msg('✓ ' + r.message, 'ok'); } catch (err) { msg(err.message, 'err'); }
         return;
@@ -346,7 +346,7 @@ const MediaLibrary = (function () {
     });
     $('.ml-bulk-del').addEventListener('click', async () => {
       const list = files.filter(f => selected.has(f.id)), used = list.filter(f => f.used).length;
-      const ok = await ask({ title: `حذف ${imgs(list.length)}؟`, text: (used ? `${imgs(used)} مستخدمة في أقسام وستصبح الأقسام بدون صورة. ` : '') + 'لا يمكن التراجع.', ok: 'حذف', danger: true });
+      const ok = await ask({ title: `حذف ${imgs(list.length)}؟`, text: (used ? `${imgs(used)} مستخدمة في أقسام أو علامات تجارية وستُزال منها. ` : '') + 'لا يمكن التراجع.', ok: 'حذف', danger: true });
       if (!ok) return;
       try { const r = await Api.post('admin/media/bulk', { action: 'delete', ids: [...selected] }); selected.clear(); active = null; await load(); msg('✓ ' + r.message, 'ok'); } catch (err) { msg(err.message, 'err'); }
     });

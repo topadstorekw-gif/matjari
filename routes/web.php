@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
+use App\Http\Controllers\Admin\BrandController as AdminBrands;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
 use App\Http\Controllers\Admin\SystemController as AdminSystem;
@@ -47,6 +48,9 @@ Route::prefix('api')->group(function () {
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
 
+    // العلامات التجارية الظاهرة (الصفحة الرئيسية وصفحة كل الشركات)
+    Route::get('brands', fn () => ['brands' => AdminBrands::publicList()]);
+
     // ===== لوحة التحكم (تتطلب دخول المدير) =====
     Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::get('settings', [AdminSettings::class, 'show']);
@@ -61,6 +65,17 @@ Route::prefix('api')->group(function () {
             Route::patch('categories/{id}/active', [AdminCategories::class, 'toggle'])->whereNumber('id');
             Route::post('categories/{id}/move', [AdminCategories::class, 'move'])->whereNumber('id');
             Route::delete('categories/{id}', [AdminCategories::class, 'destroy'])->whereNumber('id');
+        });
+
+        // العلامات التجارية
+        Route::get('brands', [AdminBrands::class, 'index']);
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('brands', [AdminBrands::class, 'store']);
+            Route::post('brands/bulk', [AdminBrands::class, 'bulk']);
+            Route::post('brands/{id}', [AdminBrands::class, 'update'])->whereNumber('id');
+            Route::patch('brands/{id}/active', [AdminBrands::class, 'toggle'])->whereNumber('id');
+            Route::post('brands/{id}/move', [AdminBrands::class, 'move'])->whereNumber('id');
+            Route::delete('brands/{id}', [AdminBrands::class, 'destroy'])->whereNumber('id');
         });
 
         // مكتبة الوسائط: الجميع يتصفح، والرفع والتعديل والحذف للمالك والمدير
