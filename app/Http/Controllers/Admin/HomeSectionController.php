@@ -246,6 +246,23 @@ class HomeSectionController extends Controller
         return $this->index();
     }
 
+    /** POST /api/admin/home-sections/reorder — الترتيب الجديد كاملاً (بعد السحب بالماوس) */
+    public function reorder(Request $request): JsonResponse
+    {
+        $ids = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer']])['ids'];
+        DB::transaction(function () use ($ids) {
+            $all = DB::table('home_sections')->lockForUpdate()->orderBy('sort_order')->orderBy('id')->pluck('id')->all();
+            // أي قسم غير موجود في القائمة المرسلة يبقى في آخر الصفحة بترتيبه الحالي
+            $order = array_values(array_unique(array_merge(array_values(array_intersect($ids, $all)), $all)));
+            foreach ($order as $i => $id) {
+                DB::table('home_sections')->where('id', $id)->update(['sort_order' => $i]);
+            }
+        });
+        $this->touch($request, 'home.reorder', (int) $ids[0]);
+
+        return $this->index();
+    }
+
     /** DELETE /api/admin/home-sections/{id} — أقسام المنتجات فقط */
     public function destroy(Request $request, int $id): JsonResponse
     {

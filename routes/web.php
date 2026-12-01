@@ -99,6 +99,7 @@ Route::prefix('api')->group(function () {
         Route::get('home-sections', [AdminHome::class, 'index']);
         Route::middleware('admin.role:owner,manager')->group(function () {
             Route::post('home-sections', [AdminHome::class, 'store']);
+            Route::post('home-sections/reorder', [AdminHome::class, 'reorder']);
             Route::post('home-sections/{id}', [AdminHome::class, 'update'])->whereNumber('id');
             Route::patch('home-sections/{id}/active', [AdminHome::class, 'toggle'])->whereNumber('id');
             Route::post('home-sections/{id}/move', [AdminHome::class, 'move'])->whereNumber('id');

@@ -372,6 +372,15 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
   .sh-grid { grid-template-columns: 1fr 1fr; }
 }
 
+/* ===== الترتيب بالسحب ===== */
+.grip { width: 28px; height: 40px; flex: none; display: grid; place-items: center; border: 0; background: transparent; color: var(--mut); border-radius: 6px; cursor: grab; touch-action: none; padding: 0; }
+.grip svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.grip:hover { background: var(--soft); color: var(--fg); }
+.grip:focus-visible { outline: 2px solid #e77600; outline-offset: 1px; }
+.sorting, .sorting * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.dragging { position: relative; z-index: 10; box-shadow: 0 12px 28px rgba(0,0,0,.18) !important; border-color: #e77600 !important; background: var(--card) !important; }
+.cc-h { display: flex; align-items: center; gap: 4px; }
+
 /* ===== واجهة المتجر ===== */
 .hslist { list-style: none; display: grid; gap: 8px; }
 .hslist li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }

@@ -45,6 +45,7 @@
           : esc(sub);
       const empty = prod && s.products === 0;
       return `<li data-id="${s.id}" class="${s.is_active ? '' : 'off'}">
+        ${canEdit ? `<button type="button" class="grip" aria-label="اسحب لتغيير مكان ${esc(name)} (أو استخدم الأسهم)" title="اسحب للأعلى أو للأسفل"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>` : ''}
         <span class="hs-n">${i + 1}</span>
         <span class="hs-ico ${prod ? s.layout : s.type}">${prod ? ICON[s.layout] : ICON[s.type]}</span>
         <div class="cname">
@@ -246,7 +247,7 @@
     });
     walk(0, 0);
     return `<li data-i="${i}">
-      <div class="cc-head"><b>البطاقة ${i + 1}</b>
+      <div class="cc-head"><span class="cc-h"><button type="button" class="grip" aria-label="اسحب لتغيير ترتيب البطاقة" title="اسحب للأعلى أو للأسفل"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button><b>البطاقة ${i + 1}</b></span>
         <span><button type="button" class="cbtn" data-cc="up" aria-label="تقديم البطاقة"${i === 0 ? ' disabled' : ''}>${ICON.up}</button><button type="button" class="cbtn" data-cc="down" aria-label="تأخير البطاقة"${i === ccCards.length - 1 ? ' disabled' : ''}>${ICON.down}</button><button type="button" class="cbtn danger" data-cc="del" aria-label="حذف البطاقة">${ICON.del}</button></span></div>
       <div class="fld"><label for="ccT${i}">عنوان البطاقة</label><input class="fi" id="ccT${i}" data-cc-title maxlength="60" value="${esc(c.title)}" placeholder="مثال: تسوّق السماعات"><small class="ferr"></small></div>
       <div class="cc-tiles">${c.ids.map(id => { const x = catById(id); return x ? `<span class="cc-tile">${x.image ? `<img src="${esc(x.image)}" alt="">` : '<i></i>'}<small>${esc(x.name_ar)}</small><button type="button" data-cc-unpick="${id}" aria-label="إزالة ${esc(x.name_ar)}">×</button></span>` : ''; }).join('')}${c.ids.length < MAX_CATS ? `<span class="cc-tile cc-empty">${MAX_CATS - c.ids.length === MAX_CATS ? 'اختر حتى 4 أقسام' : `+ ${MAX_CATS - c.ids.length}`}</span>` : ''}</div>
@@ -316,6 +317,27 @@
       list.querySelector(`li[data-id="${r.section.id}"]`)?.classList.add('flash');
     } catch (err) { $('ccMsg').textContent = err.message; $('ccMsg').className = 'save-msg err'; }
     finally { btn.disabled = false; }
+  });
+
+  // ===== الترتيب بالسحب (ماوس ولمس) =====
+  Sortable.attach(list, {
+    handle: '.grip',
+    async onDrop(items) {
+      const ids = items.map(li => Number(li.dataset.id));
+      list.querySelectorAll('.hs-n').forEach((n, i) => { n.textContent = i + 1; });
+      try {
+        sections = (await Api.post('admin/home-sections/reorder', { ids })).sections;
+        render();
+        msg('✓ تم تحديث ترتيب الصفحة الرئيسية.', 'ok');
+      } catch (err) { msg(err.message, 'err'); load(); }
+    }
+  });
+  Sortable.attach(ccList, {
+    handle: '.grip',
+    onDrop(items) {
+      ccCards = items.map(li => ccCards[Number(li.dataset.i)]);
+      renderCards();
+    }
   });
 
   function applyRole(admin) {
