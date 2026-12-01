@@ -1225,3 +1225,40 @@ body.cart-open { overflow: hidden; }
   .co-half { grid-column: auto; }
   .co-done { padding: 26px 16px; }
 }
+
+/* ===== حقول الإدخال بأسلوب أمازون: إطار رمادي وظل داخلي خفيف ===== */
+.field input:not([type="checkbox"]),
+.phone-field,
+.co-step .field select,
+.co-step .field textarea,
+.coupon-input {
+  border: 1px solid #888c8c;
+  border-top-color: #7a7e7e;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 1px 2px rgba(15, 17, 17, .15);
+}
+.field .phone-field input { box-shadow: none !important; border: 0 !important; }
+.field input:not([type="checkbox"]):hover,
+.phone-field:hover,
+.co-step .field select:hover,
+.co-step .field textarea:hover,
+.coupon-input:hover { border-color: #6f7373; }
+/* عند الكتابة: إطار أزرق مخضر وهالة خفيفة مثل أمازون */
+.field input:not([type="checkbox"]):focus,
+.phone-field:focus-within,
+.co-step .field select:focus,
+.co-step .field textarea:focus,
+.coupon-input:focus {
+  outline: 0;
+  border-color: #007185;
+  box-shadow: 0 0 0 3px #c8f3fa, inset 0 1px 2px rgba(15, 17, 17, .15);
+}
+.field.invalid input:not([type="checkbox"]),
+.field.invalid .phone-field,
+.co-step .field.invalid select,
+.co-step .field.invalid textarea {
+  border-color: #cc0c39;
+  box-shadow: 0 0 0 3px rgba(204, 12, 57, .12), inset 0 1px 2px rgba(15, 17, 17, .15);
+}
+.cc-btn { border-radius: 8px 0 0 8px; }
