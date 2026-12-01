@@ -34,13 +34,19 @@
   country.innerHTML = COUNTRIES.map(c => `<option value="${c.code}">${c.name}</option>`).join('');
   country.value = session.get('cart-country') || 'KW';
   function applyCountry() {
-    const kw = country.value === 'KW';
-    // الكويت: محافظة + قطعة. باقي الدول: مدينة
-    $('govField').hidden = !kw;
+    const code = country.value, kw = code === 'KW';
+    const r = REGIONS[code];
+    // قائمة المحافظات / المناطق / الإمارات حسب الدولة
+    const label = $('govField').querySelector('label');
+    label.textContent = r.label;
+    $('coGovErr').textContent = `اختر ${r.label}`;
+    $('coGov').innerHTML = `<option value="">اختر ${r.label}</option>` + r.list.map(x => `<option>${x}</option>`).join('');
+    // الكويت: قطعة. باقي الدول: مدينة داخل المنطقة
     $('cityField').hidden = kw;
-    $('blockField').querySelector('label').innerHTML = kw ? 'القطعة' : 'الحي <span class="opt">(اختياري)</span>';
-    $('coBlock').placeholder = kw ? 'مثال: 5' : '';
-    $('coArea').placeholder = kw ? 'مثال: السالمية' : 'مثال: العليا';
+    $('blockField').hidden = !kw;
+    $('coArea').placeholder = { KW: 'مثال: السالمية', SA: 'مثال: حي العليا', AE: 'مثال: البرشاء', QA: 'مثال: الدفنة', OM: 'مثال: الخوير' }[code];
+    $('coCity').placeholder = { SA: 'مثال: الرياض', AE: 'مثال: دبي', QA: 'مثال: الدوحة', OM: 'مثال: مسقط' }[code] || '';
+    $('govField').classList.remove('invalid');
   }
   country.addEventListener('change', applyCountry);
   applyCountry();
@@ -112,12 +118,9 @@
     mark($('coPhone'), pOk);
     const email = $('coEmail').value.trim();
     mark($('coEmail'), !email || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email));
-    if (country.value === 'KW') {
-      mark($('coGov'), !!$('coGov').value);
-      mark($('coBlock'), $('coBlock').value.trim().length >= 1);
-    } else {
-      mark($('coCity'), $('coCity').value.trim().length >= 2);
-    }
+    mark($('coGov'), !!$('coGov').value);
+    if (country.value === 'KW') mark($('coBlock'), $('coBlock').value.trim().length >= 1);
+    else mark($('coCity'), $('coCity').value.trim().length >= 2);
 
     if (first) {
       first.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -145,9 +148,10 @@
     const t = totals();
     const kw = country.value === 'KW';
     const addr = [
-      kw ? $('coGov').value : $('coCity').value.trim(),
+      $('coGov').value,
+      !kw && $('coCity').value.trim(),
       $('coArea').value.trim(),
-      $('coBlock').value.trim() && `${kw ? 'قطعة' : 'حي'} ${$('coBlock').value.trim()}`,
+      kw && `قطعة ${$('coBlock').value.trim()}`,
       `شارع ${$('coStreet').value.trim()}`,
       $('coAvenue').value.trim() && `جادة ${$('coAvenue').value.trim()}`,
       `منزل ${$('coHouse').value.trim()}`
