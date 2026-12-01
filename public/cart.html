@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سلة المشتريات | متجري</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ================= الهيدر ================= -->
+<header class="site-header" id="top">
+  <!-- الشريط العلوي -->
+  <div class="header-main">
+    <button class="icon-btn menu-toggle hover-box" aria-label="القائمة" data-open-drawer>
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+
+    <a href="index.html" class="logo hover-box" aria-label="الصفحة الرئيسية">
+      <span class="logo-text">متجري</span><span class="logo-dot"></span>
+    </a>
+
+
+    <span class="header-spacer"></span>
+
+    <button type="button" class="search-toggle hover-box" id="searchToggle" aria-label="بحث" aria-expanded="false" aria-controls="searchPanel">
+      <svg class="ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <svg class="ico-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+
+    <!-- لوحة البحث المنسدلة -->
+    <div class="search-panel" id="searchPanel">
+    <form class="search" role="search" onsubmit="return false">
+      <select class="search-cat" id="searchCat" aria-label="القسم">
+        <option>الكل</option>
+        <option>إلكترونيات</option>
+        <option>أزياء</option>
+        <option>المنزل والمطبخ</option>
+        <option>الجمال والعناية</option>
+        <option>ألعاب</option>
+        <option>كتب</option>
+      </select>
+      <input type="search" id="searchInput" placeholder="ابحث في متجري" aria-label="بحث">
+      <button type="submit" class="search-btn" aria-label="بحث">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+    </form>
+    <div class="search-suggest">
+      <span>الأكثر بحثاً:</span>
+      <a href="#">سماعات لاسلكية</a>
+      <a href="#">ساعات ذكية</a>
+      <a href="#">عطور</a>
+      <a href="#">أدوات مطبخ</a>
+      <a href="#">ألعاب أطفال</a>
+    </div>
+    </div>
+
+
+    <a href="#" class="account hover-box" data-open-auth="login">
+      <span class="two-line desktop-only">
+        <small>مرحباً، سجّل دخولك</small>
+        <strong>الحساب والقوائم ▾</strong>
+      </span>
+      <span class="mobile-only account-mobile">
+        <small>تسجيل الدخول ›</small>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+      </span>
+    </a>
+
+    <a href="#" class="orders hover-box desktop-only">
+      <span class="two-line">
+        <small>المرتجعات</small>
+        <strong>والطلبات</strong>
+      </span>
+    </a>
+
+    <a href="cart.html" class="cart hover-box" aria-label="سلة التسوق" aria-current="page">
+      <span class="cart-icon">
+        <span class="cart-count" id="cartCount">0</span>
+        <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>
+      </span>
+      <strong class="desktop-only">السلة</strong>
+    </a>
+  </div>
+
+
+</header>
+
+<!-- نافذة الأقسام -->
+<div class="drawer-overlay" data-close-drawer></div>
+<aside class="drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="catsTitle">
+  <div class="drawer-head">
+    <h2 id="catsTitle">تسوّق حسب القسم</h2>
+    <button class="drawer-close" aria-label="إغلاق" data-close-drawer>
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body">
+    <div class="cat-grid">
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">هواتف ذكية</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">هواتف الألعاب</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">أجهزة لوحية</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">لابتوبات</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">ساعات ذكية</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">سماعات</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">إكسسوارات الجوال</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">شواحن وكابلات</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">كاميرات</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">أجهزة الألعاب</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">شاشات وتلفزيونات</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">أجهزة منزلية</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">المنزل والمطبخ</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">أزياء رجالية</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">أزياء نسائية</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">عطور</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">الجمال والعناية</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">ألعاب وأطفال</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-1.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">رياضة ولياقة</span>
+      </a>
+      <a href="#" class="cat-card">
+        <span class="cat-img"><img src="images/cat-2.webp" alt="" loading="lazy"></span>
+        <span class="cat-name">بطاقات الهدايا</span>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- نافذة تسجيل الدخول / إنشاء حساب -->
+<div class="auth-overlay" id="authOverlay" aria-hidden="true">
+  <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="auth-close" type="button" aria-label="إغلاق" data-close-auth>
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+
+    <div class="auth-box">
+      <div class="auth-brand"><span class="logo-text">متجري</span><span class="logo-dot"></span></div>
+      <h2 class="auth-title" id="authTitle">مرحباً بعودتك</h2>
+      <p class="auth-sub">سجّل دخولك لمتابعة طلباتك والتسوّق بسرعة</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" role="tab" class="auth-tab active" data-tab="login" aria-selected="true">تسجيل الدخول</button>
+        <button type="button" role="tab" class="auth-tab" data-tab="register" aria-selected="false">إنشاء حساب</button>
+      </div>
+
+      <!-- تسجيل الدخول -->
+      <form class="auth-form active" id="loginForm" data-form="login" novalidate>
+        <div class="field" data-method-field="email">
+          <label for="loginEmail">البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" autocomplete="email" placeholder="name@example.com">
+          <small class="err">أدخل بريداً إلكترونياً صحيحاً</small>
+        </div>
+        <div class="field" data-method-field="phone" hidden>
+          <label for="loginPhone">رقم الجوال</label>
+          <div class="phone-field" data-default="KW">
+            <input type="tel" id="loginPhone" inputmode="numeric" autocomplete="tel-national">
+          </div>
+          <small class="err">أدخل رقم جوال صحيح</small>
+        </div>
+        <button type="button" class="method-link" data-method-to="phone"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>الدخول برقم الجوال بدلاً من البريد</span></button>
+        <button type="button" class="method-link" data-method-to="email" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></svg><span>الدخول بالبريد الإلكتروني بدلاً من الجوال</span></button>
+        <div class="field">
+          <div class="label-row">
+            <label for="loginPass">كلمة المرور</label>
+            <a href="#" class="link">نسيت كلمة المرور؟</a>
+          </div>
+          <div class="pass-wrap">
+            <input type="password" id="loginPass" autocomplete="current-password" minlength="6">
+            <button type="button" class="toggle-pass" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <small class="err">كلمة المرور 6 أحرف على الأقل</small>
+        </div>
+        <label class="check"><input type="checkbox" id="remember"> تذكرني على هذا الجهاز</label>
+        <button type="submit" class="btn-primary">تسجيل الدخول</button>
+        <p class="form-msg" role="status"></p>
+        <p class="switch">جديد في متجري؟ <a href="#" data-switch="register">أنشئ حسابك الآن</a></p>
+      </form>
+
+      <!-- إنشاء حساب -->
+      <form class="auth-form" id="registerForm" data-form="register" novalidate>
+        <div class="field">
+          <label for="regName">الاسم الكامل</label>
+          <input type="text" id="regName" autocomplete="name" placeholder="مثال: محمد أحمد">
+          <small class="err">أدخل اسمك</small>
+        </div>
+        <div class="field">
+          <label for="regPhone">رقم الجوال</label>
+          <div class="phone-field" data-default="KW">
+            <input type="tel" id="regPhone" inputmode="numeric" autocomplete="tel-national">
+          </div>
+          <small class="err">أدخل رقم جوال صحيح</small>
+        </div>
+        <div class="field">
+          <label for="regEmail">البريد الإلكتروني</label>
+          <input type="email" id="regEmail" autocomplete="email" placeholder="name@example.com">
+          <small class="err">أدخل بريداً إلكترونياً صحيحاً</small>
+        </div>
+        <div class="field">
+          <label for="regPass">كلمة المرور</label>
+          <div class="pass-wrap">
+            <input type="password" id="regPass" autocomplete="new-password" minlength="6">
+            <button type="button" class="toggle-pass" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <div class="strength" aria-live="polite"><span class="bar"><i></i><i></i><i></i></span><small class="strength-label">6 أحرف على الأقل</small></div>
+          <small class="err">كلمة المرور 6 أحرف على الأقل</small>
+        </div>
+        <div class="field">
+          <label for="regPass2">تأكيد كلمة المرور</label>
+          <div class="pass-wrap">
+            <input type="password" id="regPass2" autocomplete="new-password" data-match="regPass">
+            <button type="button" class="toggle-pass" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <small class="err">كلمتا المرور غير متطابقتين</small>
+        </div>
+        <label class="check"><input type="checkbox" id="terms"> أوافق على <a href="#" class="link">الشروط</a> و<a href="#" class="link">سياسة الخصوصية</a></label>
+        <small class="err terms-err">يجب الموافقة على الشروط</small>
+        <button type="submit" class="btn-primary">إنشاء حساب</button>
+        <p class="form-msg" role="status"></p>
+        <p class="switch">لديك حساب؟ <a href="#" data-switch="login">سجّل دخولك</a></p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- مساحة المحتوى (مؤقتة) -->
+<main class="cart-page">
+  <div class="cpg-wrap">
+    <nav class="crumbs" aria-label="مسار الصفحة"><a href="index.html">الرئيسية</a><span aria-hidden="true">‹</span><span>سلة المشتريات</span></nav>
+
+    <div class="cart-layout">
+      <!-- المنتجات -->
+      <section class="cart-main" aria-labelledby="cartPageTitle">
+        <div class="cbox">
+          <div class="cbox-head">
+            <h1 id="cartPageTitle">سلة المشتريات</h1>
+            <button type="button" class="link-btn" id="clearCart">حذف كل المنتجات</button>
+          </div>
+
+          <div class="ship-progress" id="shipProgress">
+            <p id="shipProgressText"></p>
+            <span class="sp-track"><i id="shipProgressBar"></i></span>
+          </div>
+
+          <div class="cart-cols" aria-hidden="true"><span>المنتج</span><span>الكمية</span><span>المجموع</span></div>
+          <ul class="citems" id="cartItems"></ul>
+
+          <div class="cart-empty" id="cartEmpty" hidden>
+            <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>
+            <h2>سلة المشتريات فارغة</h2>
+            <p>لم تضف أي منتج بعد. تصفّح الأقسام واختر ما يناسبك.</p>
+            <a href="index.html" class="btn-yellow">ابدأ التسوق</a>
+          </div>
+
+          <p class="cart-subline" id="cartSubline"></p>
+        </div>
+
+        <div class="cbox" id="savedBox" hidden>
+          <h2 class="cbox-title">محفوظ لوقت لاحق <span id="savedCount"></span></h2>
+          <ul class="citems saved" id="savedItems"></ul>
+        </div>
+      </section>
+
+      <!-- ملخص الطلب -->
+      <aside class="cart-summary" aria-labelledby="sumTitle">
+        <div class="cbox sum">
+          <h2 id="sumTitle">ملخص الطلب</h2>
+
+          <label class="sum-label" for="shipCountry">الشحن إلى</label>
+          <select id="shipCountry" class="sum-select"></select>
+          <p class="sum-eta" id="shipEta"></p>
+
+          <dl class="sum-rows">
+            <div><dt>المجموع الفرعي <span id="sumCount"></span></dt><dd id="sumSubtotal"></dd></div>
+            <div class="disc" id="sumDiscountRow" hidden><dt>الخصم <span id="sumCoupon"></span></dt><dd id="sumDiscount"></dd></div>
+            <div><dt>الشحن</dt><dd id="sumShipping"></dd></div>
+            <div class="total"><dt>الإجمالي</dt><dd id="sumTotal"></dd></div>
+          </dl>
+          <p class="sum-vat">الأسعار بالدينار الكويتي وتشمل كل الرسوم.</p>
+
+          <form class="coupon" id="couponForm" novalidate>
+            <label class="sum-label" for="couponInput">كود الخصم</label>
+            <div class="coupon-row">
+              <input id="couponInput" class="coupon-input" autocomplete="off" placeholder="أدخل الكود">
+              <button type="submit" class="coupon-btn">تطبيق</button>
+            </div>
+            <p class="coupon-msg" id="couponMsg" role="status"></p>
+          </form>
+
+          <button type="button" class="btn-yellow checkout-btn" id="checkoutBtn">التوجه إلى الدفع</button>
+          <p class="checkout-msg" id="checkoutMsg" role="status"></p>
+
+          <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>دفع آمن ومشفّر</p>
+          <div class="pay-methods" aria-label="طرق الدفع">
+            <span class="pm knet">KNET</span><span class="pm visa">VISA</span><span class="pm mc">Mastercard</span><span class="pm apple">Apple Pay</span><span class="pm cod">الدفع عند الاستلام</span>
+          </div>
+        </div>
+
+        <div class="cbox help">
+          <b>تحتاج مساعدة؟</b>
+          <p>فريق خدمة العملاء جاهز للإجابة عن أسئلتك حول الطلب والشحن.</p>
+          <a href="#" class="lk">تواصل معنا</a>
+        </div>
+      </aside>
+    </div>
+
+    <!-- قد يعجبك أيضاً -->
+    <section class="prow" aria-labelledby="t-recommend">
+      <div class="prow-head"><h2 id="t-recommend">قد يعجبك أيضاً</h2></div>
+      <div class="prow-grid" id="recommendGrid"></div>
+    </section>
+  </div>
+
+  <!-- شريط الدفع الثابت على الجوال -->
+  <div class="cart-sticky" id="cartSticky">
+    <div><small>الإجمالي</small><b id="stickyTotal"></b></div>
+    <button type="button" class="btn-yellow" id="stickyCheckout">التوجه إلى الدفع</button>
+  </div>
+</main>
+
+<!-- ================= الفوتر ================= -->
+<footer class="site-footer">
+  <a href="#top" class="back-to-top">العودة إلى الأعلى</a>
+
+  <div class="footer-links">
+    <div class="footer-col">
+      <h3>تعرّف علينا <span class="chev">▾</span></h3>
+      <ul>
+        <li><a href="#">من نحن</a></li>
+        <li><a href="#">الوظائف</a></li>
+        <li><a href="#">المدونة</a></li>
+        <li><a href="#">تواصل معنا</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h3>اربح معنا <span class="chev">▾</span></h3>
+      <ul>
+        <li><a href="#">بِع منتجاتك على متجري</a></li>
+        <li><a href="#">برنامج الشركاء</a></li>
+        <li><a href="#">أعلن عن منتجاتك</a></li>
+        <li><a href="#">كن مورّداً</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h3>طرق الدفع <span class="chev">▾</span></h3>
+      <ul>
+        <li><a href="#">كي نت</a></li>
+        <li><a href="#">البطاقات الائتمانية</a></li>
+        <li><a href="#">الدفع عند الاستلام</a></li>
+        <li><a href="#">بطاقات الهدايا</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h3>دعنا نساعدك <span class="chev">▾</span></h3>
+      <ul>
+        <li><a href="account.html">حسابك</a></li>
+        <li><a href="#">طلباتك</a></li>
+        <li><a href="#">الشحن والتوصيل</a></li>
+        <li><a href="#">الإرجاع والاستبدال</a></li>
+        <li><a href="#">المساعدة</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-mid">
+    <a href="#" class="logo"><span class="logo-text">متجري</span><span class="logo-dot"></span></a>
+    <div class="footer-selectors">
+      <button class="selector">🌐 العربية</button>
+      <button class="selector">د.ك دينار كويتي</button>
+      <button class="selector">🇰🇼 الكويت</button>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <div class="social">
+      <a href="#" aria-label="إنستغرام"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/></svg></a>
+      <a href="#" aria-label="إكس"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg></a>
+      <a href="#" aria-label="واتساب"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg></a>
+      <a href="#" aria-label="تيك توك"><svg viewBox="0 0 24 24"><path d="M14 3v11a3.5 3.5 0 1 1-3.5-3.5M14 3c.5 2.5 2.5 4 5 4"/></svg></a>
+    </div>
+    <ul class="legal">
+      <li><a href="#">شروط الاستخدام</a></li>
+      <li><a href="#">سياسة الخصوصية</a></li>
+      <li><a href="#">ملفات تعريف الارتباط</a></li>
+    </ul>
+    <p class="copy">© <span id="year"></span> متجري. جميع الحقوق محفوظة.</p>
+  </div>
+</footer>
+
+<!-- شريط التنقل السفلي (الجوال فقط) -->
+<nav class="nbar" aria-label="التنقل السريع">
+  <a href="index.html"><span class="ni"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/></svg></span><span>الرئيسية</span></a>
+  <a href="#" data-open-drawer><span class="ni"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></span><span>الأقسام</span></a>
+  <a href="#"><span class="ni"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8"/><path d="M12 8v12"/><path d="M12 8c-1.5-3-5-3-5-.5S10 8 12 8Zm0 0c1.5-3 5-3 5-.5S14 8 12 8Z"/></svg></span><span>العروض</span></a>
+  <a href="account.html" data-open-auth="login"><span class="ni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.2-2.2 3.2-3.2 5.5-3.2s4.3 1 5.5 3.2"/></svg></span><span>حسابي</span></a>
+  <a href="cart.html" class="on" aria-current="page"><span class="ni"><svg viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 10.5h9.6L19.5 8H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/></svg><b class="nbar-count"></b></span><span>السلة</span></a>
+</nav>
+
+<script src="js/api.js"></script>
+<script src="js/countries.js"></script>
+<script src="js/main.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/products.js"></script>
+<script src="js/cart-page.js"></script>
+</body>
+</html>

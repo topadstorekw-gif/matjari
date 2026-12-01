@@ -17,13 +17,44 @@ const Cart = (function () {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* التخزين غير متاح */ }
     refresh();
   }
+
+  // «محفوظ لوقت لاحق»
+  const SAVED_KEY = 'matjari-saved-v1';
+  function readSaved() {
+    try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function writeSaved(data) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(data)); } catch (e) { /* التخزين غير متاح */ }
+    refresh();
+  }
+  function saveForLater(id) {
+    const data = read(), saved = readSaved();
+    if (!data[id]) return;
+    saved[id] = { ...data[id], qty: 1 };
+    delete data[id];
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* */ }
+    writeSaved(saved);
+  }
+  function moveToCart(id) {
+    const data = read(), saved = readSaved();
+    if (!saved[id]) return;
+    data[id] = { ...saved[id], qty: Math.min((data[id]?.qty || 0) + 1, MAX_QTY) };
+    delete saved[id];
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(saved)); } catch (e) { /* */ }
+    write(data);
+  }
+  function removeSaved(id) {
+    const saved = readSaved();
+    delete saved[id];
+    writeSaved(saved);
+  }
   const count = () => Object.values(read()).reduce((a, i) => a + i.qty, 0);
   const total = () => Object.values(read()).reduce((a, i) => a + i.qty * i.price, 0);
 
   function add(item) {
     const data = read();
     const cur = data[item.id];
-    data[item.id] = { name: item.name, img: item.img, price: item.price, qty: Math.min((cur ? cur.qty : 0) + 1, MAX_QTY) };
+    data[item.id] = { name: item.name, img: item.img, price: item.price, old: item.old || null, qty: Math.min((cur ? cur.qty : 0) + 1, MAX_QTY) };
     write(data);
   }
   function setQty(id, qty) {
@@ -67,6 +98,7 @@ const Cart = (function () {
         <button type="button" class="cd-btn cd-continue">متابعة التسوق</button>
         <a href="#" class="cd-btn cd-checkout">التوجه إلى الدفع</a>
       </div>
+      <a href="cart.html" class="cd-full">عرض السلة كاملة</a>
     </div>`;
   document.body.append(overlay, drawer);
 
@@ -107,6 +139,7 @@ const Cart = (function () {
     if (c) c.textContent = n;
     document.querySelectorAll('.nbar-count').forEach(b => { b.textContent = n > 0 ? n : ''; });
     if (drawer.classList.contains('open')) render();
+    document.dispatchEvent(new CustomEvent('cart:change'));
   }
 
   function open() {
@@ -161,5 +194,7 @@ const Cart = (function () {
   try { localStorage.removeItem('matjari-cart'); } catch (e) { /* لا شيء */ }
   refresh();
 
-  return { add, setQty, remove, count, total, open, close, refresh };
+  const items = () => Object.entries(read()).map(([id, i]) => ({ id, ...i }));
+  const saved = () => Object.entries(readSaved()).map(([id, i]) => ({ id, ...i }));
+  return { add, setQty, remove, count, total, items, saved, saveForLater, moveToCart, removeSaved, open, close, refresh, MAX_QTY };
 })();

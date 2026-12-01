@@ -953,5 +953,158 @@ body.cart-open { overflow: hidden; }
 .cd-continue:hover { background: #f0f2f2; }
 .cd-checkout { background: #ffd814; border: 1px solid #fcd200; color: #0f1111; }
 .cd-checkout:hover { background: #f7ca00; }
+.cd-full { display: block; text-align: center; margin-top: 10px; font-size: 13px; font-weight: 700; color: #007185; }
+.cd-full:hover { color: #c7511f; text-decoration: underline; }
 .cd-btn:focus-visible, .cd-close:focus-visible, .cd-del:focus-visible, .cd-qty button:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .cart-drawer, .cart-overlay, .cd-item { transition: none; } }
+
+/* ===== صفحة سلة المشتريات ===== */
+.cart-page { flex: 1; }
+.cpg-wrap { max-width: 1400px; margin: 0 auto; padding: 16px max(16px, 2vw) 24px; display: grid; gap: 16px; }
+.crumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #565959; }
+.crumbs a { color: #007185; }
+.crumbs a:hover { text-decoration: underline; color: #c7511f; }
+.cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.cart-main { display: grid; gap: 16px; min-width: 0; }
+.cbox { background: #fff; border-radius: 8px; padding: 18px 20px; min-width: 0; }
+.cbox-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #e7e7e7; }
+.cbox-head h1 { font-size: 26px; font-weight: 700; }
+.cbox-title { font-size: 20px; font-weight: 700; padding-bottom: 10px; border-bottom: 1px solid #e7e7e7; }
+.link-btn { color: #007185; font-size: 13px; padding: 2px 0; }
+.link-btn:hover { color: #c7511f; text-decoration: underline; }
+.link-btn:focus-visible, .btn-outline:focus-visible, .btn-yellow:focus-visible, .coupon-btn:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
+
+/* شريط الشحن المجاني */
+.ship-progress { margin: 14px 0 4px; padding: 12px 14px; border-radius: 8px; background: #f0f8fa; border: 1px solid #cfe7ed; }
+.ship-progress p { font-size: 14px; margin-bottom: 8px; }
+.ship-progress b { font-variant-numeric: tabular-nums; }
+.sp-track { display: block; height: 8px; border-radius: 4px; background: #dde7ea; overflow: hidden; }
+.sp-track i { display: block; height: 100%; width: 0; border-radius: 4px; background: #007185; transition: width .4s ease; margin-right: auto; }
+.ship-progress.done { background: #e3f5ef; border-color: #a8d5b9; color: #067d62; }
+.ship-progress.done .sp-track i { background: #067d62; }
+
+/* عناوين الأعمدة (الديسكتوب) */
+.cart-cols {
+  display: grid; grid-template-columns: minmax(0, 1fr) 120px 110px; gap: 16px;
+  padding: 12px 0 8px; font-size: 13px; color: #565959; border-bottom: 1px solid #e7e7e7;
+}
+.cart-cols span:not(:first-child) { text-align: center; }
+.cart-cols span:last-child { text-align: left; }
+
+/* المنتج في السلة */
+.citems { display: flex; flex-direction: column; }
+.citem {
+  display: grid; grid-template-columns: 110px minmax(0, 1fr) 120px 110px; gap: 16px; align-items: start;
+  padding: 16px 0; border-bottom: 1px solid #e7e7e7; transition: opacity .2s, transform .2s;
+}
+.citems.saved .citem { grid-template-columns: 90px minmax(0, 1fr); }
+.citem.removing { opacity: 0; transform: translateX(-20px); }
+.ci-img { display: block; aspect-ratio: 1; max-width: 100%; background: #f7f8f8; border: 1px solid #e3e6e6; border-radius: 8px; overflow: hidden; }
+.ci-img img { width: 100%; height: 100%; object-fit: contain; padding: 6px; mix-blend-mode: multiply; }
+.ci-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ci-name { font-size: 16px; line-height: 1.45; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ci-name:hover { color: #c7511f; }
+.ci-stock { font-size: 12px; color: #067d62; font-weight: 600; }
+.ci-price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.ci-price b { font-size: 15px; direction: ltr; }
+.ci-price s { font-size: 12px; color: #565959; direction: ltr; }
+.ci-save { font-size: 12px; font-weight: 700; color: #cc0c39; }
+.ci-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; color: #d5d9d9; font-size: 13px; flex-wrap: wrap; }
+.ci-qty { display: flex; justify-content: center; padding-top: 2px; }
+.ci-line { font-size: 17px; text-align: left; direction: ltr; font-variant-numeric: tabular-nums; padding-top: 6px; white-space: nowrap; }
+.btn-outline {
+  height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid #d5d9d9; background: #fff;
+  font-size: 13px; font-weight: 700; color: var(--text);
+}
+.btn-outline:hover { background: #f7f8f8; }
+.cart-subline { text-align: left; font-size: 17px; padding-top: 14px; }
+.cart-subline b { direction: ltr; display: inline-block; font-variant-numeric: tabular-nums; }
+
+/* السلة الفارغة */
+.cart-empty { text-align: center; padding: 48px 16px 32px; color: #565959; }
+.cart-empty svg { width: 72px; height: 72px; color: #c4c8c8; stroke-width: 1.3; margin-bottom: 12px; }
+.cart-empty h2 { font-size: 22px; color: var(--text); margin-bottom: 6px; }
+.cart-empty p { margin-bottom: 18px; }
+.btn-yellow {
+  display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 28px;
+  border-radius: 999px; background: #ffd814; border: 1px solid #fcd200; color: #0f1111; font-weight: 700; font-size: 15px;
+  transition: background .15s;
+}
+.btn-yellow:hover { background: #f7ca00; }
+.btn-yellow:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ملخص الطلب */
+.cart-summary { position: sticky; top: 76px; display: grid; gap: 16px; }
+.sum h2 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+.sum-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+.sum-select { width: 100%; height: 40px; border: 1px solid #c4c8c8; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 16px; background: #fff; }
+.sum-select:focus { outline: 0; border-color: #e77600; box-shadow: 0 0 0 3px rgba(231,118,0,.22); }
+.sum-eta { font-size: 12px; color: #565959; margin: 5px 0 12px; }
+.sum-rows { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid #e7e7e7; }
+.sum-rows div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.sum-rows dt span { color: #565959; font-size: 12px; }
+.sum-rows dd { direction: ltr; font-variant-numeric: tabular-nums; }
+.sum-rows .disc dd { color: #067d62; font-weight: 700; }
+.sum-rows .free { color: #067d62; font-weight: 700; }
+.sum-rows .total { border-top: 1px solid #e7e7e7; padding-top: 10px; margin-top: 2px; }
+.sum-rows .total dt, .sum-rows .total dd { font-size: 19px; font-weight: 800; }
+.sum-rows .total dd { color: #b12704; }
+.sum-vat { font-size: 12px; color: #565959; margin-bottom: 14px; }
+.coupon { margin-bottom: 14px; }
+.coupon-row { display: flex; gap: 6px; }
+.coupon-input { flex: 1; min-width: 0; height: 40px; border: 1px solid #c4c8c8; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 16px; text-transform: uppercase; direction: ltr; text-align: left; }
+.coupon-input:focus { outline: 0; border-color: #e77600; box-shadow: 0 0 0 3px rgba(231,118,0,.22); }
+.coupon-btn { height: 40px; padding: 0 16px; border-radius: 8px; background: var(--nav-bg); color: #fff; font-weight: 700; font-size: 14px; }
+.coupon-btn:hover { background: var(--header-bg); }
+.coupon-msg { font-size: 12px; margin-top: 6px; min-height: 0; }
+.coupon-msg.ok { color: #067d62; font-weight: 600; }
+.coupon-msg.err { color: #b12704; }
+.checkout-btn { width: 100%; }
+.checkout-msg { font-size: 12px; color: #565959; text-align: center; margin-top: 6px; min-height: 0; }
+.secure { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #565959; margin: 12px 0 8px; }
+.secure svg { width: 14px; height: 14px; }
+.pay-methods { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pm { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 4px; border: 1px solid #e3e6e6; background: #fff; letter-spacing: .3px; }
+.pm.knet { color: #00529b; } .pm.visa { color: #1a1f71; font-style: italic; } .pm.mc { color: #eb001b; } .pm.apple { color: #000; } .pm.cod { color: #565959; font-weight: 700; }
+.help b { display: block; font-size: 15px; margin-bottom: 4px; }
+.help p { font-size: 13px; color: #565959; }
+
+/* شريط الدفع الثابت (الجوال) */
+.cart-sticky { display: none; }
+
+@media (max-width: 1024px) {
+  .cart-layout { grid-template-columns: minmax(0, 1fr); }
+  .cart-summary { position: static; }
+}
+@media (max-width: 768px) {
+  .cpg-wrap { padding: 10px 10px 16px; gap: 10px; }
+  .cbox { padding: 14px 12px; }
+  .cbox-head h1 { font-size: 21px; }
+  .cart-cols { display: none; }
+  .citem {
+    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-areas: "img info" "img qty";
+    gap: 6px 12px; padding: 12px 0;
+  }
+  .citem .ci-img { grid-area: img; }
+  .citem .ci-info { grid-area: info; }
+  .citem .ci-qty { grid-area: qty; justify-content: space-between; align-items: center; }
+  .citem .ci-line { position: absolute; }
+  .citem { position: relative; }
+  .citem .ci-line { left: 0; bottom: 16px; padding: 0; font-size: 16px; }
+  .citems.saved .citem { grid-template-areas: "img info"; grid-template-columns: 70px minmax(0, 1fr); }
+  .ci-name { font-size: 14px; }
+  .cart-subline { font-size: 15px; }
+  .cart-sticky {
+    position: fixed; left: 0; right: 0; z-index: 44;
+    bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; background: #fff; border-top: 1px solid #d5d9d9; box-shadow: 0 -4px 14px rgba(0,0,0,.08);
+  }
+  .cart-sticky[hidden] { display: none; }
+  .cart-sticky small { display: block; font-size: 11px; color: #565959; }
+  .cart-sticky b { font-size: 18px; direction: ltr; display: block; text-align: right; font-variant-numeric: tabular-nums; }
+  .cart-sticky .btn-yellow { height: 42px; padding: 0 20px; font-size: 14px; }
+  .cart-page { padding-bottom: 64px; }
+}
+@media (prefers-reduced-motion: reduce) { .citem, .sp-track i { transition: none; } }
