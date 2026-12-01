@@ -408,6 +408,12 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .cart.bump .cart-icon { animation: bump .45s; }
 @keyframes bump { 30% { transform: scale(1.18); } }
 
+/* أقسام الشبكة (بدون تمرير): 6 في الديسكتوب، 4 في التابلت، 2 في الجوال */
+.prow-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.prow-grid .pc { scroll-snap-align: none; }
+@media (max-width: 1100px) { .prow-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 768px) { .prow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } }
+
 @media (max-width: 1024px) { .prow-arrow { display: none; } }
 @media (max-width: 768px) {
   .rows-wrap { padding: 0 10px; gap: 10px; }

@@ -51,6 +51,28 @@
     ] }
   ];
 
+  // ===== أقسام بعرض شبكة (بدون تمرير): 12 منتجاً لتمتلئ الصفوف على كل المقاسات =====
+  const bySection = id => SECTIONS.find(x => x.id === id).products;
+  const pick = (list, badge) => list.map(([id, i]) => {
+    const p = [...bySection(id)[i]];
+    if (badge !== undefined) p[6] = badge;
+    return p;
+  });
+  SECTIONS.push(
+    { id: 'deals', title: 'عروض اليوم', layout: 'grid', products: pick([
+      ['headsets', 0], ['fans', 0], ['adapters', 0], ['chargers', 0], ['headsets', 1], ['fans', 2],
+      ['adapters', 2], ['chargers', 2], ['headsets', 3], ['fans', 5], ['phones', 0], ['headsets', 6]
+    ], 'عرض محدود') },
+    { id: 'new', title: 'وصل حديثاً', layout: 'grid', products: pick([
+      ['phones', 3], ['headsets', 6], ['fans', 4], ['adapters', 4], ['chargers', 4], ['headsets', 4],
+      ['adapters', 1], ['fans', 1], ['chargers', 1], ['headsets', 2], ['fans', 3], ['adapters', 3]
+    ], 'جديد') },
+    { id: 'best', title: 'الأكثر مبيعاً', layout: 'grid', products: pick([
+      ['phones', 0], ['headsets', 0], ['fans', 0], ['adapters', 0], ['chargers', 0], ['phones', 1],
+      ['headsets', 4], ['fans', 2], ['adapters', 1], ['chargers', 1], ['headsets', 7], ['fans', 1]
+    ], 'الأكثر مبيعاً') }
+  );
+
   const fmt = n => n.toFixed(3);
   // السعر بأسلوب أمازون: الرقم الكبير والفلوس أصغر
   const priceHtml = n => {
@@ -86,11 +108,13 @@
         <h2 id="t-${s.id}">${s.title}</h2>
         <a href="#" class="prow-all">عرض الكل<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
       </div>
-      <div class="prow-scroll">
+      ${s.layout === 'grid'
+        ? `<div class="prow-grid">${s.products.map((p, i) => card(p, s.id, i)).join('')}</div>`
+        : `<div class="prow-scroll">
         <button type="button" class="prow-arrow prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
         <div class="prow-track">${s.products.map((p, i) => card(p, s.id, i)).join('')}</div>
         <button type="button" class="prow-arrow next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-      </div>
+      </div>`}
     </section>`).join('');
 
   // أسهم التمرير (الديسكتوب)
