@@ -1002,3 +1002,23 @@ tr.click:hover td { background: var(--soft); }
 }
 .bis-count { color: var(--g) !important; font-weight: 600; }
 .bis-count:empty { display: none; }
+
+/* ===== الإشعارات ===== */
+.nt-device { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--soft); }
+.nt-state { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nt-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.nt-ios { margin: 10px 0 0; font-size: 13px; line-height: 1.8; color: var(--fg); background: var(--card); border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; }
+.nt-device .save-msg { display: block; margin-top: 8px; }
+.nt-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nt-devices li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.nt-devices li span { display: flex; flex-direction: column; }
+.nt-devices small { color: var(--mut); font-size: 12px; }
+.nt-prov { margin: 12px 0; }
+.nt-help { font-size: 12.5px; color: var(--mut); line-height: 2; margin: 8px 0; }
+.nt-help code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; direction: ltr; unicode-bidi: embed; }
+.nt-tpl textarea { font-family: inherit; line-height: 1.7; resize: vertical; }
+#ntMeta .hint { display: block; color: var(--mut); font-size: 11.5px; margin-top: 4px; direction: ltr; text-align: right; }
+.or-emails li.ch-whatsapp b::after { content: " · واتساب"; color: #128c7e; font-weight: 600; }
+.or-emails li.ch-push b::after { content: " · إشعار جوال"; color: var(--b); font-weight: 600; }
+#ntForm textarea.fi { height: auto; min-height: 64px; padding: 10px 12px; line-height: 1.7; }
+#ntForm .nt-tpl textarea.fi { min-height: 150px; }

@@ -20,7 +20,7 @@
   const ORDER = ['new', 'processing', 'on_hold', 'shipped', 'completed', 'cancelled', 'refunded'];
   let STATUS = { new: 'تم الطلب', processing: 'جاري التجهيز', on_hold: 'معلّق', shipped: 'تم الشحن', completed: 'مكتمل', cancelled: 'ملغي', refunded: 'مسترجع' };
   const PAY = { pending: 'لم يُدفع بعد', paid: 'مدفوع', failed: 'فشل الدفع', refunded: 'مسترجع' };
-  const EMAIL_KIND = { placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'نسخة للمتجر (طلب جديد)' };
+  const EMAIL_KIND = { placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'إشعار المتجر (طلب جديد)', merchant: 'إشعار المتجر (طلب جديد)' };
   let canEdit = true, state = { status: '', page: 1 }, current = null, token = 0, poll = null, qt = null;
 
   function msg(el, t, type) { el.textContent = t || ''; el.className = 'save-msg ' + (el.id === 'orVMsg' ? 'cu-vmsg ' : '') + (type || ''); }
@@ -111,18 +111,19 @@
     // الحالة
     $('orStatus').innerHTML = ORDER.map(s => `<option value="${s}"${s === o.status ? ' selected' : ''}>${STATUS[s]}${s === o.status ? ' (الحالية)' : ''}</option>`).join('');
     $('orNote').value = '';
-    $('orNotify').checked = !!o.customer.email;
-    $('orNotify').disabled = !o.customer.email;
-    $('orNotifyHint').textContent = o.customer.email ? `يصل الإشعار إلى ${o.customer.email}` : 'لا يمكن الإرسال: الطلب بدون بريد. أضف البريد من «تعديل الطلب».';
+    const ch = o.channels || {}, via = [o.customer.email && 'البريد ' + o.customer.email, ch.whatsapp && o.customer.phone && 'واتساب ' + o.customer.phone].filter(Boolean);
+    $('orNotify').checked = via.length > 0;
+    $('orNotify').disabled = !via.length;
+    $('orNotifyHint').textContent = via.length ? `يصل الإشعار عبر: ${via.join(' و')}` : 'لا يمكن الإرسال: الطلب بدون بريد. أضف البريد من «تعديل الطلب» أو فعّل واتساب من «الإشعارات».';
     stockHint();
     // السجل
     $('orTimeline').innerHTML = o.timeline.slice().reverse().map(h => `<li>
       <span class="pill ${PILL[h.to] || ''}">${esc(h.to_ar)}</span>
       <small>${dt(h.at)}${h.admin ? ` · ${esc(h.admin)}` : h.from ? '' : ' · العميل'}</small>
       ${h.note ? `<p>${esc(h.note)}</p>` : ''}</li>`).join('');
-    $('orEmails').innerHTML = o.emails.length ? o.emails.map(m => `<li class="${m.ok ? 'ok' : 'bad'}">
+    $('orEmails').innerHTML = o.emails.length ? o.emails.map(m => `<li class="${m.ok ? 'ok' : 'bad'} ch-${esc(m.channel || 'email')}">
       <b>${m.ok ? '✓' : '✗'} ${esc(EMAIL_KIND[m.kind] || m.kind)}${m.kind === 'status' && m.status ? ` (${esc(STATUS[m.status] || m.status)})` : ''}</b>
-      <small>${dt(m.at)} · ${esc(m.to || '—')}</small>${m.ok ? '' : `<small class="or-warn">${esc(m.error || '')}</small>`}</li>`).join('') : '<li class="mut">لم تُرسل رسائل بعد.</li>';
+      <small>${dt(m.at)} · ${esc(m.to || (m.devices ? m.devices + ' جهاز' : '—'))}</small>${m.ok ? '' : `<small class="or-warn">${esc(m.error || '')}</small>`}</li>`).join('') : '<li class="mut">لم تُرسل رسائل بعد.</li>';
   }
   function sumHtml(sub, disc, fee, total, coupon) {
     return `<div><dt>المجموع الفرعي</dt><dd>${kwd(sub)}</dd></div>` +
@@ -156,7 +157,7 @@
   });
 
   $('orResend').addEventListener('click', async () => {
-    if (!current.customer.email) { msg($('orVMsg'), 'لا يوجد بريد لهذا الطلب. أضفه من «تعديل الطلب».', 'err'); return; }
+    if (!current.customer.email && !(current.channels && current.channels.whatsapp)) { msg($('orVMsg'), 'لا يوجد بريد لهذا الطلب. أضفه من «تعديل الطلب».', 'err'); return; }
     const kind = current.status === 'new' ? 'placed' : (confirm('إرسال «تحديث الحالة الحالية»؟\nاضغط «إلغاء» لإرسال «تأكيد الطلب والفاتورة» بدلاً منه.') ? 'status' : 'placed');
     const b = $('orResend'); b.disabled = true;
     try { const r = await Api.post(`admin/orders/${current.id}/email`, { kind }); current = r.order; draw(); msg($('orVMsg'), (r.email_ok ? '✓ ' : '⚠ ') + r.message, r.email_ok ? 'ok' : 'err'); }
@@ -287,7 +288,7 @@
       payment_status: $('oePay').value, status: edit.id ? null : $('oeStatus').value,
       customer_notes: $('oeCNotes').value.trim() || null, admin_notes: $('oeANotes').value.trim() || null,
       customer_message: $('oeMsgCust').value.trim() || null,
-      notify: $('oeNotify').checked && !!$('oeEmail').value.trim()
+      notify: $('oeNotify').checked && (!!$('oeEmail').value.trim() || !!(current && current.channels && current.channels.whatsapp))
     };
     const btn = $('oeSave'); btn.disabled = true; msg($('oeMsg'), 'جارٍ الحفظ…');
     try {

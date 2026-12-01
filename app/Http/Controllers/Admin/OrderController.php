@@ -77,7 +77,8 @@ class OrderController extends Controller
             ->get(['i.id', 'i.product_id', 'i.variant_id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'v.stock_qty']);
         $history = DB::table('order_status_history as h')->leftJoin('admins as a', 'a.id', '=', 'h.admin_id')->where('h.order_id', $id)
             ->orderBy('h.created_at')->orderBy('h.id')->get(['h.from_status', 'h.to_status', 'h.note', 'h.created_at', 'a.name as admin']);
-        $emails = DB::table('audit_log')->where('entity', 'order')->where('entity_id', $id)->where('action', 'order.email')->orderByDesc('id')->limit(30)->get(['details', 'created_at']);
+        $emails = DB::table('audit_log')->where('entity', 'order')->where('entity_id', $id)->whereIn('action', ['order.email', 'order.whatsapp', 'order.push'])
+            ->orderByDesc('id')->limit(40)->get(['action', 'details', 'created_at']);
         $customer = $o->customer_id ? DB::table('customers')->find($o->customer_id, ['id', 'full_name', 'email', 'status']) : null;
 
         return response()->json(['order' => $data + [
@@ -92,7 +93,8 @@ class OrderController extends Controller
                 'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null]),
             'timeline' => $history->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'to_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,
                 'note' => $h->note, 'admin' => $h->admin, 'at' => $h->created_at]),
-            'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at]),
+            'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at, 'channel' => substr($e->action, 6)]),
+            'channels' => ['email' => app(\App\Services\StoreMailer::class)->configured(), 'whatsapp' => app(\App\Services\WhatsApp::class)->configured()],
         ]]);
     }
 
@@ -105,6 +107,7 @@ class OrderController extends Controller
         if (! empty($d['notify'])) {
             $err = $this->notifier->send($id, 'placed', null, $request->user('admin')->id);
             $msg .= $err ? ' لم يُرسل البريد: '.$err : ' وأُرسل تأكيد الطلب والفاتورة إلى بريد العميل.';
+            $msg .= $this->waNote();
         }
 
         return response()->json($this->show($id)->getData(true) + ['message' => $msg], 201);
@@ -120,6 +123,7 @@ class OrderController extends Controller
         if (! empty($d['notify'])) {
             $err = $this->notifier->send($id, 'updated', $d['customer_message'] ?? null, $request->user('admin')->id);
             $msg .= $err ? ' لم يُرسل البريد: '.$err : ' وأُرسلت الفاتورة المعدّلة إلى بريد العميل.';
+            $msg .= $this->waNote();
         }
 
         return response()->json($this->show($id)->getData(true) + ['message' => $msg]);
@@ -171,6 +175,7 @@ class OrderController extends Controller
         if (! empty($d['notify'])) {
             $err = $this->notifier->send($id, 'status', $d['note'] ?? null, $adminId);
             $msg .= $err ? ' لم يُرسل البريد: '.$err : ' وأُرسل إشعار إلى بريد العميل.';
+            $msg .= $this->waNote();
         }
 
         return response()->json($this->show($id)->getData(true) + ['message' => $msg]);
@@ -183,7 +188,7 @@ class OrderController extends Controller
         $kind = $request->validate(['kind' => ['required', 'in:placed,status'], 'note' => ['nullable', 'string', 'max:1000']])['kind'];
         $err = $this->notifier->send($id, $kind, $request->input('note'), $request->user('admin')->id);
 
-        return response()->json($this->show($id)->getData(true) + ['message' => $err ? 'لم يُرسل البريد: '.$err : 'تم إرسال البريد إلى العميل.', 'email_ok' => ! $err]);
+        return response()->json($this->show($id)->getData(true) + ['message' => ($err ? 'لم يُرسل البريد: '.$err : 'تم إرسال البريد إلى العميل.').$this->waNote(), 'email_ok' => ! $err]);
     }
 
     /** DELETE /api/admin/orders/{id}  {restock: bool} */
@@ -361,6 +366,14 @@ class OrderController extends Controller
         } catch (StockException $e) {
             throw ValidationException::withMessages(['items' => $e->getMessage()]);
         }
+    }
+
+    /** نتيجة واتساب للعميل لإضافتها لرسالة النجاح */
+    private function waNote(): string
+    {
+        $r = $this->notifier->lastWhatsApp;
+
+        return $r === null ? '' : ($r === true ? ' ✓ وأُرسل واتساب للعميل.' : ' (لم يُرسل واتساب: '.$r.')');
     }
 
     private function log(Request $request, string $action, int $id, array $details): void

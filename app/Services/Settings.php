@@ -39,6 +39,25 @@ class Settings
             'purchase_enabled' => true,
             'purchase_message' => 'الطلبات متوقفة مؤقتاً. تستطيع تصفّح المنتجات وسنعود لاستقبال الطلبات قريباً.',
         ],
+        // إشعارات الطلبات: واتساب (للتاجر وللعميل) وإشعارات الجوال للتاجر
+        'notifications' => [
+            'whatsapp_enabled' => false,
+            'provider' => 'ultramsg',              // ultramsg | meta
+            'ultramsg_instance' => '', 'ultramsg_token' => '',              // التوكن مشفّر
+            'meta_phone_id' => '', 'meta_token' => '', 'meta_lang' => 'ar', // التوكن مشفّر
+            'meta_tpl_merchant' => '', 'meta_tpl_placed' => '', 'meta_tpl_status' => '',
+            // للتاجر
+            'merchant_whatsapp' => true,
+            'merchant_numbers' => [],              // ["+96551234567", ...]
+            'merchant_push' => true,
+            // للعميل
+            'customer_placed' => true,
+            'customer_status' => true,
+            // نصوص الرسائل (للمزود UltraMsg)
+            'tpl_merchant' => "🛒 طلب جديد {number}\nالعميل: {full_name} — {phone}\nالدولة: {country}\nالإجمالي: {total}\nالمنتجات:\n{items}\n\nفتح الطلب: {admin_link}",
+            'tpl_placed' => "مرحباً {name} 👋\nتم استلام طلبك رقم {number} من {store} بنجاح ✅\n\nالإجمالي: {total} ({payment})\nالتوصيل المتوقع: {eta}\n\nتفاصيل الطلب والفاتورة:\n{link}\n\nشكراً لتسوقك معنا 💛",
+            'tpl_status' => "مرحباً {name}،\nتم تحديث حالة طلبك {number} إلى: *{status}*\n{note}\nتفاصيل الطلب:\n{link}\n\n{store}",
+        ],
         // إعدادات أخرى
         'features' => [
             'back_in_stock' => true,   // «أعلمني عند التوفر» للمنتجات النافدة في صفحة المنتج

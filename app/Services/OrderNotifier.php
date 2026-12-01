@@ -46,7 +46,71 @@ class OrderNotifier
             ]);
         }
 
+        // واتساب وإشعارات الجوال (حسب الإعدادات في لوحة التحكم ← الإشعارات)
+        $this->lastWhatsApp = null;
+        try {
+            $this->channels($o, $data, $kind, $note, $adminId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return $err;
+    }
+
+    /** نتيجة آخر رسالة واتساب للعميل: null = لم تُرسل (غير مفعّل)، true = نجحت، نص = سبب الفشل */
+    public bool|string|null $lastWhatsApp = null;
+
+    private function channels(object $o, array $data, string $kind, ?string $note, ?int $adminId): void
+    {
+        $cfg = $this->settings->get('notifications');
+        $wa = app(WhatsApp::class);
+        $orders = app(OrderController::class);
+        $kwd = fn ($n) => number_format((float) $n, 3).' د.ك';
+        $first = trim(explode(' ', trim($data['customer']['name']))[0] ?? '');
+        $vars = [
+            'name' => $first ?: $data['customer']['name'], 'full_name' => $data['customer']['name'], 'number' => $data['number'],
+            'total' => $kwd($data['total']), 'payment' => $data['payment_label'], 'status' => $data['status_ar'],
+            'note' => $note ? "رسالة من المتجر: {$note}\n" : '', 'phone' => $data['customer']['phone'],
+            'country' => $data['address']['country_name'] ?? $o->shipping_country, 'store' => $data['store']['name'],
+            'link' => url('/'.$orders->viewUrl($o)), 'admin_link' => url('/dashboard.html#orders/'.$o->id),
+            'eta' => (new OrderEmail($data, 'placed', ''))->deliveryText() ?: '—',
+            'items' => collect($data['items'])->take(15)->map(fn ($i) => '• '.$i['name'].' × '.$i['qty'])->implode("\n"),
+        ];
+        $log = function (string $action, array $d) use ($o, $adminId) {
+            DB::table('audit_log')->insert(['admin_id' => $adminId, 'action' => $action, 'entity' => 'order', 'entity_id' => $o->id,
+                'details' => json_encode($d + ['status' => $o->status], JSON_UNESCAPED_UNICODE), 'ip' => request()?->ip(), 'created_at' => now()]);
+        };
+
+        if ($kind === 'admin_new') {
+            // للتاجر: إشعار على الجوال + واتساب للأرقام المحددة
+            if (! empty($cfg['merchant_push'])) {
+                $n = app(AdminPush::class)->send("🛒 طلب جديد {$data['number']} — ".$kwd($data['total']),
+                    $data['customer']['name'].' · '.count($data['items']).' منتج · '.$vars['country'], $vars['admin_link']);
+                if ($n) {
+                    $log('order.push', ['kind' => 'admin_new', 'ok' => true, 'devices' => $n]);
+                }
+            }
+            if (! empty($cfg['merchant_whatsapp']) && $wa->configured()) {
+                foreach (array_slice($cfg['merchant_numbers'] ?? [], 0, 5) as $num) {
+                    $err = $wa->send($num, 'merchant', $vars, [$vars['number'], $vars['full_name'], $vars['phone'], $vars['total'], $vars['admin_link']]);
+                    $log('order.whatsapp', ['kind' => 'merchant', 'to' => $num, 'ok' => ! $err, 'error' => $err]);
+                }
+            }
+
+            return;
+        }
+        // للعميل: تأكيد الطلب، أو تحديث الحالة / تعديل الطلب
+        $event = $kind === 'placed' ? 'placed' : 'status';
+        if (! $wa->configured() || empty($cfg[$event === 'placed' ? 'customer_placed' : 'customer_status'])) {
+            return;
+        }
+        if ($kind === 'updated') {
+            $vars['note'] = 'تم تعديل تفاصيل طلبك.'.($note ? " {$note}" : '')."\n";
+        }
+        $params = $event === 'placed' ? [$vars['name'], $vars['number'], $vars['total'], $vars['link']] : [$vars['name'], $vars['number'], $vars['status'], $vars['link']];
+        $err = $wa->send($data['customer']['phone'], $event, $vars, $params);
+        $this->lastWhatsApp = $err ?: true;
+        $log('order.whatsapp', ['kind' => $kind, 'to' => $data['customer']['phone'], 'ok' => ! $err, 'error' => $err]);
     }
 
     /** بعد إرسال الرد للمتصفح (لا ينتظر العميل اتصال البريد) */

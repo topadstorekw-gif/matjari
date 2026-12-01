@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
 use App\Http\Controllers\Admin\BrandController as AdminBrands;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
+use App\Http\Controllers\Admin\NotificationController as AdminNotifications;
 use App\Http\Controllers\Admin\OrderController as AdminOrders;
 use App\Http\Controllers\Admin\OverviewController as AdminOverview;
 use App\Http\Controllers\Admin\PaymentController as AdminPayments;
@@ -151,6 +152,13 @@ Route::prefix('api')->group(function () {
         });
         Route::get('product-page', [AdminProductPage::class, 'show']);
         Route::put('product-page', [AdminProductPage::class, 'update'])->middleware('admin.role:owner,manager');
+        // الإشعارات: واتساب وإشعارات الجوال
+        Route::get('notifications', [AdminNotifications::class, 'show']);
+        Route::put('notifications', [AdminNotifications::class, 'update'])->middleware('admin.role:owner,manager');
+        Route::post('notifications/test-whatsapp', [AdminNotifications::class, 'testWhatsApp'])->middleware(['admin.role:owner,manager', 'throttle:6,1']);
+        Route::post('push/subscribe', [AdminNotifications::class, 'subscribe'])->middleware('throttle:20,1');
+        Route::delete('push/subscribe', [AdminNotifications::class, 'unsubscribe']);
+        Route::post('push/test', [AdminNotifications::class, 'testPush'])->middleware('throttle:10,1');
         Route::get('payments', [AdminPayments::class, 'show']);
         Route::put('payments', [AdminPayments::class, 'update'])->middleware('admin.role:owner,manager');
         Route::get('settings', [AdminSettings::class, 'show']);

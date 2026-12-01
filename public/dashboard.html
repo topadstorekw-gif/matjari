@@ -7,6 +7,12 @@
   <title>لوحة التحكم | متجري</title>
   <link rel="stylesheet" href="vendor/quill/quill.snow.css">
 <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="manifest" href="admin.webmanifest">
+  <meta name="theme-color" content="#131921">
+  <link rel="apple-touch-icon" href="images/store-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="لوحة المتجر">
 </head>
 <body>
 
@@ -31,6 +37,7 @@
     <div class="sep">المتجر</div>
     <button class="nav" data-v="soon" data-title="الشحن والدول"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الشحن والدول</button>
     <button class="nav" data-v="payments"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>بوابات الدفع</button>
+    <button class="nav" data-v="notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>الإشعارات</button>
     <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 
     <div class="me">
@@ -140,7 +147,7 @@
             </div>
             <div class="tools" id="orActions">
               <a class="btn o" id="orInvoice" target="_blank" rel="noopener">الفاتورة ↗</a>
-              <button type="button" class="btn o" id="orResend">إعادة إرسال البريد</button>
+              <button type="button" class="btn o" id="orResend">إعادة إرسال الإشعار</button>
               <button type="button" class="btn o" id="orEditBtn">تعديل الطلب</button>
               <button type="button" class="btn o danger" id="orDelete">حذف</button>
             </div>
@@ -171,7 +178,7 @@
                 <button type="submit" class="btn" id="orStatusSave">تحديث الحالة</button>
               </form>
               <div class="card"><h3>سجل الطلب</h3><ol class="or-timeline" id="orTimeline"></ol></div>
-              <div class="card"><h3>رسائل البريد</h3><ul class="or-emails" id="orEmails"></ul></div>
+              <div class="card"><h3>الإشعارات المرسلة</h3><ul class="or-emails" id="orEmails"></ul></div>
             </div>
           </div>
         </div>
@@ -859,6 +866,106 @@
         </div>
       </section>
 
+      <section id="notifications" class="view" hidden>
+        <div class="head">
+          <div><h2>الإشعارات</h2><p>إشعار فوري بالطلبات الجديدة على جوالك، ورسائل واتساب لك وللعميل</p></div>
+        </div>
+        <p class="readonly-note" id="ntReadonly" hidden>صلاحيتك تسمح بتفعيل الإشعارات على جهازك فقط. باقي الإعدادات للمالك أو المدير.</p>
+        <form class="settings" id="ntForm" novalidate>
+
+          <!-- إشعارات الجوال للتاجر -->
+          <div class="card">
+            <h3>📱 إشعارات الجوال (لك)</h3>
+            <p class="s">يصلك إشعار فوري على جوالك أو الكمبيوتر مع كل طلب جديد، حتى لو كانت لوحة التحكم مغلقة. مجاني وبدون تطبيق.</p>
+            <div class="sw-row">
+              <div><b id="lblNtPush">إشعار الطلبات الجديدة على أجهزتي</b><p>فعّل الإشعارات على كل جهاز تريد أن يصله الإشعار (جوالك، الكمبيوتر، جوال الموظف…).</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblNtPush" data-n="merchant_push"></button>
+            </div>
+            <div class="nt-device">
+              <p class="nt-state" id="ntPushState">—</p>
+              <div class="nt-btns">
+                <button type="button" class="btn" id="ntPushOn">تفعيل الإشعارات على هذا الجهاز</button>
+                <button type="button" class="btn o" id="ntPushTest" hidden>إرسال إشعار تجريبي</button>
+                <button type="button" class="link" id="ntPushOff" hidden>إيقاف على هذا الجهاز</button>
+              </div>
+              <p class="nt-ios" id="ntIos" hidden>📌 على الآيفون: افتح لوحة التحكم من Safari، اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»، وافتح اللوحة من الأيقونة الجديدة ثم فعّل الإشعارات.</p>
+              <span class="save-msg" id="ntPushMsg" role="status"></span>
+            </div>
+            <h4 class="pay-sub">الأجهزة المفعّلة</h4>
+            <ul class="nt-devices" id="ntDevices"></ul>
+          </div>
+
+          <!-- مزود واتساب -->
+          <div class="card">
+            <h3>💬 واتساب</h3>
+            <p class="s">رسائل واتساب تلقائية لك وللعميل. تحتاج حساباً عند مزود رسائل واتساب.</p>
+            <div class="sw-row">
+              <div><b id="lblNtWa">تفعيل رسائل واتساب</b><p id="ntWaState"></p></div>
+              <button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblNtWa" data-n="whatsapp_enabled"></button>
+            </div>
+            <div class="pay-mode nt-prov" role="radiogroup" aria-label="مزود واتساب">
+              <label class="chk-row"><input type="radio" name="ntProv" value="ultramsg"> <span><b>UltraMsg</b><small>الأسهل: تربط رقم واتساب المتجر بمسح QR، والرسائل نصية تكتبها أنت بالأسفل.</small></span></label>
+              <label class="chk-row"><input type="radio" name="ntProv" value="meta"> <span><b>WhatsApp Cloud API (الرسمي من Meta)</b><small>رسمي وموثوق، لكن رسائل العملاء تحتاج قوالب معتمدة من Meta.</small></span></label>
+            </div>
+            <div class="form-grid" id="ntUltra">
+              <div class="fld"><label for="ntUInst">Instance ID</label><input class="fi ltr" id="ntUInst" maxlength="60" placeholder="instance12345"><small class="ferr" data-err="ultramsg_instance"></small></div>
+              <div class="fld"><label for="ntUTok">Token</label><input class="fi ltr" id="ntUTok" type="password" autocomplete="new-password" maxlength="200"><small class="hint" id="ntUTokHint"></small></div>
+            </div>
+            <div id="ntMeta" hidden>
+              <div class="form-grid">
+                <div class="fld"><label for="ntMPhone">Phone Number ID</label><input class="fi ltr" id="ntMPhone" maxlength="40" inputmode="numeric"><small class="ferr" data-err="meta_phone_id"></small></div>
+                <div class="fld"><label for="ntMTok">Access Token</label><input class="fi ltr" id="ntMTok" type="password" autocomplete="new-password" maxlength="600"><small class="hint" id="ntMTokHint"></small></div>
+                <div class="fld"><label for="ntMLang">لغة القوالب</label><input class="fi ltr" id="ntMLang" maxlength="10" placeholder="ar"></div>
+              </div>
+              <p class="nt-help">أنشئ 3 قوالب في Meta (فئة Utility) بالمتغيرات بهذا الترتيب، واكتب أسماءها:</p>
+              <div class="form-grid">
+                <div class="fld"><label for="ntTplM">قالب «طلب جديد» (لك)</label><input class="fi ltr" id="ntTplM" maxlength="60" placeholder="new_order_alert"><small class="hint">{{1}} رقم الطلب · {{2}} اسم العميل · {{3}} الجوال · {{4}} الإجمالي · {{5}} رابط الطلب</small><small class="ferr" data-err="meta_tpl_merchant"></small></div>
+                <div class="fld"><label for="ntTplP">قالب «تأكيد الطلب» (للعميل)</label><input class="fi ltr" id="ntTplP" maxlength="60" placeholder="order_confirmation"><small class="hint">{{1}} الاسم · {{2}} رقم الطلب · {{3}} الإجمالي · {{4}} رابط الطلب</small><small class="ferr" data-err="meta_tpl_placed"></small></div>
+                <div class="fld"><label for="ntTplS">قالب «تحديث الحالة» (للعميل)</label><input class="fi ltr" id="ntTplS" maxlength="60" placeholder="order_status_update"><small class="hint">{{1}} الاسم · {{2}} رقم الطلب · {{3}} الحالة · {{4}} رابط الطلب</small><small class="ferr" data-err="meta_tpl_status"></small></div>
+              </div>
+            </div>
+            <small class="ferr" data-err="whatsapp"></small>
+            <div class="mail-test nt-test">
+              <input class="fi ltr" id="ntTestTo" placeholder="+96551234567" inputmode="tel" aria-label="رقم واتساب للتجربة">
+              <button type="button" class="btn o" id="ntTestBtn">إرسال رسالة تجريبية</button>
+              <span class="save-msg" id="ntTestMsg" role="status"></span>
+            </div>
+          </div>
+
+          <!-- واتساب للتاجر -->
+          <div class="card">
+            <h3>🛒 واتساب لك عند كل طلب جديد</h3>
+            <div class="sw-row">
+              <div><b id="lblNtMw">إرسال واتساب بالطلب الجديد</b><p>يصلك ملخص الطلب مع رابط فتحه في لوحة التحكم.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblNtMw" data-n="merchant_whatsapp"></button>
+            </div>
+            <div class="fld"><label for="ntNums">أرقام واتساب التي تصلها الطلبات (رقم في كل سطر، حتى 5)</label><textarea class="fi ltr" id="ntNums" rows="2" placeholder="+96551234567"></textarea><small class="ferr" data-err="merchant_numbers"></small></div>
+            <div class="fld nt-tpl" data-ultra><label for="ntTMerchant">نص الرسالة</label><textarea class="fi" id="ntTMerchant" rows="7" maxlength="1500"></textarea><small class="ferr" data-err="tpl_merchant"></small></div>
+          </div>
+
+          <!-- واتساب للعميل -->
+          <div class="card">
+            <h3>👤 واتساب للعميل</h3>
+            <div class="sw-row">
+              <div><b id="lblNtCp">تأكيد الطلب</b><p>يصل للعميل بعد الطلب مباشرة، مع رابط الطلب والفاتورة.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblNtCp" data-n="customer_placed"></button>
+            </div>
+            <div class="fld nt-tpl" data-ultra><label for="ntTPlaced">نص رسالة تأكيد الطلب</label><textarea class="fi" id="ntTPlaced" rows="7" maxlength="1500"></textarea><small class="ferr" data-err="tpl_placed"></small></div>
+            <div class="sw-row">
+              <div><b id="lblNtCs">تحديث حالة الطلب</b><p>يصل عند تغيير الحالة من صفحة الطلب إذا اخترت «إرسال إشعار للعميل».</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblNtCs" data-n="customer_status"></button>
+            </div>
+            <div class="fld nt-tpl" data-ultra><label for="ntTStatus">نص رسالة تحديث الحالة</label><textarea class="fi" id="ntTStatus" rows="6" maxlength="1500"></textarea><small class="ferr" data-err="tpl_status"></small></div>
+            <p class="nt-help" data-ultra>المتغيرات: <code>{name}</code> الاسم الأول · <code>{full_name}</code> الاسم الكامل · <code>{number}</code> رقم الطلب · <code>{total}</code> الإجمالي · <code>{payment}</code> طريقة الدفع · <code>{status}</code> الحالة · <code>{note}</code> رسالتك للعميل · <code>{eta}</code> التوصيل المتوقع · <code>{link}</code> رابط الطلب والفاتورة · <code>{items}</code> المنتجات · <code>{phone}</code> الجوال · <code>{country}</code> الدولة · <code>{store}</code> اسم المتجر · <code>{admin_link}</code> رابط الطلب في لوحة التحكم</p>
+          </div>
+
+          <div class="save-bar">
+            <span class="save-msg" id="ntMsg" role="status"></span>
+            <button class="btn" type="submit" id="ntSave">حفظ إعدادات الإشعارات</button>
+          </div>
+        </form>
+      </section>
+
       <section id="customers" class="view" hidden>
         <div id="cuList">
           <div class="head mb">
@@ -1121,6 +1228,7 @@
 <script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
 <script src="js/dashboard-product-page.js"></script>
+<script src="js/dashboard-notifications.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>
 </body>
