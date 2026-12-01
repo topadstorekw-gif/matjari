@@ -618,7 +618,7 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => { applyStor
   Api.get('brands').then(r => {
     if (!r.brands || !r.brands.length) return;
     grid.innerHTML = r.brands.slice(0, 8).map(b => `
-      <a href="search.html?q=${encodeURIComponent(b.name)}" class="brand-tile">
+      <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : 'search.html?q=' + encodeURIComponent(b.name)}" class="brand-tile">
         <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
       </a>`).join('');

@@ -6,9 +6,12 @@
   const word = n => n === 0 ? 'لا توجد منتجات' : n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} منتجات` : `${n} منتجاً`;
   const state = { subs: new Set(), brands: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'new' };
   let data = null, shown = PAGE;
+  // نفس الصفحة تعرض العلامة التجارية: /b/الرابط (منتجات الشركة مع التصفية حسب القسم)
+  const isBrand = () => (data && data.kind === 'brand') || (window.__CATEGORY__ && window.__CATEGORY__.kind === 'brand') || new URLSearchParams(location.search).has('b');
 
   function notFound() {
-    $('cgTitle').textContent = 'القسم غير موجود';
+    const brand = isBrand();
+    $('cgTitle').textContent = brand ? 'العلامة التجارية غير موجودة' : 'القسم غير موجود';
     $('cgCount').textContent = '';
     document.querySelector('.sp-layout').hidden = true;
     document.querySelector('.sp-tools').hidden = true;
@@ -16,19 +19,24 @@
     const box = $('cgEmpty');
     document.querySelector('.cpg-wrap').appendChild(box);
     box.hidden = false;
-    $('cgEmptyTitle').textContent = 'هذا القسم غير موجود أو مخفي';
-    $('cgEmptyText').textContent = 'ربما تغيّر رابطه. تصفّح الأقسام من نافذة الأقسام.';
+    $('cgEmptyTitle').textContent = brand ? 'هذه العلامة التجارية غير موجودة أو مخفية' : 'هذا القسم غير موجود أو مخفي';
+    $('cgEmptyText').textContent = brand ? 'ربما تغيّر رابطها. تصفّح كل العلامات التجارية.' : 'ربما تغيّر رابطه. تصفّح الأقسام من نافذة الأقسام.';
+    if (brand) document.querySelector('.sp-suggest').innerHTML = '<a href="index.html">الصفحة الرئيسية</a><a href="brands.html">كل العلامات التجارية</a>';
   }
 
   function head() {
     const c = data.category;
     $('cgCrumbs').innerHTML = '<a href="index.html">الرئيسية</a>' +
-      data.trail.map(t => `<span aria-hidden="true">‹</span><a href="/c/${encodeURIComponent(t.slug)}">${esc(t.name)}</a>`).join('') +
+      data.trail.map(t => `<span aria-hidden="true">‹</span><a href="${t.url ? esc(t.url) : '/c/' + encodeURIComponent(t.slug)}">${esc(t.name)}</a>`).join('') +
       `<span aria-hidden="true">‹</span><span aria-current="page">${esc(c.name)}</span>`;
-    $('cgTitle').textContent = c.name;
+    const brand = isBrand();
+    $('cgTitle').textContent = brand && c.name_en && c.name_en !== c.name ? `${c.name} ${c.name_en}` : c.name;
+    $('cgDesc').hidden = !(brand && c.description);
+    $('cgDesc').textContent = (brand && c.description) || '';
+    document.querySelector('.cg-head').classList.toggle('cg-brand', brand);
     if (c.image) { $('cgImg').hidden = false; $('cgImg').innerHTML = `<img src="${esc(c.image)}" alt="${esc(c.alt)}">`; }
     // الأقسام الفرعية بصورها
-    $('cgSubs').hidden = !data.children.length;
+    $('cgSubs').hidden = brand || !data.children.length;
     $('cgSubs').innerHTML = data.children.map(s => `
       <a href="/c/${encodeURIComponent(s.slug)}" class="cg-sub">
         <span class="cg-sub-img">${s.image ? `<img src="${esc(s.image)}" alt="${esc(s.alt)}" loading="lazy">` : `<b>${esc(s.name.trim().charAt(0))}</b>`}</span>
@@ -36,11 +44,17 @@
         <small>${word(s.count)}</small>
       </a>`).join('');
     // فلاتر: الأقسام الفرعية والعلامات الموجودة في المنتجات
+    $('cgSubLegend').textContent = brand ? 'القسم' : 'القسم الفرعي';
     $('cgSubGroup').hidden = !data.children.some(s => s.count);
     $('cgSubFilter').innerHTML = data.children.filter(s => s.count).map(s => `<label class="spf-check"><input type="checkbox" value="${s.id}"> ${esc(s.name)} <span class="spf-n">(${s.count})</span></label>`).join('');
     const brands = {};
     data.products.forEach(p => { if (p.brand_id) brands[p.brand_id] = brands[p.brand_id] || { name: p.brand, n: 0 }; if (p.brand_id) brands[p.brand_id].n++; });
-    $('cgBrandGroup').hidden = !Object.keys(brands).length;
+    $('cgBrandGroup').hidden = brand || !Object.keys(brands).length;
+    if (brand && !data.products.length) {
+      $('cgEmptyTitle').textContent = `لا توجد منتجات ${c.name} حالياً`;
+      $('cgEmptyText').textContent = 'تصفّح علامات تجارية أخرى، أو عُد لاحقاً.';
+      document.querySelector('.sp-suggest').innerHTML = '<a href="index.html">الصفحة الرئيسية</a><a href="brands.html">كل العلامات التجارية</a>';
+    }
     $('cgBrands').innerHTML = Object.entries(brands).map(([id, b]) => `<label class="spf-check"><input type="checkbox" value="${id}"> ${esc(b.name)} <span class="spf-n">(${b.n})</span></label>`).join('');
   }
 
@@ -109,13 +123,13 @@
 
   // ===== البيانات: يرسلها الخادم مع الصفحة، أو تُطلب بالرابط category.html?c=الرابط =====
   async function start() {
-    if ('__CATEGORY__' in window) data = window.__CATEGORY__;
+    if ('__CATEGORY__' in window) data = window.__CATEGORY__ && window.__CATEGORY__.missing ? null : window.__CATEGORY__;
     else {
-      const slug = new URLSearchParams(location.search).get('c');
-      if (slug && typeof Api !== 'undefined') { try { data = await Api.get('categories/' + encodeURIComponent(slug)); } catch (e) { data = null; } }
+      const qs = new URLSearchParams(location.search), b = qs.get('b'), slug = qs.get('c');
+      if ((b || slug) && typeof Api !== 'undefined') { try { data = await Api.get(b ? 'brands/' + encodeURIComponent(b) : 'categories/' + encodeURIComponent(slug)); } catch (e) { data = null; } }
     }
     if (!data) return notFound();
-    if (!('__CATEGORY__' in window)) document.title = `${data.category.name} | متجري`;
+    if (!('__CATEGORY__' in window)) document.title = isBrand() ? `منتجات ${data.category.name} | متجري` : `${data.category.name} | متجري`;
     head();
     render();
   }

@@ -20,7 +20,7 @@
   function draw(list) {
     document.getElementById('bpTotal').textContent = brandsWord(list.length);
     grid.innerHTML = list.map(b => `
-      <a href="search.html?q=${encodeURIComponent(b.name)}" class="bp-card" style="--brand:${esc(b.color || '#232f3e')}">
+      <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : 'search.html?q=' + encodeURIComponent(b.name)}" class="bp-card" style="--brand:${esc(b.color || '#232f3e')}">
         <span class="bp-band"></span>
         <span class="bp-logo">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.alt || b.name)}"${b.title ? ` title="${esc(b.title)}"` : ''}>` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="bp-names"><b>${esc(b.name_ar)}</b><small>${esc(b.name)}</small></span>

@@ -142,6 +142,9 @@ class StoreProductController extends Controller
             foreach (DB::table('categories')->where('is_active', true)->orderBy('sort_order')->get(['slug', 'updated_at']) as $c) {
                 $out[] = $u(url('/c/'.rawurlencode($c->slug)), $c->updated_at);
             }
+            foreach (DB::table('brands')->where('is_active', true)->whereNotNull('slug')->orderBy('sort_order')->get(['slug', 'updated_at']) as $b) {
+                $out[] = $u(url('/b/'.rawurlencode($b->slug)), $b->updated_at);
+            }
             $images = DB::table('product_images')->orderBy('sort_order')->get(['product_id', 'url'])->groupBy('product_id');
             foreach (DB::table('products')->where('is_visible', true)->orderByDesc('updated_at')->get(['id', 'slug', 'updated_at']) as $p) {
                 $out[] = $u(url('/p/'.rawurlencode($p->slug)), $p->updated_at, ($images[$p->id] ?? collect())->take(5)->map(fn ($i) => url('/'.$i->url))->all());

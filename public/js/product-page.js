@@ -18,7 +18,7 @@
     const gallery = x.images.length ? x.images.map(i => i.url) : ['images/headset.webp'];
     p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: gallery[0], badge: null, section: null };
     d = { desc: x.short_description || '', highlights: x.highlights, gallery, sku: x.sku || '—' };
-    brand = x.brand ? { name: x.brand.name, logo: x.brand.logo } : null;
+    brand = x.brand ? { name: x.brand.name, logo: x.brand.logo, slug: x.brand.slug } : null;
     specs = x.specs.map(s => [s.k, s.v]);
     alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
     crumbs = x.categories.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
@@ -46,7 +46,7 @@
   $('pdTitle').textContent = p.name;
   $('pdBrand').hidden = !brand;
   if (brand) {
-    $('pdBrand').href = `search.html?q=${encodeURIComponent(brand.name)}`;
+    $('pdBrand').href = brand.slug ? `/b/${encodeURIComponent(brand.slug)}` : `search.html?q=${encodeURIComponent(brand.name)}`;
     $('pdBrand').innerHTML = `${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : ''}${esc(brand.name)}`;
   }
   $('pdSku').textContent = d.sku;

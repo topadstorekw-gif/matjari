@@ -1892,3 +1892,7 @@ body.site-closed { overflow: hidden; }
 }
 .co-who { font-size: 15px; color: #374151; }
 .co-pay-none { margin: 0; padding: 12px 14px; border-radius: 10px; background: #fff4e5; color: #8a4b00; border: 1px solid #f3c27a; font-size: 14px; font-weight: 600; }
+.cg-desc { margin: 4px 0 2px; color: #565959; font-size: 14px; line-height: 1.6; }
+.cg-brand .cg-img { width: 88px; height: 64px; }
+.cg-brand .cg-img img { padding: 6px; }
+@media (max-width: 640px) { .cg-brand .cg-img { width: 64px; height: 48px; } }
