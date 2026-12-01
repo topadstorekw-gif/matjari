@@ -1693,3 +1693,4 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .lb { transition: none; } }
 .sr-name:hover { color: #c7511f; text-decoration: underline; }
+.cp-qty { font-size: 12px; font-weight: 500; color: #565959; margin-inline-start: 8px; padding-inline-start: 8px; border-inline-start: 1px solid #d5d9d9; }

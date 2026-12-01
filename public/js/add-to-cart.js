@@ -35,11 +35,13 @@
     remaining = ms;
     hideTimer = setTimeout(hidePop, ms);
   }
-  function showPop(p) {
+  function showPop(p, qty = 1) {
     const { name, img, price } = p;
     pop.querySelector('.cp-img img').src = img;
     pop.querySelector('.cp-name').textContent = name;
-    pop.querySelector('.cp-price').textContent = `${Number(price).toFixed(3)} د.ك`;
+    pop.querySelector('.cp-price').innerHTML = qty > 1
+      ? `<bdi>${(price * qty).toFixed(3)} د.ك</bdi><small class="cp-qty">الكمية: <bdi dir="ltr">${qty}</bdi></small>`
+      : `${Number(price).toFixed(3)} د.ك`;
     pop.querySelector('.cp-count').textContent = `(${Cart.count()})`;
     // إعادة تشغيل الحركة وشريط العد التنازلي
     pop.classList.remove('on', 'out', 'paused');
@@ -67,6 +69,8 @@
     Cart.open();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('on')) hidePop(); });
+  // متاحة لصفحة المنتج وغيرها
+  window.CartPop = { show: showPop, hide: hidePop };
 
 
   // كل أزرار «أضف إلى السلة» في الصفحة (حتى التي تُضاف لاحقاً)

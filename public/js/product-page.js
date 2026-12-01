@@ -88,7 +88,7 @@
       addBtn.classList.remove('loading');
       addBtn.classList.add('done');
       addBtn.textContent = '✓ تمت الإضافة';
-      $('pdMsg').innerHTML = `<a href="#" data-open-cart>عرض السلة</a>`;
+      window.CartPop?.show(p, qty);
       const cartIcon = document.querySelector('.cart');
       cartIcon?.classList.remove('bump'); void cartIcon?.offsetWidth; cartIcon?.classList.add('bump');
       setTimeout(() => { addBtn.innerHTML = addLabel; addBtn.classList.remove('done'); }, 1200);
