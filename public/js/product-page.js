@@ -97,7 +97,7 @@
   const addAll = () => { for (let i = 0; i < qty; i++) Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old }); };
   const addLabel = addBtn.innerHTML;
   addBtn.addEventListener('click', () => {
-    if (addBtn.classList.contains('loading')) return;
+    if (addBtn.classList.contains('loading') || document.body.classList.contains('purchase-off')) return;
     addBtn.classList.add('loading');
     addBtn.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>جارٍ الإضافة…';
     setTimeout(() => {
@@ -111,7 +111,7 @@
       setTimeout(() => { addBtn.innerHTML = addLabel; addBtn.classList.remove('done'); }, 1200);
     }, 700);
   });
-  nowBtn.addEventListener('click', () => { addAll(); location.href = 'checkout.html'; });
+  nowBtn.addEventListener('click', () => { if (document.body.classList.contains('purchase-off')) return; addAll(); location.href = 'checkout.html'; });
 
   // ===== الصور: أسهم، عدّاد، حركة انتقال، وتكبير عند مرور الماوس =====
   const imgs = d.gallery;

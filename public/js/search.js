@@ -166,6 +166,7 @@
     if (e.target.closest('.sr-all, .sr-name, .sr-img')) return;   // الروابط تعمل عادي
     const btn = e.target.closest('.sr-add');
     if (!btn || btn.disabled || btn.classList.contains('loading')) return;
+    if (document.body.classList.contains('purchase-off')) return;
     const p = Catalog.byId[btn.closest('.sr-item').dataset.id];
     btn.classList.add('loading');
     btn.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>';

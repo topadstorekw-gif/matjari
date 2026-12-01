@@ -399,8 +399,39 @@ function applyAccountSettings(s) {
     }
   });
 }
+// ===== حالة المتجر (من لوحة التحكم): إغلاق الموقع للزوار، أو إيقاف الشراء =====
+function applyStoreStatus(s) {
+  const escT = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  window.StoreStatus = s;
+  if (s.site_enabled === false) {
+    if (s.is_admin) {
+      // المدير يرى المتجر كالمعتاد مع تنبيه
+      document.body.insertAdjacentHTML('afterbegin', '<div class="admin-note" role="status">المتجر مغلق للزوار الآن · تراه لأنك مسجّل دخول كمدير · <a href="dashboard.html#settings">الإعدادات</a></div>');
+    } else {
+      document.body.classList.add('site-closed');
+      document.body.insertAdjacentHTML('beforeend', `<div class="closed-screen" role="main">
+        <div class="closed-box">
+          <div class="closed-logo"><span class="logo-text">${escT(s.store_name || 'متجري')}</span><span class="logo-dot"></span></div>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
+          <h1>المتجر مغلق مؤقتاً</h1>
+          <p>${escT(s.site_message)}</p>
+          ${s.contact_email ? `<a href="mailto:${escT(s.contact_email)}" dir="ltr">${escT(s.contact_email)}</a>` : ''}
+        </div>
+      </div>`);
+      return;
+    }
+  }
+  if (s.purchase_enabled === false) {
+    document.body.classList.add('purchase-off');
+    const main = document.querySelector('main');
+    main?.insertAdjacentHTML('afterbegin', `<div class="buy-off-note" role="status"><b>الطلبات متوقفة مؤقتاً</b><span>${escT(s.purchase_message)}</span></div>`);
+  }
+  document.dispatchEvent(new CustomEvent('store:status', { detail: s }));
+}
+const purchaseOff = () => document.body.classList.contains('purchase-off');
+
 // في المعاينة بدون خادم يفشل الطلب، فيبقى كل شيء مفعّلاً
-if (typeof Api !== 'undefined') Api.get('settings/public').then(applyAccountSettings).catch(() => {});
+if (typeof Api !== 'undefined') Api.get('settings/public').then(s => { applyStoreStatus(s); applyAccountSettings(s); }).catch(() => {});
 
 // ===== «تسوق حسب العلامة التجارية» في الصفحة الرئيسية من قاعدة البيانات =====
 (function () {

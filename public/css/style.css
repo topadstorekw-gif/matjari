@@ -1746,3 +1746,23 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
   .cg-sub-img { width: 64px; height: 64px; }
   .cg-sub-name { font-size: 12.5px; }
 }
+
+/* ===== حالة المتجر: مغلق للزوار / الشراء متوقف ===== */
+body.site-closed { overflow: hidden; }
+.closed-screen { position: fixed; inset: 0; z-index: 2000; background: #eaeded; display: grid; place-items: center; padding: 20px; }
+.closed-box { width: min(480px, 100%); background: #fff; border-radius: 14px; padding: 34px 26px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+.closed-logo { display: inline-flex; align-items: flex-end; gap: 3px; margin-bottom: 18px; color: #0f1111; }
+.closed-logo .logo-text { font-size: 30px; font-weight: 800; color: #0f1111; }
+.closed-box svg { width: 54px; height: 54px; fill: none; stroke: #e77600; stroke-width: 1.6; stroke-linejoin: round; margin: 0 auto 10px; display: block; }
+.closed-box h1 { font-size: 24px; margin-bottom: 8px; }
+.closed-box p { color: #4b5563; line-height: 1.8; }
+.closed-box a { display: inline-block; margin-top: 14px; color: #007185; font-weight: 600; }
+.admin-note { position: sticky; top: 0; z-index: 200; background: #fff1db; color: #7a3e00; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 12px; border-bottom: 1px solid #f5c98b; }
+.admin-note a { color: #007185; text-decoration: underline; }
+.buy-off-note { max-width: 1500px; margin: 12px auto 0; padding: 12px 16px; border-radius: 10px; background: #fff1db; border: 1px solid #f5c98b; color: #7a3e00; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; width: calc(100% - max(32px, 4vw)); }
+.buy-off-note b { font-size: 15px; }
+.purchase-off .pc-add, .purchase-off .sr-add, .purchase-off .pd-buy-row, .purchase-off .pd-now,
+.purchase-off .pd-label:has(+ .pd-buy-row), .purchase-off .cd-checkout, .purchase-off #checkoutBtn,
+.purchase-off #stickyCheckout, .purchase-off .cp-cart { display: none !important; }
+.co-ship-note { font-size: 13px; color: #565959; margin: -4px 0 10px; }
+.co-ship-off { padding: 12px; border-radius: 8px; background: #fde8e2; color: #b12704; font-weight: 600; }

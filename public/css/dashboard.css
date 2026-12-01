@@ -348,6 +348,30 @@ select.fi { padding-inline: 10px; }
 .img-note.warn { color: var(--y); font-weight: 600; }
 button.img-drop { padding: 0; font: inherit; color: inherit; }
 
+/* ===== حالة المتجر والشحن ===== */
+.st-msg { margin: -4px 0 10px; }
+.st-msg textarea.fi { height: auto; padding: 8px 10px; resize: vertical; font-family: inherit; }
+.sh-country { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--card); }
+.sh-head { display: flex; align-items: center; gap: 10px; }
+.sh-head b { flex: 1; font-size: 15px; }
+.sh-flag { width: 28px; height: 20px; border-radius: 3px; overflow: hidden; flex: none; display: block; box-shadow: 0 0 0 1px var(--line); }
+.sh-flag svg { width: 100%; height: 100%; display: block; }
+.sh-body { margin-top: 12px; display: grid; gap: 10px; }
+.sh-kw-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; align-items: end; }
+.sh-kw-row .chk-row { height: 42px; }
+.sh-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sh-grid .fld .fi, .sh-kw-row .fld .fi, .sh-free .fi, .sh-defw .fi { height: 40px; font-size: 15px; }
+.sh-example { grid-column: 1 / -1; font-size: 12.5px; color: var(--mut); background: var(--soft); border-radius: 6px; padding: 6px 10px; }
+.sh-sub { margin-top: 18px; font-size: 15px; }
+.sh-defw { margin-top: 14px; max-width: 280px; }
+.sh-free { max-width: 280px; }
+#shErr { margin-top: 10px; }
+@media (max-width: 700px) {
+  .sh-kw-row { grid-template-columns: 1fr 1fr; }
+  .sh-kw-row .chk-row { grid-column: 1 / -1; height: auto; }
+  .sh-grid { grid-template-columns: 1fr 1fr; }
+}
+
 /* ===== واجهة المتجر ===== */
 .hslist { list-style: none; display: grid; gap: 8px; }
 .hslist li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }

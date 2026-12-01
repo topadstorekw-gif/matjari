@@ -77,6 +77,7 @@
   document.addEventListener('click', e => {
     const btn = e.target.closest('.pc-add');
     if (!btn || btn.disabled || btn.classList.contains('loading')) return;
+    if (document.body.classList.contains('purchase-off')) return;
     const p = Catalog.byId[btn.closest('.pc')?.dataset.id];
     if (!p) return;
     // حركة خفيفة لمدة ثانية قبل الإضافة

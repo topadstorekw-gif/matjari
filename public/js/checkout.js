@@ -5,10 +5,12 @@
   const fmt = n => Number(n).toFixed(3);
   const kwd = n => `${fmt(n)} د.ك`;
 
+  // طرق التوصيل: من الخادم حسب الدولة ووزن الطلب، وهذه القيم احتياطية إذا لم يتوفر الخادم
   const DELIVERY = {
-    express: { price: 3, label: 'توصيل سريع', eta: 'خلال 3-4 ساعات' },
-    standard: { price: 2, label: 'توصيل عادي', eta: 'خلال 24 ساعة' }
+    express: { id: 'express', price: 3, label: 'توصيل سريع', eta: 'خلال 3-4 ساعات' },
+    standard: { id: 'standard', price: 2, label: 'توصيل عادي', eta: 'خلال 24 ساعة' }
   };
+  let options = [DELIVERY.express, DELIVERY.standard], shipOk = true, shipMsg = '';
   // نفس الكوبونات التجريبية في صفحة السلة
   const COUPONS = {
     SALE10: { type: 'percent', value: 10, max: 20 },
@@ -48,8 +50,69 @@
     $('coCity').placeholder = { SA: 'مثال: الرياض', AE: 'مثال: دبي', QA: 'مثال: الدوحة', OM: 'مثال: مسقط' }[code] || '';
     $('govField').classList.remove('invalid');
   }
-  country.addEventListener('change', applyCountry);
+  country.addEventListener('change', () => { applyCountry(); quote(); });
   applyCountry();
+
+  // ===== طرق التوصيل وسعرها من الخادم =====
+  const kwd3 = n => `${Number(n).toFixed(3)} د.ك`;
+  function drawOptions() {
+    const box = $('coDeliveryOpts');
+    const keep = document.querySelector('input[name=delivery]:checked')?.value;
+    const sel = options.find(o => o.id === keep) ? keep : (options.find(o => o.id === 'standard') || options[0])?.id;
+    box.innerHTML = options.map(o => `<label class="co-option${o.id === sel ? ' selected' : ''}">
+      <input type="radio" name="delivery" value="${o.id}"${o.id === sel ? ' checked' : ''}>
+      <span class="co-radio"></span>
+      <span class="co-opt-txt"><b>${o.label}</b><small>${[o.eta, o.detail].filter(Boolean).join(' · ')}</small></span>
+      <span class="co-opt-price">${o.price ? kwd3(o.price) : 'مجاني'}</span>
+    </label>`).join('') || `<p class="co-ship-off">${shipMsg}</p>`;
+  }
+  let qToken = 0;
+  async function quote() {
+    if (typeof Api === 'undefined') return;
+    const my = ++qToken;
+    const items = Cart.items();
+    $('coShipNote').hidden = false;
+    $('coShipNote').textContent = 'جارٍ حساب التوصيل…';
+    try {
+      const r = await Api.post('shipping/quote', {
+        country: country.value,
+        items: items.map(i => ({ id: String(i.id), qty: i.qty })),
+        subtotal: items.reduce((a, i) => a + i.price * i.qty, 0)
+      });
+      if (my !== qToken) return;
+      shipOk = r.available;
+      shipMsg = r.message || '';
+      options = r.options;
+      $('coShipNote').hidden = !r.available || !r.charged_kg;
+      $('coShipNote').textContent = r.charged_kg ? `وزن الطلب التقريبي ${Number(r.weight_kg).toFixed(2)} كجم، يُحسب ${r.charged_kg} كجم.` : '';
+      if (!r.available) { $('coShipNote').hidden = false; $('coShipNote').textContent = r.message; }
+    } catch (e) {
+      // بدون خادم: الأسعار الثابتة السابقة
+      if (my !== qToken) return;
+      shipOk = true; options = [DELIVERY.express, DELIVERY.standard];
+      $('coShipNote').hidden = true;
+    }
+    drawOptions();
+    render();
+  }
+  // الدول المتاح الشحن لها، وإيقاف الطلبات من لوحة التحكم
+  if (typeof Api !== 'undefined') {
+    Api.get('settings/public').then(st => {
+      if (st.purchase_enabled === false) {
+        $('checkoutLayout').hidden = true;
+        $('coSticky').hidden = true;
+        return;
+      }
+      const allowed = st.shipping_countries || [];
+      if (allowed.length) {
+        country.innerHTML = COUNTRIES.filter(c => allowed.includes(c.code)).map(c => `<option value="${c.code}">${c.name}</option>`).join('');
+        // الدولة المختارة في السلة إن كانت متاحة، وإلا الكويت، وإلا أول دولة متاحة
+        country.value = allowed.includes(session.get('cart-country')) ? session.get('cart-country') : (allowed.includes('KW') ? 'KW' : allowed[0]);
+        applyCountry();
+      }
+      quote();
+    }).catch(() => {});
+  }
 
   // ===== اختيار البطاقات (طريقة الشراء، التوصيل، الدفع) =====
   document.querySelectorAll('.co-choices, .co-options').forEach(group => {
@@ -65,7 +128,8 @@
     const items = Cart.items();
     const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0);
     const count = items.reduce((a, i) => a + i.qty, 0);
-    const delivery = DELIVERY[document.querySelector('input[name=delivery]:checked').value];
+    const picked = document.querySelector('input[name=delivery]:checked')?.value;
+    const delivery = options.find(o => o.id === picked) || options[0] || { id: '', price: 0, label: '—', eta: '' };
     let discount = 0, freeShip = false;
     const c = COUPONS[coupon];
     if (c?.type === 'percent') discount = Math.min(subtotal * c.value / 100, c.max);
@@ -88,8 +152,8 @@
     $('coDiscountRow').hidden = !t.discount;
     $('coCoupon').textContent = coupon ? `(${coupon})` : '';
     $('coDiscount').textContent = `− ${kwd(t.discount)}`;
-    $('coDeliveryLbl').textContent = `(${t.delivery.eta})`;
-    $('coDelivery').innerHTML = t.fee ? kwd(t.fee) : '<span class="free">مجاني</span>';
+    $('coDeliveryLbl').textContent = t.delivery.eta ? `(${t.delivery.eta})` : '';
+    $('coDelivery').innerHTML = !shipOk ? '<span class="later">غير متاح</span>' : t.fee ? kwd(t.fee) : '<span class="free">مجاني</span>';
     $('coTotal').textContent = kwd(t.total);
     $('coStickyTotal').textContent = kwd(t.total);
   }
@@ -137,6 +201,8 @@
 
   // ===== تأكيد الطلب =====
   $('checkoutForm').addEventListener('submit', e => {
+    if (document.body.classList.contains('purchase-off')) { e.preventDefault(); e.stopImmediatePropagation(); $('coFormErr').textContent = 'الطلبات متوقفة مؤقتاً.'; return; }
+    if (!shipOk) { e.preventDefault(); e.stopImmediatePropagation(); $('coFormErr').textContent = shipMsg || 'الشحن إلى هذه الدولة غير متاح حالياً. اختر دولة أخرى.'; $('coCountry').focus(); return; }
     e.preventDefault();
     if (!validate()) {
       $('coFormErr').textContent = 'راجع الحقول المعلّمة باللون الأحمر.';

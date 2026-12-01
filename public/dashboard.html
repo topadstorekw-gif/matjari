@@ -381,6 +381,73 @@
             <p class="sw-warn" id="accountsWarn" hidden>⚠ الخياران متوقفان: لن يظهر للعملاء أي زر للدخول أو التسجيل في المتجر.</p>
           </div>
 
+          <div class="card">
+            <h3>حالة المتجر</h3>
+            <p class="s">أغلق المتجر مؤقتاً للصيانة، أو أوقف استقبال الطلبات مع إبقاء المنتجات ظاهرة</p>
+            <div class="sw-row">
+              <div>
+                <b id="lblSite">الموقع مفتوح للزوار</b>
+                <p>عند الإيقاف تظهر للزوار صفحة «المتجر مغلق مؤقتاً». أنت كمدير تستطيع تصفّح المتجر كالمعتاد.</p>
+              </div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblSite" data-st="site_enabled"></button>
+            </div>
+            <div class="fld st-msg" id="stSiteMsgBox" hidden>
+              <label for="stSiteMsg">رسالة الإغلاق للزوار</label>
+              <textarea class="fi" id="stSiteMsg" name="store_status.site_message" rows="2" maxlength="300"></textarea>
+              <small class="ferr"></small>
+            </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblBuy">استقبال الطلبات (الشراء)</b>
+                <p>عند الإيقاف يتصفح العملاء المنتجات، لكن تختفي أزرار «أضف إلى السلة» و«اشترِ الآن» وإتمام الطلب.</p>
+              </div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblBuy" data-st="purchase_enabled"></button>
+            </div>
+            <div class="fld st-msg" id="stBuyMsgBox" hidden>
+              <label for="stBuyMsg">رسالة إيقاف الطلبات</label>
+              <textarea class="fi" id="stBuyMsg" name="store_status.purchase_message" rows="2" maxlength="300"></textarea>
+              <small class="ferr"></small>
+            </div>
+            <p class="sw-warn" id="stWarn" hidden>⚠ المتجر مغلق للزوار الآن.</p>
+          </div>
+
+          <div class="card">
+            <h3>الشحن والتوصيل</h3>
+            <p class="s">الدول المتاح الشحن لها وأسعار التوصيل. الكويت بسعر ثابت، وباقي الدول حسب وزن الطلب.</p>
+
+            <div class="sh-country sh-kw">
+              <div class="sh-head">
+                <span class="sh-flag" data-flag="KW"></span><b id="lblShKW">الكويت</b>
+                <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblShKW" data-sh="kw.enabled"></button>
+              </div>
+              <div class="sh-body" data-for="kw">
+                <div class="sh-kw-row">
+                  <label class="chk-row"><input type="checkbox" data-shc="kw.express_enabled" checked> <b>توصيل سريع</b></label>
+                  <div class="fld"><label for="shKwExP">السعر (د.ك)</label><input class="fi ltr" id="shKwExP" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.express_price"><small class="ferr"></small></div>
+                  <div class="fld"><label for="shKwExE">مدة التوصيل</label><input class="fi" id="shKwExE" maxlength="60" name="shipping.kw.express_eta" placeholder="خلال 3-4 ساعات"><small class="ferr"></small></div>
+                </div>
+                <div class="sh-kw-row">
+                  <label class="chk-row"><input type="checkbox" data-shc="kw.standard_enabled" checked> <b>توصيل عادي</b></label>
+                  <div class="fld"><label for="shKwStP">السعر (د.ك)</label><input class="fi ltr" id="shKwStP" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.standard_price"><small class="ferr"></small></div>
+                  <div class="fld"><label for="shKwStE">مدة التوصيل</label><input class="fi" id="shKwStE" maxlength="60" name="shipping.kw.standard_eta" placeholder="خلال 24 ساعة"><small class="ferr"></small></div>
+                </div>
+                <div class="fld sh-free"><label for="shKwFree">توصيل مجاني للطلبات فوق (د.ك) <span class="opt">(اختياري)</span></label><input class="fi ltr" id="shKwFree" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.free_over" placeholder="بدون"><small class="ferr" data-err="shipping.kw.standard_enabled"></small></div>
+              </div>
+            </div>
+
+            <h4 class="sh-sub">دول الخليج (حسب الوزن)</h4>
+            <p class="s">السعر = سعر أول كيلو + سعر كل كيلو إضافي. الوزن يُقرّب لأعلى كيلو كامل (مثلاً 2.3 كجم تُحسب 3 كجم).</p>
+            <div id="shCountries"></div>
+
+            <div class="fld sh-defw">
+              <label for="shDefW">الوزن الافتراضي للمنتج (كجم)</label>
+              <input class="fi ltr" id="shDefW" type="number" min="0" step="0.01" inputmode="decimal" name="shipping.default_weight_kg">
+              <small class="hint">يُستخدم للمنتجات التي لم تكتب وزنها في صفحة المنتج.</small>
+              <small class="ferr"></small>
+            </div>
+            <p class="sw-warn" id="shErr" hidden></p>
+          </div>
+
           <div class="save-bar">
             <span class="save-msg" id="settingsMsg" role="status"></span>
             <button class="btn" type="submit" id="settingsSave">حفظ الإعدادات</button>

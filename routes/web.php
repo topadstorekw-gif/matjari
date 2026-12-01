@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategories;
 use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
 use App\Http\Controllers\Admin\ProductController as AdminProducts;
+use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\StoreCategoryController;
 use App\Http\Controllers\StoreProductController;
 use App\Http\Controllers\StoreSearchController;
@@ -54,7 +55,11 @@ Route::prefix('api')->group(function () {
     });
 
     // إعدادات المتجر العامة (يقرؤها المتجر: هل تسجيل الدخول وفتح الحسابات مفعّلان)
-    Route::get('settings/public', fn (Settings $settings) => $settings->public());
+    // is_admin: المدير المسجّل يرى المتجر حتى لو كان مغلقاً للزوار
+    Route::get('settings/public', fn (Settings $settings) => $settings->public() + ['is_admin' => auth('admin')->check()]);
+
+    // حساب الشحن في صفحة الدفع (الكويت سعر ثابت، وباقي الدول بالوزن)
+    Route::post('shipping/quote', [ShippingController::class, 'quote'])->middleware('throttle:60,1');
 
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);

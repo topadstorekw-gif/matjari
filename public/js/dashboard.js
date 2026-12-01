@@ -201,13 +201,103 @@
     settingsMsg('لديك تغييرات غير محفوظة.');
   });
 
-  function fillSettings({ store, customer_accounts: acc }) {
+  // ===== حالة المتجر والشحن =====
+  const stToggles = [...sForm.querySelectorAll('.tg[data-st]')];
+  const shToggles = [...sForm.querySelectorAll('.tg[data-sh]')];
+  let countryNames = {};
+  const fmt3 = v => v === null || v === undefined || v === '' ? '' : Number(v);
+  function updateStatus() {
+    const site = isOn(sForm.querySelector('[data-st="site_enabled"]')), buy = isOn(sForm.querySelector('[data-st="purchase_enabled"]'));
+    $('stSiteMsgBox').hidden = site;
+    $('stBuyMsgBox').hidden = buy;
+    $('stWarn').hidden = site;
+  }
+  // صف دولة: تفعيل + أول كيلو + كل كيلو إضافي + المدة + مجاني فوق
+  function countryRow(code, c) {
+    return `<div class="sh-country" data-country="${code}">
+      <div class="sh-head"><span class="sh-flag">${typeof flagSVG === 'function' ? flagSVG(code) : ''}</span><b id="lblSh${code}">${countryNames[code] || code}</b>
+        <button type="button" class="tg${c.enabled ? ' on' : ''}" role="switch" aria-checked="${!!c.enabled}" aria-labelledby="lblSh${code}" data-shcountry="${code}"></button></div>
+      <div class="sh-body sh-grid"${c.enabled ? '' : ' hidden'}>
+        <div class="fld"><label for="shF${code}">أول كيلو (د.ك)</label><input class="fi ltr" id="shF${code}" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.countries.${code}.first_kg" value="${fmt3(c.first_kg)}"><small class="ferr"></small></div>
+        <div class="fld"><label for="shP${code}">كل كيلو إضافي (د.ك)</label><input class="fi ltr" id="shP${code}" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.countries.${code}.per_kg" value="${fmt3(c.per_kg)}"><small class="ferr"></small></div>
+        <div class="fld"><label for="shE${code}">مدة التوصيل</label><input class="fi" id="shE${code}" maxlength="60" name="shipping.countries.${code}.eta" value="${(c.eta || '').replace(/"/g, '&quot;')}" placeholder="خلال 3-5 أيام عمل"><small class="ferr"></small></div>
+        <div class="fld"><label for="shR${code}">مجاني فوق (د.ك)</label><input class="fi ltr" id="shR${code}" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.countries.${code}.free_over" value="${fmt3(c.free_over)}" placeholder="بدون"><small class="ferr"></small></div>
+        <p class="sh-example" data-example="${code}"></p>
+      </div>
+    </div>`;
+  }
+  // مثال حي: كم يدفع العميل لطلب وزنه 1 و 2.5 و 5 كجم
+  function updateExamples() {
+    sForm.querySelectorAll('[data-example]').forEach(p => {
+      const code = p.dataset.example;
+      const f = parseFloat(sForm.querySelector(`[name="shipping.countries.${code}.first_kg"]`).value) || 0;
+      const k = parseFloat(sForm.querySelector(`[name="shipping.countries.${code}.per_kg"]`).value) || 0;
+      const price = w => (f + Math.max(0, Math.ceil(w) - 1) * k).toFixed(3);
+      p.textContent = `مثال: 1 كجم = ${price(1)} د.ك · 2.5 كجم = ${price(2.5)} د.ك · 5 كجم = ${price(5)} د.ك`;
+    });
+  }
+  function fillShipping(sh) {
+    setToggle(sForm.querySelector('[data-sh="kw.enabled"]'), !!sh.kw.enabled);
+    sForm.querySelector('.sh-kw .sh-body').hidden = !sh.kw.enabled;
+    sForm.querySelector('[data-shc="kw.express_enabled"]').checked = !!sh.kw.express_enabled;
+    sForm.querySelector('[data-shc="kw.standard_enabled"]').checked = !!sh.kw.standard_enabled;
+    $('shKwExP').value = fmt3(sh.kw.express_price); $('shKwExE').value = sh.kw.express_eta || '';
+    $('shKwStP').value = fmt3(sh.kw.standard_price); $('shKwStE').value = sh.kw.standard_eta || '';
+    $('shKwFree').value = fmt3(sh.kw.free_over);
+    $('shDefW').value = fmt3(sh.default_weight_kg);
+    $('shCountries').innerHTML = Object.keys(countryNames).filter(c => c !== 'KW').map(c => countryRow(c, sh.countries[c] || { enabled: false, first_kg: 4, per_kg: 1, eta: '' })).join('');
+    sForm.querySelector('.sh-kw .sh-flag').innerHTML = typeof flagSVG === 'function' ? flagSVG('KW') : '';
+    updateExamples();
+  }
+  function shippingPayload() {
+    const num = v => v === '' ? null : Number(v);
+    const countries = {};
+    sForm.querySelectorAll('[data-country]').forEach(row => {
+      const c = row.dataset.country, v = n => row.querySelector(`[name="shipping.countries.${c}.${n}"]`).value;
+      countries[c] = { enabled: isOn(row.querySelector('[data-shcountry]')), first_kg: num(v('first_kg')), per_kg: num(v('per_kg')), eta: v('eta').trim(), free_over: num(v('free_over')) };
+    });
+    return {
+      default_weight_kg: num($('shDefW').value) ?? 0.5,
+      kw: {
+        enabled: isOn(sForm.querySelector('[data-sh="kw.enabled"]')),
+        express_enabled: sForm.querySelector('[data-shc="kw.express_enabled"]').checked, express_price: num($('shKwExP').value) ?? 0, express_eta: $('shKwExE').value.trim(),
+        standard_enabled: sForm.querySelector('[data-shc="kw.standard_enabled"]').checked, standard_price: num($('shKwStP').value) ?? 0, standard_eta: $('shKwStE').value.trim(),
+        free_over: num($('shKwFree').value)
+      },
+      countries
+    };
+  }
+  stToggles.forEach(btn => btn.addEventListener('click', () => { if (!canEdit) return; setToggle(btn, !isOn(btn)); updateStatus(); settingsMsg('لديك تغييرات غير محفوظة.'); }));
+  shToggles.forEach(btn => btn.addEventListener('click', () => {
+    if (!canEdit) return;
+    setToggle(btn, !isOn(btn));
+    sForm.querySelector('.sh-kw .sh-body').hidden = !isOn(btn);
+    settingsMsg('لديك تغييرات غير محفوظة.');
+  }));
+  $('shCountries').addEventListener('click', e => {
+    const btn = e.target.closest('[data-shcountry]');
+    if (!btn || !canEdit) return;
+    setToggle(btn, !isOn(btn));
+    btn.closest('.sh-country').querySelector('.sh-body').hidden = !isOn(btn);
+    settingsMsg('لديك تغييرات غير محفوظة.');
+  });
+  $('shCountries').addEventListener('input', updateExamples);
+
+  function fillSettings({ store, customer_accounts: acc, store_status: st, shipping, country_names: names }) {
     $('sNameAr').value = store.name_ar || '';
     $('sNameEn').value = store.name_en || '';
     $('sEmail').value = store.email || '';
     $('sPhone').value = store.phone || '';
     toggles.forEach(btn => setToggle(btn, !!acc[btn.dataset.key]));
     updateWarn();
+    if (st) {
+      stToggles.forEach(btn => setToggle(btn, !!st[btn.dataset.st]));
+      $('stSiteMsg').value = st.site_message || '';
+      $('stBuyMsg').value = st.purchase_message || '';
+      updateStatus();
+    }
+    if (shipping) { countryNames = names || countryNames; fillShipping(shipping); }
+    applyReadonly();
   }
 
   async function loadSettings() {
@@ -226,8 +316,11 @@
     sForm.querySelectorAll('.fld.invalid').forEach(f => f.classList.remove('invalid'));
     const payload = {
       store: { name_ar: $('sNameAr').value.trim(), name_en: $('sNameEn').value.trim(), email: $('sEmail').value.trim(), phone: $('sPhone').value.trim() },
-      customer_accounts: Object.fromEntries(toggles.map(b => [b.dataset.key, isOn(b)]))
+      customer_accounts: Object.fromEntries(toggles.map(b => [b.dataset.key, isOn(b)])),
+      store_status: { ...Object.fromEntries(stToggles.map(b => [b.dataset.st, isOn(b)])), site_message: $('stSiteMsg').value.trim(), purchase_message: $('stBuyMsg').value.trim() },
+      shipping: shippingPayload()
     };
+    $('shErr').hidden = true;
     const btn = $('settingsSave');
     btn.disabled = true;
     settingsMsg('جارٍ الحفظ…');
@@ -238,6 +331,7 @@
     } catch (err) {
       // إظهار الخطأ تحت الحقل نفسه
       Object.entries(err.fields || {}).forEach(([name, msgs]) => {
+        if (name === 'shipping' || name === 'shipping.kw.standard_enabled') { $('shErr').hidden = false; $('shErr').textContent = '⚠ ' + msgs[0]; return; }
         const fld = sForm.querySelector(`[name="${name}"]`)?.closest('.fld');
         if (fld) { fld.classList.add('invalid'); fld.querySelector('.ferr').textContent = msgs[0]; }
       });
@@ -245,6 +339,8 @@
       settingsMsg(err.message, 'err');
     } finally { btn.disabled = false; }
   });
+
+  function applyReadonly() { sForm.querySelectorAll('input, textarea, .tg').forEach(el => { el.disabled = !canEdit; }); }
 
   // ===== التحقق من تسجيل دخول المدير =====
   const ROLES = { owner: 'المالك', manager: 'مدير', staff: 'موظف' };
@@ -258,7 +354,7 @@
       canEdit = admin.role !== 'staff';
       $('settingsReadonly').hidden = canEdit;
       $('settingsSave').hidden = !canEdit;
-      sForm.querySelectorAll('input, .tg').forEach(el => { el.disabled = !canEdit; });
+      applyReadonly();
       root.classList.remove('auth-pending');
       window.AdminMe = admin;
       checkSystem(admin);
