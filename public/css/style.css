@@ -396,6 +396,18 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 }
 .pc-add:hover { background: #f7ca00; }
 .pc-add.done { background: #e3f5ef; border-color: #a8d5b9; color: #067d62; }
+.pc-add { display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .2s, color .2s, border-color .2s, transform .15s; }
+.pc-add:active { transform: scale(.97); }
+.pc-add.loading { background: #fff3c4; border-color: #f5d76e; color: #6b5300; cursor: progress; }
+.pc-add.done { animation: addpop .35s ease; }
+.pc-spin {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid rgba(107, 83, 0, .25); border-top-color: #6b5300;
+  animation: pcspin .7s linear infinite;
+}
+@keyframes pcspin { to { transform: rotate(360deg); } }
+@keyframes addpop { 40% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .pc-spin { animation-duration: 1.6s; } .pc-add.done { animation: none; } }
 .pc-add:focus-visible { outline: 3px solid #e77600; outline-offset: 2px; }
 
 /* ===== نافذة «تمت الإضافة إلى السلة» ===== */

@@ -218,8 +218,18 @@
 
   root.addEventListener('click', e => {
     const btn = e.target.closest('.pc-add');
-    if (!btn) return;
+    if (!btn || btn.classList.contains('loading')) return;
     const id = btn.closest('.pc').dataset.id;
+    // حركة خفيفة لمدة ثانية قبل الإضافة
+    btn.classList.add('loading');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>جارٍ الإضافة…';
+    setTimeout(() => addToCart(btn, id), 1000);
+  });
+
+  function addToCart(btn, id) {
+    btn.classList.remove('loading');
+    btn.disabled = false;
     const cart = readCart();
     cart[id] = (cart[id] || 0) + 1;
     saveCart(cart);
@@ -232,7 +242,7 @@
     cartIcon?.classList.remove('bump');
     void cartIcon?.offsetWidth;
     cartIcon?.classList.add('bump');
-  });
+  }
 
   showCount();
 })();
