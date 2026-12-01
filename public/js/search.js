@@ -44,18 +44,25 @@
     return html;
   }
 
-  let active = -1, results = [];
-  function search(q) {
-    const nq = norm(q);
-    if (nq.length < 1) { close(); return; }
+  // كل المنتجات المطابقة مرتبة حسب الصلة (تستخدمها صفحة نتائج البحث أيضاً)
+  function find(q) {
+    const nq = norm(q || '');
+    if (!nq) return [];
     const words = nq.split(' ').map(stem);
     const score = p => words.filter(w => p.key.includes(w)).length;
     // أولاً: المنتجات التي فيها كل الكلمات. إذا لا يوجد: التي فيها بعض الكلمات
     let found = products.filter(p => score(p) === words.length);
     if (!found.length && words.length > 1) found = products.filter(p => score(p) > 0);
-    results = found
-      .sort((a, b) => score(b) - score(a) || (b.stock > 0) - (a.stock > 0) || a.key.indexOf(words[0]) - b.key.indexOf(words[0]))
-      .slice(0, 8);
+    return found.sort((a, b) => score(b) - score(a) || (b.stock > 0) - (a.stock > 0) || a.key.indexOf(words[0]) - b.key.indexOf(words[0]));
+  }
+  window.ProductSearch = { find, highlight: (name, q) => highlight(name, String(q).trim().split(/\s+/)) };
+  const resultsUrl = q => `search.html?q=${encodeURIComponent(q.trim())}`;
+
+  let active = -1, results = [];
+  function search(q) {
+    if (!norm(q)) { close(); return; }
+    const all = find(q);
+    results = all.slice(0, 8);
     active = -1;
     suggest.hidden = true;
     box.hidden = false;
@@ -76,7 +83,8 @@
           ${p.old ? `<s>${kwd(p.old)}</s>` : ''}
           <button type="button" class="sr-add"${p.stock === 0 ? ' disabled' : ''} aria-label="أضف ${esc(p.name)} إلى السلة">${p.stock === 0 ? 'غير متوفر' : 'أضف'}</button>
         </span>
-      </div>`).join('');
+      </div>`).join('') +
+      `<a href="${resultsUrl(q)}" class="sr-all">إظهار كل النتائج${all.length > results.length ? ` (${all.length})` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>`;
   }
   function close() {
     box.hidden = true;
@@ -110,6 +118,12 @@
       box.querySelectorAll('.sr-add')[active]?.click();
     }
   });
+  // Enter أو زر البحث: صفحة نتائج البحث
+  input.closest('form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    if (active >= 0 && !box.hidden) return;
+    if (norm(input.value)) location.href = resultsUrl(input.value);
+  });
   // كلمات «الأكثر بحثاً» تبحث مباشرة
   suggest?.addEventListener('click', e => {
     const a = e.target.closest('a');
@@ -122,7 +136,8 @@
 
   // الإضافة للسلة من النتائج
   box.addEventListener('click', e => {
-    e.stopPropagation();   // لا تُغلق لوحة البحث
+    if (!e.target.closest('.sr-all')) e.stopPropagation();   // لا تُغلق لوحة البحث
+    if (e.target.closest('.sr-all')) return;   // رابط «إظهار كل النتائج»
     const btn = e.target.closest('.sr-add');
     if (!btn || btn.disabled || btn.classList.contains('loading')) return;
     const p = Catalog.byId[btn.closest('.sr-item').dataset.id];

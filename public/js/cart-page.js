@@ -189,19 +189,6 @@
   });
 
 
-  // إضافة من «قد يعجبك أيضاً» مع نفس حركة التحميل
-  $('recommendGrid').addEventListener('click', e => {
-    const btn = e.target.closest('.pc-add');
-    if (!btn || btn.classList.contains('loading')) return;
-    const p = Catalog.byId[btn.closest('.pc').dataset.id];
-    btn.classList.add('loading');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>جارٍ الإضافة…';
-    setTimeout(() => {
-      Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 1000);
-  });
 
   document.addEventListener('cart:change', render);
   render();

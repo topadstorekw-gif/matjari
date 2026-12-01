@@ -1,0 +1,104 @@
+// صفحة نتائج البحث: search.html?q=...
+(function () {
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const q = (params.get('q') || '').trim();
+
+  // كتابة كلمة البحث في حقل البحث بالهيدر
+  const input = $('searchInput');
+  if (input) input.value = q;
+  document.title = q ? `${q} | نتائج البحث | متجري` : 'نتائج البحث | متجري';
+
+  const all = q ? window.ProductSearch.find(q) : [];
+  const state = { sections: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'relevance' };
+
+  // ===== الأقسام الموجودة في النتائج مع العدد =====
+  const counts = {};
+  all.forEach(p => { counts[p.section] = (counts[p.section] || 0) + 1; });
+  $('spSections').innerHTML = Object.keys(counts).length
+    ? Object.entries(counts).map(([id, n]) => `<label class="spf-check"><input type="checkbox" value="${id}"> ${Catalog.sectionTitle(id)} <span class="spf-n">(${n})</span></label>`).join('')
+    : '<p class="spf-none">—</p>';
+
+  function filtered() {
+    let list = all.filter(p =>
+      (!state.sections.size || state.sections.has(p.section)) &&
+      (state.min === null || p.price >= state.min) &&
+      (state.max === null || p.price <= state.max) &&
+      (!state.inStock || p.stock > 0) &&
+      (!state.onSale || p.old));
+    const off = p => (p.old ? 1 - p.price / p.old : 0);
+    if (state.sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price);
+    if (state.sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
+    if (state.sort === 'discount') list = [...list].sort((a, b) => off(b) - off(a));
+    return list;
+  }
+
+  function activeFilters() {
+    return state.sections.size + (state.min !== null || state.max !== null ? 1 : 0) + state.inStock + state.onSale;
+  }
+
+  function render() {
+    const list = filtered();
+    $('spTitle').innerHTML = q ? `نتائج البحث عن <span class="sp-q">«${q.replace(/[<>&"]/g, '')}»</span>` : 'البحث';
+    $('spCount').textContent = q ? `${list.length} ${list.length === 1 ? 'منتج' : 'منتجات'}${list.length !== all.length ? ` من ${all.length}` : ''}` : '';
+    const n = activeFilters();
+    $('spFilterCount').textContent = n ? `(${n})` : '';
+    $('spClear').hidden = !n;
+
+    $('spGrid').innerHTML = list.map(p => Catalog.card(p.raw, p.section, Number(p.id.split('-').pop()))).join('');
+    $('spGrid').hidden = !list.length;
+    const empty = !list.length;
+    $('spEmpty').hidden = !empty;
+    if (empty) {
+      if (!q) { $('spEmptyTitle').textContent = 'اكتب كلمة للبحث'; $('spEmptyText').textContent = 'ابحث باسم المنتج أو القسم من حقل البحث في الأعلى.'; }
+      else if (all.length) { $('spEmptyTitle').textContent = 'لا توجد منتجات بهذه الفلاتر'; $('spEmptyText').textContent = 'غيّر الفلاتر أو اضغط «مسح الكل».'; }
+      else { $('spEmptyTitle').textContent = `لم نجد نتائج لـ «${q}»`; $('spEmptyText').textContent = 'تأكد من كتابة الكلمة بشكل صحيح، أو جرّب كلمة أعم.'; }
+    }
+    $('spSuggest').hidden = !!(q && all.length);
+    document.querySelector('.sp-filters').hidden = !all.length;
+    document.querySelector('.sp-tools').hidden = !all.length;
+    document.querySelectorAll('#spPriceChips button').forEach(b => {
+      b.classList.toggle('on', String(state.min ?? '') === b.dataset.min && String(state.max ?? '') === b.dataset.max);
+    });
+  }
+
+  // ===== الأحداث =====
+  $('spSections').addEventListener('change', e => {
+    if (e.target.checked) state.sections.add(e.target.value); else state.sections.delete(e.target.value);
+    render();
+  });
+  const num = v => (v === '' || isNaN(Number(v)) ? null : Number(v));
+  ['spMin', 'spMax'].forEach(id => $(id).addEventListener('input', () => {
+    state.min = num($('spMin').value);
+    state.max = num($('spMax').value);
+    render();
+  }));
+  $('spPriceChips').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const same = b.classList.contains('on');
+    $('spMin').value = same ? '' : b.dataset.min;
+    $('spMax').value = same ? '' : b.dataset.max;
+    state.min = num($('spMin').value);
+    state.max = num($('spMax').value);
+    render();
+  });
+  $('spInStock').addEventListener('change', e => { state.inStock = e.target.checked; render(); });
+  $('spOnSale').addEventListener('change', e => { state.onSale = e.target.checked; render(); });
+  $('spSort').addEventListener('change', e => { state.sort = e.target.value; render(); });
+  $('spClear').addEventListener('click', () => {
+    state.sections.clear(); state.min = state.max = null; state.inStock = state.onSale = false;
+    document.querySelectorAll('#spFilters input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
+    render();
+  });
+
+  // الجوال: الفلاتر تُفتح وتُغلق بزر «تصفية»
+  const toggle = open => {
+    document.querySelector('.sp-filters').classList.toggle('open', open);
+    $('spFilterBtn').setAttribute('aria-expanded', open);
+  };
+  $('spFilterBtn').addEventListener('click', () => toggle(!document.querySelector('.sp-filters').classList.contains('open')));
+  $('spApply').addEventListener('click', () => { toggle(false); $('spGrid').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+  render();
+})();

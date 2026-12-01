@@ -73,6 +73,15 @@ const Catalog = (function () {
     ], 'الأكثر مبيعاً') }
   );
 
+  // مخزون تجريبي ثابت لكل منتج (يُستبدل بالمخزون الحقيقي من لوحة التحكم)
+  function stockFor(name) {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 1000;
+    if (h % 11 === 0) return 0;          // نفد
+    if (h % 5 === 0) return 1 + (h % 4); // كمية قليلة
+    return 6 + (h % 40);
+  }
+
   const fmt = n => n.toFixed(3);
   // السعر بأسلوب أمازون: الرقم الكبير والفلوس أصغر
   const priceHtml = n => {
@@ -83,6 +92,7 @@ const Catalog = (function () {
   function card(p, sectionId, i) {
     const [name, img, price, old, , , badge] = p;   // التقييم غير معروض حالياً
     const off = old ? Math.round((1 - price / old) * 100) : 0;
+    const stock = stockFor(name);
     return `<article class="pc" data-id="${sectionId}-${i}">
       <a href="#" class="pc-img">
         ${badge ? `<span class="pc-badge${badge === 'الأكثر مبيعاً' ? ' best' : ''}">${badge}</span>` : ''}
@@ -95,19 +105,12 @@ const Catalog = (function () {
           ${priceHtml(price)}
         </div>
         ${old ? `<div class="pc-old">السعر السابق: <s>${fmt(old)} د.ك</s></div>` : ''}
-        <button type="button" class="pc-add">أضف إلى السلة</button>
+        ${stock === 0 ? '<span class="pc-stock out">نفد من المخزون</span>' : stock <= 5 ? `<span class="pc-stock low">${stock === 1 ? 'آخر قطعة' : `آخر ${stock} قطع`}</span>` : ''}
+        ${stock === 0 ? '<button type="button" class="pc-add" disabled>غير متوفر</button>' : '<button type="button" class="pc-add">أضف إلى السلة</button>'}
       </div>
     </article>`;
   }
 
-  // مخزون تجريبي ثابت لكل منتج (يُستبدل بالمخزون الحقيقي من لوحة التحكم)
-  function stockFor(name) {
-    let h = 0;
-    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 1000;
-    if (h % 11 === 0) return 0;          // نفد
-    if (h % 5 === 0) return 1 + (h % 4); // كمية قليلة
-    return 6 + (h % 40);
-  }
   const sectionTitle = id => SECTIONS.find(s => s.id === id)?.title || '';
 
   // كل المنتجات مع معرّفاتها: { id, name, img, price, old, badge }
