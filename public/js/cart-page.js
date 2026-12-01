@@ -45,9 +45,9 @@
     const off = i.old ? Math.round((1 - i.price / i.old) * 100) : 0;
     const name = i.name.replace(/"/g, '');
     return `<li class="citem" data-id="${i.id}">
-      <a href="#" class="ci-img"><img src="${i.img}" alt=""></a>
+      <a href="product.html?id=${i.id}" class="ci-img"><img src="${i.img}" alt=""></a>
       <div class="ci-info">
-        <a href="#" class="ci-name">${i.name}</a>
+        <a href="product.html?id=${i.id}" class="ci-name">${i.name}</a>
         <span class="ci-stock">متوفر في المخزون</span>
         <div class="ci-price">
           <b>${kwd(i.price)}</b>
@@ -71,9 +71,9 @@
   }
   function savedRow(i) {
     return `<li class="citem" data-id="${i.id}">
-      <a href="#" class="ci-img"><img src="${i.img}" alt=""></a>
+      <a href="product.html?id=${i.id}" class="ci-img"><img src="${i.img}" alt=""></a>
       <div class="ci-info">
-        <a href="#" class="ci-name">${i.name}</a>
+        <a href="product.html?id=${i.id}" class="ci-name">${i.name}</a>
         <div class="ci-price"><b>${kwd(i.price)}</b></div>
         <div class="ci-actions">
           <button type="button" class="btn-outline" data-act="move">نقل إلى السلة</button>

@@ -76,9 +76,9 @@
     const rawWords = q.trim().split(/\s+/);
     box.innerHTML = `<p class="sr-count">${results.length} ${results.length === 1 ? 'نتيجة' : 'نتائج'}</p>` + results.map((p, i) => `
       <div class="sr-item" role="option" id="sr-${i}" data-id="${p.id}" aria-selected="false">
-        <span class="sr-img"><img src="${p.img}" alt=""></span>
+        <a href="${Catalog.productUrl(p.name)}" class="sr-img" tabindex="-1"><img src="${p.img}" alt=""></a>
         <span class="sr-info">
-          <span class="sr-name">${highlight(p.name, rawWords)}</span>
+          <a href="${Catalog.productUrl(p.name)}" class="sr-name">${highlight(p.name, rawWords)}</a>
           <span class="sr-meta">${stockHtml(p.stock)}<span class="sr-sec">${Catalog.sectionTitle(p.section)}</span></span>
         </span>
         <span class="sr-side">
@@ -139,8 +139,8 @@
 
   // الإضافة للسلة من النتائج
   box.addEventListener('click', e => {
-    if (!e.target.closest('.sr-all')) e.stopPropagation();   // لا تُغلق لوحة البحث
-    if (e.target.closest('.sr-all')) return;   // رابط «إظهار كل النتائج»
+    if (!e.target.closest('.sr-all, .sr-name, .sr-img')) e.stopPropagation();   // لا تُغلق لوحة البحث
+    if (e.target.closest('.sr-all, .sr-name, .sr-img')) return;   // الروابط تعمل عادي
     const btn = e.target.closest('.sr-add');
     if (!btn || btn.disabled || btn.classList.contains('loading')) return;
     const p = Catalog.byId[btn.closest('.sr-item').dataset.id];
