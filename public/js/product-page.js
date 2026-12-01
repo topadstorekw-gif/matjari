@@ -137,7 +137,7 @@
   main.addEventListener('touchend', e => {
     if (sx === null || single) return;
     const dx = e.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 40) show(cur + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1);
     sx = null;
   });
 
@@ -193,19 +193,42 @@
     if (scale === 1) tx = ty = 0;
     apply(anim);
   }
-  function lbShow(i, dir) {
-    li = (i + imgs.length) % imgs.length;
-    scale = 1; tx = ty = 0;
-    lbImg.src = imgs[li];
+  // التنقل بين الصور: الصورة الحالية تنزلق وتختفي، ثم الجديدة تدخل بهدوء من الجهة الأخرى
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const tf = x => `translate(${x}px, 0px) scale(1)`;
+  let slideToken = 0;
+  function lbMeta() {
     lbImg.alt = `${p.name} - الصورة ${li + 1}`;
-    apply(false);
-    if (dir) {
-      lbImg.style.setProperty('--dx', `${dir > 0 ? -40 : 40}px`);
-      lbImg.classList.remove('slide'); void lbImg.offsetWidth; lbImg.classList.add('slide');
-    }
     lb.querySelector('.lb-count').textContent = `${li + 1} / ${imgs.length}`;
     lb.querySelectorAll('.lb-thumbs button').forEach((b, j) => { b.classList.toggle('on', j === li); b.setAttribute('aria-current', j === li); });
-    lb.querySelector('.lb-thumbs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    lb.querySelector('.lb-thumbs .on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }
+  async function lbShow(i, dir) {
+    li = (i + imgs.length) % imgs.length;
+    const token = ++slideToken;
+    lbMeta();
+    if (!dir || calm.matches) {
+      scale = 1; tx = ty = 0;
+      lbImg.src = imgs[li];
+      apply(false);
+      return;
+    }
+    // في الواجهة العربية: «التالي» تدخل من اليسار والحالية تخرج يميناً
+    const dist = Math.min(120, stage.clientWidth * 0.18);
+    const from = lbImg.style.transform || tf(0);
+    lbImg.getAnimations().forEach(a => a.cancel());
+    lbImg.style.transition = 'none';
+    await lbImg.animate([{ transform: from, opacity: 1 }, { transform: tf(dir * dist), opacity: 0 }],
+      { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished.catch(() => {});
+    if (token !== slideToken) return;
+    lbImg.src = imgs[li];
+    try { await lbImg.decode(); } catch (e) { /* تُعرض حتى لو فشل التحميل المسبق */ }
+    if (token !== slideToken) return;
+    scale = 1; tx = ty = 0;
+    apply(false);
+    lbImg.getAnimations().forEach(a => a.cancel());
+    lbImg.animate([{ transform: tf(-dir * dist), opacity: 0 }, { transform: tf(0), opacity: 1 }],
+      { duration: 380, easing: 'cubic-bezier(.22,.8,.3,1)' });
   }
   function lbOpen(i) {
     lastFocus = document.activeElement;
@@ -295,7 +318,7 @@
     const dx = e.clientX - start.x;
     start = null;
     if (scale === 1) {
-      if (Math.abs(dx) > 60 && !single) lbShow(li + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 60 && !single) lbShow(li + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1);
       else apply(true);
     }
     // نقرتان سريعتان باللمس
