@@ -10,6 +10,75 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') body.classList.remove('drawer-open');
 });
 
+// ===== نافذة الأقسام من قاعدة البيانات (رئيسية ← فرعية ← ...) =====
+// إذا لم يتوفر الخادم تبقى الأقسام المكتوبة في الصفحة كما هي
+(function () {
+  const grid = document.querySelector('.drawer .cat-grid');
+  const title = document.getElementById('catsTitle');
+  if (!grid || !title || typeof Api === 'undefined') return;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rootTitle = title.textContent;
+  const head = title.parentElement;
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'drawer-back';
+  back.hidden = true;
+  back.setAttribute('aria-label', 'رجوع');
+  back.innerHTML = '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+  head.insertBefore(back, title);
+  const allLink = document.createElement('a');
+  allLink.className = 'cat-all';
+  allLink.hidden = true;
+  grid.before(allLink);
+
+  let roots = [], stack = [];
+  const urlOf = c => `search.html?q=${encodeURIComponent(c.name)}`;
+  function card(c) {
+    const img = c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : `<b class="cat-ph">${esc(c.name.trim().charAt(0))}</b>`;
+    const n = c.children.length;
+    const inner = `<span class="cat-img">${img}</span><span class="cat-name">${esc(c.name)}${n ? `<small>${n === 1 ? 'قسم واحد' : n === 2 ? 'قسمان' : `${n} أقسام`}</small>` : ''}</span>`;
+    return n
+      ? `<button type="button" class="cat-card has-sub" data-cat="${c.id}" aria-label="${esc(c.name)}: عرض الأقسام الفرعية">${inner}</button>`
+      : `<a href="${urlOf(c)}" class="cat-card">${inner}</a>`;
+  }
+  function render(dir) {
+    const cur = stack[stack.length - 1];
+    const list = cur ? cur.children : roots;
+    title.textContent = cur ? cur.name : rootTitle;
+    back.hidden = !cur;
+    allLink.hidden = !cur;
+    if (cur) {
+      allLink.href = urlOf(cur);
+      allLink.innerHTML = `عرض كل «${esc(cur.name)}»<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>`;
+    }
+    grid.innerHTML = list.map(card).join('');
+    if (dir) {
+      grid.classList.remove('slide-in', 'slide-back');
+      void grid.offsetWidth;
+      grid.classList.add(dir > 0 ? 'slide-in' : 'slide-back');
+    }
+    grid.closest('.drawer-body').scrollTop = 0;
+  }
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]');
+    if (!b) return;
+    const list = stack.length ? stack[stack.length - 1].children : roots;
+    stack.push(list.find(c => String(c.id) === b.dataset.cat));
+    render(1);
+    back.focus();
+  });
+  back.addEventListener('click', () => { stack.pop(); render(-1); });
+  // عند فتح النافذة من جديد نبدأ من الأقسام الرئيسية
+  document.querySelectorAll('[data-open-drawer]').forEach(btn => btn.addEventListener('click', () => {
+    if (stack.length) { stack = []; render(); }
+  }));
+  Api.get('categories').then(r => {
+    if (!r.categories || !r.categories.length) return;
+    roots = r.categories;
+    render();
+  }).catch(() => {});
+})();
+
 // أكورديون الفوتر على الجوال
 document.querySelectorAll('.footer-col h3').forEach(h =>
   h.addEventListener('click', () => {

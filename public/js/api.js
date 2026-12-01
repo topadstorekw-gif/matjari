@@ -12,16 +12,17 @@ const Api = (function () {
 
   async function request(method, path, body, retried) {
     const headers = { Accept: 'application/json' };
+    const isForm = body instanceof FormData;   // رفع ملفات (صور)
     if (method !== 'GET') {
       await ensureCsrf();
-      headers['Content-Type'] = 'application/json';
+      if (!isForm) headers['Content-Type'] = 'application/json';
       headers['X-XSRF-TOKEN'] = readCookie('XSRF-TOKEN') || '';
     }
     let res;
     try {
       res = await fetch('/api/' + path, {
         method, headers, credentials: 'same-origin',
-        body: method === 'GET' ? undefined : JSON.stringify(body || {})
+        body: method === 'GET' ? undefined : isForm ? body : JSON.stringify(body || {})
       });
     } catch (e) {
       throw new Error('تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
@@ -32,6 +33,7 @@ const Api = (function () {
       await fetch('/api/csrf', { credentials: 'same-origin' });
       return request(method, path, body, true);
     }
+    if (res.status === 413) throw new Error('حجم الملف أكبر من المسموح في السيرفر.');
     if (!res.ok) {
       throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields });
     }
@@ -41,6 +43,10 @@ const Api = (function () {
   return {
     get: path => request('GET', path),
     post: (path, body) => request('POST', path, body),
-    put: (path, body) => request('PUT', path, body)
+    put: (path, body) => request('PUT', path, body),
+    patch: (path, body) => request('PATCH', path, body),
+    del: path => request('DELETE', path),
+    // body من نوع FormData لرفع الصور
+    upload: (path, formData) => request('POST', path, formData)
   };
 })();

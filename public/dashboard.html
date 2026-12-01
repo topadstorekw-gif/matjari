@@ -17,7 +17,7 @@
     <button class="nav on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/></svg>الرئيسية</button>
     <button class="nav" data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>الطلبات<span class="n" id="newCount">0</span></button>
     <button class="nav" data-v="products"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>المنتجات</button>
-    <button class="nav" data-v="soon" data-title="الأقسام"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>الأقسام</button>
+    <button class="nav" data-v="categories"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>الأقسام</button>
     <button class="nav" data-v="soon" data-title="العملاء"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء</button>
 
     <div class="sep">التسويق</div>
@@ -187,6 +187,95 @@
         </form>
       </section>
 
+      <!-- الأقسام -->
+      <section id="categories" class="view" hidden>
+        <div class="head mb">
+          <div><h2>الأقسام</h2><p>أقسام رئيسية وفرعية تظهر في نافذة الأقسام بالمتجر</p></div>
+          <div class="tools"><button class="btn" type="button" id="catAdd">+ قسم رئيسي</button></div>
+        </div>
+        <p class="readonly-note" id="catReadonly" hidden>صلاحيتك تسمح بعرض الأقسام فقط. التعديل للمالك أو المدير.</p>
+        <div class="card">
+          <div class="tools mb">
+            <input class="fi grow" id="catQ" type="search" placeholder="ابحث باسم القسم" aria-label="بحث في الأقسام">
+            <button class="btn o" type="button" id="catExpand">فتح الكل</button>
+          </div>
+          <p class="cat-sum" id="catSum"></p>
+          <ul class="ctree" id="catTree" role="tree" aria-label="شجرة الأقسام"></ul>
+          <div class="cat-empty" id="catEmpty" hidden>
+            <b>لا توجد أقسام بعد</b>
+            <p>ابدأ بإضافة قسم رئيسي مثل «سماعات»، ثم أضف داخله أقساماً فرعية.</p>
+          </div>
+          <p class="save-msg" id="catMsg" role="status"></p>
+        </div>
+      </section>
+
+      <!-- نافذة إضافة / تعديل قسم -->
+      <dialog class="dlg" id="catDlg" aria-labelledby="catDlgTitle">
+        <form id="catForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="catDlgTitle">قسم جديد</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="img-pick" id="catImgBox">
+              <div class="img-drop" id="catDrop">
+                <img id="catImgPrev" alt="" hidden>
+                <span class="img-hint" id="catImgHint"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>اسحب صورة هنا أو اضغط للاختيار</span>
+              </div>
+              <div class="img-btns">
+                <label class="btn o img-choose">اختيار صورة<input type="file" id="catFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+                <button type="button" class="btn o" id="catImgRemove" hidden>إزالة الصورة</button>
+              </div>
+              <small class="img-note">JPG أو PNG أو WebP · يفضّل صورة مربعة بخلفية بيضاء</small>
+              <small class="ferr" id="catImgErr"></small>
+            </div>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="catNameAr">اسم القسم بالعربي</label>
+                <input class="fi" id="catNameAr" name="name_ar" maxlength="80" required placeholder="مثال: سماعات جيمنج">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="catNameEn">الاسم بالإنجليزي <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="catNameEn" name="name_en" maxlength="80" placeholder="Gaming Headsets">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld span2">
+                <label for="catParent">داخل قسم</label>
+                <select class="fi" id="catParent" name="parent_id"></select>
+                <small class="hint">اختر «قسم رئيسي» ليظهر مباشرة في نافذة الأقسام، أو اختر قسماً ليصبح فرعياً منه.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld span2">
+                <label for="catSlug">رابط القسم <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="catSlug" name="slug" maxlength="90" placeholder="gaming-headsets" dir="ltr">
+                <small class="hint">أحرف إنجليزية صغيرة وأرقام وشرطة. يُنشأ تلقائياً إذا تركته فارغاً.</small>
+                <small class="ferr"></small>
+              </div>
+            </div>
+            <div class="sw-row">
+              <div><b id="catActiveLbl">ظاهر في المتجر</b><p>عند الإخفاء تختفي معه كل أقسامه الفرعية.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="catActiveLbl" id="catActive"></button>
+            </div>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="catFormMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="catSave">حفظ القسم</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- تأكيد الحذف -->
+      <dialog class="dlg dlg-sm" id="catDel" aria-labelledby="catDelTitle">
+        <div class="dlg-head"><h3 id="catDelTitle">حذف القسم</h3></div>
+        <div class="dlg-body"><p id="catDelText"></p><ul class="del-list" id="catDelList"></ul></div>
+        <div class="dlg-foot">
+          <button type="button" class="btn o" data-close>إلغاء</button>
+          <button type="button" class="btn danger" id="catDelOk">نعم، احذف</button>
+        </div>
+      </dialog>
+
       <!-- صفحات قادمة -->
       <section id="soon" class="view" hidden>
         <div class="card empty">
@@ -202,5 +291,6 @@
 <script src="js/api.js"></script>
 <script src="js/countries.js"></script>
 <script src="js/dashboard.js"></script>
+<script src="js/dashboard-categories.js"></script>
 </body>
 </html>

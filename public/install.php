@@ -46,6 +46,12 @@ $checks[] = ['ملفات Laravel موجودة (vendor)', is_file($base.'/vendor/
 $checks[] = ['صلاحية الكتابة على مجلد الموقع (لإنشاء .env)', is_writable($base)];
 $checks[] = ['صلاحية الكتابة على storage', is_writable($base.'/storage')];
 $checks[] = ['صلاحية الكتابة على bootstrap/cache', is_writable($base.'/bootstrap/cache')];
+// مجلد صور الأقسام والمنتجات المرفوعة من لوحة التحكم
+$uploads = __DIR__.'/uploads';
+if (! is_dir($uploads)) {
+    @mkdir($uploads, 0755, true);
+}
+$checks[] = ['صلاحية الكتابة على public_html/uploads (صور الأقسام والمنتجات)', is_dir($uploads) && is_writable($uploads)];
 $allOk = ! in_array(false, array_column($checks, 1), true);
 
 $installed = is_file($lockFile) || is_file($envFile);

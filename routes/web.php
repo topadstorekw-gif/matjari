@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
+use App\Http\Controllers\Admin\CategoryController as AdminCategories;
 use App\Http\Controllers\Admin\SettingsController as AdminSettings;
 use App\Services\Settings;
 use Illuminate\Support\Facades\DB;
@@ -41,10 +42,23 @@ Route::prefix('api')->group(function () {
     // إعدادات المتجر العامة (يقرؤها المتجر: هل تسجيل الدخول وفتح الحسابات مفعّلان)
     Route::get('settings/public', fn (Settings $settings) => $settings->public());
 
+    // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
+    Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
+
     // ===== لوحة التحكم (تتطلب دخول المدير) =====
     Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::get('settings', [AdminSettings::class, 'show']);
         Route::put('settings', [AdminSettings::class, 'update'])->middleware('admin.role:owner,manager');
+
+        // الأقسام: الجميع يعرض، والتعديل للمالك والمدير
+        Route::get('categories', [AdminCategories::class, 'index']);
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('categories', [AdminCategories::class, 'store']);
+            Route::post('categories/{id}', [AdminCategories::class, 'update'])->whereNumber('id');
+            Route::patch('categories/{id}/active', [AdminCategories::class, 'toggle'])->whereNumber('id');
+            Route::post('categories/{id}/move', [AdminCategories::class, 'move'])->whereNumber('id');
+            Route::delete('categories/{id}', [AdminCategories::class, 'destroy'])->whereNumber('id');
+        });
     });
 
     // أي مسار API غير موجود

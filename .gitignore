@@ -26,3 +26,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /dist
+
+# الصور المرفوعة من لوحة التحكم (تبقى على السيرفر فقط)
+/public/uploads/*
+!/public/uploads/.htaccess

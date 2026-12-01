@@ -12,7 +12,7 @@ rsync -a ./ dist/matjari-app/ \
   --exclude 'storage/framework/views/*.php' --exclude 'storage/framework/cache/data/*' \
   --exclude 'storage/installed.lock' --exclude build.sh --exclude INSTALL.md --exclude phpunit.xml \
   --exclude package.json --exclude vite.config.js --exclude resources/css --exclude resources/js
-rsync -a public/ dist/public_html/
+rsync -a public/ dist/public_html/ --exclude 'uploads/*/'
 
 # رقم إصدار لملفات CSS و JS حتى يحمّل المتصفح النسخة الجديدة بعد كل تحديث
 VER=$(date +%Y%m%d%H%M)

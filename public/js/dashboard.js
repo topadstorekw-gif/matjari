@@ -160,7 +160,7 @@
   });
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
@@ -169,7 +169,9 @@
     $('ttl').textContent = title;
     if (v === 'soon') $('soonTitle').textContent = title + ' · قريباً';
     if (v === 'settings') loadSettings();
+    document.dispatchEvent(new CustomEvent('dash:view', { detail: v }));
     closeSide();
+    history.replaceState(null, '', v === 'home' || v === 'soon' ? location.pathname : '#' + v);
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', e => {
@@ -277,6 +279,8 @@
       $('settingsSave').hidden = !canEdit;
       sForm.querySelectorAll('input, .tg').forEach(el => { el.disabled = !canEdit; });
       root.classList.remove('auth-pending');
+      window.AdminMe = admin;
+      document.dispatchEvent(new CustomEvent('admin:ready', { detail: admin }));
     })
     .catch(() => { location.replace('admin.html'); });
 
@@ -291,4 +295,11 @@
   });
 
   drawLatest(); drawOrders(); drawProducts(); chart(14); updateNewCount();
+  // فتح صفحة مباشرة من الرابط، مثل dashboard.html#categories
+  const fromHash = () => {
+    const v = location.hash.slice(1);
+    if (TITLES[v] && $(v).hidden) view(v, document.querySelector(`.nav[data-v="${v}"]`));
+  };
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
 })();

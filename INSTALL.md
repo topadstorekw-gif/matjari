@@ -65,6 +65,9 @@ new.topadstore.com/
 
 ارفع ملف التحديث وفكّه في نفس المكان واختر **استبدال** الملفات. لا تحذف `matjari-app/.env`، فهو يحتوي على إعدادات قاعدة البيانات.
 
+- لا تحذف مجلد `public_html/uploads`: فيه الصور التي رفعتها من لوحة التحكم.
+- ملف `install.php` سيرجع مع التحديث، لكنه لا يعمل لأن المتجر مركّب. تقدر تحذفه.
+
 ## إذا ظهرت مشكلة
 
 | المشكلة | الحل |
@@ -75,3 +78,5 @@ new.topadstore.com/
 | `open_basedir restriction` | **Website** ← الموقع ← **Site directory** ← أطفئ **Anti-XSS attack** ← Save |
 | «تعذّر الاتصال بقاعدة البيانات» | تأكد من الاسم والمستخدم وكلمة المرور من الخطوة 2 |
 | خطأ بعد التركيب | السجلات في `matjari-app/storage/logs` |
+| «تعذّر إنشاء مجلد الصور» عند رفع صورة قسم | **Files** ← `public_html/uploads` ← **Permission**: `755` والمالك `www` ← طبّقها على المجلدات الفرعية |
+| «حجم الملف أكبر من المسموح» | **App Store** ← PHP ← **Setting** ← **Configuration** ← ارفع `upload_max_filesize` و `post_max_size` إلى `10M` |
