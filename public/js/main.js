@@ -328,8 +328,3 @@ function applyAccountSettings(s) {
 // في المعاينة بدون خادم يفشل الطلب، فيبقى كل شيء مفعّلاً
 if (typeof Api !== 'undefined') Api.get('settings/public').then(applyAccountSettings).catch(() => {});
 
-// عدد منتجات السلة في الشريط السفلي (يُخفى إذا كان صفراً)
-document.querySelectorAll('.nbar-count').forEach(b => {
-  const n = Number(document.getElementById('cartCount')?.textContent || 0);
-  b.textContent = n > 0 ? n : '';
-});

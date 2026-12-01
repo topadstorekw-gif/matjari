@@ -135,16 +135,7 @@
     update();
   });
 
-  // ===== السلة (مؤقتاً في المتصفح حتى نبني السلة في الخادم) =====
-  const KEY = 'matjari-cart';
-  const readCart = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-  const saveCart = c => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { /* التخزين غير متاح */ } };
-  function showCount() {
-    const n = Object.values(readCart()).reduce((a, b) => a + b, 0);
-    const c = document.getElementById('cartCount');
-    if (c) c.textContent = n;
-    document.querySelectorAll('.nbar-count').forEach(b => { b.textContent = n > 0 ? n : ''; });
-  }
+  // السلة نفسها في js/cart.js (مشتركة بين كل الصفحات)
   // ===== نافذة «تمت الإضافة إلى السلة» =====
   const byId = {};
   SECTIONS.forEach(sec => sec.products.forEach((p, i) => { byId[`${sec.id}-${i}`] = p; }));
@@ -188,8 +179,7 @@
     pop.querySelector('.cp-img img').src = IMG[img];
     pop.querySelector('.cp-name').textContent = name;
     pop.querySelector('.cp-price').textContent = `${fmt(price)} د.ك`;
-    const n = Object.values(readCart()).reduce((a, b) => a + b, 0);
-    pop.querySelector('.cp-count').textContent = `(${n})`;
+    pop.querySelector('.cp-count').textContent = `(${Cart.count()})`;
     // إعادة تشغيل الحركة وشريط العد التنازلي
     pop.classList.remove('on', 'out', 'paused');
     void pop.offsetWidth;
@@ -211,8 +201,9 @@
   pop.querySelector('.cp-x').addEventListener('click', hidePop);
   pop.querySelector('.cp-continue').addEventListener('click', hidePop);
   pop.querySelector('.cp-cart').addEventListener('click', e => {
-    e.preventDefault();   // صفحة السلة تُبنى في خطوة السلة والطلبات
+    e.preventDefault();
     hidePop();
+    Cart.open();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('on')) hidePop(); });
 
@@ -230,10 +221,8 @@
   function addToCart(btn, id) {
     btn.classList.remove('loading');
     btn.disabled = false;
-    const cart = readCart();
-    cart[id] = (cart[id] || 0) + 1;
-    saveCart(cart);
-    showCount();
+    const [name, img, price] = byId[id];
+    Cart.add({ id, name, img: IMG[img], price });
     btn.textContent = '✓ أُضيف';
     btn.classList.add('done');
     setTimeout(() => { btn.textContent = 'أضف إلى السلة'; btn.classList.remove('done'); }, 1400);
@@ -244,5 +233,4 @@
     cartIcon?.classList.add('bump');
   }
 
-  showCount();
 })();
