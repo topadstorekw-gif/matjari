@@ -158,6 +158,7 @@ class CategoryController extends Controller
             }
         });
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY.".cats");
 
         return $this->index();
     }
@@ -406,6 +407,7 @@ class CategoryController extends Controller
     private function log(Request $request, string $action, int $id, array $details): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY.".cats");
         Cache::forget(HomeSectionController::CACHE_KEY);
         DB::table('audit_log')->insert([
             'admin_id' => $request->user('admin')->id,

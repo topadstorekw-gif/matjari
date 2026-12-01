@@ -2094,3 +2094,11 @@ body.site-closed { overflow: hidden; }
 .pd-notify-msg.ok { color: #067d62; font-weight: 600; }
 .pd-notify-msg.bad { color: #b12704; }
 .pd-notify.done .pd-notify-row { display: none; }
+
+/* البحث: روابط الأقسام المطابقة */
+.sr-cats, .sp-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sr-cats { padding: 10px 14px; border-bottom: 1px solid #eee; font-size: 13px; }
+.sr-cats span, .sp-cats span { color: #565959; }
+.sr-cats a, .sp-cats a { padding: 4px 10px; border-radius: 14px; background: #f0f8ff; color: #007185; font-weight: 600; font-size: 13px; }
+.sr-cats a:hover, .sp-cats a:hover { background: #e3f1fb; }
+.sp-cats { margin-bottom: 12px; padding: 10px 14px; background: #fff; border-radius: 8px; }

@@ -79,6 +79,8 @@ document.addEventListener('keydown', e => {
   }));
   Api.get('categories').then(r => {
     roots = r.categories || [];
+    window.StoreCategories = roots;
+    document.dispatchEvent(new CustomEvent('categories:ready', { detail: roots }));
     if (!roots.length) { grid.innerHTML = '<p class="cat-none">لا توجد أقسام بعد.</p>'; return; }
     render();
   }).catch(() => { grid.innerHTML = '<p class="cat-none">تعذّر تحميل الأقسام. حدّث الصفحة.</p>'; });

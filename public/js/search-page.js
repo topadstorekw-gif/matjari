@@ -59,7 +59,10 @@
       else if (all.length) { $('spEmptyTitle').textContent = 'لا توجد منتجات بهذه الفلاتر'; $('spEmptyText').textContent = 'غيّر الفلاتر أو اضغط «مسح الكل».'; }
       else { $('spEmptyTitle').textContent = `لم نجد نتائج لـ «${q}»`; $('spEmptyText').textContent = 'تأكد من كتابة الكلمة بشكل صحيح، أو جرّب كلمة أعم.'; }
     }
-    $('spSuggest').hidden = !!(q && all.length);
+    // لا توجد نتائج: اقتراح أقسام المتجر الرئيسية
+    const roots = window.StoreCategories || [];
+    $('spSuggest').innerHTML = roots.length ? '<span>تصفّح:</span>' + roots.slice(0, 6).map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('') : '';
+    $('spSuggest').hidden = !!(q && all.length) || !roots.length;
     document.querySelector('.sp-filters').hidden = !all.length;
     document.querySelector('.sp-tools').hidden = !all.length;
     document.querySelectorAll('#spPriceChips button').forEach(b => {
@@ -115,6 +118,10 @@
         const r = await Api.get('search?q=' + encodeURIComponent(q) + '&limit=200');
         isDb = true;
         all = r.products.map(p => ({ id: 'db-' + p.id, name: p.name, price: p.price, old: p.old, stock: p.stock, section: p.category || '', db: p }));
+        // أقسام يطابق اسمها البحث: روابط لصفحة القسم فوق النتائج
+        const cats = r.categories || [];
+        $('spCats').hidden = !cats.length;
+        $('spCats').innerHTML = cats.length ? '<span>تصفّح القسم:</span>' + cats.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)} ›</a>`).join('') : '';
       } catch (e) { all = []; }
     }
     drawSections();
@@ -122,4 +129,5 @@
     if (q && !isDb) { $('spEmptyTitle').textContent = 'تعذّر البحث الآن'; $('spEmptyText').textContent = 'تحقق من الاتصال ثم حدّث الصفحة.'; }
   }
   start();
+  document.addEventListener('categories:ready', () => { if (!all.length) render(); });
 })();

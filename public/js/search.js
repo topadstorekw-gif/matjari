@@ -46,26 +46,28 @@
     if (typeof Api === 'undefined') return { items: [], total: 0, error: true };
     try {
       const r = await Api.get('search?q=' + encodeURIComponent(q.trim()) + '&limit=8');
-      return { items: r.products.map(fromDb), total: r.total };
-    } catch (e) { return { items: [], total: 0, error: true }; }
+      return { items: r.products.map(fromDb), total: r.total, cats: r.categories || [] };
+    } catch (e) { return { items: [], total: 0, error: true, cats: [] }; }
   }
 
   let active = -1, results = [];
   async function search(q) {
     if (!norm(q)) { close(); return; }
     const my = ++token;
-    const { items, total, error } = await lookup(q);
+    const { items, total, error, cats } = await lookup(q);
     if (my !== token) return;   // وصل رد أقدم بعد رد أحدث
     results = items;
     active = -1;
     suggest.hidden = true;
     box.hidden = false;
+    // أقسام يطابق اسمها البحث: روابط لصفحة القسم
+    const catsHtml = (cats || []).length ? `<div class="sr-cats"><span>الأقسام:</span>${cats.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)} ›</a>`).join('')}</div>` : '';
     if (!results.length) {
-      box.innerHTML = error ? '<p class="sr-empty">تعذّر البحث الآن. تحقق من الاتصال وحاول مرة أخرى.</p>' : `<p class="sr-empty">لا توجد نتائج لـ «${esc(q.trim())}». جرّب كلمة أخرى.</p>`;
+      box.innerHTML = error ? '<p class="sr-empty">تعذّر البحث الآن. تحقق من الاتصال وحاول مرة أخرى.</p>' : `<p class="sr-empty">لا توجد منتجات باسم «${esc(q.trim())}».${catsHtml ? '' : ' جرّب كلمة أخرى.'}</p>` + catsHtml;
       return;
     }
     const rawWords = q.trim().split(/\s+/);
-    box.innerHTML = `<p class="sr-count">${results.length} ${results.length === 1 ? 'نتيجة' : 'نتائج'}</p>` + results.map((p, i) => `
+    box.innerHTML = catsHtml + `<p class="sr-count">${results.length} ${results.length === 1 ? 'نتيجة' : 'نتائج'}</p>` + results.map((p, i) => `
       <div class="sr-item" role="option" id="sr-${i}" data-id="${p.id}" aria-selected="false">
         <a href="${p.url}" class="sr-img" tabindex="-1"><img src="${esc(p.img)}" alt=""></a>
         <span class="sr-info">
@@ -84,7 +86,7 @@
     token++;
     box.hidden = true;
     box.innerHTML = '';
-    suggest.hidden = false;
+    suggest.hidden = !!suggest.dataset.empty;
     results = [];
     active = -1;
   }
@@ -119,15 +121,15 @@
     if (active >= 0 && !box.hidden) return;
     if (norm(input.value)) location.href = resultsUrl(input.value);
   });
-  // كلمات «الأكثر بحثاً» تبحث مباشرة
-  suggest?.addEventListener('click', e => {
-    const a = e.target.closest('a');
-    if (!a) return;
-    e.preventDefault();
-    input.value = a.textContent.trim();
-    search(input.value);
-    input.focus();
-  });
+  // تحت حقل البحث: أقسام المتجر الرئيسية (من قاعدة البيانات) بدل كلمات ثابتة
+  function fillSuggest(roots) {
+    if (!suggest) return;
+    if (!roots || !roots.length) { suggest.hidden = true; suggest.dataset.empty = '1'; return; }
+    suggest.innerHTML = '<span>تصفّح:</span>' + roots.slice(0, 6).map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('');
+  }
+  if (suggest) suggest.innerHTML = '';
+  if (window.StoreCategories) fillSuggest(window.StoreCategories);
+  document.addEventListener('categories:ready', e => fillSuggest(e.detail));
 
   // الإضافة للسلة من النتائج
   box.addEventListener('click', e => {

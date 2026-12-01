@@ -47,12 +47,6 @@
     </form>
     <div class="search-results" id="searchResults" role="listbox" aria-label="نتائج البحث" hidden></div>
     <div class="search-suggest">
-      <span>الأكثر بحثاً:</span>
-      <a href="#">سماعات لاسلكية</a>
-      <a href="#">ساعات ذكية</a>
-      <a href="#">عطور</a>
-      <a href="#">أدوات مطبخ</a>
-      <a href="#">ألعاب أطفال</a>
     </div>
     </div>
 
@@ -267,20 +261,14 @@
 
       <!-- النتائج -->
       <section class="sp-results" aria-live="polite">
+        <div class="sp-cats" id="spCats" hidden></div>
         <div class="prow-grid sp-grid" id="spGrid"></div>
 
         <div class="cbox sp-empty" id="spEmpty" hidden>
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8.5 11h5"/></svg>
           <h2 id="spEmptyTitle">لم نجد نتائج</h2>
           <p id="spEmptyText">تأكد من كتابة الكلمة بشكل صحيح، أو جرّب كلمة أعم.</p>
-          <div class="sp-suggest" id="spSuggest">
-            <span>جرّب:</span>
-            <a href="search.html?q=سماعة">سماعة</a>
-            <a href="search.html?q=مروحة">مروحة</a>
-            <a href="search.html?q=شاحن">شاحن</a>
-            <a href="search.html?q=أدابتر">أدابتر</a>
-            <a href="search.html?q=RedMagic">RedMagic</a>
-          </div>
+          <div class="sp-suggest" id="spSuggest" hidden></div>
         </div>
       </section>
     </div>
