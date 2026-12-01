@@ -113,12 +113,27 @@ const Catalog = (function () {
 
   const sectionTitle = id => SECTIONS.find(s => s.id === id)?.title || '';
 
+  // العلامات التجارية (للبحث وقسم «تسوق حسب العلامة التجارية»)
+  const BRANDS = {
+    ugreen: { name: 'UGREEN', ar: 'يوجرين' },
+    xiaomi: { name: 'Xiaomi', ar: 'شاومي' },
+    redmagic: { name: 'RedMagic', ar: 'ريد ماجيك' },
+    baseus: { name: 'Baseus', ar: 'بيسوس' }
+  };
+  // ربط تجريبي للمنتجات بالعلامات (يُحدد من لوحة التحكم لاحقاً)
+  function brandFor(section, i, name) {
+    if (section === 'adapters') return i % 2 ? 'baseus' : 'ugreen';
+    if (section === 'chargers') return i % 2 ? 'xiaomi' : 'baseus';
+    if (section === 'fans' || section === 'phones' || /redmagic/i.test(name)) return 'redmagic';
+    return null;
+  }
+
   // كل المنتجات مع معرّفاتها: { id, name, img, price, old, badge }
   const all = [];
   SECTIONS.forEach(sec => sec.products.forEach((p, i) => {
-    all.push({ id: `${sec.id}-${i}`, name: p[0], img: IMG[p[1]], price: p[2], old: p[3], badge: p[6], raw: p, section: sec.id, stock: stockFor(p[0]) });
+    all.push({ id: `${sec.id}-${i}`, name: p[0], img: IMG[p[1]], price: p[2], old: p[3], badge: p[6], raw: p, section: sec.id, stock: stockFor(p[0]), brand: brandFor(sec.id, i, p[0]) });
   }));
   const byId = Object.fromEntries(all.map(x => [x.id, x]));
 
-  return { IMG, SECTIONS, all, byId, card, fmt, priceHtml, sectionTitle };
+  return { IMG, SECTIONS, BRANDS, all, byId, card, fmt, priceHtml, sectionTitle };
 })();

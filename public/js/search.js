@@ -25,7 +25,10 @@
 
   // منتج واحد لكل اسم (نفس المنتج يظهر في أكثر من قسم)
   const products = Catalog.all.filter((p, i, arr) => arr.findIndex(x => x.name === p.name) === i)
-    .map(p => ({ ...p, key: norm(`${p.name} ${Catalog.sectionTitle(p.section)}`) }));
+    .map(p => {
+      const b = p.brand ? Catalog.BRANDS[p.brand] : null;
+      return { ...p, key: norm(`${p.name} ${Catalog.sectionTitle(p.section)} ${b ? `${b.name} ${b.ar}` : ''}`) };
+    });
 
   function stockHtml(n) {
     if (n === 0) return '<span class="sr-stock out">نفد من المخزون</span>';
