@@ -22,7 +22,15 @@
     $('payCodState').innerHTML = on ? `<span class="pill p-ok">مفعّل</span> ${esc(list)}` : '<span class="pill p-x">متوقف</span> لا يظهر للعملاء';
     $('payPrevT').textContent = $('payCodTitle').value.trim() || 'الدفع عند الاستلام';
     $('payPrevD').textContent = $('payCodDesc').value.trim();
+    $('payCodStatusHint').textContent = STATUS_HINTS[$('payCodStatus').value] || '';
   }
+  const STATUS_HINTS = {
+    new: 'الطلب يظهر للعميل «تم الطلب»، وتراجعه أنت ثم تغيّر حالته.',
+    processing: 'الطلب يبدأ مباشرة «جاري التجهيز».',
+    on_hold: 'الطلب يبقى «معلّق» حتى تتواصل مع العميل وتؤكده.',
+    completed: 'الطلب يُسجَّل «مكتمل» ومدفوع مباشرة.',
+    cancelled: 'تنبيه: كل طلب جديد سيُسجَّل «ملغي» ولن تُخصم كميته من المخزون.'
+  };
   function changed() { dirty = true; msg('لديك تغييرات غير محفوظة.'); refresh(); }
 
   function fill(p) {
@@ -39,6 +47,7 @@
       </label>`).join('');
     $('payCodTitle').value = cod.title || '';
     $('payCodDesc').value = cod.description || '';
+    $('payCodStatus').value = cod.order_status || 'new';
     dirty = false;
     refresh(); applyReadonly();
   }
@@ -54,7 +63,7 @@
   }
 
   $('payCodOn').addEventListener('click', () => { if (!canEdit) return; $('payCodOn').classList.toggle('on'); changed(); });
-  form.addEventListener('change', e => { if (e.target.matches('input[type=radio], input[type=checkbox]')) changed(); });
+  form.addEventListener('change', e => { if (e.target.matches('input[type=radio], input[type=checkbox], select')) changed(); });
   form.addEventListener('input', e => { if (e.target.matches('.fi')) changed(); });
 
   form.addEventListener('submit', async e => {
@@ -69,7 +78,7 @@
     try {
       const r = await Api.put('admin/payments', { cod: {
         enabled: isOn(), all_countries: mode() === 'all', countries: picked(),
-        title: $('payCodTitle').value.trim(), description: $('payCodDesc').value.trim()
+        title: $('payCodTitle').value.trim(), description: $('payCodDesc').value.trim(), order_status: $('payCodStatus').value
       } });
       fill(r.payments); msg('✓ ' + r.message, 'ok');
     } catch (err) {
@@ -80,7 +89,7 @@
 
   function applyReadonly() {
     $('payReadonly').hidden = canEdit;
-    form.querySelectorAll('input, button').forEach(el => { el.disabled = !canEdit; });
+    form.querySelectorAll('input, button, select').forEach(el => { el.disabled = !canEdit; });
   }
   function applyRole(admin) { canEdit = admin.role !== 'staff'; applyReadonly(); }
   if (window.AdminMe) applyRole(window.AdminMe);

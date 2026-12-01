@@ -652,6 +652,20 @@
             <div class="pay-countries" id="payCountries" hidden></div>
             <small class="ferr" data-err="cod.countries"></small>
 
+            <h4 class="pay-sub">حالة الطلب عند إنشائه</h4>
+            <div class="fld pay-status">
+              <label for="payCodStatus">كل طلب جديد بالدفع عند الاستلام يبدأ بهذه الحالة</label>
+              <select class="fi" id="payCodStatus" name="cod.order_status">
+                <option value="new">تم الطلب</option>
+                <option value="processing">جاري التجهيز</option>
+                <option value="on_hold">معلّق</option>
+                <option value="completed">مكتمل</option>
+                <option value="cancelled">ملغي</option>
+              </select>
+              <small class="hint" id="payCodStatusHint"></small>
+              <small class="ferr" data-err="cod.order_status"></small>
+            </div>
+
             <h4 class="pay-sub">كما يظهر للعميل</h4>
             <div class="form-grid">
               <div class="fld"><label for="payCodTitle">الاسم</label><input class="fi" id="payCodTitle" maxlength="60" name="cod.title"><small class="ferr" data-err="cod.title"></small></div>

@@ -63,6 +63,14 @@ const Cart = (function () {
     data[id].qty = Math.max(1, Math.min(qty, MAX_QTY));
     write(data);
   }
+  // تحديث سعر منتج في السلة (عندما يتغير سعره في المتجر)
+  function setPrice(id, price, old) {
+    const data = read();
+    if (!data[id]) return;
+    data[id].price = price;
+    data[id].old = old || null;
+    write(data);
+  }
   function remove(id) {
     const data = read();
     delete data[id];
@@ -195,5 +203,5 @@ const Cart = (function () {
 
   const items = () => Object.entries(read()).map(([id, i]) => ({ id, ...i }));
   const saved = () => Object.entries(readSaved()).map(([id, i]) => ({ id, ...i }));
-  return { add, setQty, remove, count, total, items, saved, saveForLater, moveToCart, removeSaved, open, close, refresh, MAX_QTY };
+  return { add, setQty, setPrice, remove, count, total, items, saved, saveForLater, moveToCart, removeSaved, open, close, refresh, MAX_QTY };
 })();

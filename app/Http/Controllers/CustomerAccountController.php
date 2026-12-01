@@ -199,7 +199,7 @@ class CustomerAccountController extends Controller
 
     // ===== الطلبات =====
 
-    public const STATUS = ['new' => 'تم استلام الطلب', 'processing' => 'قيد التجهيز', 'shipped' => 'تم الشحن', 'completed' => 'تم التوصيل', 'cancelled' => 'ملغي', 'refunded' => 'مسترجع'];
+    public const STATUS = ['new' => 'تم الطلب', 'processing' => 'جاري التجهيز', 'on_hold' => 'معلّق', 'shipped' => 'تم الشحن', 'completed' => 'مكتمل', 'cancelled' => 'ملغي', 'refunded' => 'مسترجع'];
 
     /** GET /api/account/orders */
     public function orders(): JsonResponse
@@ -231,6 +231,7 @@ class CustomerAccountController extends Controller
             'subtotal' => (float) $o->subtotal, 'discount' => (float) $o->discount, 'shipping_fee' => (float) $o->shipping_fee, 'total' => (float) $o->total,
             'address' => json_decode($o->shipping_address, true), 'country' => $o->shipping_country,
             'notes' => $o->customer_notes, 'created_at' => $o->created_at, 'shipped_at' => $o->shipped_at,
+            'invoice_url' => app(OrderController::class)->viewUrl($o),
             'items' => DB::table('order_items')->where('order_id', $o->id)->get(['name_ar', 'variant_ar', 'image_url', 'unit_price', 'qty', 'line_total', 'product_id']),
             'history' => $history->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => self::STATUS[$h->to_status] ?? $h->to_status, 'at' => $h->created_at]),
         ]]);

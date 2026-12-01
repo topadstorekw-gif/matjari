@@ -1,5 +1,5 @@
 // صفحة إتمام الطلب
-// الطلب لا يُحفظ في الخادم بعد: يُربط في خطوة الطلبات، والأسعار يتحقق منها الخادم عند الحفظ
+// الطلب يُحفظ في الخادم بعد تحقق كامل (المخزون، الأسعار، التوصيل، الدفع، الكوبون) ثم تفتح صفحة «تم الطلب بنجاح»
 (function () {
   const $ = id => document.getElementById(id);
   const fmt = n => Number(n).toFixed(3);
@@ -234,37 +234,146 @@
       $('coFormErr').textContent = 'راجع الحقول المعلّمة باللون الأحمر.';
       return;
     }
-    const btns = document.querySelectorAll('[form=checkoutForm]');
-    btns.forEach(b => { b.disabled = true; b.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>جارٍ تأكيد الطلب…'; });
+    placeOrder();
+  });
 
+  // ===== تأكيد الطلب في الخادم: تحميل خفيف ← نجاح (صفحة الطلب) أو فشل (مع السبب) =====
+  const orderToken = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
+  const escH = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let overlay = null, busy = false;
+  function showOverlay(html) {
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.className = 'co-load';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      document.body.appendChild(overlay);
+      requestAnimationFrame(() => overlay.classList.add('show'));
+    }
+    overlay.innerHTML = html;
+    document.body.style.overflow = 'hidden';
+  }
+  function hideOverlay() {
+    if (!overlay) return;
+    overlay.remove(); overlay = null;
+    document.body.style.overflow = '';
+  }
+  const LOAD_STEPS = ['التحقق من توفر المنتجات في المخزون', 'مراجعة الأسعار والتوصيل', 'تأكيد طلبك'];
+  function loadingHtml(step) {
+    return `<div class="co-load-box" aria-live="polite">
+      <span class="co-load-spin" aria-hidden="true"></span>
+      <h2>جارٍ تأكيد طلبك…</h2>
+      <p>لحظات من فضلك، لا تغلق الصفحة.</p>
+      <ol class="co-load-steps">${LOAD_STEPS.map((t, i) => `<li class="${i < step ? 'done' : i === step ? 'on' : ''}">${t}</li>`).join('')}</ol>
+    </div>`;
+  }
+  function failHtml(title, msg, issues, actions) {
+    const names = Object.fromEntries(Cart.items().map(i => [i.id, i.name]));
+    return `<div class="co-load-box fail" role="alertdialog" aria-labelledby="coFailT">
+      <span class="co-fail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>
+      <h2 id="coFailT">${escH(title)}</h2>
+      <p>${escH(msg)}</p>
+      ${issues && issues.length ? `<ul class="co-fail-list">${issues.map(x => `<li><b>${escH(names[x.id] || x.name || 'منتج')}</b><span>${escH(x.message)}</span></li>`).join('')}</ul>` : ''}
+      <div class="co-fail-actions">${actions}</div>
+    </div>`;
+  }
+
+  async function placeOrder() {
+    if (busy) return;
+    busy = true;
     const t = totals();
     const kw = country.value === 'KW';
-    const addr = [
-      $('coGov').value,
-      !kw && $('coCity').value.trim(),
-      $('coArea').value.trim(),
-      kw && `قطعة ${$('coBlock').value.trim()}`,
-      `شارع ${$('coStreet').value.trim()}`,
-      $('coAvenue').value.trim() && `جادة ${$('coAvenue').value.trim()}`,
-      `منزل ${$('coHouse').value.trim()}`
-    ].filter(Boolean).join('، ');
     const phoneWrap = document.querySelector('#coPhone').closest('.phone-field');
+    const payload = {
+      token: orderToken,
+      items: t.items.map(i => ({ id: i.id, qty: i.qty, price: i.price })),
+      country: country.value,
+      delivery: t.delivery.id,
+      payment: document.querySelector('input[name=payment]:checked')?.value || 'cod',
+      coupon: coupon || null,
+      expected_total: Math.round(t.total * 1000) / 1000,
+      name: $('coName').value.trim(),
+      phone: phoneWrap.fullNumber ? phoneWrap.fullNumber() : $('coPhone').value.trim(),
+      email: $('coEmail').value.trim() || null,
+      governorate: $('coGov').value,
+      city: kw ? null : $('coCity').value.trim(),
+      area: $('coArea').value.trim(),
+      block: kw ? $('coBlock').value.trim() : null,
+      street: $('coStreet').value.trim(),
+      avenue: $('coAvenue').value.trim() || null,
+      house: $('coHouse').value.trim(),
+      notes: $('coNotes').value.trim() || null
+    };
 
-    setTimeout(() => {
-      $('doneNumber').textContent = `#M-${Math.floor(1000 + Math.random() * 9000)}`;
-      $('doneDelivery').textContent = `${t.delivery.label} (${t.delivery.eta})`;
-      $('doneAddress').textContent = addr;
-      $('doneTotal').textContent = kwd(t.total);
-      $('donePhone').textContent = phoneWrap.fullNumber ? phoneWrap.fullNumber() : $('coPhone').value;
-      $('checkoutLayout').hidden = true;
-      $('coSticky').hidden = true;
-      $('orderDone').hidden = false;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      // تفريغ السلة بعد الطلب
+    // تحميل خفيف بخطوات واضحة (لا تظهر صفحة الطلب فجأة)
+    let step = 0;
+    showOverlay(loadingHtml(0));
+    const ticker = setInterval(() => { if (step < LOAD_STEPS.length - 1) showOverlay(loadingHtml(++step)); }, 650);
+    const minWait = new Promise(r => setTimeout(r, 1900));
+    let res = null, err = null;
+    try { res = await Api.post('orders', payload); } catch (e) { err = e; }
+    await minWait;
+    clearInterval(ticker);
+
+    if (res) {
+      showOverlay(loadingHtml(LOAD_STEPS.length));
+      overlay.querySelector('h2').textContent = 'تم الطلب بنجاح ✓';
+      overlay.querySelector('p').textContent = 'جارٍ فتح تفاصيل طلبك…';
+      // تفريغ السلة بعد نجاح الطلب
       t.items.forEach(i => Cart.remove(i.id));
       session.del('cart-coupon');
-    }, 1200);
-  });
+      setTimeout(() => location.replace(res.view_url), 650);
+      return;
+    }
+    busy = false;
+    orderFailed(err || {});
+  }
+
+  function orderFailed(err) {
+    const retry = '<button type="button" class="btn-yellow" data-fail="retry">حاول مرة أخرى</button>';
+    const back = '<button type="button" class="od-btn" data-fail="close">العودة لمراجعة الطلب</button>';
+    const toCart = '<a href="cart.html" class="od-btn">الذهاب إلى السلة</a>';
+    let html;
+    if (err.code === 'cart_issues' || err.code === 'stock') {
+      html = failHtml('فشل الطلب', err.message + ' لم يتم إنشاء الطلب ولم يُخصم أي مبلغ.', err.issues,
+        (err.issues && err.issues.length ? '<button type="button" class="btn-yellow" data-fail="fix">تحديث السلة تلقائياً</button>' : retry) + toCart);
+    } else if (err.code === 'coupon') {
+      html = failHtml('فشل الطلب', err.message, null, '<button type="button" class="btn-yellow" data-fail="nocoupon">إزالة الكود والمتابعة</button>' + back);
+    } else if (err.code === 'total_changed' || err.code === 'delivery' || err.code === 'shipping' || err.code === 'payment') {
+      html = failHtml('فشل الطلب', err.message, null, '<button type="button" class="btn-yellow" data-fail="refresh">تحديث الملخص</button>' + back);
+    } else if (err.code === 'purchase_off') {
+      html = failHtml('الطلبات متوقفة', err.message, null, '<a href="index.html" class="btn-yellow">الصفحة الرئيسية</a>');
+    } else if (err.status === 422 && err.fields) {
+      html = failHtml('فشل الطلب', 'بعض البيانات غير صحيحة: ' + Object.values(err.fields).map(v => [].concat(v)[0]).join(' · '), null, back);
+    } else if (err.status === 429) {
+      html = failHtml('فشل الطلب', 'محاولات كثيرة خلال وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.', null, back);
+    } else {
+      html = failHtml('فشل الطلب', err.status ? (err.message || 'حدث خطأ غير متوقع.') + ' لم يتم إنشاء الطلب.' : 'تعذّر الاتصال بالمتجر. تحقق من الإنترنت ثم حاول مرة أخرى. لم يتم إنشاء الطلب.', null, retry + back);
+    }
+    showOverlay(html);
+    overlay.querySelector('.co-fail-actions button, .co-fail-actions a')?.focus();
+    overlay.onclick = e => {
+      const b = e.target.closest('[data-fail]');
+      if (!b) return;
+      const act = b.dataset.fail;
+      if (act === 'retry') { placeOrder(); return; }
+      if (act === 'fix') {
+        (err.issues || []).forEach(x => {
+          if (x.type === 'out_of_stock' || x.type === 'unavailable') Cart.remove(x.id);
+          else if (x.type === 'low_stock') Cart.setQty(x.id, x.available);
+          if (x.type === 'price_changed') Cart.setPrice(x.id, x.price, x.old);
+        });
+        if (!Cart.items().length) { location.reload(); return; }
+      }
+      if (act === 'nocoupon') { session.del('cart-coupon'); location.reload(); return; }
+      hideOverlay();
+      if (act === 'fix' || act === 'refresh') {
+        render(); quote();
+        $('coFormErr').textContent = act === 'fix' ? 'حدّثنا السلة. راجع الملخص ثم اضغط «تأكيد الطلب».' : 'راجع الملخص ثم اضغط «تأكيد الطلب».';
+        document.querySelector('.cart-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+  }
 
   // ===== العميل المسجّل: تعبئة بياناته وعنوانه الافتراضي =====
   if (typeof Api !== 'undefined') {

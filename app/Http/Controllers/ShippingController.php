@@ -26,22 +26,29 @@ class ShippingController extends Controller
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'subtotal' => ['nullable', 'numeric', 'min:0'],
         ]);
+        return response()->json($this->calculate(strtoupper($data['country']), $data['items'], (float) ($data['subtotal'] ?? 0)));
+    }
+
+    /**
+     * طرق التوصيل وسعرها لدولة وسلة معيّنة (تُستخدم في عرض السعر وعند حفظ الطلب)
+     * @param  array<int, array{id: string, qty: int}>  $items
+     */
+    public function calculate(string $code, array $items, float $subtotal): array
+    {
         $ship = $this->settings->get('shipping');
-        $code = strtoupper($data['country']);
 
         // وزن السلة: المنتجات من قاعدة البيانات بوزنها، وغيرها بالوزن الافتراضي
-        $ids = collect($data['items'])->map(fn ($i) => preg_match('/^db-(\d+)$/', $i['id'], $m) ? (int) $m[1] : null)->filter()->unique();
+        $ids = collect($items)->map(fn ($i) => preg_match('/^db-(\d+)$/', $i['id'], $m) ? (int) $m[1] : null)->filter()->unique();
         $grams = $ids->isEmpty() ? collect() : DB::table('product_variants')->whereIn('product_id', $ids)
             ->orderBy('id')->get(['product_id', 'weight_grams'])->groupBy('product_id')->map(fn ($v) => $v->first()->weight_grams);
         $default = (float) ($ship['default_weight_kg'] ?? 0.5);
         $weight = 0.0;
-        foreach ($data['items'] as $i) {
+        foreach ($items as $i) {
             $pid = preg_match('/^db-(\d+)$/', $i['id'], $m) ? (int) $m[1] : null;
             $g = $pid ? ($grams[$pid] ?? null) : null;
             $weight += ($g !== null ? $g / 1000 : $default) * $i['qty'];
         }
         $weight = round($weight, 3);
-        $subtotal = (float) ($data['subtotal'] ?? 0);
         $free = fn ($over) => $over !== null && $over !== '' && $subtotal >= (float) $over;
 
         if ($code === 'KW') {
@@ -56,7 +63,7 @@ class ShippingController extends Controller
                 }
             }
 
-            return response()->json(['country' => $code, 'available' => true, 'weight_kg' => $weight, 'options' => $opts, 'free_over' => $kw['free_over'] ?? null]);
+            return ['country' => $code, 'available' => true, 'weight_kg' => $weight, 'options' => $opts, 'free_over' => $kw['free_over'] ?? null];
         }
 
         $c = $ship['countries'][$code] ?? null;
@@ -66,7 +73,7 @@ class ShippingController extends Controller
         $kg = max(1, (int) ceil($weight - 0.0001));   // أقل شيء كيلو واحد
         $price = (float) $c['first_kg'] + max(0, $kg - 1) * (float) $c['per_kg'];
 
-        return response()->json([
+        return [
             'country' => $code, 'available' => true, 'weight_kg' => $weight, 'charged_kg' => $kg,
             'free_over' => $c['free_over'] ?? null,
             'options' => [[
@@ -74,12 +81,12 @@ class ShippingController extends Controller
                 'eta' => $c['eta'] ?: '', 'price' => $free($c['free_over'] ?? null) ? 0.0 : round($price, 3),
                 'detail' => $kg === 1 ? 'وزن الطلب حتى 1 كجم' : "وزن الطلب {$kg} كجم",
             ]],
-        ]);
+        ];
     }
 
-    private function unavailable(string $code): JsonResponse
+    private function unavailable(string $code): array
     {
-        return response()->json(['country' => $code, 'available' => false, 'options' => [],
-            'message' => 'الشحن إلى '.(Settings::COUNTRY_NAMES[$code] ?? 'هذه الدولة').' غير متاح حالياً.']);
+        return ['country' => $code, 'available' => false, 'options' => [],
+            'message' => 'الشحن إلى '.(Settings::COUNTRY_NAMES[$code] ?? 'هذه الدولة').' غير متاح حالياً.'];
     }
 }

@@ -860,3 +860,5 @@ a.cbtn { text-decoration: none; }
 .pay-prev-r { width: 18px; height: 18px; border-radius: 50%; border: 5px solid #e77600; flex: none; }
 .pay-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; }
 .pay-soon .s { margin-bottom: 0; }
+.pay-status { max-width: 420px; }
+.pay-status .hint { display: block; margin-top: 6px; color: var(--mut); font-size: 12.5px; }

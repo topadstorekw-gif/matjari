@@ -513,6 +513,7 @@ window.AccountUI = window.AccountUI || {};
 // ===== حالة الدخول في الهيدر =====
 function applyCustomer(c) {
   window.Customer = c || null;
+  setTimeout(() => document.dispatchEvent(new CustomEvent('customer:ready', { detail: window.Customer })), 0);
   document.querySelectorAll('header .account').forEach(a => {
     if (c) {
       const first = (c.name || '').trim().split(/\s+/)[0];

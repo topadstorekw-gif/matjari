@@ -44,6 +44,7 @@ class Settings
                 'countries' => ['KW'],
                 'title' => 'الدفع عند الاستلام',
                 'description' => 'ادفع نقداً أو بالرابط عند وصول الطلب',
+                'order_status' => 'new',          // حالة الطلب عند إنشائه: new | processing | on_hold | cancelled | completed
             ],
         ],
         // الشحن: الكويت بسعر ثابت (سريع وعادي)، وباقي الدول بالوزن (أول كيلو + كل كيلو إضافي)

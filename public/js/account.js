@@ -84,7 +84,7 @@
   }
 
   // ===== طلباتي =====
-  const STEPS = [['new', 'تم استلام الطلب'], ['processing', 'قيد التجهيز'], ['shipped', 'تم الشحن'], ['completed', 'تم التوصيل']];
+  const STEPS = [['new', 'تم الطلب'], ['processing', 'جاري التجهيز'], ['shipped', 'تم الشحن'], ['completed', 'مكتمل']];
   async function loadOrders() {
     $('acOrder').hidden = true;
     $('acOrdersBox').hidden = false;
@@ -106,12 +106,12 @@
     try {
       const { order: o } = await Api.get('account/orders/' + encodeURIComponent(b.dataset.num));
       const idx = STEPS.findIndex(s => s[0] === o.status);
-      const stopped = o.status === 'cancelled' || o.status === 'refunded';
+      const stopped = o.status === 'cancelled' || o.status === 'refunded' || o.status === 'on_hold';
       const at = st => o.history.find(h => h.status === st)?.at;
       const a = o.address || {};
       $('acOrder').innerHTML = `
         <button type="button" class="link-btn ac-back">‹ كل الطلبات</button>
-        <div class="ac-o-head"><h2 dir="ltr">#${esc(o.number)}</h2><span class="ac-pill st-${esc(o.status)}">${esc(o.status_ar)}</span><small>${dateAr(o.created_at)}</small></div>
+        <div class="ac-o-head"><h2 dir="ltr">#${esc(o.number)}</h2><span class="ac-pill st-${esc(o.status)}">${esc(o.status_ar)}</span><small>${dateAr(o.created_at)}</small>${o.invoice_url ? `<a href="${esc(o.invoice_url)}" class="link-btn ac-inv">عرض الفاتورة</a>` : ''}</div>
         ${stopped ? `<p class="ac-warn"><b>${esc(o.status_ar)}</b></p>` : `<ol class="ac-track">${STEPS.map(([k, t], i) => `<li class="${i <= idx ? 'done' : ''}${i === idx ? ' now' : ''}"><span></span><b>${t}</b>${at(k) ? `<small>${dateAr(at(k))}</small>` : ''}</li>`).join('')}</ol>`}
         <h3>المنتجات</h3>
         <ul class="ac-items">${o.items.map(i => `<li><span class="ac-i-img">${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : ''}</span><span class="ac-i-name">${esc(i.name_ar)}${i.variant_ar ? `<small>${esc(i.variant_ar)}</small>` : ''}<small>الكمية: ${i.qty}</small></span><b>${kwd(i.line_total)}</b></li>`).join('')}</ul>

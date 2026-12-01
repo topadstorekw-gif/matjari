@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ProductController as AdminProducts;
 use App\Http\Controllers\CustomerAccountController as Account;
 use App\Http\Controllers\CustomerAuthController as CustomerAuth;
 use App\Http\Controllers\ShippingController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreBrandController;
 use App\Http\Controllers\StoreCategoryController;
 use App\Http\Controllers\StoreProductController;
@@ -95,6 +96,10 @@ Route::prefix('api')->group(function () {
 
     // حساب الشحن في صفحة الدفع (الكويت سعر ثابت، وباقي الدول بالوزن)
     Route::post('shipping/quote', [ShippingController::class, 'quote'])->middleware('throttle:60,1');
+
+    // الطلبات: إنشاء الطلب (تحقق كامل من المخزون والأسعار) وصفحة «تم الطلب» والفاتورة
+    Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('orders/view', [OrderController::class, 'view'])->middleware('throttle:60,1');
 
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);

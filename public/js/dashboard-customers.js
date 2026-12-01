@@ -13,7 +13,7 @@
   const flag = code => typeof flagSVG === 'function' && code ? `<span class="flag">${flagSVG(code)}</span>` : '';
   const dial = code => (typeof COUNTRIES !== 'undefined' && COUNTRIES.find(c => c.code === code)?.dial) || '';
   const word = n => n === 1 ? 'طلب واحد' : n === 2 ? 'طلبان' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} طلبات` : `${n} طلباً`;
-  const STATUS = { new: 'p-new', processing: 'p-pr', shipped: 'p-sh', completed: 'p-ok', cancelled: 'p-x', refunded: 'p-x' };
+  const STATUS = { new: 'p-new', processing: 'p-pr', on_hold: 'p-pr', shipped: 'p-sh', completed: 'p-ok', cancelled: 'p-x', refunded: 'p-x' };
   function statusPill(c) {
     if (c.status === 'blocked') return '<span class="pill p-x">موقوف</span>';
     if (!c.verified) return '<span class="pill p-pr">غير مفعّل</span>';
