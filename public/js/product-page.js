@@ -141,6 +141,174 @@
     sx = null;
   });
 
+  // ===== معرض الصور بملء الشاشة: تكبير وتصغير وسحب وتنقل =====
+  const lb = document.createElement('div');
+  lb.className = 'lb';
+  lb.hidden = true;
+  lb.setAttribute('role', 'dialog');
+  lb.setAttribute('aria-modal', 'true');
+  lb.setAttribute('aria-label', `صور ${p.name}`);
+  lb.innerHTML = `
+    <div class="lb-top">
+      <button type="button" class="lb-btn lb-close" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <span class="lb-count" aria-live="polite"></span>
+      <div class="lb-zoom">
+        <button type="button" class="lb-btn" data-z="out" aria-label="تصغير"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button type="button" class="lb-btn" data-z="in" aria-label="تكبير"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </div>
+    <div class="lb-stage"><img alt="" draggable="false"></div>
+    <button type="button" class="lb-btn lb-nav lb-prev" aria-label="الصورة السابقة"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    <button type="button" class="lb-btn lb-nav lb-next" aria-label="الصورة التالية"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+    <div class="lb-thumbs">${imgs.map((src, i) => `<button type="button" data-i="${i}" aria-label="الصورة ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>`;
+  document.body.appendChild(lb);
+  const stage = lb.querySelector('.lb-stage'), lbImg = stage.querySelector('img');
+  const MAX = 4;
+  let li = 0, scale = 1, tx = 0, ty = 0, lastFocus = null;
+  lb.querySelectorAll('.lb-nav, .lb-count').forEach(el => { el.hidden = single; });
+
+  function clampPan() {
+    const bx = Math.max(0, (lbImg.offsetWidth * scale - stage.clientWidth) / 2);
+    const by = Math.max(0, (lbImg.offsetHeight * scale - stage.clientHeight) / 2);
+    tx = Math.min(bx, Math.max(-bx, tx));
+    ty = Math.min(by, Math.max(-by, ty));
+  }
+  function apply(anim) {
+    clampPan();
+    lbImg.style.transition = anim ? 'transform .25s ease' : 'none';
+    lbImg.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    stage.classList.toggle('zoomed', scale > 1);
+    lb.querySelector('[data-z="out"]').disabled = scale <= 1;
+    lb.querySelector('[data-z="in"]').disabled = scale >= MAX;
+  }
+  // التكبير حول نقطة معينة (مكان الإصبع أو الماوس)
+  function zoomTo(s, cx, cy, anim) {
+    s = Math.min(MAX, Math.max(1, s));
+    const r = stage.getBoundingClientRect();
+    const px = (cx ?? r.left + r.width / 2) - (r.left + r.width / 2);
+    const py = (cy ?? r.top + r.height / 2) - (r.top + r.height / 2);
+    tx = px - (px - tx) * (s / scale);
+    ty = py - (py - ty) * (s / scale);
+    scale = s;
+    if (scale === 1) tx = ty = 0;
+    apply(anim);
+  }
+  function lbShow(i, dir) {
+    li = (i + imgs.length) % imgs.length;
+    scale = 1; tx = ty = 0;
+    lbImg.src = imgs[li];
+    lbImg.alt = `${p.name} - الصورة ${li + 1}`;
+    apply(false);
+    if (dir) {
+      lbImg.style.setProperty('--dx', `${dir > 0 ? -40 : 40}px`);
+      lbImg.classList.remove('slide'); void lbImg.offsetWidth; lbImg.classList.add('slide');
+    }
+    lb.querySelector('.lb-count').textContent = `${li + 1} / ${imgs.length}`;
+    lb.querySelectorAll('.lb-thumbs button').forEach((b, j) => { b.classList.toggle('on', j === li); b.setAttribute('aria-current', j === li); });
+    lb.querySelector('.lb-thumbs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function lbOpen(i) {
+    lastFocus = document.activeElement;
+    main.classList.remove('zooming');
+    lb.hidden = false;
+    document.documentElement.classList.add('lb-lock');
+    lbShow(i);
+    requestAnimationFrame(() => lb.classList.add('open'));
+    lb.querySelector('.lb-close').focus({ focusVisible: false });
+  }
+  function lbClose() {
+    lb.classList.remove('open');
+    document.documentElement.classList.remove('lb-lock');
+    show(li);
+    setTimeout(() => { lb.hidden = true; }, 200);
+    lastFocus?.focus();
+  }
+
+  main.addEventListener('click', e => { if (!e.target.closest('.pd-arrow')) lbOpen(cur); });
+  lb.querySelector('.lb-close').addEventListener('click', lbClose);
+  lb.querySelector('.lb-next').addEventListener('click', () => lbShow(li + 1, 1));
+  lb.querySelector('.lb-prev').addEventListener('click', () => lbShow(li - 1, -1));
+  lb.querySelector('[data-z="in"]').addEventListener('click', () => zoomTo(scale * 1.6, null, null, true));
+  lb.querySelector('[data-z="out"]').addEventListener('click', () => zoomTo(scale / 1.6, null, null, true));
+  lb.querySelector('.lb-thumbs').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) { const i = Number(b.dataset.i); if (i !== li) lbShow(i, i > li ? 1 : -1); }
+  });
+  // الضغط على الخلفية الفارغة يغلق المعرض
+  stage.addEventListener('click', e => {
+    if (scale > 1 || moved) return;
+    const r = lbImg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) lbClose();
+  });
+  lb.addEventListener('keydown', e => {
+    if (e.key === 'Escape') lbClose();
+    else if (e.key === 'ArrowLeft') lbShow(li + 1, 1);
+    else if (e.key === 'ArrowRight') lbShow(li - 1, -1);
+    else if (e.key === '+' || e.key === '=') zoomTo(scale * 1.6, null, null, true);
+    else if (e.key === '-') zoomTo(scale / 1.6, null, null, true);
+    else if (e.key === 'Tab') {   // إبقاء التنقل بلوحة المفاتيح داخل المعرض
+      const f = [...lb.querySelectorAll('button:not([disabled]):not([hidden])')];
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  // عجلة الماوس للتكبير والتصغير
+  stage.addEventListener('wheel', e => { e.preventDefault(); zoomTo(scale * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY, false); }, { passive: false });
+  // نقرتان: تكبير أو رجوع للحجم الطبيعي
+  stage.addEventListener('dblclick', e => zoomTo(scale > 1 ? 1 : 2.5, e.clientX, e.clientY, true));
+
+  // اللمس والماوس: سحب الصورة المكبرة، تمرير يمين ويسار، وتكبير بإصبعين
+  const pts = new Map();
+  let start = null, pinch = null, moved = false, lastTap = 0;
+  stage.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    stage.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = false;
+    if (pts.size === 1) start = { x: e.clientX, y: e.clientY, tx, ty };
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: scale };
+    }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && pinch) {
+      const [a, b] = [...pts.values()];
+      zoomTo(pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2, false);
+      moved = true;
+      return;
+    }
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    if (scale > 1) { tx = start.tx + dx; ty = start.ty + dy; apply(false); }
+    else if (!single) { lbImg.style.transition = 'none'; lbImg.style.transform = `translateX(${dx}px)`; }
+  });
+  function end(e) {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (pts.size || !start) { if (pts.size === 1) { const [a] = [...pts.values()]; start = { x: a.x, y: a.y, tx, ty }; } return; }
+    const dx = e.clientX - start.x;
+    start = null;
+    if (scale === 1) {
+      if (Math.abs(dx) > 60 && !single) lbShow(li + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+      else apply(true);
+    }
+    // نقرتان سريعتان باللمس
+    if (!moved && e.pointerType === 'touch') {
+      const now = Date.now();
+      if (now - lastTap < 300) { zoomTo(scale > 1 ? 1 : 2.5, e.clientX, e.clientY, true); lastTap = 0; }
+      else lastTap = now;
+    }
+  }
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  window.addEventListener('resize', () => { if (!lb.hidden) apply(false); });
+
   // ===== التبويبات =====
   document.querySelector('.pd-tabs').addEventListener('click', e => {
     const b = e.target.closest('button');
