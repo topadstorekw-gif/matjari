@@ -179,6 +179,7 @@ function initPhoneField(wrap) {
   wrap.isValid = () => current.pattern.test(input.value);
   wrap.country = () => current;
   wrap.fullNumber = () => '+' + current.dial + input.value;
+  wrap.setCountry = code => { const c = COUNTRIES.find(x => x.code === code); if (c) setCountry(c); };
   setCountry(current);
 }
 document.querySelectorAll('.phone-field').forEach(initPhoneField);
@@ -254,7 +255,8 @@ function closeAuth() {
   if (lastFocus) lastFocus.focus();
 }
 document.querySelectorAll('[data-open-auth]').forEach(el =>
-  el.addEventListener('click', e => { e.preventDefault(); openAuth(el.dataset.openAuth); })
+  // بعد تسجيل الدخول يصبح الرابط عادياً إلى صفحة الحساب
+  el.addEventListener('click', e => { if (!el.hasAttribute('data-open-auth')) return; e.preventDefault(); openAuth(el.dataset.openAuth); })
 );
 document.querySelectorAll('[data-close-auth]').forEach(el => el.addEventListener('click', closeAuth));
 if (authOverlay) {
@@ -292,11 +294,11 @@ document.querySelectorAll('#regPass').forEach(input => {
   input.addEventListener('input', () => {
     const v = input.value;
     let level = 0;
-    if (v.length >= 6) level = 1;
+    if (v.length >= 8) level = 1;
     if (v.length >= 8 && /\d/.test(v) && /[a-zA-Z؀-ۿ]/.test(v)) level = 2;
     if (v.length >= 10 && /\d/.test(v) && /[^a-zA-Z0-9؀-ۿ]/.test(v)) level = 3;
     meter.dataset.level = level;
-    label.textContent = v ? ['قصيرة جداً', 'ضعيفة', 'متوسطة', 'قوية'][level] : '6 أحرف على الأقل';
+    label.textContent = v ? ['قصيرة جداً', 'ضعيفة', 'متوسطة', 'قوية'][level] : '8 أحرف على الأقل، وفيها حرف ورقم';
   });
 });
 
@@ -347,17 +349,192 @@ document.querySelectorAll('.auth-form').forEach(form => {
   form.addEventListener('submit', e => {
     e.preventDefault();
     const msg = form.querySelector('.form-msg');
-    msg.classList.remove('show');
+    msg.classList.remove('show', 'ok', 'bad');
     if (!validateForm(form)) return;
-    // سيتم ربط هذا بالخادم لاحقاً
-    const phone = form.querySelector('.field:not([hidden]) .phone-field');
-    const who = phone ? ` (${phone.fullNumber()})` : '';
-    msg.textContent = form.dataset.form === 'login'
-      ? `البيانات صحيحة${who}. سيعمل تسجيل الدخول فعلياً بعد ربط المتجر بالخادم.`
-      : `البيانات صحيحة${who}. سيُنشأ الحساب فعلياً بعد ربط المتجر بالخادم.`;
-    msg.classList.add('show');
+    if (typeof Api === 'undefined') return;
+    CustomerAuth.submit(form);
   });
 });
+
+// ===== حسابات العملاء: الدخول، إنشاء حساب، التفعيل، استعادة كلمة المرور =====
+const CustomerAuth = (function () {
+  const escT = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const say = (form, text, type) => { const m = form.querySelector('.form-msg'); m.innerHTML = text; m.className = 'form-msg show ' + (type || 'bad'); };
+  const busy = (form, on, label) => {
+    const b = form.querySelector('[type=submit]');
+    if (on) { b.dataset.label = b.textContent; b.disabled = true; b.innerHTML = `<span class="pc-spin" aria-hidden="true"></span>${label}`; }
+    else { b.disabled = false; b.textContent = b.dataset.label || b.textContent; }
+  };
+  // أخطاء الخادم تحت الحقل نفسه
+  const FIELD = { full_name: 'regName', email: 'regEmail', phone: 'regPhone', password: 'regPass', terms: 'terms' };
+  function fieldErrors(form, fields) {
+    Object.entries(fields || {}).forEach(([k, m]) => {
+      const el = form.querySelector('#' + (FIELD[k] || '')) ;
+      if (k === 'terms') { const t = form.querySelector('.terms-err'); if (t) { t.textContent = m[0]; t.classList.add('show'); } return; }
+      const f = el?.closest('.field');
+      if (f) { f.classList.add('invalid'); const e = f.querySelector('.err'); if (e) e.textContent = m[0]; }
+    });
+  }
+  // لوحة داخل صندوق الدخول (تحقق من بريدك / نسيت كلمة المرور / كلمة مرور جديدة)
+  function panel(box, html) {
+    let p = box.querySelector('.auth-panel');
+    if (!p) { p = document.createElement('div'); p.className = 'auth-panel'; box.appendChild(p); }
+    box.classList.add('panel-on');
+    p.innerHTML = html;
+    p.querySelector('input, button')?.focus();
+    return p;
+  }
+  function closePanel(box) { box.classList.remove('panel-on'); box.querySelector('.auth-panel')?.remove(); }
+
+  function verifyPanel(box, email, sent = true) {
+    const p = panel(box, `<div class="ap-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></svg></div>
+      <h3>${sent ? 'تحقق من بريدك الإلكتروني' : 'فعّل حسابك'}</h3>
+      <p>${sent ? 'أرسلنا رابط التفعيل إلى' : 'حسابك غير مفعّل بعد. أرسلنا رابط التفعيل سابقاً إلى'}<br><b dir="ltr">${escT(email)}</b></p>
+      <p class="ap-hint">افتح الرسالة واضغط «تفعيل حسابي». إذا لم تجدها، تحقق من الرسائل غير المرغوبة (Spam).</p>
+      <button type="button" class="btn-primary ap-resend">إعادة إرسال رابط التفعيل</button>
+      <p class="form-msg" role="status"></p>
+      <button type="button" class="link-btn ap-back">الرجوع لتسجيل الدخول</button>`);
+    const btn = p.querySelector('.ap-resend');
+    let left = sent ? 60 : 0, timer;
+    const tick = () => {
+      if (left > 0) { btn.disabled = true; btn.textContent = `إعادة الإرسال بعد ${left} ثانية`; left--; timer = setTimeout(tick, 1000); }
+      else { btn.disabled = false; btn.textContent = 'إعادة إرسال رابط التفعيل'; }
+    };
+    tick();
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { const r = await Api.post('account/resend', { email }); say(p, '✓ ' + escT(r.message), 'ok'); left = 60; tick(); }
+      catch (err) { say(p, escT(err.message)); btn.disabled = false; }
+    });
+    p.querySelector('.ap-back').addEventListener('click', () => { clearTimeout(timer); closePanel(box); switchTab(box, 'login'); });
+  }
+
+  function forgotPanel(box) {
+    const p = panel(box, `<div class="ap-ico"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+      <h3>نسيت كلمة المرور؟</h3>
+      <p>اكتب بريدك الإلكتروني، وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.</p>
+      <form class="ap-form" novalidate>
+        <div class="field"><label for="fgEmail">البريد الإلكتروني</label><input type="email" id="fgEmail" autocomplete="email" placeholder="name@example.com" required><small class="err">أدخل بريداً إلكترونياً صحيحاً</small></div>
+        <button type="submit" class="btn-primary">إرسال الرابط</button>
+        <p class="form-msg" role="status"></p>
+      </form>
+      <button type="button" class="link-btn ap-back">الرجوع لتسجيل الدخول</button>`);
+    const f = p.querySelector('form');
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = f.querySelector('input').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { f.querySelector('.field').classList.add('invalid'); return; }
+      busy(f, true, 'جارٍ الإرسال…');
+      try { const r = await Api.post('account/forgot', { email }); say(f, '✓ ' + escT(r.message), 'ok'); }
+      catch (err) { say(f, escT(err.message)); }
+      finally { busy(f, false); }
+    });
+    f.addEventListener('input', () => f.querySelector('.field').classList.remove('invalid'));
+    p.querySelector('.ap-back').addEventListener('click', () => { closePanel(box); switchTab(box, 'login'); });
+  }
+
+  function resetPanel(box) {
+    const p = panel(box, `<div class="ap-ico"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+      <h3>اختر كلمة مرور جديدة</h3>
+      <form class="ap-form" novalidate>
+        <div class="field"><label for="rsPass">كلمة المرور الجديدة</label><input type="password" id="rsPass" autocomplete="new-password" minlength="8"><small class="err">8 أحرف على الأقل، وفيها حرف ورقم</small></div>
+        <div class="field"><label for="rsPass2">تأكيد كلمة المرور</label><input type="password" id="rsPass2" autocomplete="new-password"><small class="err">كلمتا المرور غير متطابقتين</small></div>
+        <button type="submit" class="btn-primary">حفظ كلمة المرور</button>
+        <p class="form-msg" role="status"></p>
+      </form>`);
+    const f = p.querySelector('form');
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const a = f.querySelector('#rsPass'), b = f.querySelector('#rsPass2');
+      const okA = a.value.length >= 8 && /\d/.test(a.value) && /[^\d\s]/.test(a.value), okB = a.value === b.value;
+      a.closest('.field').classList.toggle('invalid', !okA); b.closest('.field').classList.toggle('invalid', !okB);
+      if (!okA || !okB) return;
+      busy(f, true, 'جارٍ الحفظ…');
+      try {
+        const r = await Api.post('account/reset', { password: a.value, password_confirmation: b.value });
+        closePanel(box);
+        document.dispatchEvent(new CustomEvent('customer:login', { detail: r.customer }));
+        AccountUI.toast?.('✓ ' + r.message);
+      } catch (err) { say(f, escT(err.message)); busy(f, false); }
+    });
+  }
+
+  async function submit(form) {
+    const box = form.closest('.auth-box');
+    if (form.dataset.form === 'login') {
+      const phoneField = form.querySelector('.field:not([hidden]) .phone-field');
+      const payload = { password: form.querySelector('#loginPass').value, remember: !!form.querySelector('#remember')?.checked };
+      if (phoneField) { payload.phone = phoneField.querySelector('input').value; payload.phone_country = phoneField.country().code; }
+      else payload.email = form.querySelector('#loginEmail').value.trim();
+      busy(form, true, 'جارٍ الدخول…');
+      try {
+        const r = await Api.post('account/login', payload);
+        form.reset();
+        document.dispatchEvent(new CustomEvent('customer:login', { detail: r.customer }));
+      } catch (err) {
+        if (err.status === 403 && err.code === 'unverified') verifyPanel(box, err.email, false);
+        else say(form, escT(err.message));
+      } finally { busy(form, false); }
+      return;
+    }
+    // إنشاء حساب
+    const phoneField = form.querySelector('.phone-field');
+    const payload = {
+      full_name: form.querySelector('#regName').value.trim(),
+      email: form.querySelector('#regEmail').value.trim(),
+      phone: phoneField.querySelector('input').value,
+      phone_country: phoneField.country().code,
+      password: form.querySelector('#regPass').value,
+      password_confirmation: form.querySelector('#regPass2').value,
+      terms: !!form.querySelector('#terms')?.checked
+    };
+    busy(form, true, 'جارٍ إنشاء الحساب…');
+    try {
+      const r = await Api.post('account/register', payload);
+      form.reset();
+      if (r.status === 'verify') verifyPanel(box, r.email, true);
+      else document.dispatchEvent(new CustomEvent('customer:login', { detail: r.customer }));
+    } catch (err) {
+      fieldErrors(form, err.fields);
+      say(form, escT(err.message));
+    } finally { busy(form, false); }
+  }
+
+  // «نسيت كلمة المرور؟»
+  document.querySelectorAll('.auth-form[data-form="login"] .label-row .link').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    forgotPanel(a.closest('.auth-box'));
+  }));
+  return { submit, verifyPanel, forgotPanel, resetPanel, closePanel };
+})();
+// واجهة الحساب (تُعرّف في صفحة الحساب)
+window.AccountUI = window.AccountUI || {};
+
+// ===== حالة الدخول في الهيدر =====
+function applyCustomer(c) {
+  window.Customer = c || null;
+  document.querySelectorAll('header .account').forEach(a => {
+    if (c) {
+      const first = (c.name || '').trim().split(/\s+/)[0];
+      a.removeAttribute('data-open-auth');
+      a.href = 'account.html';
+      a.dataset.loggedIn = '1';
+      const small = a.querySelector('.two-line small'), strong = a.querySelector('.two-line strong'), mob = a.querySelector('.account-mobile small');
+      if (small) small.textContent = `مرحباً، ${first}`;
+      if (strong) strong.textContent = 'حسابي ▾';
+      if (mob) mob.textContent = `${first} ›`;
+    }
+  });
+  document.querySelectorAll('.nbar a[data-open-auth], nav a[href="account.html"][data-open-auth]').forEach(a => {
+    if (c) { a.removeAttribute('data-open-auth'); a.dataset.loggedIn = '1'; }
+  });
+}
+document.addEventListener('customer:login', e => {
+  applyCustomer(e.detail);
+  // نافذة الدخول المنبثقة: نغلقها ونبقى في نفس الصفحة
+  if (typeof closeAuth === 'function' && document.body.classList.contains('auth-open')) closeAuth();
+});
+if (typeof Api !== 'undefined') Api.get('account/me').then(r => applyCustomer(r.customer)).catch(() => {});
 
 // ===== إيقاف / تشغيل تسجيل الدخول وفتح الحساب (من إعدادات لوحة التحكم) =====
 function applyAccountSettings(s) {
@@ -372,7 +549,7 @@ function applyAccountSettings(s) {
   document.querySelectorAll('.auth-form[data-form="register"] .switch').forEach(el => { el.hidden = !login; });
 
   // أزرار الدخول في الهيدر: تختفي إذا توقف الخياران، وتفتح الخيار المتاح فقط
-  document.querySelectorAll('[data-open-auth]').forEach(el => {
+  document.querySelectorAll('[data-open-auth]:not([data-logged-in])').forEach(el => {
     // بطاقات صفحة الدفع: كل بطاقة تخص خياراً واحداً، فتختفي إذا توقف خيارها
     if (el.closest('.co-choices')) {
       el.hidden = el.dataset.openAuth === 'login' ? !login : !register;

@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategories;
 use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
 use App\Http\Controllers\Admin\ProductController as AdminProducts;
+use App\Http\Controllers\CustomerAccountController as Account;
+use App\Http\Controllers\CustomerAuthController as CustomerAuth;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\StoreCategoryController;
 use App\Http\Controllers\StoreProductController;
@@ -29,6 +31,10 @@ Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '
 Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
 Route::get('sitemap.xml', [StoreProductController::class, 'sitemap']);
 Route::get('robots.txt', [StoreProductController::class, 'robots']);
+
+// روابط البريد: تفعيل الحساب واستعادة كلمة المرور (روابط موقّعة)
+Route::get('account/verify/{id}', [CustomerAuth::class, 'verify'])->whereNumber('id')->name('customer.verify');
+Route::get('account/reset/{id}', [CustomerAuth::class, 'resetLink'])->whereNumber('id')->name('customer.reset');
 
 Route::prefix('api')->group(function () {
 
@@ -58,6 +64,31 @@ Route::prefix('api')->group(function () {
     // is_admin: المدير المسجّل يرى المتجر حتى لو كان مغلقاً للزوار
     Route::get('settings/public', fn (Settings $settings) => $settings->public() + ['is_admin' => auth('admin')->check()]);
 
+    // ===== حسابات العملاء =====
+    Route::prefix('account')->group(function () {
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('register', [CustomerAuth::class, 'register']);
+            Route::post('login', [CustomerAuth::class, 'login']);
+            Route::post('resend', [CustomerAuth::class, 'resend']);
+            Route::post('forgot', [CustomerAuth::class, 'forgot']);
+            Route::post('reset', [CustomerAuth::class, 'reset']);
+        });
+        Route::get('me', [CustomerAuth::class, 'me']);
+        Route::post('logout', [CustomerAuth::class, 'logout']);
+        Route::middleware('auth:customer')->group(function () {
+            Route::put('profile', [Account::class, 'profile']);
+            Route::put('password', [Account::class, 'password']);
+            Route::delete('/', [Account::class, 'destroy']);
+            Route::get('addresses', [Account::class, 'addresses']);
+            Route::post('addresses', [Account::class, 'saveAddress']);
+            Route::put('addresses/{id}', [Account::class, 'saveAddress'])->whereNumber('id');
+            Route::post('addresses/{id}/default', [Account::class, 'defaultAddress'])->whereNumber('id');
+            Route::delete('addresses/{id}', [Account::class, 'deleteAddress'])->whereNumber('id');
+            Route::get('orders', [Account::class, 'orders']);
+            Route::get('orders/{number}', [Account::class, 'order']);
+        });
+    });
+
     // حساب الشحن في صفحة الدفع (الكويت سعر ثابت، وباقي الدول بالوزن)
     Route::post('shipping/quote', [ShippingController::class, 'quote'])->middleware('throttle:60,1');
 
@@ -83,6 +114,7 @@ Route::prefix('api')->group(function () {
     Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::get('settings', [AdminSettings::class, 'show']);
         Route::put('settings', [AdminSettings::class, 'update'])->middleware('admin.role:owner,manager');
+        Route::post('settings/test-mail', [AdminSettings::class, 'testMail'])->middleware(['admin.role:owner,manager', 'throttle:6,1']);
 
         // الأقسام: الجميع يعرض، والتعديل للمالك والمدير
         Route::get('categories', [AdminCategories::class, 'index']);

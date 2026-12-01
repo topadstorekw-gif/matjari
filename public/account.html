@@ -232,10 +232,10 @@
             <a href="#" class="link">نسيت كلمة المرور؟</a>
           </div>
           <div class="pass-wrap">
-            <input type="password" id="loginPass" autocomplete="current-password" minlength="6">
+            <input type="password" id="loginPass" autocomplete="current-password" minlength="1">
             <button type="button" class="toggle-pass" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
-          <small class="err">كلمة المرور 6 أحرف على الأقل</small>
+          <small class="err">اكتب كلمة المرور</small>
         </div>
         <label class="check"><input type="checkbox" id="remember"> تذكرني على هذا الجهاز</label>
         <button type="submit" class="btn-primary">تسجيل الدخول</button>
@@ -265,11 +265,11 @@
         <div class="field">
           <label for="regPass">كلمة المرور</label>
           <div class="pass-wrap">
-            <input type="password" id="regPass" autocomplete="new-password" minlength="6">
+            <input type="password" id="regPass" autocomplete="new-password" minlength="8">
             <button type="button" class="toggle-pass" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
-          <div class="strength" aria-live="polite"><span class="bar"><i></i><i></i><i></i></span><small class="strength-label">6 أحرف على الأقل</small></div>
-          <small class="err">كلمة المرور 6 أحرف على الأقل</small>
+          <div class="strength" aria-live="polite"><span class="bar"><i></i><i></i><i></i></span><small class="strength-label">8 أحرف على الأقل، وفيها حرف ورقم</small></div>
+          <small class="err">8 أحرف على الأقل، وفيها حرف ورقم</small>
         </div>
         <div class="field">
           <label for="regPass2">تأكيد كلمة المرور</label>
@@ -287,6 +287,116 @@
       </form>
     </div>
   </div>
+
+  <!-- ===== حساب العميل بعد تسجيل الدخول ===== -->
+  <section class="acct" id="acctApp" hidden>
+    <aside class="acct-side">
+      <div class="acct-hello">
+        <span class="acct-av" id="acAv">م</span>
+        <div><b id="acName"></b><small id="acEmail" dir="ltr"></small></div>
+      </div>
+      <nav class="acct-nav" aria-label="قائمة الحساب">
+        <a href="#orders" data-tab="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>طلباتي</a>
+        <a href="#addresses" data-tab="addresses"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>عناويني</a>
+        <a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>معلومات الحساب</a>
+        <a href="#password" data-tab="password"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>كلمة المرور</a>
+        <a href="#delete" data-tab="delete" class="danger"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>حذف الحساب</a>
+        <button type="button" id="acLogout"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg>تسجيل الخروج</button>
+      </nav>
+    </aside>
+
+    <div class="acct-main">
+      <div class="acct-banner" id="acBanner" role="status" hidden></div>
+
+      <!-- طلباتي -->
+      <section class="acct-panel" data-panel="orders">
+        <div class="acct-head"><h1>طلباتي</h1></div>
+        <div id="acOrdersBox">
+          <ul class="ac-orders" id="acOrders"></ul>
+          <div class="ac-empty" id="acOrdersEmpty" hidden>
+            <svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>
+            <b>لا توجد طلبات بعد</b><p>عندما تطلب من المتجر، ستجد طلباتك هنا وتتابع حالتها خطوة بخطوة.</p>
+            <a href="index.html" class="btn-yellow">ابدأ التسوّق</a>
+          </div>
+        </div>
+        <div id="acOrder" hidden></div>
+      </section>
+
+      <!-- عناويني -->
+      <section class="acct-panel" data-panel="addresses" hidden>
+        <div class="acct-head"><h1>عناويني</h1><button type="button" class="btn-yellow" id="acAddAddr">+ عنوان جديد</button></div>
+        <ul class="ac-addrs" id="acAddrs"></ul>
+        <div class="ac-empty" id="acAddrsEmpty" hidden>
+          <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <b>لا توجد عناوين محفوظة</b><p>احفظ عنوانك مرة واحدة، واطلب بعدها بسرعة بدون إعادة كتابته.</p>
+        </div>
+        <form class="ac-form ac-addr-form" id="acAddrForm" hidden novalidate>
+          <h2 id="acAddrTitle">عنوان جديد</h2>
+          <div class="ac-labels" role="radiogroup" aria-label="اسم العنوان">
+            <label><input type="radio" name="label" value="البيت" checked><span>🏠 البيت</span></label>
+            <label><input type="radio" name="label" value="العمل"><span>💼 العمل</span></label>
+            <label><input type="radio" name="label" value="أخرى"><span>📍 أخرى</span></label>
+          </div>
+          <div class="ac-grid">
+            <div class="field"><label for="adRecipient">اسم المستلم</label><input id="adRecipient" name="recipient" autocomplete="name"><small class="err"></small></div>
+            <div class="field"><label for="adPhone">جوال المستلم</label><input id="adPhone" name="phone" inputmode="numeric" autocomplete="tel-national" dir="ltr"><small class="err"></small></div>
+            <div class="field"><label for="adCountry">الدولة</label><select id="adCountry" name="country_code"></select><small class="err"></small></div>
+            <div class="field"><label for="adCity" id="adCityLbl">المحافظة</label><select id="adCity" name="city"></select><small class="err"></small></div>
+            <div class="field"><label for="adArea">المنطقة</label><input id="adArea" name="area"><small class="err"></small></div>
+            <div class="field" id="adBlockF"><label for="adBlock">القطعة</label><input id="adBlock" name="block" inputmode="numeric"><small class="err"></small></div>
+            <div class="field"><label for="adStreet">الشارع</label><input id="adStreet" name="street"><small class="err"></small></div>
+            <div class="field"><label for="adBuilding">المنزل / المبنى</label><input id="adBuilding" name="building"><small class="err"></small></div>
+            <div class="field"><label for="adFloor">الدور <span class="opt">(اختياري)</span></label><input id="adFloor" name="floor"><small class="err"></small></div>
+            <div class="field"><label for="adApt">الشقة <span class="opt">(اختياري)</span></label><input id="adApt" name="apartment"><small class="err"></small></div>
+            <div class="field ac-wide"><label for="adNotes">إرشادات للمندوب <span class="opt">(اختياري)</span></label><textarea id="adNotes" name="notes" rows="2" placeholder="مثال: بجانب الجمعية"></textarea><small class="err"></small></div>
+          </div>
+          <label class="check"><input type="checkbox" id="adDefault"> اجعله عنواني الافتراضي</label>
+          <div class="ac-actions"><button type="submit" class="btn-primary" id="adSave">حفظ العنوان</button><button type="button" class="link-btn" id="adCancel">إلغاء</button></div>
+          <p class="form-msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- معلومات الحساب -->
+      <section class="acct-panel" data-panel="profile" hidden>
+        <div class="acct-head"><h1>معلومات الحساب</h1></div>
+        <form class="ac-form" id="acProfile" novalidate>
+          <div class="field"><label for="pfName">الاسم الكامل</label><input id="pfName" autocomplete="name"><small class="err">أدخل اسمك</small></div>
+          <div class="field">
+            <label for="pfPhone">رقم الجوال</label>
+            <div class="phone-field" data-default="KW"><input type="tel" id="pfPhone" inputmode="numeric" autocomplete="tel-national"></div>
+            <small class="err">أدخل رقم جوال صحيح</small>
+          </div>
+          <div class="field"><label for="pfEmail">البريد الإلكتروني</label><input id="pfEmail" type="email" dir="ltr" readonly><small class="ac-note">البريد الإلكتروني لا يتغير لأنه مرتبط بتفعيل حسابك.</small></div>
+          <div class="ac-actions"><button type="submit" class="btn-primary">حفظ التغييرات</button></div>
+          <p class="form-msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- كلمة المرور -->
+      <section class="acct-panel" data-panel="password" hidden>
+        <div class="acct-head"><h1>تغيير كلمة المرور</h1></div>
+        <form class="ac-form" id="acPass" novalidate>
+          <div class="field"><label for="cpCurrent">كلمة المرور الحالية</label><input type="password" id="cpCurrent" autocomplete="current-password"><small class="err">اكتب كلمة المرور الحالية</small></div>
+          <div class="field"><label for="cpNew">كلمة المرور الجديدة</label><input type="password" id="cpNew" autocomplete="new-password"><small class="err">8 أحرف على الأقل، وفيها حرف ورقم</small></div>
+          <div class="field"><label for="cpNew2">تأكيد كلمة المرور الجديدة</label><input type="password" id="cpNew2" autocomplete="new-password"><small class="err">كلمتا المرور غير متطابقتين</small></div>
+          <div class="ac-actions"><button type="submit" class="btn-primary">تغيير كلمة المرور</button></div>
+          <p class="form-msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- حذف الحساب -->
+      <section class="acct-panel" data-panel="delete" hidden>
+        <div class="acct-head"><h1>حذف الحساب</h1></div>
+        <form class="ac-form ac-danger" id="acDelete" novalidate>
+          <div class="ac-warn"><b>تنبيه: لا يمكن التراجع عن حذف الحساب.</b><p>سيتم حذف معلوماتك وعناوينك المحفوظة، وتسجيل خروجك. طلباتك السابقة تبقى في سجلات المتجر لأغراض الفوترة.</p></div>
+          <div class="field"><label for="dlPass">كلمة المرور</label><input type="password" id="dlPass" autocomplete="current-password"><small class="err">اكتب كلمة المرور</small></div>
+          <div class="field"><label for="dlConfirm">اكتب كلمة «حذف» للتأكيد</label><input id="dlConfirm" autocomplete="off"><small class="err">اكتب كلمة «حذف» للتأكيد</small></div>
+          <div class="ac-actions"><button type="submit" class="btn-danger">حذف حسابي نهائياً</button></div>
+          <p class="form-msg" role="status"></p>
+        </form>
+      </section>
+    </div>
+  </section>
 </main>
 
 <!-- ================= الفوتر ================= -->
@@ -376,6 +486,7 @@
 <script src="js/api.js"></script>
 <script src="js/countries.js"></script>
 <script src="js/main.js"></script>
+<script src="js/account.js"></script>
 <script src="js/cart.js"></script>
 <script src="js/products.js"></script>
 <script src="js/search.js"></script>

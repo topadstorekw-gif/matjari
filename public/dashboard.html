@@ -378,7 +378,62 @@
               </div>
               <button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblRegister" data-key="register_enabled"></button>
             </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblVerify">تفعيل الحساب بالبريد</b>
+                <p>الحساب الجديد لا يعمل إلا بعد ضغط رابط التفعيل الذي يصل إلى بريد العميل. يحتاج ضبط «البريد الإلكتروني» بالأسفل.</p>
+              </div>
+              <button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblVerify" data-key="email_verification"></button>
+            </div>
             <p class="sw-warn" id="accountsWarn" hidden>⚠ الخياران متوقفان: لن يظهر للعملاء أي زر للدخول أو التسجيل في المتجر.</p>
+          </div>
+
+          <div class="card">
+            <h3>البريد الإلكتروني (SMTP)</h3>
+            <p class="s">البريد الذي تُرسل منه رسائل تفعيل الحسابات واستعادة كلمة المرور. خذ هذه البيانات من مزوّد بريدك (بريد الاستضافة أو Gmail أو Zoho).</p>
+            <p class="sw-warn" id="mailWarn" hidden>⚠ البريد غير مضبوط: لن يستطيع العملاء إنشاء حسابات ما دام «تفعيل الحساب بالبريد» مفعّلاً.</p>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="mHost">خادم البريد (SMTP)</label>
+                <input class="fi ltr" id="mHost" name="mail.host" placeholder="smtp.example.com" dir="ltr" autocomplete="off">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld mail-port">
+                <label for="mPort">المنفذ والتشفير</label>
+                <div class="mail-row">
+                  <input class="fi ltr" id="mPort" name="mail.port" type="number" min="1" max="65535" placeholder="587" dir="ltr">
+                  <select class="fi" id="mEnc" name="mail.encryption"><option value="tls">TLS (587)</option><option value="ssl">SSL (465)</option><option value="none">بدون</option></select>
+                </div>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="mUser">اسم المستخدم</label>
+                <input class="fi ltr" id="mUser" name="mail.username" placeholder="no-reply@example.com" dir="ltr" autocomplete="off">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="mPass">كلمة مرور البريد</label>
+                <input class="fi ltr" id="mPass" name="mail.password" type="password" dir="ltr" autocomplete="new-password">
+                <small class="hint" id="mPassHint">تُحفظ مشفّرة.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="mFrom">بريد المرسل</label>
+                <input class="fi ltr" id="mFrom" name="mail.from_address" type="email" placeholder="no-reply@example.com" dir="ltr">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="mFromName">اسم المرسل</label>
+                <input class="fi" id="mFromName" name="mail.from_name" maxlength="80" placeholder="اسم المتجر">
+                <small class="ferr"></small>
+              </div>
+            </div>
+            <div class="mail-test">
+              <input class="fi ltr" id="mTestTo" type="email" placeholder="بريدك لاستلام رسالة تجريبية" dir="ltr" aria-label="بريد الرسالة التجريبية">
+              <button type="button" class="btn o" id="mTestBtn">إرسال رسالة تجريبية</button>
+              <span class="save-msg" id="mTestMsg" role="status"></span>
+            </div>
+            <small class="hint">احفظ الإعدادات أولاً، ثم أرسل رسالة تجريبية للتأكد.</small>
           </div>
 
           <div class="card">

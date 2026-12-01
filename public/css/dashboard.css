@@ -348,6 +348,14 @@ select.fi { padding-inline: 10px; }
 .img-note.warn { color: var(--y); font-weight: 600; }
 button.img-drop { padding: 0; font: inherit; color: inherit; }
 
+/* ===== البريد الإلكتروني ===== */
+.mail-row { display: flex; gap: 8px; }
+.mail-row .fi:first-child { flex: 0 0 96px; }
+.mail-row select.fi { flex: 1; height: 42px; }
+.mail-test { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.mail-test .fi { flex: 1 1 220px; height: 40px; }
+#mailWarn { margin-bottom: 12px; }
+
 /* ===== حالة المتجر والشحن ===== */
 .st-msg { margin: -4px 0 10px; }
 .st-msg textarea.fi { height: auto; padding: 8px 10px; resize: vertical; font-family: inherit; }

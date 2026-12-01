@@ -21,6 +21,13 @@ class Settings
         'customer_accounts' => [
             'login_enabled' => true,      // السماح للعملاء بتسجيل الدخول
             'register_enabled' => true,   // السماح بفتح حسابات جديدة
+            'email_verification' => true, // الحساب الجديد لا يعمل إلا بعد تفعيله من رابط البريد
+        ],
+        // البريد الصادر (SMTP) لرسائل التفعيل واستعادة كلمة المرور
+        'mail' => [
+            'host' => '', 'port' => 587, 'encryption' => 'tls', 'username' => '',
+            'password' => '',   // مشفّرة
+            'from_address' => '', 'from_name' => '',
         ],
         // حالة المتجر: إغلاق الموقع للزوار (صيانة) أو إيقاف الشراء فقط
         'store_status' => [

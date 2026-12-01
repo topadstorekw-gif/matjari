@@ -1,0 +1,15 @@
+{{ $heading }}
+
+@foreach($lines as $line)
+{{ $line }}
+
+@endforeach
+@if($buttonText && $buttonUrl)
+{{ $buttonText }}: {{ $buttonUrl }}
+
+@endif
+@foreach($after as $line)
+{{ $line }}
+@endforeach
+
+— {{ $storeName }}

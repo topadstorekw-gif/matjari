@@ -35,7 +35,7 @@ const Api = (function () {
     }
     if (res.status === 413) throw new Error('حجم الملف أكبر من المسموح في السيرفر.');
     if (!res.ok) {
-      throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields });
+      throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields, code: data.error?.code, email: data.error?.email });
     }
     return data;
   }
@@ -45,7 +45,7 @@ const Api = (function () {
     post: (path, body) => request('POST', path, body),
     put: (path, body) => request('PUT', path, body),
     patch: (path, body) => request('PATCH', path, body),
-    del: path => request('DELETE', path),
+    del: (path, body) => request('DELETE', path, body),
     // body من نوع FormData لرفع الصور
     upload: (path, formData) => request('POST', path, formData)
   };

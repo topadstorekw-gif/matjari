@@ -187,7 +187,7 @@
 
   const setToggle = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on); };
   const isOn = btn => btn.getAttribute('aria-checked') === 'true';
-  function updateWarn() { $('accountsWarn').hidden = toggles.some(isOn); }
+  function updateWarn() { $('accountsWarn').hidden = toggles.filter(t => t.dataset.key !== 'email_verification').some(isOn); }
   function settingsMsg(text, type) { const m = $('settingsMsg'); m.textContent = text; m.className = 'save-msg ' + (type || ''); }
 
   toggles.forEach(btn => btn.addEventListener('click', () => {
@@ -197,6 +197,7 @@
     settingsMsg('لديك تغييرات غير محفوظة.');
   }));
   sForm.addEventListener('input', e => {
+    if (e.target.id === 'mTestTo') return;   // بريد الرسالة التجريبية ليس إعداداً
     e.target.closest('.fld')?.classList.remove('invalid');
     settingsMsg('لديك تغييرات غير محفوظة.');
   });
@@ -297,6 +298,7 @@
       updateStatus();
     }
     if (shipping) { countryNames = names || countryNames; fillShipping(shipping); }
+    if (arguments[0].mail) fillMail(arguments[0].mail);
     applyReadonly();
   }
 
@@ -318,7 +320,8 @@
       store: { name_ar: $('sNameAr').value.trim(), name_en: $('sNameEn').value.trim(), email: $('sEmail').value.trim(), phone: $('sPhone').value.trim() },
       customer_accounts: Object.fromEntries(toggles.map(b => [b.dataset.key, isOn(b)])),
       store_status: { ...Object.fromEntries(stToggles.map(b => [b.dataset.st, isOn(b)])), site_message: $('stSiteMsg').value.trim(), purchase_message: $('stBuyMsg').value.trim() },
-      shipping: shippingPayload()
+      shipping: shippingPayload(),
+      mail: { host: $('mHost').value.trim(), port: $('mPort').value ? Number($('mPort').value) : null, encryption: $('mEnc').value, username: $('mUser').value.trim(), password: $('mPass').value, from_address: $('mFrom').value.trim(), from_name: $('mFromName').value.trim() }
     };
     $('shErr').hidden = true;
     const btn = $('settingsSave');
@@ -340,7 +343,23 @@
     } finally { btn.disabled = false; }
   });
 
-  function applyReadonly() { sForm.querySelectorAll('input, textarea, .tg').forEach(el => { el.disabled = !canEdit; }); }
+  // ===== البريد الإلكتروني =====
+  function fillMail(m) {
+    $('mHost').value = m.host || ''; $('mPort').value = m.port || ''; $('mEnc').value = m.encryption || 'tls';
+    $('mUser').value = m.username || ''; $('mPass').value = ''; $('mFrom').value = m.from_address || ''; $('mFromName').value = m.from_name || '';
+    $('mPass').placeholder = m.has_password ? '•••••••• (محفوظة، اتركها فارغة بدون تغيير)' : '';
+    $('mailWarn').hidden = !!(m.host && m.from_address);
+  }
+  $('mEnc').addEventListener('change', () => { if (!$('mPort').value || ['587', '465', '25'].includes($('mPort').value)) $('mPort').value = $('mEnc').value === 'ssl' ? 465 : $('mEnc').value === 'tls' ? 587 : 25; });
+  $('mTestBtn').addEventListener('click', async () => {
+    const btn = $('mTestBtn'), m = $('mTestMsg');
+    btn.disabled = true; m.textContent = 'جارٍ الإرسال…'; m.className = 'save-msg';
+    try { const r = await Api.post('admin/settings/test-mail', { to: $('mTestTo').value.trim() }); m.textContent = '✓ ' + r.message; m.className = 'save-msg ok'; }
+    catch (err) { m.textContent = err.message; m.className = 'save-msg err'; }
+    finally { btn.disabled = false; }
+  });
+
+  function applyReadonly() { sForm.querySelectorAll('input, textarea, select, .tg, #mTestBtn').forEach(el => { el.disabled = !canEdit; }); }
 
   // ===== التحقق من تسجيل دخول المدير =====
   const ROLES = { owner: 'المالك', manager: 'مدير', staff: 'موظف' };

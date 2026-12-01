@@ -22,7 +22,38 @@ class SettingsController extends Controller
             'store_status' => $this->settings->get('store_status'),
             'shipping' => $this->settings->get('shipping'),
             'country_names' => Settings::COUNTRY_NAMES,
+            'mail' => $this->mailPublic(),
         ]);
+    }
+
+    /** إعدادات البريد بدون كلمة المرور (نرسل فقط هل هي محفوظة) */
+    private function mailPublic(): array
+    {
+        $m = $this->settings->get('mail');
+        $m['has_password'] = ! empty($m['password']);
+        unset($m['password']);
+
+        return $m;
+    }
+
+    /** POST /api/admin/settings/test-mail — رسالة تجريبية للتأكد من إعدادات البريد */
+    public function testMail(Request $request, \App\Services\StoreMailer $mailer): JsonResponse
+    {
+        $to = $request->validate(['to' => ['required', 'email']], ['to.*' => 'اكتب بريداً صحيحاً لإرسال الرسالة التجريبية.'])['to'];
+        if (! $mailer->configured()) {
+            return response()->json(['error' => ['message' => 'احفظ إعدادات البريد أولاً (الخادم وبريد المرسل).']], 422);
+        }
+        $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
+        $err = $mailer->send($to, new \App\Mail\StoreEmail(
+            subjectLine: "رسالة تجريبية من {$store}",
+            heading: 'إعدادات البريد تعمل ✓',
+            lines: ['هذه رسالة تجريبية من لوحة التحكم.', 'إذا وصلتك، فرسائل تفعيل الحسابات واستعادة كلمة المرور ستصل لعملائك أيضاً.'],
+            storeName: $store, storeUrl: url('/'),
+        ));
+
+        return $err
+            ? response()->json(['error' => ['message' => 'تعذّر الإرسال: '.\Illuminate\Support\Str::limit($err, 200)]], 422)
+            : response()->json(['message' => "تم إرسال رسالة تجريبية إلى {$to}. تحقق من البريد الوارد والرسائل غير المرغوبة."]);
     }
 
     /** PUT /api/admin/settings */
@@ -35,6 +66,16 @@ class SettingsController extends Controller
             'store.phone' => ['nullable', 'regex:/^\+?[0-9 ]{6,20}$/'],
             'customer_accounts.login_enabled' => ['required', 'boolean'],
             'customer_accounts.register_enabled' => ['required', 'boolean'],
+            'customer_accounts.email_verification' => ['sometimes', 'boolean'],
+            // البريد الصادر
+            'mail' => ['sometimes', 'array'],
+            'mail.host' => ['nullable', 'string', 'max:150', 'regex:/^[A-Za-z0-9.-]+$/'],
+            'mail.port' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'mail.encryption' => ['nullable', 'in:tls,ssl,none'],
+            'mail.username' => ['nullable', 'string', 'max:150'],
+            'mail.password' => ['nullable', 'string', 'max:300'],
+            'mail.from_address' => ['nullable', 'email', 'max:150'],
+            'mail.from_name' => ['nullable', 'string', 'max:80'],
             // حالة المتجر
             'store_status.site_enabled' => ['sometimes', 'boolean'],
             'store_status.site_message' => ['nullable', 'string', 'max:300'],
@@ -59,6 +100,9 @@ class SettingsController extends Controller
             'shipping.countries.*.free_over' => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ], [
             'store_status.*.max' => 'الرسالة طويلة جداً (300 حرف كحد أقصى).',
+            'mail.host.regex' => 'اسم الخادم غير صحيح، مثل: smtp.gmail.com',
+            'mail.port.*' => 'رقم المنفذ غير صحيح (مثل 587 أو 465).',
+            'mail.from_address.email' => 'بريد المرسل غير صحيح.',
             'shipping.*.*.numeric' => 'اكتب رقماً صحيحاً.',
             'shipping.*.numeric' => 'اكتب رقماً صحيحاً.',
             'shipping.countries.*.*.required' => 'هذا الحقل مطلوب.',
@@ -114,7 +158,22 @@ class SettingsController extends Controller
         $accounts = $this->settings->set('customer_accounts', [
             'login_enabled' => (bool) $data['customer_accounts']['login_enabled'],
             'register_enabled' => (bool) $data['customer_accounts']['register_enabled'],
+            'email_verification' => (bool) ($data['customer_accounts']['email_verification'] ?? $this->settings->get('customer_accounts')['email_verification']),
         ]);
+        if (isset($data['mail'])) {
+            $cur = $this->settings->get('mail');
+            $m = $data['mail'];
+            $this->settings->set('mail', [
+                'host' => trim((string) ($m['host'] ?? '')),
+                'port' => (int) ($m['port'] ?? 587) ?: 587,
+                'encryption' => $m['encryption'] ?? 'tls',
+                'username' => trim((string) ($m['username'] ?? '')),
+                // كلمة المرور: فارغة = بدون تغيير
+                'password' => ($m['password'] ?? '') !== '' ? \Illuminate\Support\Facades\Crypt::encryptString($m['password']) : $cur['password'],
+                'from_address' => trim((string) ($m['from_address'] ?? '')),
+                'from_name' => trim((string) ($m['from_name'] ?? '')),
+            ]);
+        }
 
         // سجل العمليات: من غيّر الإعدادات ومتى
         DB::table('audit_log')->insert([
@@ -131,6 +190,7 @@ class SettingsController extends Controller
             'store_status' => $status ?? $this->settings->get('store_status'),
             'shipping' => $shipping ?? $this->settings->get('shipping'),
             'country_names' => Settings::COUNTRY_NAMES,
+            'mail' => $this->mailPublic(),
             'message' => 'تم حفظ الإعدادات.',
         ]);
     }
