@@ -19,6 +19,7 @@
     <button class="nav" data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>الطلبات<span class="n" id="newCount">0</span></button>
     <button class="nav" data-v="products"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>المنتجات</button>
     <button class="nav" data-v="categories"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>الأقسام</button>
+    <button class="nav" data-v="storefront"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="5" rx="1.2"/></svg>واجهة المتجر</button>
 <button class="nav" data-v="brands"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>العلامات التجارية</button>
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="soon" data-title="العملاء"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء</button>
@@ -419,6 +420,71 @@
         </div>
       </section>
 
+      <!-- واجهة المتجر -->
+      <section id="storefront" class="view" hidden>
+        <div class="head mb">
+          <div><h2>واجهة المتجر</h2><p>رتّب أقسام الصفحة الرئيسية، وأضف أقسام منتجات، وأظهر أو أخفِ أي قسم</p></div>
+          <div class="tools"><a class="btn o" href="index.html" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
+        </div>
+        <p class="readonly-note" id="hsReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
+        <div class="card">
+          <p class="cat-sum">الترتيب هنا هو ترتيب الصفحة الرئيسية من الأعلى إلى الأسفل. الأقسام التي لا تحتوي منتجات ظاهرة لا تظهر للعملاء.</p>
+          <ol class="hslist" id="hsList"></ol>
+          <p class="save-msg" id="hsMsg" role="status"></p>
+        </div>
+      </section>
+
+      <!-- نافذة قسم منتجات في الصفحة الرئيسية -->
+      <dialog class="dlg" id="hsDlg" aria-labelledby="hsDlgTitle">
+        <form id="hsForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="hsDlgTitle">قسم منتجات جديد</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="fld">
+              <label for="hsSource">المنتجات المعروضة</label>
+              <select class="fi" id="hsSource" name="source"></select>
+              <small class="ferr"></small>
+            </div>
+            <div class="fld" id="hsCatBox">
+              <label for="hsCat">القسم</label>
+              <select class="fi" id="hsCat" name="category_id"></select>
+              <small class="hint">تظهر منتجات القسم وكل أقسامه الفرعية.</small>
+              <small class="ferr"></small>
+            </div>
+            <div class="fld">
+              <label for="hsTitle">عنوان القسم <span class="opt">(اختياري)</span></label>
+              <input class="fi" id="hsTitle" name="title" maxlength="120" placeholder="يُستخدم اسم القسم إذا تركته فارغاً">
+              <small class="ferr"></small>
+            </div>
+            <fieldset class="fld layout-pick">
+              <legend>طريقة العرض</legend>
+              <label class="lp"><input type="radio" name="layout" value="carousel" checked>
+                <span class="lp-card"><span class="lp-art lp-carousel"><i></i><i></i><i></i><i class="cut"></i></span><b>متحرك</b><small>صف واحد يتحرك يميناً ويساراً</small></span></label>
+              <label class="lp"><input type="radio" name="layout" value="grid">
+                <span class="lp-card"><span class="lp-art lp-grid"><i></i><i></i><i></i><i></i></span><b>ثابت</b><small>شبكة، منتجين في كل صف على الجوال</small></span></label>
+            </fieldset>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="hsLimit">عدد المنتجات</label>
+                <input class="fi ltr" id="hsLimit" name="item_limit" type="number" min="2" max="24" value="12">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label>&nbsp;</label>
+                <label class="chk-row"><input type="checkbox" id="hsLink" checked> زر «عرض الكل»</label>
+              </div>
+            </div>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="hsFormMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="hsSave">حفظ</button>
+          </div>
+        </form>
+      </dialog>
+
       <!-- العلامات التجارية -->
       <section id="brands" class="view" hidden>
         <div class="head mb">
@@ -570,6 +636,15 @@
                 <small class="ferr"></small>
               </div>
             </div>
+            <fieldset class="fld layout-pick layout-pick-3">
+              <legend>العرض في الصفحة الرئيسية</legend>
+              <label class="lp"><input type="radio" name="home_layout" value="none" checked>
+                <span class="lp-card"><span class="lp-art lp-none"></span><b>لا يظهر</b><small>في نافذة الأقسام فقط</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="carousel">
+                <span class="lp-card"><span class="lp-art lp-carousel"><i></i><i></i><i></i><i class="cut"></i></span><b>متحرك</b><small>صف يتحرك يميناً ويساراً</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="grid">
+                <span class="lp-card"><span class="lp-art lp-grid"><i></i><i></i><i></i><i></i></span><b>ثابت</b><small>منتجين في كل صف على الجوال</small></span></label>
+            </fieldset>
             <div class="sw-row">
               <div><b id="catActiveLbl">ظاهر في المتجر</b><p>عند الإخفاء تختفي معه كل أقسامه الفرعية.</p></div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="catActiveLbl" id="catActive"></button>
@@ -611,6 +686,7 @@
 <script src="js/media-library.js"></script>
 <script src="js/dashboard-categories.js"></script>
 <script src="js/dashboard-brands.js"></script>
+<script src="js/dashboard-home.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>
 </body>

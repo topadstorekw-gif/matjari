@@ -236,6 +236,8 @@
     $('catNameEn').value = c?.name_en || '';
     $('catSlug').value = c?.slug || '';
     $('catParent').innerHTML = parentOptions(c, c ? c.parent_id : parentId || null);
+    const hl = c?.home_layout || 'none';
+    form.querySelectorAll('[name="home_layout"]').forEach(r => { r.checked = r.value === hl; });
     const on = c ? c.is_active : true;
     $('catActive').classList.toggle('on', on);
     $('catActive').setAttribute('aria-checked', on);
@@ -290,6 +292,7 @@
     fd.append('slug', $('catSlug').value.trim());
     fd.append('parent_id', $('catParent').value);
     fd.append('is_active', $('catActive').getAttribute('aria-checked') === 'true' ? '1' : '0');
+    fd.append('home_layout', form.querySelector('[name="home_layout"]:checked')?.value || 'none');
     if (pickedMedia) fd.append('media_id', pickedMedia.id);
     if (removeImage) fd.append('remove_image', '1');
 

@@ -116,6 +116,31 @@ const Catalog = (function () {
     </article>`;
   }
 
+  // بطاقة منتج من قاعدة البيانات (الصفحة الرئيسية من لوحة التحكم)
+  const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function dbCard(p) {
+    const id = 'db-' + p.id;
+    // للسلة وزر «أضف إلى السلة»
+    byId[id] = { id, canonical: id, name: p.name, img: p.image || IMG.headset, price: p.price, old: p.old, stock: p.stock };
+    const url = '/p/' + encodeURIComponent(p.slug);
+    const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
+    return `<article class="pc" data-id="${id}">
+      <a href="${url}" class="pc-img">
+        ${p.image ? `<img src="${escH(p.image)}" alt="${escH(p.alt || p.name)}" loading="lazy">` : `<img src="${IMG.headset}" alt="" loading="lazy">`}
+      </a>
+      <div class="pc-body">
+        <a href="${url}" class="pc-name">${escH(p.name)}</a>
+        <div class="pc-prices">
+          ${off ? `<span class="pc-off">-${off}%</span>` : ''}
+          ${priceHtml(p.price)}
+        </div>
+        ${p.old ? `<div class="pc-old">السعر السابق: <s>${fmt(p.old)} د.ك</s></div>` : ''}
+        ${p.stock === 0 ? '<span class="pc-stock out">نفد من المخزون</span>' : p.stock <= 5 ? `<span class="pc-stock low">${p.stock === 1 ? 'آخر قطعة' : `آخر ${p.stock} قطع`}</span>` : ''}
+        ${p.stock === 0 ? '<button type="button" class="pc-add" disabled>غير متوفر</button>' : '<button type="button" class="pc-add">أضف إلى السلة</button>'}
+      </div>
+    </article>`;
+  }
+
   const sectionTitle = id => SECTIONS.find(s => s.id === id)?.title || '';
 
   // العلامات التجارية (للبحث وقسم «تسوق حسب العلامة التجارية»)
@@ -195,5 +220,5 @@ const Catalog = (function () {
     return all.filter(x => x.id === x.canonical && x.section === p.section && x.name.startsWith(key));
   }
 
-  return { IMG, SECTIONS, BRANDS, all, byId, card, fmt, priceHtml, sectionTitle, details, versions, productUrl };
+  return { IMG, SECTIONS, BRANDS, all, byId, card, dbCard, fmt, priceHtml, sectionTitle, details, versions, productUrl };
 })();

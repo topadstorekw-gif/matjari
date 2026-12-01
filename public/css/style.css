@@ -1720,3 +1720,5 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
 .pd-rich .ql-indent-6 { padding-inline-start: 12em; }
 .pd-rich .ql-indent-7 { padding-inline-start: 14em; }
 .pd-rich .ql-indent-8 { padding-inline-start: 16em; }
+/* بطاقات الأقسام بدون البنر فوقها (ترتيب من واجهة المتجر) */
+.acr-solo .acr { margin-top: 16px !important; }

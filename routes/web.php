@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
 use App\Http\Controllers\Admin\BrandController as AdminBrands;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
+use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
 use App\Http\Controllers\Admin\ProductController as AdminProducts;
 use App\Http\Controllers\StoreProductController;
@@ -55,6 +56,9 @@ Route::prefix('api')->group(function () {
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
 
+    // الصفحة الرئيسية للمتجر: الأقسام بالترتيب ومنتجاتها
+    Route::get('home', fn () => AdminHome::publicData());
+
     // بيانات منتج للعملاء
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');
 
@@ -75,6 +79,16 @@ Route::prefix('api')->group(function () {
             Route::patch('categories/{id}/active', [AdminCategories::class, 'toggle'])->whereNumber('id');
             Route::post('categories/{id}/move', [AdminCategories::class, 'move'])->whereNumber('id');
             Route::delete('categories/{id}', [AdminCategories::class, 'destroy'])->whereNumber('id');
+        });
+
+        // واجهة المتجر (ترتيب أقسام الصفحة الرئيسية)
+        Route::get('home-sections', [AdminHome::class, 'index']);
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('home-sections', [AdminHome::class, 'store']);
+            Route::post('home-sections/{id}', [AdminHome::class, 'update'])->whereNumber('id');
+            Route::patch('home-sections/{id}/active', [AdminHome::class, 'toggle'])->whereNumber('id');
+            Route::post('home-sections/{id}/move', [AdminHome::class, 'move'])->whereNumber('id');
+            Route::delete('home-sections/{id}', [AdminHome::class, 'destroy'])->whereNumber('id');
         });
 
         // المنتجات

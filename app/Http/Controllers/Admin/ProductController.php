@@ -106,6 +106,7 @@ class ProductController extends Controller
         DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
         $on = $request->validate(['is_visible' => ['required', 'boolean']])['is_visible'];
         DB::table('products')->where('id', $id)->update(['is_visible' => $on, 'updated_at' => now()]);
+        Cache::forget(HomeSectionController::CACHE_KEY);
         $this->log($request, 'product.toggle', $id, ['is_visible' => (bool) $on]);
 
         return response()->json(['message' => $on ? 'المنتج ظاهر في المتجر.' : 'تم إخفاء المنتج.']);
@@ -129,6 +130,7 @@ class ProductController extends Controller
             return response()->json(['message' => "تم حذف $word."]);
         }
         DB::table('products')->whereIn('id', $ids)->update(['is_visible' => $data['action'] === 'show', 'updated_at' => now()]);
+        Cache::forget(HomeSectionController::CACHE_KEY);
         $this->log($request, 'product.bulk_'.$data['action'], $ids->first(), ['ids' => $ids]);
 
         return response()->json(['message' => ($data['action'] === 'show' ? 'تم إظهار ' : 'تم إخفاء ').$word.'.']);
@@ -309,6 +311,7 @@ class ProductController extends Controller
             ]);
         }
         Cache::forget('sitemap.xml');
+        Cache::forget(HomeSectionController::CACHE_KEY);
     }
 
     private function deleteProducts(array $ids): void
@@ -319,6 +322,7 @@ class ProductController extends Controller
         // الطلبات السابقة تحتفظ باسم المنتج وسعره، لذلك الحذف آمن
         DB::table('products')->whereIn('id', $ids)->delete();
         Cache::forget('sitemap.xml');
+        Cache::forget(HomeSectionController::CACHE_KEY);
     }
 
     private function uniqueSlug(string $slug): string

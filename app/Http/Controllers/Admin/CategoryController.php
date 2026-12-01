@@ -18,6 +18,8 @@ use RuntimeException;
 class CategoryController extends Controller
 {
     public const MAX_DEPTH = 5;
+
+    private ?array $homeLayouts = null;   // category_id => carousel|grid
     public const CACHE_KEY = 'categories.tree';
 
     public function __construct(private ImageUploader $images) {}
@@ -57,6 +59,8 @@ class CategoryController extends Controller
         $counts = DB::table('products')->whereNotNull('category_id')
             ->groupBy('category_id')->pluck(DB::raw('COUNT(*)'), 'category_id');
 
+        $this->homeLayouts = Schema::hasTable('home_sections')
+            ? DB::table('home_sections')->where('source', 'category')->pluck('layout', 'category_id')->all() : [];
         $list = $this->query()->orderBy('c.sort_order')->orderBy('c.id')->get()
             ->map(fn ($c) => $this->present($c, (int) ($counts[$c->id] ?? 0)));
 
@@ -85,6 +89,7 @@ class CategoryController extends Controller
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
+        $this->syncHome($request, $id, $data['name_ar']);
         $this->log($request, 'category.create', $id, ['name' => $data['name_ar'], 'parent_id' => $parentId]);
 
         return response()->json(['category' => $this->find($id), 'message' => 'تمت إضافة القسم.'], 201);
@@ -117,6 +122,7 @@ class CategoryController extends Controller
         }
         DB::table('categories')->where('id', $id)->update($changes);
 
+        $this->syncHome($request, $id, $data['name_ar']);
         $this->log($request, 'category.update', $id, ['before' => (array) $cat, 'after' => $changes]);
 
         return response()->json(['category' => $this->find($id), 'message' => 'تم حفظ القسم.']);
@@ -236,6 +242,19 @@ class CategoryController extends Controller
             $n % 100 >= 3 && $n % 100 <= 10 => "$n $few",
             default => "$n $many",
         };
+    }
+
+    /** خيار «العرض في الصفحة الرئيسية» في نموذج القسم */
+    private function syncHome(Request $request, int $id, string $name): void
+    {
+        if (! $request->has('home_layout') || ! Schema::hasTable('home_sections')) {
+            return;
+        }
+        $layout = $request->input('home_layout');
+        if (! in_array($layout, ['none', 'carousel', 'grid'], true)) {
+            throw ValidationException::withMessages(['home_layout' => 'طريقة العرض غير صحيحة.']);
+        }
+        HomeSectionController::syncCategory($id, $layout, $name);
     }
 
     /** صورة القسم: من مكتبة الوسائط (media_id)، أو رفع مباشر، أو إزالة */
@@ -377,6 +396,8 @@ class CategoryController extends Controller
             'image' => $c->image_url,
             'media_id' => $c->media_id ?? null,
             'image_alt' => $c->image_alt ?? null,
+            'home_layout' => $this->homeLayouts[$c->id] ?? (Schema::hasTable('home_sections') && $this->homeLayouts === null
+                ? (DB::table('home_sections')->where('source', 'category')->where('category_id', $c->id)->value('layout') ?? 'none') : 'none'),
             'sort_order' => $c->sort_order,
             'is_active' => (bool) $c->is_active,
             'products' => $products,
@@ -386,6 +407,7 @@ class CategoryController extends Controller
     private function log(Request $request, string $action, int $id, array $details): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(HomeSectionController::CACHE_KEY);
         DB::table('audit_log')->insert([
             'admin_id' => $request->user('admin')->id,
             'action' => $action,
