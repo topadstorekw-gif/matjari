@@ -1178,9 +1178,6 @@ body.cart-open { overflow: hidden; }
 .co-opt-price { font-weight: 800; font-size: 16px; direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .co-opt-ico { width: 28px; height: 28px; color: #067d62; flex: none; }
 .co-notes { margin-top: 14px; }
-.co-terms { margin-top: 14px; }
-.co-terms-err { display: none; margin-top: 4px; }
-.co-terms-err.show { display: block; }
 
 /* ملخص الطلب في صفحة الدفع */
 .co-sum-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }

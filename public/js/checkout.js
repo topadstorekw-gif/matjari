@@ -118,9 +118,6 @@
     } else {
       mark($('coCity'), $('coCity').value.trim().length >= 2);
     }
-    const terms = $('coTerms').checked;
-    $('coTermsErr').classList.toggle('show', !terms);
-    if (!terms && !first) first = $('coTerms');
 
     if (first) {
       first.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -132,11 +129,7 @@
   // إزالة الخطأ عند التعديل
   $('checkoutForm').addEventListener('input', e => {
     e.target.closest('.field')?.classList.remove('invalid');
-    if (e.target.id === 'coTerms') $('coTermsErr').classList.remove('show');
     $('coFormErr').textContent = '';
-  });
-  $('checkoutForm').addEventListener('change', e => {
-    if (e.target.id === 'coTerms') $('coTermsErr').classList.remove('show');
   });
 
   // ===== تأكيد الطلب =====
