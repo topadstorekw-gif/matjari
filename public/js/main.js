@@ -34,7 +34,7 @@ document.addEventListener('keydown', e => {
   let roots = [], stack = [];
   const urlOf = c => `search.html?q=${encodeURIComponent(c.name)}`;
   function card(c) {
-    const img = c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : `<b class="cat-ph">${esc(c.name.trim().charAt(0))}</b>`;
+    const img = c.image ? `<img src="${esc(c.image)}" alt="${esc(c.alt || c.name)}"${c.title ? ` title="${esc(c.title)}"` : ''} loading="lazy">` : `<b class="cat-ph">${esc(c.name.trim().charAt(0))}</b>`;
     const n = c.children.length;
     const inner = `<span class="cat-img">${img}</span><span class="cat-name">${esc(c.name)}${n ? `<small>${n === 1 ? 'قسم واحد' : n === 2 ? 'قسمان' : `${n} أقسام`}</small>` : ''}</span>`;
     return n

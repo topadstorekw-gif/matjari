@@ -160,7 +160,7 @@
   });
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', media: 'الوسائط', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
@@ -280,9 +280,40 @@
       sForm.querySelectorAll('input, .tg').forEach(el => { el.disabled = !canEdit; });
       root.classList.remove('auth-pending');
       window.AdminMe = admin;
+      checkSystem(admin);
       document.dispatchEvent(new CustomEvent('admin:ready', { detail: admin }));
     })
     .catch(() => { location.replace('admin.html'); });
+
+  // ===== تحديث قاعدة البيانات بعد رفع نسخة جديدة =====
+  async function checkSystem(admin) {
+    try {
+      const r = await Api.get('admin/system/status');
+      if (!r.pending.length) return;
+      $('sysBar').hidden = false;
+      if (admin.role !== 'owner') {
+        $('sysBtn').hidden = true;
+        $('sysText').textContent = 'رفعت نسخة جديدة من المتجر وتحتاج قاعدة البيانات إلى تحديث. اطلب من مالك المتجر الدخول والضغط على «تحديث الآن».';
+      }
+    } catch (e) { /* */ }
+  }
+  $('sysBtn').addEventListener('click', async () => {
+    const btn = $('sysBtn');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ التحديث…';
+    try {
+      const r = await Api.post('admin/system/migrate');
+      $('sysBar').classList.add('ok');
+      $('sysBar').querySelector('b').textContent = '✓ ' + r.message;
+      $('sysText').textContent = 'سيتم تحديث الصفحة الآن…';
+      btn.hidden = true;
+      setTimeout(() => location.reload(), 1200);
+    } catch (e) {
+      $('sysText').textContent = e.message;
+      btn.disabled = false;
+      btn.textContent = 'حاول مرة أخرى';
+    }
+  });
 
   $('logoutBtn').addEventListener('click', async () => {
     try {

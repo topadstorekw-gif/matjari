@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
+use App\Http\Controllers\Admin\MediaController as AdminMedia;
+use App\Http\Controllers\Admin\SystemController as AdminSystem;
 use App\Http\Controllers\Admin\SettingsController as AdminSettings;
 use App\Services\Settings;
 use Illuminate\Support\Facades\DB;
@@ -54,11 +56,28 @@ Route::prefix('api')->group(function () {
         Route::get('categories', [AdminCategories::class, 'index']);
         Route::middleware('admin.role:owner,manager')->group(function () {
             Route::post('categories', [AdminCategories::class, 'store']);
+            Route::post('categories/bulk', [AdminCategories::class, 'bulk']);
             Route::post('categories/{id}', [AdminCategories::class, 'update'])->whereNumber('id');
             Route::patch('categories/{id}/active', [AdminCategories::class, 'toggle'])->whereNumber('id');
             Route::post('categories/{id}/move', [AdminCategories::class, 'move'])->whereNumber('id');
             Route::delete('categories/{id}', [AdminCategories::class, 'destroy'])->whereNumber('id');
         });
+
+        // مكتبة الوسائط: الجميع يتصفح، والرفع والتعديل والحذف للمالك والمدير
+        Route::get('media', [AdminMedia::class, 'index']);
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('media', [AdminMedia::class, 'store'])->middleware('throttle:120,1');
+            Route::post('media/bulk', [AdminMedia::class, 'bulk']);
+            Route::post('media/folders', [AdminMedia::class, 'storeFolder']);
+            Route::post('media/folders/{id}', [AdminMedia::class, 'updateFolder'])->whereNumber('id');
+            Route::delete('media/folders/{id}', [AdminMedia::class, 'destroyFolder'])->whereNumber('id');
+            Route::post('media/{id}', [AdminMedia::class, 'update'])->whereNumber('id');
+            Route::delete('media/{id}', [AdminMedia::class, 'destroy'])->whereNumber('id');
+        });
+
+        // تحديث قاعدة البيانات بعد رفع نسخة جديدة (المالك فقط)
+        Route::get('system/status', [AdminSystem::class, 'status']);
+        Route::post('system/migrate', [AdminSystem::class, 'migrate'])->middleware('admin.role:owner');
     });
 
     // أي مسار API غير موجود

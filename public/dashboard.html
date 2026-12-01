@@ -18,6 +18,7 @@
     <button class="nav" data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>الطلبات<span class="n" id="newCount">0</span></button>
     <button class="nav" data-v="products"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>المنتجات</button>
     <button class="nav" data-v="categories"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>الأقسام</button>
+    <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="soon" data-title="العملاء"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء</button>
 
     <div class="sep">التسويق</div>
@@ -51,6 +52,10 @@
     </header>
 
     <main>
+      <div class="sys-bar" id="sysBar" hidden role="alert">
+        <div><b>يوجد تحديث لقاعدة البيانات</b><p id="sysText">رفعت نسخة جديدة من المتجر فيها جداول جديدة. اضغط «تحديث الآن» لتفعيل المزايا الجديدة. بياناتك الحالية لن تتأثر.</p></div>
+        <button type="button" class="btn" id="sysBtn">تحديث الآن</button>
+      </div>
       <!-- الرئيسية -->
       <section id="home" class="view">
         <div class="head">
@@ -199,7 +204,17 @@
             <input class="fi grow" id="catQ" type="search" placeholder="ابحث باسم القسم" aria-label="بحث في الأقسام">
             <button class="btn o" type="button" id="catExpand">فتح الكل</button>
           </div>
-          <p class="cat-sum" id="catSum"></p>
+          <div class="cat-bar">
+            <label class="cat-all-chk"><input type="checkbox" id="catAll"> <span id="catAllLbl">تحديد الكل</span></label>
+            <p class="cat-sum" id="catSum"></p>
+          </div>
+          <div class="bulk-bar" id="catBulk" hidden>
+            <b id="catBulkN"></b>
+            <button type="button" class="btn o" data-bulk="show">إظهار</button>
+            <button type="button" class="btn o" data-bulk="hide">إخفاء</button>
+            <button type="button" class="btn danger" data-bulk="delete">حذف</button>
+            <button type="button" class="link" id="catBulkClear">إلغاء التحديد</button>
+          </div>
           <ul class="ctree" id="catTree" role="tree" aria-label="شجرة الأقسام"></ul>
           <div class="cat-empty" id="catEmpty" hidden>
             <b>لا توجد أقسام بعد</b>
@@ -207,6 +222,14 @@
           </div>
           <p class="save-msg" id="catMsg" role="status"></p>
         </div>
+      </section>
+
+      <!-- مكتبة الوسائط -->
+      <section id="media" class="view" hidden>
+        <div class="head mb">
+          <div><h2>الوسائط</h2><p>صور المتجر في مجلدات، مع النص البديل والعنوان والوصف لمحركات البحث</p></div>
+        </div>
+        <div class="card" id="mediaRoot"></div>
       </section>
 
       <!-- نافذة إضافة / تعديل قسم -->
@@ -218,15 +241,15 @@
           </div>
           <div class="dlg-body">
             <div class="img-pick" id="catImgBox">
-              <div class="img-drop" id="catDrop">
+              <button type="button" class="img-drop" id="catDrop" aria-label="اختيار صورة القسم من مكتبة الوسائط">
                 <img id="catImgPrev" alt="" hidden>
-                <span class="img-hint" id="catImgHint"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>اسحب صورة هنا أو اضغط للاختيار</span>
-              </div>
+                <span class="img-hint" id="catImgHint"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>اختر صورة</span>
+              </button>
               <div class="img-btns">
-                <label class="btn o img-choose">اختيار صورة<input type="file" id="catFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+                <button type="button" class="btn o" id="catPick">اختيار من الوسائط</button>
                 <button type="button" class="btn o" id="catImgRemove" hidden>إزالة الصورة</button>
               </div>
-              <small class="img-note">JPG أو PNG أو WebP · يفضّل صورة مربعة بخلفية بيضاء</small>
+              <small class="img-note" id="catImgAlt">ارفع الصور ونظّمها في مجلدات من مكتبة الوسائط</small>
               <small class="ferr" id="catImgErr"></small>
             </div>
             <div class="form-grid">
@@ -291,6 +314,7 @@
 <script src="js/api.js"></script>
 <script src="js/countries.js"></script>
 <script src="js/dashboard.js"></script>
+<script src="js/media-library.js"></script>
 <script src="js/dashboard-categories.js"></script>
 </body>
 </html>

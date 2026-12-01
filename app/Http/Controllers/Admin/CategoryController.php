@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -25,9 +26,12 @@ class CategoryController extends Controller
     public static function publicTree(): array
     {
         return Cache::rememberForever(self::CACHE_KEY, function () {
-            $rows = DB::table('categories')->where('is_active', true)
-                ->orderBy('sort_order')->orderBy('id')
-                ->get(['id', 'parent_id', 'slug', 'name_ar', 'name_en', 'image_url']);
+            // قبل تحديث قاعدة البيانات (جدول الوسائط غير موجود بعد) نعرض الأقسام بدون النص البديل
+            $hasMedia = Schema::hasColumn('categories', 'media_id');
+            $rows = DB::table('categories as c')
+                ->when($hasMedia, fn ($q) => $q->leftJoin('media as m', 'm.id', '=', 'c.media_id'))
+                ->where('c.is_active', true)->orderBy('c.sort_order')->orderBy('c.id')
+                ->get(array_merge(['c.id', 'c.parent_id', 'c.slug', 'c.name_ar', 'c.name_en', 'c.image_url'], $hasMedia ? ['m.alt', 'm.title'] : []));
             $byParent = $rows->groupBy(fn ($r) => $r->parent_id ?? 0);
             // القسم المخفي يخفي معه كل أقسامه الفرعية
             $build = function ($parentId) use (&$build, $byParent) {
@@ -37,6 +41,8 @@ class CategoryController extends Controller
                     'name' => $r->name_ar,
                     'name_en' => $r->name_en,
                     'image' => $r->image_url,
+                    'alt' => ($r->alt ?? null) ?: $r->name_ar,
+                    'title' => $r->title ?? null,
                     'children' => $build($r->id),
                 ])->values()->all();
             };
@@ -51,7 +57,7 @@ class CategoryController extends Controller
         $counts = DB::table('products')->whereNotNull('category_id')
             ->groupBy('category_id')->pluck(DB::raw('COUNT(*)'), 'category_id');
 
-        $list = DB::table('categories')->orderBy('sort_order')->orderBy('id')->get()
+        $list = $this->query()->orderBy('c.sort_order')->orderBy('c.id')->get()
             ->map(fn ($c) => $this->present($c, (int) ($counts[$c->id] ?? 0)));
 
         return response()->json(['categories' => $list, 'max_depth' => self::MAX_DEPTH]);
@@ -63,7 +69,7 @@ class CategoryController extends Controller
         $data = $this->validated($request);
         $this->checkParent(null, $data['parent_id'] ?? null);
 
-        $image = $request->hasFile('image') ? $this->upload($request) : null;
+        [$image, $mediaId] = $this->pickImage($request, $data, null);
         $parentId = $data['parent_id'] ?? null;
 
         $id = DB::table('categories')->insertGetId([
@@ -72,6 +78,7 @@ class CategoryController extends Controller
             'name_ar' => $data['name_ar'],
             'name_en' => $data['name_en'] ?? null,
             'image_url' => $image,
+            'media_id' => $mediaId,
             // القسم الجديد يظهر في آخر إخوته
             'sort_order' => (int) DB::table('categories')->where('parent_id', $parentId)->max('sort_order') + 1,
             'is_active' => $data['is_active'] ?? true,
@@ -91,19 +98,13 @@ class CategoryController extends Controller
         $parentId = $data['parent_id'] ?? null;
         $this->checkParent($id, $parentId);
 
-        $image = $cat->image_url;
-        if ($request->hasFile('image')) {
-            $image = $this->upload($request);
-            $this->images->delete($cat->image_url);
-        } elseif ($request->boolean('remove_image')) {
-            $this->images->delete($cat->image_url);
-            $image = null;
-        }
+        [$image, $mediaId] = $this->pickImage($request, $data, $cat);
 
         $changes = [
             'name_ar' => $data['name_ar'],
             'name_en' => $data['name_en'] ?? null,
             'image_url' => $image,
+            'media_id' => $mediaId,
             'is_active' => $data['is_active'] ?? (bool) $cat->is_active,
             'updated_at' => now(),
         ];
@@ -166,19 +167,111 @@ class CategoryController extends Controller
             DB::table('products')->where('category_id', $cat->id)->update(['category_id' => null]);
             DB::table('categories')->where('id', $cat->id)->delete();
         });
-        $this->images->delete($cat->image_url);
+        if (! $cat->media_id) {
+            $this->images->delete($cat->image_url);
+        }
         $this->log($request, 'category.delete', $id, (array) $cat);
 
         return response()->json(['message' => "تم حذف قسم «{$cat->name_ar}»."]);
     }
 
+    /** POST /api/admin/categories/bulk — إظهار أو إخفاء أو حذف عدة أقسام مرة واحدة */
+    public function bulk(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:show,hide,delete'],
+            'ids' => ['required', 'array', 'min:1', 'max:1000'],
+            'ids.*' => ['integer'],
+        ], ['ids.required' => 'حدد قسماً واحداً على الأقل.']);
+
+        $all = DB::table('categories')->get()->keyBy('id');
+        $ids = collect($data['ids'])->filter(fn ($id) => isset($all[$id]))->unique()->values();
+        if ($ids->isEmpty()) {
+            throw ValidationException::withMessages(['ids' => 'الأقسام المحددة غير موجودة.']);
+        }
+        $n = $ids->count();
+
+        if ($data['action'] !== 'delete') {
+            DB::table('categories')->whereIn('id', $ids)->update(['is_active' => $data['action'] === 'show', 'updated_at' => now()]);
+            $this->log($request, 'category.bulk_'.$data['action'], $ids->first(), ['ids' => $ids]);
+
+            return response()->json(['message' => ($data['action'] === 'show' ? 'تم إظهار ' : 'تم إخفاء ').self::count($n, 'قسم واحد', 'قسمين', 'أقسام', 'قسماً').'.']);
+        }
+
+        $set = $ids->flip();
+        DB::transaction(function () use ($all, $ids, $set) {
+            // الأقسام الفرعية غير المحددة تنتقل لأقرب قسم أعلى لم يُحذف
+            foreach ($all as $c) {
+                if (isset($set[$c->id]) || ! $c->parent_id || ! isset($set[$c->parent_id])) {
+                    continue;
+                }
+                $p = $all[$c->parent_id];
+                while ($p && isset($set[$p->id])) {
+                    $p = $p->parent_id ? $all[$p->parent_id] : null;
+                }
+                DB::table('categories')->where('id', $c->id)->update(['parent_id' => $p?->id, 'updated_at' => now()]);
+            }
+            DB::table('products')->whereIn('category_id', $ids)->update(['category_id' => null]);
+            DB::table('categories')->whereIn('id', $ids)->update(['parent_id' => null]);
+            DB::table('categories')->whereIn('id', $ids)->delete();
+        });
+        foreach ($ids as $id) {
+            if (! $all[$id]->media_id) {
+                $this->images->delete($all[$id]->image_url);   // صور المكتبة تبقى في المكتبة
+            }
+        }
+        $this->log($request, 'category.bulk_delete', $ids->first(), ['ids' => $ids, 'names' => $ids->map(fn ($id) => $all[$id]->name_ar)]);
+
+        return response()->json(['message' => 'تم حذف '.self::count($n, 'قسم واحد', 'قسمين', 'أقسام', 'قسماً').'.']);
+    }
+
     // ===== أدوات داخلية =====
+
+    /** العدد بصيغة عربية صحيحة: قسم واحد، قسمين، 5 أقسام، 12 قسماً */
+    public static function count(int $n, string $one, string $two, string $few, string $many): string
+    {
+        return match (true) {
+            $n === 1 => $one,
+            $n === 2 => $two,
+            $n % 100 >= 3 && $n % 100 <= 10 => "$n $few",
+            default => "$n $many",
+        };
+    }
+
+    /** صورة القسم: من مكتبة الوسائط (media_id)، أو رفع مباشر، أو إزالة */
+    private function pickImage(Request $request, array $data, ?object $cat): array
+    {
+        $image = $cat?->image_url;
+        $mediaId = $cat?->media_id;
+        if (! empty($data['media_id'])) {
+            if ($cat && $cat->media_id === null) {
+                $this->images->delete($cat->image_url);   // صورة قديمة مرفوعة مباشرة
+            }
+            $mediaId = (int) $data['media_id'];
+            $image = DB::table('media')->where('id', $mediaId)->value('path');
+        } elseif ($request->hasFile('image')) {
+            if ($cat && $cat->media_id === null) {
+                $this->images->delete($cat->image_url);
+            }
+            $image = $this->upload($request);
+            $mediaId = null;
+        } elseif ($request->boolean('remove_image')) {
+            if ($cat && $cat->media_id === null) {
+                $this->images->delete($cat->image_url);
+            }
+            $image = null;
+            $mediaId = null;
+        }
+
+        return [$image, $mediaId];
+    }
 
     private function validated(Request $request, ?int $id = null): array
     {
         // القيم القادمة من نموذج الرفع تكون نصوصاً
         $request->merge([
             'parent_id' => $request->input('parent_id') ?: null,
+            'media_id' => $request->input('media_id') ?: null,
             'is_active' => $request->has('is_active') ? filter_var($request->input('is_active'), FILTER_VALIDATE_BOOLEAN) : null,
             'slug' => $request->filled('slug') ? Str::slug($request->input('slug')) : null,
         ]);
@@ -188,6 +281,7 @@ class CategoryController extends Controller
             'name_en' => ['nullable', 'string', 'max:80'],
             'slug' => ['nullable', 'string', 'max:90', 'regex:/^[a-z0-9-]+$/'],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'media_id' => ['nullable', 'integer', 'exists:media,id'],
             'is_active' => ['nullable', 'boolean'],
             'image' => ['bail', 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
         ], [
@@ -196,6 +290,7 @@ class CategoryController extends Controller
             'name_en.max' => 'الاسم الإنجليزي طويل جداً.',
             'slug.regex' => 'رابط القسم يقبل أحرفاً إنجليزية صغيرة وأرقاماً وشرطة فقط.',
             'parent_id.exists' => 'القسم الرئيسي المختار غير موجود.',
+            'media_id.exists' => 'الصورة المختارة غير موجودة في مكتبة الوسائط.',
             'image.mimes' => 'الصورة يجب أن تكون JPG أو PNG أو WebP.',
             'image.max' => 'حجم الصورة كبير جداً (الحد 5 ميجا).',
             'image.dimensions' => 'أبعاد الصورة كبيرة جداً.',
@@ -253,9 +348,20 @@ class CategoryController extends Controller
         }
     }
 
+    /** الأقسام مع النص البديل لصورتها من مكتبة الوسائط */
+    private function query()
+    {
+        $q = DB::table('categories as c')->select('c.*');
+        if (Schema::hasColumn('categories', 'media_id')) {
+            $q->leftJoin('media as m', 'm.id', '=', 'c.media_id')->addSelect('m.alt as image_alt');
+        }
+
+        return $q;
+    }
+
     private function find(int $id): array
     {
-        $c = DB::table('categories')->find($id);
+        $c = $this->query()->where('c.id', $id)->first();
 
         return $this->present($c, DB::table('products')->where('category_id', $id)->count());
     }
@@ -269,6 +375,8 @@ class CategoryController extends Controller
             'name_ar' => $c->name_ar,
             'name_en' => $c->name_en,
             'image' => $c->image_url,
+            'media_id' => $c->media_id ?? null,
+            'image_alt' => $c->image_alt ?? null,
             'sort_order' => $c->sort_order,
             'is_active' => (bool) $c->is_active,
             'products' => $products,

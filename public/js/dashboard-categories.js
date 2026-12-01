@@ -7,7 +7,8 @@
   let cats = [], byId = {}, kids = {}, maxDepth = 5, loaded = false, loading = false;
   let canEdit = true;
   const open = new Set();   // الأقسام المفتوحة في الشجرة
-  let editing = null, pickedFile = null, removeImage = false, previewUrl = null;
+  let editing = null, pickedMedia = null, removeImage = false;
+  const checked = new Set();   // الأقسام المحددة للإجراءات الجماعية
 
   // ===== البيانات =====
   function index(list) {
@@ -56,7 +57,8 @@
     const canSub = depth < maxDepth;
     const name = q ? esc(c.name_ar).replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>') : esc(c.name_ar);
     return `<li role="treeitem" aria-level="${depth}"${sub.length ? ` aria-expanded="${!!isOpen}"` : ''} data-id="${c.id}" class="${c.is_active ? '' : 'off'}">
-      <div class="crow" style="--d:${depth - 1}">
+      <div class="crow${checked.has(c.id) ? ' sel' : ''}" style="--d:${depth - 1}">
+        ${canEdit ? `<label class="cchk"><input type="checkbox" data-chk="${c.id}"${checked.has(c.id) ? ' checked' : ''} aria-label="تحديد ${esc(c.name_ar)}"></label>` : ''}
         ${sub.length ? `<button type="button" class="cbtn cexp${isOpen ? ' open' : ''}" data-act="toggle" aria-label="${isOpen ? 'إغلاق' : 'فتح'} ${esc(c.name_ar)}">${ICON.chev}</button>` : '<span class="cexp-sp"></span>'}
         <span class="thumb cthumb">${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ICON.img}</span>
         <div class="cname">
@@ -101,6 +103,66 @@
     const anyClosed = cats.some(c => childrenOf(c.id).length && !open.has(c.id));
     $('catExpand').textContent = anyClosed ? 'فتح الكل' : 'إغلاق الكل';
     $('catExpand').hidden = !cats.some(c => childrenOf(c.id).length) || !!q;
+    renderBulk();
+  }
+
+  // ===== التحديد الجماعي =====
+  const countCats = n => n === 1 ? 'قسم واحد' : n === 2 ? 'قسمان' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} أقسام` : `${n} قسماً`;
+  function renderBulk() {
+    [...checked].forEach(id => { if (!byId[id]) checked.delete(id); });
+    const n = checked.size, all = $('catAll');
+    all.checked = n > 0 && n === cats.length;
+    all.indeterminate = n > 0 && n < cats.length;
+    const picked = n === 2 ? 'قسمين' : countCats(n);
+    $('catAllLbl').textContent = n === cats.length && n ? 'إلغاء تحديد الكل' : 'تحديد الكل';
+    $('catBulk').hidden = !n;
+    $('catBulkN').textContent = n ? `تم تحديد ${picked}` : '';
+    all.closest('.cat-all-chk').hidden = !canEdit || !cats.length;
+  }
+  $('catAll').addEventListener('change', e => {
+    if (e.target.checked) cats.forEach(c => checked.add(c.id)); else checked.clear();
+    render();
+  });
+  $('catBulkClear').addEventListener('click', () => { checked.clear(); render(); });
+  tree.addEventListener('change', e => {
+    const c = e.target.closest('[data-chk]');
+    if (!c) return;
+    const id = Number(c.dataset.chk);
+    c.checked ? checked.add(id) : checked.delete(id);
+    c.closest('.crow').classList.toggle('sel', c.checked);
+    renderBulk();
+  });
+  let bulkAction = null;
+  document.querySelectorAll('[data-bulk]').forEach(b => b.addEventListener('click', async () => {
+    const action = b.dataset.bulk, ids = [...checked], n = ids.length;
+    if (action === 'delete') {
+      bulkAction = ids;
+      const set = new Set(ids);
+      const movedKids = cats.filter(c => !set.has(c.id) && set.has(c.parent_id)).length;
+      const products = ids.reduce((a, id) => a + byId[id].products, 0);
+      $('catDelTitle').textContent = `حذف ${countCats(n)}؟`;
+      $('catDelText').textContent = 'لا يمكن التراجع عن الحذف.';
+      const notes = [];
+      if (n <= 8) notes.push(ids.map(id => `«${byId[id].name_ar}»`).join('، '));
+      if (movedKids) notes.push(`${countCats(movedKids)} فرعية غير محددة ${movedKids === 1 ? 'سينتقل' : 'ستنتقل'} للقسم الأعلى ولن ${movedKids === 1 ? 'يُحذف' : 'تُحذف'}.`);
+      if (products) notes.push(`${products} ${products === 1 ? 'منتج سيبقى' : 'منتجات ستبقى'} في المتجر بدون قسم.`);
+      $('catDelList').innerHTML = notes.map(x => `<li>${esc(x)}</li>`).join('');
+      $('catDelOk').textContent = `نعم، احذف ${countCats(n)}`;
+      delDlg.showModal();
+      delDlg.querySelector('[data-close]').focus();
+      return;
+    }
+    await runBulk(action, ids, b);
+  }));
+  async function runBulk(action, ids, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const r = await Api.post('admin/categories/bulk', { action, ids });
+      checked.clear();
+      await load(true);
+      msg('✓ ' + r.message, 'ok');
+    } catch (err) { msg(err.message, 'err'); }
+    finally { if (btn) btn.disabled = false; }
   }
 
   $('catQ').addEventListener('input', render);
@@ -155,17 +217,18 @@
     return opts.join('');
   }
 
-  function setPreview(src) {
-    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+  function setPreview(src, alt) {
     $('catImgPrev').hidden = !src;
     $('catImgHint').hidden = !!src;
     $('catImgRemove').hidden = !src;
     if (src) $('catImgPrev').src = src; else $('catImgPrev').removeAttribute('src');
+    $('catImgAlt').textContent = src ? (alt ? `النص البديل: ${alt}` : '⚠ هذه الصورة بدون نص بديل. أضفه من مكتبة الوسائط.') : 'ارفع الصور ونظّمها في مجلدات من مكتبة الوسائط';
+    $('catImgAlt').classList.toggle('warn', !!src && !alt);
   }
 
   function openForm(c, parentId) {
     editing = c;
-    pickedFile = null; removeImage = false;
+    pickedMedia = null; removeImage = false;
     form.querySelectorAll('.fld.invalid').forEach(f => f.classList.remove('invalid'));
     $('catImgErr').textContent = '';
     $('catDlgTitle').textContent = c ? `تعديل «${c.name_ar}»` : parentId ? `قسم فرعي داخل «${byId[parentId].name_ar}»` : 'قسم رئيسي جديد';
@@ -176,8 +239,7 @@
     const on = c ? c.is_active : true;
     $('catActive').classList.toggle('on', on);
     $('catActive').setAttribute('aria-checked', on);
-    $('catFile').value = '';
-    setPreview(c?.image || null);
+    setPreview(c?.image || null, c?.image ? (c.image_alt ?? null) : null);
     $('catFormMsg').textContent = '';
     $('catSave').textContent = c ? 'حفظ التعديلات' : 'إضافة القسم';
     dlg.showModal();
@@ -194,59 +256,20 @@
   // الضغط خارج النافذة يغلقها
   [dlg, delDlg].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
-  // تصغير الصورة في المتصفح قبل الرفع (أسرع، ولا تتجاوز حد السيرفر)
-  async function shrink(file) {
-    const max = 1000;
-    try {
-      const bmp = await createImageBitmap(file);
-      const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
-      if (s === 1 && file.size < 1.5e6) return file;
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
-      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-      const blob = await new Promise(r => cv.toBlob(r, 'image/webp', 0.88));
-      if (!blob || blob.type !== 'image/webp') return file;
-      return new File([blob], 'image.webp', { type: 'image/webp' });
-    } catch (e) { return file; }
-  }
-
-  async function pick(file) {
-    $('catImgErr').textContent = '';
-    $('catImgBox').classList.remove('invalid');
-    if (!file) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      $('catImgErr').textContent = 'الصورة يجب أن تكون JPG أو PNG أو WebP.';
-      $('catImgBox').classList.add('invalid');
-      return;
-    }
-    if (file.size > 20e6) {
-      $('catImgErr').textContent = 'حجم الصورة كبير جداً.';
-      $('catImgBox').classList.add('invalid');
-      return;
-    }
-    pickedFile = await shrink(file);
+  async function chooseImage() {
+    const f = await MediaLibrary.pick({ title: `صورة القسم${$('catNameAr').value.trim() ? ` «${$('catNameAr').value.trim()}»` : ''}` });
+    if (!f) return;
+    pickedMedia = f;
     removeImage = false;
-    setPreview(null);
-    previewUrl = URL.createObjectURL(pickedFile);
-    $('catImgPrev').src = previewUrl;
-    $('catImgPrev').hidden = false;
-    $('catImgHint').hidden = true;
-    $('catImgRemove').hidden = false;
+    $('catImgBox').classList.remove('invalid');
+    $('catImgErr').textContent = '';
+    setPreview(f.thumb, f.alt);
   }
-  $('catFile').addEventListener('change', e => pick(e.target.files[0]));
-  const drop = $('catDrop');
-  drop.addEventListener('click', () => $('catFile').click());
-  drop.setAttribute('tabindex', '0');
-  drop.setAttribute('role', 'button');
-  drop.setAttribute('aria-label', 'اختيار صورة القسم');
-  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('catFile').click(); } });
-  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => pick(e.dataTransfer.files[0]));
+  $('catPick').addEventListener('click', chooseImage);
+  $('catDrop').addEventListener('click', chooseImage);
   $('catImgRemove').addEventListener('click', () => {
-    pickedFile = null;
+    pickedMedia = null;
     removeImage = !!editing?.image;
-    $('catFile').value = '';
     setPreview(null);
   });
   form.addEventListener('input', e => e.target.closest('.fld')?.classList.remove('invalid'));
@@ -267,12 +290,12 @@
     fd.append('slug', $('catSlug').value.trim());
     fd.append('parent_id', $('catParent').value);
     fd.append('is_active', $('catActive').getAttribute('aria-checked') === 'true' ? '1' : '0');
-    if (pickedFile) fd.append('image', pickedFile);
+    if (pickedMedia) fd.append('media_id', pickedMedia.id);
     if (removeImage) fd.append('remove_image', '1');
 
     const btn = $('catSave');
     btn.disabled = true;
-    $('catFormMsg').textContent = pickedFile ? 'جارٍ رفع الصورة…' : 'جارٍ الحفظ…';
+    $('catFormMsg').textContent = 'جارٍ الحفظ…';
     $('catFormMsg').className = 'save-msg';
     try {
       const r = await Api.upload(editing ? `admin/categories/${editing.id}` : 'admin/categories', fd);
@@ -285,7 +308,7 @@
       li?.classList.add('flash');
     } catch (err) {
       Object.entries(err.fields || {}).forEach(([k, m]) => {
-        if (k === 'image') { $('catImgErr').textContent = m[0]; $('catImgBox').classList.add('invalid'); return; }
+        if (k === 'image' || k === 'media_id') { $('catImgErr').textContent = m[0]; $('catImgBox').classList.add('invalid'); return; }
         const f = form.querySelector(`[name="${k}"]`)?.closest('.fld');
         if (f) { f.classList.add('invalid'); f.querySelector('.ferr').textContent = m[0]; }
       });
@@ -293,12 +316,13 @@
       $('catFormMsg').className = 'save-msg err';
     } finally { btn.disabled = false; }
   });
-  dlg.addEventListener('close', () => setPreview(null));
 
   // ===== الحذف =====
   let deleting = null;
   function askDelete(c) {
     deleting = c;
+    bulkAction = null;
+    $('catDelOk').textContent = 'نعم، احذف';
     const sub = childrenOf(c.id), parent = byId[c.parent_id];
     $('catDelTitle').textContent = `حذف «${c.name_ar}»؟`;
     $('catDelText').textContent = 'لا يمكن التراجع عن الحذف.';
@@ -312,6 +336,13 @@
   }
   $('catDelOk').addEventListener('click', async () => {
     const btn = $('catDelOk');
+    if (bulkAction) {
+      const ids = bulkAction;
+      bulkAction = null;
+      delDlg.close();
+      await runBulk('delete', ids, btn);
+      return;
+    }
     btn.disabled = true;
     try {
       const r = await Api.del(`admin/categories/${deleting.id}`);
