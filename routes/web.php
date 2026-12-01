@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
 use App\Http\Controllers\Admin\BrandController as AdminBrands;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
+use App\Http\Controllers\Admin\OrderController as AdminOrders;
+use App\Http\Controllers\Admin\OverviewController as AdminOverview;
 use App\Http\Controllers\Admin\PaymentController as AdminPayments;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomers;
 use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
@@ -122,6 +124,18 @@ Route::prefix('api')->group(function () {
 
     // ===== لوحة التحكم (تتطلب دخول المدير) =====
     Route::prefix('admin')->middleware('auth:admin')->group(function () {
+        // الطلبات والصفحة الرئيسية
+        Route::get('overview', [AdminOverview::class, 'index']);
+        Route::get('orders', [AdminOrders::class, 'index']);
+        Route::get('orders/products', [AdminOrders::class, 'products']);
+        Route::get('orders/{id}', [AdminOrders::class, 'show'])->whereNumber('id');
+        Route::post('orders/{id}/status', [AdminOrders::class, 'status'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('orders/{id}/email', [AdminOrders::class, 'email'])->whereNumber('id')->middleware('throttle:20,1');
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('orders', [AdminOrders::class, 'store']);
+            Route::post('orders/{id}', [AdminOrders::class, 'update'])->whereNumber('id');
+            Route::delete('orders/{id}', [AdminOrders::class, 'destroy'])->whereNumber('id');
+        });
         Route::get('payments', [AdminPayments::class, 'show']);
         Route::put('payments', [AdminPayments::class, 'update'])->middleware('admin.role:owner,manager');
         Route::get('settings', [AdminSettings::class, 'show']);

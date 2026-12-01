@@ -47,7 +47,7 @@ class OrderController extends Controller
             'expected_total' => ['required', 'numeric', 'min:0'],
             'name' => ['required', 'string', 'min:3', 'max:80'],
             'phone' => ['required', 'regex:/^\+\d{8,15}$/'],
-            'email' => ['nullable', 'email:rfc', 'max:150'],
+            'email' => [Auth::guard('customer')->check() ? 'nullable' : 'required', 'email:rfc', 'max:150'],
             'governorate' => ['required', 'string', 'max:60'],
             'city' => [$kw ? 'nullable' : 'required', 'string', 'max:60'],
             'area' => ['required', 'string', 'min:2', 'max:80'],
@@ -60,6 +60,7 @@ class OrderController extends Controller
             'items.required' => 'السلة فارغة.',
             'name.*' => 'اكتب الاسم الكامل.',
             'phone.*' => 'رقم الجوال غير صحيح.',
+            'email.required' => 'اكتب بريدك الإلكتروني لنرسل لك تأكيد الطلب والفاتورة.',
             'email.*' => 'البريد الإلكتروني غير صحيح.',
             'governorate.*' => 'اختر المحافظة.',
             'city.*' => 'اكتب المدينة.',
@@ -256,6 +257,10 @@ class OrderController extends Controller
             return $this->fail($result['fail'][0], $result['fail'][1]);
         }
         Cache::put($tokenKey, $result['order_id'], now()->addHour());
+        // بريد تأكيد الطلب والفاتورة للعميل، ونسخة للمتجر (بعد إرسال الرد)
+        $notifier = app(\App\Services\OrderNotifier::class);
+        $notifier->later($result['order_id'], 'placed');
+        $notifier->later($result['order_id'], 'admin_new');
         $o = DB::table('orders')->find($result['order_id']);
 
         return response()->json(['order' => $this->present($o), 'view_url' => $this->viewUrl($o)], 201);

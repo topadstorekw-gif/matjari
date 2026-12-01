@@ -176,5 +176,8 @@
   function startPoll() { stopPoll(); poll = setInterval(() => { if (!document.hidden && !$('cuList').hidden && !$('customers').hidden) load(true); }, 30000); }
   function stopPoll() { clearInterval(poll); }
   document.addEventListener('dash:view', e => { if (e.detail === 'customers') { if (current) back(); else load(); startPoll(); } else stopPoll(); });
+  // رابط مباشر: dashboard.html#customers/15 (مثلاً من صفحة الطلب)
+  document.addEventListener('dash:open', e => { if (e.detail.view === 'customers' && parseInt(e.detail.id, 10)) open(parseInt(e.detail.id, 10)); });
+  { const h = location.hash.slice(1).split('/'); if (h[0] === 'customers' && parseInt(h[1], 10)) open(parseInt(h[1], 10)); }
   if (!$('customers').hidden) { load(); startPoll(); }
 })();

@@ -62,7 +62,7 @@
       <!-- الرئيسية -->
       <section id="home" class="view">
         <div class="head">
-          <div><h2>أهلاً بك، <span id="helloName">مدير المتجر</span></h2><p>ملخص أداء المتجر · بيانات تجريبية للتصميم</p></div>
+          <div><h2>أهلاً بك، <span id="helloName">مدير المتجر</span></h2><p>ملخص أداء المتجر من الطلبات الحقيقية</p></div>
           <div class="tools">
             <div class="seg" id="range">
               <button type="button" data-n="7">7 أيام</button>
@@ -74,10 +74,10 @@
         </div>
 
         <div class="kpis">
-          <div class="card kpi"><span>المبيعات</span><b id="k1">—</b><span class="d" id="d1">▲</span><small>عن الفترة السابقة</small></div>
-          <div class="card kpi"><span>الطلبات</span><b id="k2">—</b><span class="d" id="d2">▲ 8%</span><small>عن الفترة السابقة</small></div>
-          <div class="card kpi"><span>متوسط قيمة الطلب</span><b id="k3">—</b><span class="d dn" id="d3">▼ 3%</span><small>عن الفترة السابقة</small></div>
-          <div class="card kpi"><span>عملاء جدد</span><b id="k4">—</b><span class="d" id="d4">▲ 21%</span><small>عن الفترة السابقة</small></div>
+          <div class="card kpi"><span>المبيعات</span><b id="k1">—</b><span class="d" id="d1"></span><small>عن الفترة السابقة</small></div>
+          <div class="card kpi"><span>الطلبات</span><b id="k2">—</b><span class="d" id="d2"></span><small>عن الفترة السابقة</small></div>
+          <div class="card kpi"><span>متوسط قيمة الطلب</span><b id="k3">—</b><span class="d" id="d3"></span><small>عن الفترة السابقة</small></div>
+          <div class="card kpi"><span>عملاء جدد</span><b id="k4">—</b><span class="d" id="d4"></span><small>عن الفترة السابقة</small></div>
         </div>
 
         <div class="g2">
@@ -108,19 +108,144 @@
 
       <!-- الطلبات -->
       <section id="orders" class="view" hidden>
-        <div class="head">
-          <div><h2>الطلبات</h2><p>إدارة الطلبات وتحديث حالتها</p></div>
-          <div class="tools"><button class="btn o" type="button">تصدير</button></div>
-        </div>
-        <div class="card">
-          <div class="tools mb">
-            <input class="fi grow" id="oq" type="search" placeholder="بحث برقم الطلب أو العميل" aria-label="بحث في الطلبات">
-            <select class="fi" id="os" aria-label="الحالة"><option value="">كل الحالات</option></select>
-            <select class="fi" id="oc" aria-label="الدولة"><option value="">كل الدول</option></select>
+        <!-- قائمة الطلبات -->
+        <div id="orList">
+          <div class="head mb">
+            <div><h2>الطلبات</h2><p>كل طلبات المتجر من قاعدة البيانات · تحديث الحالة وإشعار العميل بالبريد</p></div>
+            <div class="tools">
+              <button class="btn o" type="button" id="orRefresh">تحديث</button>
+              <button class="btn" type="button" id="orAdd">+ طلب جديد</button>
+            </div>
           </div>
-          <div class="tw"><table id="t2"></table></div>
-          <p class="note" id="ocnt"></p>
+          <div class="card">
+            <div class="cu-tabs or-tabs" id="orTabs" role="tablist" aria-label="حالة الطلب"></div>
+            <div class="pfilters">
+              <input class="fi grow" id="orQ" type="search" placeholder="ابحث برقم الطلب أو اسم العميل أو الجوال أو البريد" aria-label="بحث في الطلبات">
+              <select class="fi" id="orCountry" aria-label="الدولة"><option value="">كل الدول</option></select>
+            </div>
+            <p class="save-msg" id="orMsg" role="status"></p>
+            <div class="or-rows" id="orRows"></div>
+            <div class="cat-empty" id="orEmpty" hidden>لا توجد طلبات مطابقة.</div>
+            <nav class="pager" id="orPager" aria-label="الصفحات"></nav>
+          </div>
         </div>
+
+        <!-- تفاصيل الطلب -->
+        <div id="orView" hidden>
+          <button type="button" class="link pe-back" id="orBack">‹ كل الطلبات</button>
+          <div class="or-vhead">
+            <div>
+              <h2><span dir="ltr" id="orTitle"></span> <span class="pill" id="orPill"></span></h2>
+              <p class="s" id="orSub"></p>
+            </div>
+            <div class="tools" id="orActions">
+              <a class="btn o" id="orInvoice" target="_blank" rel="noopener">الفاتورة ↗</a>
+              <button type="button" class="btn o" id="orResend">إعادة إرسال البريد</button>
+              <button type="button" class="btn o" id="orEditBtn">تعديل الطلب</button>
+              <button type="button" class="btn o danger" id="orDelete">حذف</button>
+            </div>
+          </div>
+          <p class="save-msg cu-vmsg" id="orVMsg" role="status"></p>
+
+          <div class="or-grid">
+            <div class="or-main">
+              <div class="card">
+                <h3>المنتجات</h3>
+                <div class="or-items" id="orItems"></div>
+                <dl class="or-sum" id="orTotals"></dl>
+              </div>
+              <div class="card or-info">
+                <div><h3>العميل</h3><div id="orCustomer"></div></div>
+                <div><h3>عنوان الشحن</h3><address id="orAddress"></address></div>
+                <div><h3>التوصيل والدفع</h3><div id="orDelivery"></div></div>
+                <div id="orNotesBox"><h3>الملاحظات</h3><div id="orNotes"></div></div>
+              </div>
+            </div>
+            <div class="or-side">
+              <form class="card or-status" id="orStatusForm" novalidate>
+                <h3>تحديث حالة الطلب</h3>
+                <div class="fld"><label for="orStatus">الحالة الجديدة</label><select class="fi" id="orStatus"></select><small class="ferr" data-err="status"></small></div>
+                <div class="fld"><label for="orNote">رسالة للعميل <span class="opt">(اختياري)</span></label><textarea class="fi" id="orNote" rows="3" maxlength="1000" placeholder="مثال: سيصلك المندوب اليوم بين 4 و 6 مساءً"></textarea></div>
+                <label class="chk-row"><input type="checkbox" id="orNotify" checked> <span>إرسال إشعار إلى بريد العميل</span></label>
+                <small class="hint" id="orNotifyHint"></small>
+                <button type="submit" class="btn" id="orStatusSave">تحديث الحالة</button>
+              </form>
+              <div class="card"><h3>سجل الطلب</h3><ol class="or-timeline" id="orTimeline"></ol></div>
+              <div class="card"><h3>رسائل البريد</h3><ul class="or-emails" id="orEmails"></ul></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- إضافة / تعديل طلب -->
+        <form id="orEdit" hidden novalidate>
+          <button type="button" class="link pe-back" id="oeBack">‹ رجوع</button>
+          <div class="head mb"><div><h2 id="oeTitle">طلب جديد</h2><p id="oeSub">أضف طلباً يدوياً (مثلاً طلب عبر الهاتف أو واتساب)</p></div></div>
+          <div class="or-grid">
+            <div class="or-main">
+              <div class="card">
+                <h3>المنتجات</h3>
+                <div class="oe-search">
+                  <input class="fi" id="oeProdQ" type="search" placeholder="ابحث عن منتج بالاسم أو SKU لإضافته" autocomplete="off" aria-label="بحث عن منتج">
+                  <div class="oe-results" id="oeProdRes" hidden></div>
+                </div>
+                <div class="oe-items" id="oeItems"></div>
+                <button type="button" class="link oe-manual" id="oeManual">+ منتج يدوي (غير موجود في المتجر)</button>
+                <small class="ferr" data-err="items"></small>
+                <div class="form-grid oe-money">
+                  <div class="fld"><label for="oeFee">رسوم التوصيل (د.ك)</label><input class="fi ltr" id="oeFee" type="number" min="0" step="0.001" inputmode="decimal" value="0"><small class="ferr" data-err="shipping_fee"></small></div>
+                  <div class="fld"><label for="oeDisc">الخصم (د.ك)</label><input class="fi ltr" id="oeDisc" type="number" min="0" step="0.001" inputmode="decimal" value="0"><small class="ferr" data-err="discount"></small></div>
+                  <div class="fld"><label for="oeDelLabel">طريقة التوصيل</label><input class="fi" id="oeDelLabel" maxlength="60" placeholder="توصيل عادي"></div>
+                  <div class="fld"><label for="oeDelEta">مدة التوصيل</label><input class="fi" id="oeDelEta" maxlength="60" placeholder="خلال 24 ساعة"><small class="hint">يُحسب منها تاريخ التوصيل المتوقع</small></div>
+                </div>
+                <dl class="or-sum" id="oeTotals"></dl>
+              </div>
+              <div class="card">
+                <h3>عنوان الشحن</h3>
+                <div class="form-grid">
+                  <div class="fld"><label for="oeCountry">الدولة</label><select class="fi" id="oeCountry"></select></div>
+                  <div class="fld"><label for="oeGov">المحافظة / المنطقة</label><input class="fi" id="oeGov" maxlength="60"></div>
+                  <div class="fld" id="oeCityBox"><label for="oeCity">المدينة</label><input class="fi" id="oeCity" maxlength="60"></div>
+                  <div class="fld"><label for="oeArea">المنطقة / الحي</label><input class="fi" id="oeArea" maxlength="80"><small class="ferr" data-err="area"></small></div>
+                  <div class="fld" id="oeBlockBox"><label for="oeBlock">القطعة</label><input class="fi" id="oeBlock" maxlength="20"><small class="ferr" data-err="block"></small></div>
+                  <div class="fld"><label for="oeStreet">الشارع</label><input class="fi" id="oeStreet" maxlength="80"></div>
+                  <div class="fld"><label for="oeAvenue">الجادة <span class="opt">(اختياري)</span></label><input class="fi" id="oeAvenue" maxlength="40"></div>
+                  <div class="fld"><label for="oeBuilding">المنزل / المبنى</label><input class="fi" id="oeBuilding" maxlength="40"></div>
+                </div>
+              </div>
+            </div>
+            <div class="or-side">
+              <div class="card">
+                <h3>العميل</h3>
+                <div class="oe-search">
+                  <input class="fi" id="oeCustQ" type="search" placeholder="اختر عميلاً مسجّلاً (اختياري)" autocomplete="off" aria-label="بحث عن عميل">
+                  <div class="oe-results" id="oeCustRes" hidden></div>
+                </div>
+                <p class="oe-linked" id="oeLinked" hidden></p>
+                <div class="fld"><label for="oeName">الاسم</label><input class="fi" id="oeName" maxlength="80"><small class="ferr" data-err="name"></small></div>
+                <div class="fld"><label for="oePhone">الجوال (مع رمز الدولة)</label><input class="fi ltr" id="oePhone" maxlength="20" inputmode="tel" placeholder="+96551234567"><small class="ferr" data-err="phone"></small></div>
+                <div class="fld"><label for="oeEmail">البريد الإلكتروني</label><input class="fi ltr" id="oeEmail" type="email" maxlength="150"><small class="ferr" data-err="email"></small></div>
+              </div>
+              <div class="card">
+                <h3>الحالة والدفع</h3>
+                <div class="fld" id="oeStatusBox"><label for="oeStatus">حالة الطلب</label><select class="fi" id="oeStatus"></select></div>
+                <div class="fld"><label for="oePay">حالة الدفع (الدفع عند الاستلام)</label>
+                  <select class="fi" id="oePay"><option value="pending">لم يُدفع بعد</option><option value="paid">مدفوع</option><option value="failed">فشل الدفع</option><option value="refunded">مسترجع</option></select></div>
+                <div class="fld"><label for="oeCNotes">ملاحظات العميل</label><textarea class="fi" id="oeCNotes" rows="2" maxlength="1000"></textarea></div>
+                <div class="fld"><label for="oeANotes">ملاحظات داخلية <span class="opt">(لا يراها العميل)</span></label><textarea class="fi" id="oeANotes" rows="2" maxlength="2000"></textarea></div>
+              </div>
+              <div class="card">
+                <h3>إشعار العميل</h3>
+                <label class="chk-row"><input type="checkbox" id="oeNotify" checked> <span id="oeNotifyLbl">إرسال الفاتورة إلى بريد العميل</span></label>
+                <div class="fld" id="oeMsgBox"><label for="oeMsgCust">رسالة للعميل <span class="opt">(اختياري)</span></label><textarea class="fi" id="oeMsgCust" rows="2" maxlength="1000" placeholder="مثال: أضفنا الكابل الذي طلبته عبر الهاتف"></textarea></div>
+              </div>
+            </div>
+          </div>
+          <div class="oe-foot">
+            <span class="save-msg" id="oeMsg" role="status"></span>
+            <button type="button" class="btn o" id="oeCancel">إلغاء</button>
+            <button type="submit" class="btn" id="oeSave">حفظ الطلب</button>
+          </div>
+        </form>
       </section>
 
       <!-- المنتجات -->
@@ -947,6 +1072,8 @@
 <script src="js/sortable.js"></script>
 <script src="js/dashboard-home.js"></script>
 <script src="js/dashboard-payments.js"></script>
+<script src="js/dashboard-overview.js"></script>
+<script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>

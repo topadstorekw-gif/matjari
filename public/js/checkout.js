@@ -206,7 +206,8 @@
     }
     mark($('coPhone'), pOk);
     const email = $('coEmail').value.trim();
-    mark($('coEmail'), !email || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email));
+    $('coEmail').closest('.field').querySelector('.err').textContent = email ? 'البريد الإلكتروني غير صحيح' : 'اكتب بريدك الإلكتروني لنرسل لك تأكيد الطلب';
+    mark($('coEmail'), /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email));
     mark($('coGov'), !!$('coGov').value);
     if (country.value === 'KW') mark($('coBlock'), $('coBlock').value.trim().length >= 1);
     else mark($('coCity'), $('coCity').value.trim().length >= 2);
