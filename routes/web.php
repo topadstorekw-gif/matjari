@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategories;
 use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
 use App\Http\Controllers\Admin\ProductController as AdminProducts;
+use App\Http\Controllers\StoreCategoryController;
 use App\Http\Controllers\StoreProductController;
 use App\Http\Controllers\StoreSearchController;
 use App\Http\Controllers\Admin\SystemController as AdminSystem;
@@ -24,6 +25,7 @@ Route::get('/', fn () => response()->file(public_path('index.html')));
 
 // صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث
 Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '[^/]+');
+Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
 Route::get('sitemap.xml', [StoreProductController::class, 'sitemap']);
 Route::get('robots.txt', [StoreProductController::class, 'robots']);
 
@@ -62,6 +64,9 @@ Route::prefix('api')->group(function () {
 
     // البحث في المنتجات (البحث المباشر وصفحة النتائج)
     Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1');
+
+    // صفحة القسم: القسم وأقسامه الفرعية ومنتجاته
+    Route::get('categories/{slug}', [StoreCategoryController::class, 'json'])->where('slug', '[^/]+');
 
     // بيانات منتج للعملاء
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');

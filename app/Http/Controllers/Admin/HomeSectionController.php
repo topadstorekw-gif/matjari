@@ -27,6 +27,7 @@ class HomeSectionController extends Controller
             $out = [];
             $sections = DB::table('home_sections')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
             $active = DB::table('categories')->where('is_active', true)->pluck('name_ar', 'id');
+            $slugs = DB::table('categories')->where('is_active', true)->pluck('slug', 'id');
             foreach ($sections as $s) {
                 if ($s->type === 'categories') {
                     $out[] = ['type' => 'categories', 'title' => $s->title, 'cards' => self::cards($s)];
@@ -46,8 +47,8 @@ class HomeSectionController extends Controller
                 }
                 $out[] = [
                     'type' => 'products', 'id' => $s->id, 'title' => $s->title ?: ($active[$cats[0]] ?? ''), 'layout' => $s->layout,
-                    // «عرض الكل» لقسم واحد فقط (يفتح البحث باسمه)
-                    'link' => $s->show_link && $s->source === 'category' && count($cats) === 1 ? 'search.html?q='.rawurlencode($active[$cats[0]]) : null,
+                    // «عرض الكل» لقسم واحد فقط: يفتح صفحة القسم
+                    'link' => $s->show_link && $s->source === 'category' && count($cats) === 1 ? '/c/'.rawurlencode($slugs[$cats[0]]) : null,
                     'products' => $products,
                 ];
             }
@@ -69,14 +70,14 @@ class HomeSectionController extends Controller
         $ids = collect($cfg['cards'])->pluck('category_ids')->flatten()->unique()->all();
         $cats = DB::table('categories as c')->leftJoin('media as m', 'm.id', '=', 'c.media_id')
             ->whereIn('c.id', $ids ?: [0])->where('c.is_active', true)
-            ->get(['c.id', 'c.name_ar', 'c.image_url', 'm.alt'])->keyBy('id');
+            ->get(['c.id', 'c.slug', 'c.name_ar', 'c.image_url', 'm.alt'])->keyBy('id');
         $out = [];
         foreach ($cfg['cards'] as $card) {
             $items = [];
             foreach ($card['category_ids'] ?? [] as $id) {
                 if ($c = $cats[$id] ?? null) {
                     $items[] = ['id' => $c->id, 'name' => $c->name_ar, 'image' => $c->image_url, 'alt' => $c->alt ?: $c->name_ar,
-                        'link' => 'search.html?q='.rawurlencode($c->name_ar)];
+                        'link' => '/c/'.rawurlencode($c->slug)];
                 }
             }
             if ($items) {

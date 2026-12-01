@@ -103,7 +103,7 @@ class StoreProductController extends Controller
         }
         $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'الرئيسية', 'item' => url('/')]];
         foreach ($d['categories'] as $i => $c) {
-            $crumbs[] = ['@type' => 'ListItem', 'position' => $i + 2, 'name' => $c['name'], 'item' => url('/search.html?q='.rawurlencode($c['name']))];
+            $crumbs[] = ['@type' => 'ListItem', 'position' => $i + 2, 'name' => $c['name'], 'item' => url('/c/'.rawurlencode($c['slug']))];
         }
         $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $d['name'], 'item' => $url];
         $json = fn ($x) => json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
@@ -139,6 +139,9 @@ class StoreProductController extends Controller
             $u = fn ($loc, $mod = null, $img = []) => '<url><loc>'.e($loc).'</loc>'.($mod ? '<lastmod>'.date('Y-m-d', strtotime($mod)).'</lastmod>' : '')
                 .implode('', array_map(fn ($i) => '<image:image><image:loc>'.e($i).'</image:loc></image:image>', $img)).'</url>';
             $out = [$u(url('/')), $u(url('/brands.html'))];
+            foreach (DB::table('categories')->where('is_active', true)->orderBy('sort_order')->get(['slug', 'updated_at']) as $c) {
+                $out[] = $u(url('/c/'.rawurlencode($c->slug)), $c->updated_at);
+            }
             $images = DB::table('product_images')->orderBy('sort_order')->get(['product_id', 'url'])->groupBy('product_id');
             foreach (DB::table('products')->where('is_visible', true)->orderByDesc('updated_at')->get(['id', 'slug', 'updated_at']) as $p) {
                 $out[] = $u(url('/p/'.rawurlencode($p->slug)), $p->updated_at, ($images[$p->id] ?? collect())->take(5)->map(fn ($i) => url('/'.$i->url))->all());

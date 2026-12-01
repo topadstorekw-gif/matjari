@@ -21,7 +21,7 @@
     brand = x.brand ? { name: x.brand.name, logo: x.brand.logo } : null;
     specs = x.specs.map(s => [s.k, s.v]);
     alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
-    crumbs = x.categories.map(c => `<a href="search.html?q=${encodeURIComponent(c.name)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
+    crumbs = x.categories.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
   } else {
     p = Catalog.byId[raw.canonical];
     d = Catalog.details(p);

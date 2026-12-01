@@ -1,0 +1,123 @@
+// صفحة القسم: /c/الرابط — القسم وأقسامه الفرعية ومنتجاته مع التصفية والترتيب
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const PAGE = 24;
+  const word = n => n === 0 ? 'لا توجد منتجات' : n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} منتجات` : `${n} منتجاً`;
+  const state = { subs: new Set(), brands: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'new' };
+  let data = null, shown = PAGE;
+
+  function notFound() {
+    $('cgTitle').textContent = 'القسم غير موجود';
+    $('cgCount').textContent = '';
+    document.querySelector('.sp-layout').hidden = true;
+    document.querySelector('.sp-tools').hidden = true;
+    $('cgCrumbs').innerHTML = '<a href="index.html">الرئيسية</a><span aria-hidden="true">‹</span><span>غير موجود</span>';
+    const box = $('cgEmpty');
+    document.querySelector('.cpg-wrap').appendChild(box);
+    box.hidden = false;
+    $('cgEmptyTitle').textContent = 'هذا القسم غير موجود أو مخفي';
+    $('cgEmptyText').textContent = 'ربما تغيّر رابطه. تصفّح الأقسام من نافذة الأقسام.';
+  }
+
+  function head() {
+    const c = data.category;
+    $('cgCrumbs').innerHTML = '<a href="index.html">الرئيسية</a>' +
+      data.trail.map(t => `<span aria-hidden="true">‹</span><a href="/c/${encodeURIComponent(t.slug)}">${esc(t.name)}</a>`).join('') +
+      `<span aria-hidden="true">‹</span><span aria-current="page">${esc(c.name)}</span>`;
+    $('cgTitle').textContent = c.name;
+    if (c.image) { $('cgImg').hidden = false; $('cgImg').innerHTML = `<img src="${esc(c.image)}" alt="${esc(c.alt)}">`; }
+    // الأقسام الفرعية بصورها
+    $('cgSubs').hidden = !data.children.length;
+    $('cgSubs').innerHTML = data.children.map(s => `
+      <a href="/c/${encodeURIComponent(s.slug)}" class="cg-sub">
+        <span class="cg-sub-img">${s.image ? `<img src="${esc(s.image)}" alt="${esc(s.alt)}" loading="lazy">` : `<b>${esc(s.name.trim().charAt(0))}</b>`}</span>
+        <span class="cg-sub-name">${esc(s.name)}</span>
+        <small>${word(s.count)}</small>
+      </a>`).join('');
+    // فلاتر: الأقسام الفرعية والعلامات الموجودة في المنتجات
+    $('cgSubGroup').hidden = !data.children.some(s => s.count);
+    $('cgSubFilter').innerHTML = data.children.filter(s => s.count).map(s => `<label class="spf-check"><input type="checkbox" value="${s.id}"> ${esc(s.name)} <span class="spf-n">(${s.count})</span></label>`).join('');
+    const brands = {};
+    data.products.forEach(p => { if (p.brand_id) brands[p.brand_id] = brands[p.brand_id] || { name: p.brand, n: 0 }; if (p.brand_id) brands[p.brand_id].n++; });
+    $('cgBrandGroup').hidden = !Object.keys(brands).length;
+    $('cgBrands').innerHTML = Object.entries(brands).map(([id, b]) => `<label class="spf-check"><input type="checkbox" value="${id}"> ${esc(b.name)} <span class="spf-n">(${b.n})</span></label>`).join('');
+  }
+
+  function filtered() {
+    let list = data.products.filter(p =>
+      (!state.subs.size || p.subs.some(s => state.subs.has(s))) &&
+      (!state.brands.size || state.brands.has(p.brand_id)) &&
+      (state.min === null || p.price >= state.min) &&
+      (state.max === null || p.price <= state.max) &&
+      (!state.inStock || p.stock > 0) &&
+      (!state.onSale || p.old));
+    const off = p => (p.old ? 1 - p.price / p.old : 0);
+    if (state.sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price);
+    if (state.sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
+    if (state.sort === 'discount') list = [...list].sort((a, b) => off(b) - off(a));
+    return list;
+  }
+  const activeFilters = () => state.subs.size + state.brands.size + (state.min !== null || state.max !== null ? 1 : 0) + state.inStock + state.onSale;
+
+  function render() {
+    const list = filtered(), total = data.products.length;
+    $('cgCount').textContent = list.length === total ? word(total) : `${word(list.length)} من ${total}`;
+    const n = activeFilters();
+    $('spFilterCount').textContent = n ? `(${n})` : '';
+    $('spClear').hidden = !n;
+    $('cgGrid').innerHTML = list.slice(0, shown).map(Catalog.dbCard).join('');
+    $('cgGrid').hidden = !list.length;
+    $('cgMore').hidden = list.length <= shown;
+    $('cgMore').textContent = `عرض المزيد (${list.length - shown})`;
+    $('cgEmpty').hidden = list.length > 0;
+    if (!list.length && total) { $('cgEmptyTitle').textContent = 'لا توجد منتجات بهذه الفلاتر'; $('cgEmptyText').textContent = 'غيّر الفلاتر أو اضغط «مسح الكل».'; }
+    document.querySelector('.sp-filters').hidden = !total;
+    document.querySelector('.sp-tools').hidden = !total;
+    document.querySelectorAll('#spPriceChips button').forEach(b => {
+      b.classList.toggle('on', String(state.min ?? '') === b.dataset.min && String(state.max ?? '') === b.dataset.max);
+    });
+  }
+  const rerender = () => { shown = PAGE; render(); };
+
+  // ===== الأحداث =====
+  $('cgSubFilter').addEventListener('change', e => { const v = Number(e.target.value); e.target.checked ? state.subs.add(v) : state.subs.delete(v); rerender(); });
+  $('cgBrands').addEventListener('change', e => { const v = Number(e.target.value); e.target.checked ? state.brands.add(v) : state.brands.delete(v); rerender(); });
+  const num = v => (v === '' || isNaN(Number(v)) ? null : Number(v));
+  ['spMin', 'spMax'].forEach(id => $(id).addEventListener('input', () => { state.min = num($('spMin').value); state.max = num($('spMax').value); rerender(); }));
+  $('spPriceChips').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const same = b.classList.contains('on');
+    $('spMin').value = same ? '' : b.dataset.min;
+    $('spMax').value = same ? '' : b.dataset.max;
+    state.min = num($('spMin').value); state.max = num($('spMax').value);
+    rerender();
+  });
+  $('spInStock').addEventListener('change', e => { state.inStock = e.target.checked; rerender(); });
+  $('spOnSale').addEventListener('change', e => { state.onSale = e.target.checked; rerender(); });
+  $('spSort').addEventListener('change', e => { state.sort = e.target.value; rerender(); });
+  $('spClear').addEventListener('click', () => {
+    state.subs.clear(); state.brands.clear(); state.min = state.max = null; state.inStock = state.onSale = false;
+    document.querySelectorAll('#spFilters input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
+    rerender();
+  });
+  $('cgMore').addEventListener('click', () => { shown += PAGE; render(); });
+  const toggle = open => { document.querySelector('.sp-filters').classList.toggle('open', open); $('spFilterBtn').setAttribute('aria-expanded', open); };
+  $('spFilterBtn').addEventListener('click', () => toggle(!document.querySelector('.sp-filters').classList.contains('open')));
+  $('spApply').addEventListener('click', () => { toggle(false); $('cgGrid').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+  // ===== البيانات: يرسلها الخادم مع الصفحة، أو تُطلب بالرابط category.html?c=الرابط =====
+  async function start() {
+    if ('__CATEGORY__' in window) data = window.__CATEGORY__;
+    else {
+      const slug = new URLSearchParams(location.search).get('c');
+      if (slug && typeof Api !== 'undefined') { try { data = await Api.get('categories/' + encodeURIComponent(slug)); } catch (e) { data = null; } }
+    }
+    if (!data) return notFound();
+    if (!('__CATEGORY__' in window)) document.title = `${data.category.name} | متجري`;
+    head();
+    render();
+  }
+  start();
+})();

@@ -32,7 +32,7 @@ document.addEventListener('keydown', e => {
   grid.before(allLink);
 
   let roots = [], stack = [];
-  const urlOf = c => `search.html?q=${encodeURIComponent(c.name)}`;
+  const urlOf = c => `/c/${encodeURIComponent(c.slug)}`;   // صفحة القسم
   function card(c) {
     const img = c.image ? `<img src="${esc(c.image)}" alt="${esc(c.alt || c.name)}"${c.title ? ` title="${esc(c.title)}"` : ''} loading="lazy">` : `<b class="cat-ph">${esc(c.name.trim().charAt(0))}</b>`;
     const n = c.children.length;
