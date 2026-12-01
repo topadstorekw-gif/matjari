@@ -1596,7 +1596,7 @@ body.cart-open { overflow: hidden; }
 .pd-add .pc-spin { border-color: rgba(15,17,17,.2); border-top-color: #0f1111; }
 .pd-now {
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 54px; border-radius: 8px; margin-bottom: 10px;
+  height: 54px; border-radius: 8px;
   font-size: 16px; font-weight: 700; color: #fff;
   background: #067d62; border: 1px solid #067d62;
   transition: background .15s;
@@ -1604,13 +1604,9 @@ body.cart-open { overflow: hidden; }
 .pd-now svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 .pd-now:hover:not(:disabled) { background: #056b54; }
 .pd-add:focus-visible, .pd-now:focus-visible, .pd-qty button:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
-.pd-msg { font-size: 13px; margin: -4px 0 10px; text-align: center; }
+.pd-msg { font-size: 13px; margin: 10px 0 0; text-align: center; }
 .pd-msg:empty { display: none; }
 .pd-msg a { color: #007185; font-weight: 600; text-decoration: underline; }
-.pd-perks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pd-perks div { border: 1px solid #d5d9d9; border-radius: 8px; padding: 10px 12px; background: #fff; }
-.pd-perks b { display: block; font-size: 13px; }
-.pd-perks small { color: #6b7280; font-size: 12px; }
 /* الوصف والمواصفات */
 .pd-card { background: #fff; border: 1px solid #d5d9d9; border-radius: 8px; padding: 18px; }
 .pd-tabs { display: flex; gap: 6px; background: #f0f2f2; padding: 4px; border-radius: 8px; margin-bottom: 18px; }
@@ -1636,8 +1632,6 @@ body.cart-open { overflow: hidden; }
   .pd-info { padding: 16px; }
   .pd-title { font-size: 19px; }
   .pd-price { font-size: 26px; }
-  .pd-perks { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .pd-perks div { padding: 8px 10px; }
   .pd-card { padding: 14px 12px; }
   .pd-rows { gap: 10px; }
 }
