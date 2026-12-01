@@ -62,20 +62,34 @@
     root.remove();
     const frag = document.createDocumentFragment();
     let rows = null;   // أقسام المنتجات المتتالية في حاوية واحدة (نفس المسافات)
+    // بلوك بطاقات أقسام: نسخة من تصميم البطاقات لكل بلوك (يمكن تكراره في أكثر من مكان)
+    const cardsHtml = cards => cards.map(c => `
+      <div class="ac">
+        <h3>${esc(c.title)}</h3>
+        <div class="ag">${c.items.map(it => `
+          <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy">` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
+        </div>
+        <a href="${esc(c.link)}" class="lk">عرض المزيد</a>
+      </div>`).join('');
+    let usedStatic = false;
     r.sections.forEach(s => {
       if (s.type !== 'products') {
         rows = null;
-        // بطاقات الأقسام من لوحة التحكم (null = لم تُضبط بعد فيبقى التصميم الحالي)
-        if (s.type === 'categories' && Array.isArray(s.cards)) {
-          if (!s.cards.length || !blocks.categories) return;
-          blocks.categories.querySelector('.acr').innerHTML = s.cards.map(c => `
-            <div class="ac">
-              <h3>${esc(c.title)}</h3>
-              <div class="ag">${c.items.map(it => `
-                <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy">` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
-              </div>
-              <a href="${esc(c.link)}" class="lk">عرض المزيد</a>
-            </div>`).join('');
+        if (s.type === 'categories') {
+          if (!blocks.categories) return;
+          let el;
+          if (Array.isArray(s.cards)) {
+            if (!s.cards.length) return;
+            el = blocks.categories.cloneNode(true);
+            el.querySelector('.acr').innerHTML = cardsHtml(s.cards);
+          } else {
+            if (usedStatic) return;   // التصميم الحالي يظهر مرة واحدة فقط (قبل ضبط البطاقات)
+            el = blocks.categories;
+            usedStatic = true;
+          }
+          el.dataset.block = 'categories';
+          frag.appendChild(el);
+          return;
         }
         if (blocks[s.type]) {
           if (s.type === 'brands' && s.title) { const h = blocks.brands.querySelector('h2'); if (h) h.textContent = s.title; }
@@ -90,8 +104,10 @@
       }
       rows.insertAdjacentHTML('beforeend', section('h' + s.id, s.title, s.layout, s.products.map(Catalog.dbCard).join(''), s.link));
     });
-    // بطاقات الأقسام تتداخل مع البنر في التصميم، فإذا لم يكن البنر قبلها مباشرة نلغي التداخل
-    if (blocks.categories) blocks.categories.classList.toggle('acr-solo', blocks.categories.previousElementSibling !== blocks.hero || !frag.contains(blocks.hero));
+    // بطاقات الأقسام تتداخل مع البنر في التصميم: فقط البلوك الذي يأتي مباشرة بعد البنر
+    frag.querySelectorAll('[data-block="categories"]').forEach(el => {
+      el.classList.toggle('acr-solo', !(blocks.hero && el.previousElementSibling === blocks.hero));
+    });
     main.appendChild(frag);
     arrows(main);
   }).catch(() => {});

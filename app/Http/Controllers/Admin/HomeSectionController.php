@@ -151,6 +151,18 @@ class HomeSectionController extends Controller
     /** POST /api/admin/home-sections — قسم منتجات جديد */
     public function store(Request $request): JsonResponse
     {
+        // بلوك بطاقات أقسام جديد (يمكن تكراره في أكثر من مكان بالصفحة)
+        if ($request->input('type') === 'categories') {
+            $title = $request->validate(['title' => ['nullable', 'string', 'max:120']])['title'] ?? null;
+            $id = DB::table('home_sections')->insertGetId([
+                'type' => 'categories', 'title' => $title ?: 'بطاقات الأقسام', 'config' => json_encode(['cards' => []]),
+                'sort_order' => (int) DB::table('home_sections')->max('sort_order') + 1,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->touch($request, 'home.create', $id);
+
+            return response()->json(['section' => $this->find($id), 'message' => 'تمت إضافة بلوك بطاقات أقسام. أضف البطاقات الآن.'], 201);
+        }
         $d = $this->validated($request);
         $id = DB::table('home_sections')->insertGetId($d + [
             'type' => 'products',
@@ -237,7 +249,7 @@ class HomeSectionController extends Controller
     public function destroy(Request $request, int $id): JsonResponse
     {
         $s = DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
-        if ($s->type !== 'products') {
+        if (! $this->deletable($s)) {
             abort(422, 'هذا القسم أساسي في الصفحة ولا يمكن حذفه. تستطيع إخفاءه.');
         }
         DB::table('home_sections')->where('id', $id)->delete();
@@ -336,6 +348,19 @@ class HomeSectionController extends Controller
         return $d;
     }
 
+    /** أقسام المنتجات وبلوكات البطاقات الإضافية تُحذف؛ البنر والعلامات وأول بلوك بطاقات أساسية (تُخفى فقط) */
+    private function deletable(object $s): bool
+    {
+        if ($s->type === 'products') {
+            return true;
+        }
+        if ($s->type === 'categories') {
+            return (int) $s->id !== (int) DB::table('home_sections')->where('type', 'categories')->min('id');
+        }
+
+        return false;
+    }
+
     private function find(int $id): array
     {
         return $this->present(DB::table('home_sections')->find($id));
@@ -354,6 +379,7 @@ class HomeSectionController extends Controller
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
             'is_active' => (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
+            'deletable' => $this->deletable($s),
         ];
     }
 

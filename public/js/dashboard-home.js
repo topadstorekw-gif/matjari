@@ -36,7 +36,8 @@
   function render() {
     list.innerHTML = sections.map((s, i) => {
       const prod = s.type === 'products';
-      const [name, sub] = prod ? [s.title, null] : TYPE[s.type];
+      const extraCards = s.type === 'categories' && s.deletable;
+      const [name, sub] = prod || extraCards ? [s.title, null] : TYPE[s.type];
       const detail = prod
         ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج`
         : s.type === 'categories'
@@ -60,7 +61,7 @@
           <button type="button" class="cbtn" data-act="bottom" aria-label="نقل لأسفل الصفحة" title="لأسفل الصفحة"${i === sections.length - 1 ? ' disabled' : ''}>${ICON.bottom}</button>
           ${prod ? `<button type="button" class="cbtn" data-act="edit" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
           <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
-            : s.type === 'categories' ? `<button type="button" class="cbtn" data-act="cards" aria-label="تعديل بطاقات الأقسام" title="تعديل البطاقات">${ICON.edit}</button><span class="hs-fixed hs-fixed-1"></span>`
+            : s.type === 'categories' ? `<button type="button" class="cbtn" data-act="cards" aria-label="تعديل بطاقات ${esc(name)}" title="تعديل البطاقات">${ICON.edit}</button>${s.deletable ? `<button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>` : '<span class="hs-fixed hs-fixed-1" title="البلوك الأساسي: يمكن إخفاؤه فقط"></span>'}`
             : '<span class="hs-fixed" title="قسم أساسي: يمكن إخفاؤه فقط"></span>'}` : ''}
         </div>
       </li>`;
@@ -80,7 +81,7 @@
         const r = await Api.patch(`admin/home-sections/${s.id}/active`, { is_active: !s.is_active });
         Object.assign(s, r.section); render(); msg('✓ ' + r.message, 'ok');
       } else if (act === 'del') {
-        if (!confirm(`حذف «${s.title}» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.`)) { b.disabled = false; return; }
+        if (!confirm(s.type === 'categories' ? `حذف بلوك «${s.title}» من الصفحة الرئيسية؟ الأقسام نفسها لن تُحذف.` : `حذف «${s.title}» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.`)) { b.disabled = false; return; }
         const r = await Api.del(`admin/home-sections/${s.id}`); await load(); msg('✓ ' + r.message, 'ok');
       } else {
         sections = (await Api.post(`admin/home-sections/${s.id}/move`, { dir: act })).sections;
@@ -159,6 +160,18 @@
   });
   $('hsSource').addEventListener('change', syncSource);
   $('hsAdd').addEventListener('click', () => openForm(null));
+  // بلوك بطاقات أقسام جديد: يُضاف في آخر الصفحة ويفتح محرر البطاقات مباشرة
+  $('hsAddCards').addEventListener('click', async () => {
+    const title = prompt('اسم البلوك (يظهر لك في لوحة التحكم فقط):', 'بطاقات الأقسام');
+    if (title === null) return;
+    try {
+      const r = await Api.post('admin/home-sections', { type: 'categories', title: title.trim() });
+      await load();
+      msg('✓ ' + r.message, 'ok');
+      list.querySelector(`li[data-id="${r.section.id}"]`)?.classList.add('flash');
+      openCards(sections.find(x => x.id === r.section.id) || r.section);
+    } catch (err) { msg(err.message, 'err'); }
+  });
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   dlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => dlg.close()));
   form.addEventListener('input', e => e.target.closest('.fld')?.classList.remove('invalid'));
@@ -200,6 +213,8 @@
     try { cats = (await Api.get('admin/categories')).categories; } catch (e) { msg(e.message, 'err'); return; }
     // أول مرة: نقترح بطاقات من الأقسام الرئيسية حتى يرى صاحب المتجر شكلاً جاهزاً يعدّل عليه
     ccCards = Array.isArray(s.cards) ? s.cards.map(c => ({ title: c.title, ids: [...c.category_ids], q: '' })) : suggest();
+    if (!ccCards.length) ccCards = [{ title: '', ids: [], q: '' }];
+    $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
     $('ccMsg').textContent = '';
     renderCards();
     ccDlg.showModal();
@@ -306,6 +321,7 @@
   function applyRole(admin) {
     canEdit = admin.role !== 'staff';
     $('hsAdd').hidden = !canEdit;
+    $('hsAddCards').hidden = !canEdit;
     $('hsReadonly').hidden = canEdit;
     if (loaded) render();
   }
