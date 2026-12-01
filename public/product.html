@@ -286,62 +286,72 @@
     <article class="pd" id="pd">
       <!-- الصور -->
       <div class="pd-gallery">
-        <div class="pd-main" id="pdMain">
-          <span class="pd-badge" id="pdBadge" hidden></span>
-          <img id="pdImg" alt="">
+        <div class="pd-wrap">
+          <div class="pd-main" id="pdMain">
+            <img id="pdImg" alt="">
+          </div>
+          <button type="button" class="pd-arrow pd-arrow-r" id="pdPrev" aria-label="الصورة السابقة"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button type="button" class="pd-arrow pd-arrow-l" id="pdNext" aria-label="الصورة التالية"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+          <span class="pd-count" id="pdCount"></span>
         </div>
         <div class="pd-thumbs" id="pdThumbs" role="tablist" aria-label="صور المنتج"></div>
       </div>
 
-      <!-- المعلومات والشراء -->
+      <!-- بطاقة المعلومات -->
       <div class="pd-info">
-        <a class="pd-brand" id="pdBrand" href="#"></a>
+        <span class="pd-tag" id="pdBadge" hidden></span>
         <h1 class="pd-title" id="pdTitle"></h1>
+        <a class="pd-brand" id="pdBrand" href="#"></a>
+        <p class="pd-sku">رمز المنتج: <span id="pdSku"></span></p>
 
         <div class="pd-price-row">
-          <span class="pd-price" id="pdPrice"></span>
+          <b class="pd-price" id="pdPrice"></b>
           <s class="pd-old" id="pdOld" hidden></s>
-          <span class="pd-off" id="pdOff" hidden></span>
+          <em class="pd-off" id="pdOff" hidden></em>
         </div>
         <p class="pd-stock" id="pdStock"></p>
+
+        <p class="pd-short" id="pdShort"></p>
+        <ul class="pd-features" id="pdHighlights"></ul>
 
         <div class="pd-versions" id="pdVersionsBox" hidden>
           <span class="pd-label">النسخة</span>
           <div class="pd-ver-list" id="pdVersions"></div>
         </div>
 
+        <span class="pd-label">الكمية</span>
         <div class="pd-buy-row">
-          <div class="cd-qty pd-qty" role="group" aria-label="الكمية">
-            <button type="button" id="pdPlus" aria-label="زيادة الكمية">+</button>
-            <span class="q-val" id="pdQty" aria-live="polite">1</span>
+          <div class="pd-qty" role="group" aria-label="الكمية">
             <button type="button" id="pdMinus" aria-label="تقليل الكمية">−</button>
+            <span id="pdQty" aria-live="polite">1</span>
+            <button type="button" id="pdPlus" aria-label="زيادة الكمية">+</button>
           </div>
-          <button type="button" class="pd-add" id="pdAdd">أضف إلى السلة</button>
+          <button type="button" class="pd-add" id="pdAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>أضف للسلة</button>
         </div>
+        <button type="button" class="pd-now" id="pdNow">اشترِ الآن</button>
         <p class="pd-msg" id="pdMsg" role="status"></p>
-        <p class="pd-note">التوصيل خلال 24 ساعة أو 3-4 ساعات · الدفع عند الاستلام</p>
 
-        <ul class="pd-highlights" id="pdHighlights"></ul>
+        <div class="pd-perks">
+          <div><b>توصيل سريع</b><small>خلال 3-4 ساعات · 3.000 د.ك</small></div>
+          <div><b>توصيل عادي</b><small>خلال 24 ساعة · 2.000 د.ك</small></div>
+          <div><b>الدفع عند الاستلام</b><small>نقداً أو برابط دفع</small></div>
+          <div><b>الشحن للخليج</b><small>الكويت والسعودية والإمارات وقطر وعُمان</small></div>
+        </div>
       </div>
     </article>
 
     <!-- الوصف والمواصفات -->
-    <section class="pd-more">
-      <div class="pd-block">
-        <h2>الوصف</h2>
-        <p id="pdDesc"></p>
+    <section class="pd-card">
+      <div class="pd-tabs" role="tablist">
+        <button type="button" role="tab" class="on" aria-selected="true" data-tab="desc">الوصف</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="specs">المواصفات</button>
       </div>
-      <div class="pd-block">
-        <h2>المواصفات</h2>
-        <dl class="pd-specs" id="pdSpecs"></dl>
-      </div>
+      <div class="pd-panel" data-panel="desc"><p class="pd-desc" id="pdDesc"></p></div>
+      <div class="pd-panel" data-panel="specs" hidden><table class="pd-specs"><tbody id="pdSpecs"></tbody></table></div>
     </section>
 
-    <!-- منتجات مشابهة -->
-    <section class="prow" aria-labelledby="t-related">
-      <div class="prow-head"><h2 id="t-related">منتجات مشابهة</h2></div>
-      <div class="prow-grid" id="pdRelated"></div>
-    </section>
+    <!-- صفوف المنتجات -->
+    <div class="pd-rows" id="pdRows"></div>
 
     <section class="cbox sp-empty" id="pdNotFound" hidden>
       <h2>المنتج غير موجود</h2>
