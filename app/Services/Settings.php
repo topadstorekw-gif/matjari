@@ -39,6 +39,10 @@ class Settings
             'purchase_enabled' => true,
             'purchase_message' => 'الطلبات متوقفة مؤقتاً. تستطيع تصفّح المنتجات وسنعود لاستقبال الطلبات قريباً.',
         ],
+        // إعدادات أخرى
+        'features' => [
+            'back_in_stock' => true,   // «أعلمني عند التوفر» للمنتجات النافدة في صفحة المنتج
+        ],
         // طرق الدفع: الدفع عند الاستلام (تشغيل/إيقاف، وكل الدول أو دول محددة)
         'payments' => [
             'cod' => [
@@ -113,6 +117,7 @@ class Settings
                 ? ! empty($ship['kw']['enabled'])
                 : ! empty($ship['countries'][$c]['enabled']))),
             'payment_methods' => $this->paymentMethods(),
+            'back_in_stock' => (bool) ($this->get('features')['back_in_stock'] ?? true),
             'store_name' => $store['name_ar'],
             'store_logo' => $store['logo'] ?: null,
             'contact_email' => $store['email'],

@@ -626,6 +626,7 @@ function applyStoreStatus(s) {
     const main = document.querySelector('main');
     main?.insertAdjacentHTML('afterbegin', `<div class="buy-off-note" role="status"><b>الطلبات متوقفة مؤقتاً</b><span>${escT(s.purchase_message)}</span></div>`);
   }
+  window.StoreSettings = s;
   document.dispatchEvent(new CustomEvent('store:status', { detail: s }));
 }
 const purchaseOff = () => document.body.classList.contains('purchase-off');

@@ -2078,3 +2078,19 @@ body.site-closed { overflow: hidden; }
 .brand-skel { min-height: 120px; }
 .cg-deals .cg-img { display: grid; place-items: center; background: #fde8e2; border-color: #f6c9bc; }
 .cg-deals .cg-img svg { width: 34px; height: 34px; fill: none; stroke: #c7511f; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* «أعلمني عند التوفر» */
+.pd-notify { margin-top: 12px; padding: 14px; border: 1px solid #f3c27a; border-radius: 12px; background: #fffaf0; }
+.pd-notify-h { display: flex; align-items: center; gap: 8px; font-size: 16px; color: #0f1111; }
+.pd-notify-h svg { width: 22px; height: 22px; fill: none; stroke: #e77600; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pd-notify p { margin: 6px 0 10px; font-size: 14px; color: #565959; line-height: 1.7; }
+.pd-notify-row { display: flex; gap: 8px; }
+.pd-notify-row input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #c7cbcb; border-radius: 10px; font: inherit; font-size: 15px; background: #fff; }
+.pd-notify-row input:focus { outline: none; border-color: #e77600; box-shadow: 0 0 0 3px rgba(231, 118, 0, .15); }
+.pd-notify-row button { height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #232f3e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-width: 96px; }
+.pd-notify-row button:hover { background: #37475a; }
+.pd-notify-msg { display: block; margin-top: 8px; font-size: 13.5px; }
+.pd-notify-msg:empty { display: none; }
+.pd-notify-msg.ok { color: #067d62; font-weight: 600; }
+.pd-notify-msg.bad { color: #b12704; }
+.pd-notify.done .pd-notify-row { display: none; }

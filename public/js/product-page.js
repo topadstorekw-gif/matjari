@@ -333,6 +333,29 @@
     document.querySelectorAll('.pd-panel').forEach(t => { t.hidden = t.dataset.panel !== b.dataset.tab; });
   });
 
+  // ===== «أعلمني عند التوفر»: للمنتج النافد فقط، ويُفعّل من الإعدادات ← إعدادات أخرى =====
+  const nf = $('pdNotify');
+  function showNotify(st) {
+    if (!st || st.back_in_stock === false || p.stock !== 0) return;
+    nf.hidden = false;
+    if (window.Customer && window.Customer.email && !$('pdNotifyEmail').value) $('pdNotifyEmail').value = window.Customer.email;
+  }
+  if (window.StoreSettings) showNotify(window.StoreSettings);
+  document.addEventListener('store:status', e => showNotify(e.detail));
+  document.addEventListener('customer:ready', e => { if (e.detail && e.detail.email && !$('pdNotifyEmail').value) $('pdNotifyEmail').value = e.detail.email; });
+  nf.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('pdNotifyEmail').value.trim(), m = $('pdNotifyMsg');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { m.textContent = 'اكتب بريداً إلكترونياً صحيحاً.'; m.className = 'pd-notify-msg bad'; $('pdNotifyEmail').focus(); return; }
+    const btn = $('pdNotifyBtn'); btn.disabled = true; btn.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>';
+    try {
+      const r = await Api.post(`products/${x.id}/notify`, { email });
+      m.textContent = '✓ ' + r.message; m.className = 'pd-notify-msg ok';
+      nf.classList.add('done');
+    } catch (err) { m.textContent = err.fields?.email ? [].concat(err.fields.email)[0] : err.message; m.className = 'pd-notify-msg bad'; }
+    finally { btn.disabled = false; btn.textContent = 'أعلمني'; }
+  });
+
   // ===== صفوف أسفل الصفحة من لوحة التحكم (واجهة المتجر ← صفحة المنتج): يشترون أيضاً، الأكثر مبيعاً، من نفس القسم... =====
   const rows = $('pdRows');
   const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;

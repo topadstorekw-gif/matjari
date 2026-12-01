@@ -122,6 +122,7 @@ Route::prefix('api')->group(function () {
     Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1');
     Route::get('products/{id}/blocks', [StoreProductController::class, 'blocks'])->whereNumber('id')->middleware('throttle:120,1');
     Route::get('recommend', [StoreProductController::class, 'recommend'])->middleware('throttle:120,1');
+    Route::post('products/{id}/notify', [\App\Http\Controllers\StockAlertController::class, 'store'])->whereNumber('id')->middleware('throttle:10,1');
 
     // صفحة القسم: القسم وأقسامه الفرعية ومنتجاته
     Route::get('categories/{slug}', [StoreCategoryController::class, 'json'])->where('slug', '[^/]+');

@@ -110,6 +110,9 @@ class ProductController extends Controller
         Cache::forget(HomeSectionController::CACHE_KEY);
         Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);
         $this->log($request, 'product.toggle', $id, ['is_visible' => (bool) $on]);
+        if ($on) {
+            \App\Services\StockAlerts::later([$id]);
+        }
 
         return response()->json(['message' => $on ? 'المنتج ظاهر في المتجر.' : 'تم إخفاء المنتج.']);
     }
@@ -135,6 +138,9 @@ class ProductController extends Controller
         Cache::forget(HomeSectionController::CACHE_KEY);
         Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);
         $this->log($request, 'product.bulk_'.$data['action'], $ids->first(), ['ids' => $ids]);
+        if ($data['action'] === 'show') {
+            \App\Services\StockAlerts::later($ids->all());
+        }
 
         return response()->json(['message' => ($data['action'] === 'show' ? 'تم إظهار ' : 'تم إخفاء ').$word.'.']);
     }
@@ -313,6 +319,7 @@ class ProductController extends Controller
                 'alt_ar' => $media->alt ?? ($img['alt'] ?? null), 'sort_order' => $i,
             ]);
         }
+        \App\Services\StockAlerts::later([$id]);   // «أعلمني عند التوفر» إذا عاد المخزون
         Cache::forget('sitemap.xml');
         Cache::forget(HomeSectionController::CACHE_KEY);
         Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);

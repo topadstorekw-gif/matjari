@@ -1000,3 +1000,5 @@ tr.click:hover td { background: var(--soft); }
   .pp-add .fi { min-width: 0; flex: 1; }
   .pp-hint, .pp-manual { padding-inline-start: 0; }
 }
+.bis-count { color: var(--g) !important; font-weight: 600; }
+.bis-count:empty { display: none; }

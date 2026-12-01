@@ -46,8 +46,9 @@ class OrderStock
             return;
         }
         $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.stock_qty', 'p.name_ar'])->keyBy('id');
+            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.product_id', 'v.stock_qty', 'p.name_ar'])->keyBy('id');
         $short = [];
+        $restocked = [];
         foreach ($ids as $id) {
             $delta = ($after[$id] ?? 0) - ($before[$id] ?? 0);
             if ($delta > 0) {
@@ -60,10 +61,15 @@ class OrderStock
                 DB::table('product_variants')->where('id', $id)->decrement('stock_qty', $delta);
             } elseif ($delta < 0 && isset($variants[$id])) {
                 DB::table('product_variants')->where('id', $id)->increment('stock_qty', -$delta);
+                $restocked[] = $variants[$id]->product_id;
             }
         }
         if ($short) {
             throw new StockException('المخزون لا يكفي: '.implode('، ', $short));
+        }
+        // رجوع كمية لمنتج كان نافداً (إلغاء طلب أو حذفه): إشعار «أعلمني عند التوفر»
+        if ($restocked) {
+            StockAlerts::later($restocked);
         }
     }
 }

@@ -20,6 +20,7 @@ class SettingsController extends Controller
             'store' => $this->settings->get('store'),
             'customer_accounts' => $this->settings->get('customer_accounts'),
             'store_status' => $this->settings->get('store_status'),
+            'features' => $this->settings->get('features') + ['waiting_alerts' => \Illuminate\Support\Facades\Schema::hasTable('stock_alerts') ? DB::table('stock_alerts')->count() : 0],
             'shipping' => $this->settings->get('shipping'),
             'country_names' => Settings::COUNTRY_NAMES,
             'mail' => $this->mailPublic(),
@@ -141,6 +142,7 @@ class SettingsController extends Controller
             'store_status.site_message' => ['nullable', 'string', 'max:300'],
             'store_status.purchase_enabled' => ['sometimes', 'boolean'],
             'store_status.purchase_message' => ['nullable', 'string', 'max:300'],
+            'features.back_in_stock' => ['sometimes', 'boolean'],
             // الشحن
             'shipping' => ['sometimes', 'array'],
             'shipping.default_weight_kg' => ['required_with:shipping', 'numeric', 'min:0', 'max:100'],
@@ -220,6 +222,9 @@ class SettingsController extends Controller
             'register_enabled' => (bool) $data['customer_accounts']['register_enabled'],
             'email_verification' => (bool) ($data['customer_accounts']['email_verification'] ?? $this->settings->get('customer_accounts')['email_verification']),
         ]);
+        if (isset($data['features'])) {
+            $this->settings->set('features', ['back_in_stock' => (bool) ($data['features']['back_in_stock'] ?? true)]);
+        }
         if (isset($data['mail'])) {
             $cur = $this->settings->get('mail');
             $m = $data['mail'];
@@ -248,6 +253,7 @@ class SettingsController extends Controller
         return response()->json([
             'store' => $store, 'customer_accounts' => $accounts,
             'store_status' => $status ?? $this->settings->get('store_status'),
+            'features' => $this->settings->get('features') + ['waiting_alerts' => DB::table('stock_alerts')->count()],
             'shipping' => $shipping ?? $this->settings->get('shipping'),
             'country_names' => Settings::COUNTRY_NAMES,
             'mail' => $this->mailPublic(),

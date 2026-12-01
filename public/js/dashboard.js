@@ -64,6 +64,14 @@
 
   // ===== حالة المتجر والشحن =====
   const stToggles = [...sForm.querySelectorAll('.tg[data-st]')];
+  const featToggles = [...sForm.querySelectorAll('.tg[data-feat]')];
+  featToggles.forEach(btn => btn.addEventListener('click', () => { if (!canEdit) return; setToggle(btn, !isOn(btn)); settingsMsg('لديك تغييرات غير محفوظة.'); }));
+  function fillFeatures(f) {
+    if (!f) return;
+    featToggles.forEach(btn => setToggle(btn, f[btn.dataset.feat] !== false));
+    const n = f.waiting_alerts || 0;
+    $('bisCount').textContent = n ? `بانتظار الإشعار الآن: ${n === 1 ? 'عميل واحد' : n === 2 ? 'عميلان' : n <= 10 ? n + ' عملاء' : n + ' عميلاً'}` : '';
+  }
   const shToggles = [...sForm.querySelectorAll('.tg[data-sh]')];
   let countryNames = {};
   const fmt3 = v => v === null || v === undefined || v === '' ? '' : Number(v);
@@ -159,6 +167,7 @@
       updateStatus();
     }
     if (shipping) { countryNames = names || countryNames; fillShipping(shipping); }
+    fillFeatures(arguments[0].features);
     if (arguments[0].mail) fillMail(arguments[0].mail);
     applyReadonly();
   }
@@ -202,6 +211,7 @@
       store: { name_ar: $('sNameAr').value.trim(), name_en: $('sNameEn').value.trim(), email: $('sEmail').value.trim(), phone: $('sPhone').value.trim() },
       customer_accounts: Object.fromEntries(toggles.map(b => [b.dataset.key, isOn(b)])),
       store_status: { ...Object.fromEntries(stToggles.map(b => [b.dataset.st, isOn(b)])), site_message: $('stSiteMsg').value.trim(), purchase_message: $('stBuyMsg').value.trim() },
+      features: Object.fromEntries(featToggles.map(b => [b.dataset.feat, isOn(b)])),
       shipping: shippingPayload(),
       mail: { host: $('mHost').value.trim(), port: $('mPort').value ? Number($('mPort').value) : null, encryption: $('mEnc').value, username: $('mUser').value.trim(), password: $('mPass').value, from_address: $('mFrom').value.trim(), from_name: $('mFromName').value.trim() }
     };
