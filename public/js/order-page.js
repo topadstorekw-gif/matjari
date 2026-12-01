@@ -62,7 +62,8 @@
 
     // الفاتورة
     const s = o.store;
-    $('invLogo').textContent = (s.name || 'م').trim().charAt(0);
+    if (s.logo) { $('invLogo').innerHTML = `<img src="${esc(s.logo)}" alt="${esc(s.name)}">`; $('invLogo').classList.add('has-img'); }
+    else $('invLogo').textContent = (s.name || 'م').trim().charAt(0);
     $('invStore').textContent = s.name;
     $('invStoreContact').innerHTML = [s.phone && `<span dir="ltr">${esc(s.phone)}</span>`, s.email && esc(s.email), esc(String(s.url).replace(/^https?:\/\//, '').replace(/\/$/, ''))].filter(Boolean).join(' · ');
     $('invFootContact').innerHTML = $('invStoreContact').innerHTML;

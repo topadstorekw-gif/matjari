@@ -27,9 +27,15 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;">
 
   <!-- الشعار -->
-  <tr><td style="background:#131921;border-radius:14px 14px 0 0;padding:20px 26px;text-align:right;">
-    <a href="{{ $s['url'] }}" style="color:#ffffff;text-decoration:none;font-size:23px;font-weight:bold;">{{ $s['name'] }}<span style="color:#ff9900;font-size:12px;vertical-align:middle;">●</span></a>
-  </td></tr>
+<tr><td style="background:#131921;border-radius:14px 14px 0 0;padding:16px 24px;text-align:right;">
+        @php $logo = app(\App\Services\Settings::class)->logoUrl(); @endphp
+        <a href="{{ $s['url'] }}" style="color:#ffffff;text-decoration:none;">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            @if($logo)<td style="padding-left:12px;vertical-align:middle;"><img src="{{ $logo }}" alt="{{ $s['name'] }}" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:12px;background:#ffffff;border:0;"></td>@endif
+            <td style="vertical-align:middle;font-size:22px;font-weight:bold;color:#ffffff;font-family:Tahoma,'Segoe UI',Arial,sans-serif;">{{ $s['name'] }}</td>
+          </tr></table>
+        </a>
+      </td></tr>
 
   <!-- العنوان -->
   <tr><td style="background:#ffffff;padding:30px 26px 8px;text-align:center;">

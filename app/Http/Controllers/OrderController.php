@@ -311,7 +311,7 @@ class OrderController extends Controller
                     'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total]),
             'history' => $history->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,
                 'at' => CarbonImmutable::parse($h->created_at)->toIso8601String()]),
-            'store' => ['name' => $store['name_ar'] ?? 'متجري', 'name_en' => $store['name_en'] ?? '', 'email' => $store['email'] ?? '', 'phone' => $store['phone'] ?? '', 'url' => url('/')],
+            'store' => ['name' => $store['name_ar'] ?? 'متجري', 'name_en' => $store['name_en'] ?? '', 'email' => $store['email'] ?? '', 'phone' => $store['phone'] ?? '', 'url' => url('/'), 'logo' => $this->settings->logoUrl(false)],
         ];
     }
 

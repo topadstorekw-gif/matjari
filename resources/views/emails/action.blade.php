@@ -12,8 +12,14 @@
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
       <!-- الشعار -->
-      <tr><td style="background:#131921;border-radius:14px 14px 0 0;padding:22px 28px;text-align:right;">
-        <a href="{{ $storeUrl }}" style="color:#ffffff;text-decoration:none;font-size:24px;font-weight:bold;">{{ $storeName }}<span style="color:#ff9900;font-size:12px;vertical-align:middle;">●</span></a>
+    <tr><td style="background:#131921;border-radius:14px 14px 0 0;padding:16px 24px;text-align:right;">
+        @php $logo = app(\App\Services\Settings::class)->logoUrl(); @endphp
+        <a href="{{ $storeUrl }}" style="color:#ffffff;text-decoration:none;">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            @if($logo)<td style="padding-left:12px;vertical-align:middle;"><img src="{{ $logo }}" alt="{{ $storeName }}" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:12px;background:#ffffff;border:0;"></td>@endif
+            <td style="vertical-align:middle;font-size:22px;font-weight:bold;color:#ffffff;font-family:Tahoma,'Segoe UI',Arial,sans-serif;">{{ $storeName }}</td>
+          </tr></table>
+        </a>
       </td></tr>
       <!-- المحتوى -->
       <tr><td style="background:#ffffff;padding:32px 28px 26px;text-align:right;color:#0f1111;">

@@ -56,6 +56,66 @@ class SettingsController extends Controller
             : response()->json(['message' => "تم إرسال رسالة تجريبية إلى {$to}. تحقق من البريد الوارد والرسائل غير المرغوبة."]);
     }
 
+    /** POST /api/admin/settings/logo — رفع شعار المتجر (يُحفظ PNG مربع 512 و 192 بكسل) */
+    public function logo(Request $request): JsonResponse
+    {
+        $request->validate(['file' => ['bail', 'required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=64,min_height=64,max_width=6000,max_height=6000']], [
+            'file.required' => 'اختر صورة الشعار.',
+            'file.mimes' => 'الشعار يجب أن يكون JPG أو PNG أو WebP.',
+            'file.max' => 'حجم الصورة كبير جداً (الحد 5 ميجا).',
+            'file.dimensions' => 'أبعاد الشعار غير مناسبة (أقل شيء 64 بكسل).',
+        ]);
+        $src = @imagecreatefromstring((string) file_get_contents($request->file('file')->getRealPath()));
+        if (! $src) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['file' => 'تعذّرت قراءة الصورة.']);
+        }
+        $dir = public_path('uploads/store');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $name = 'logo-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10));
+        $w = imagesx($src);
+        $h = imagesy($src);
+        foreach ([512 => "{$name}.png", 192 => "{$name}-192.png"] as $size => $file) {
+            // مربع بخلفية شفافة والشعار في الوسط بدون قص
+            $dst = imagecreatetruecolor($size, $size);
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 255, 255, 255, 127));
+            imagealphablending($dst, true);
+            $scale = min($size / $w, $size / $h);
+            $nw = (int) round($w * $scale);
+            $nh = (int) round($h * $scale);
+            imagecopyresampled($dst, $src, (int) (($size - $nw) / 2), (int) (($size - $nh) / 2), 0, 0, $nw, $nh, $w, $h);
+            imagepng($dst, "{$dir}/{$file}", 8);
+            imagedestroy($dst);
+        }
+        imagedestroy($src);
+        $old = $this->settings->get('store');
+        foreach (['logo', 'logo_small'] as $k) {
+            if (! empty($old[$k]) && str_starts_with($old[$k], 'uploads/store/') && is_file(public_path($old[$k]))) {
+                @unlink(public_path($old[$k]));
+            }
+        }
+        $store = $this->settings->set('store', ['logo' => "uploads/store/{$name}.png", 'logo_small' => "uploads/store/{$name}-192.png"]);
+
+        return response()->json(['store' => $store, 'message' => 'تم حفظ الشعار. سيظهر في رسائل البريد والفواتير.']);
+    }
+
+    /** DELETE /api/admin/settings/logo — الرجوع للشعار الافتراضي */
+    public function resetLogo(): JsonResponse
+    {
+        $old = $this->settings->get('store');
+        foreach (['logo', 'logo_small'] as $k) {
+            if (! empty($old[$k]) && str_starts_with($old[$k], 'uploads/store/') && is_file(public_path($old[$k]))) {
+                @unlink(public_path($old[$k]));
+            }
+        }
+        $store = $this->settings->set('store', ['logo' => Settings::DEFAULTS['store']['logo'], 'logo_small' => Settings::DEFAULTS['store']['logo_small']]);
+
+        return response()->json(['store' => $store, 'message' => 'تم الرجوع للشعار الافتراضي.']);
+    }
+
     /** PUT /api/admin/settings */
     public function update(Request $request): JsonResponse
     {

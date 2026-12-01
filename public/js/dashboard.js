@@ -149,6 +149,7 @@
     $('sNameEn').value = store.name_en || '';
     $('sEmail').value = store.email || '';
     $('sPhone').value = store.phone || '';
+    drawLogo(store);
     toggles.forEach(btn => setToggle(btn, !!acc[btn.dataset.key]));
     updateWarn();
     if (st) {
@@ -161,6 +162,27 @@
     if (arguments[0].mail) fillMail(arguments[0].mail);
     applyReadonly();
   }
+
+  // ===== شعار المتجر =====
+  function drawLogo(store) {
+    $('sLogoPrev').innerHTML = store.logo ? `<img src="${String(store.logo).replace(/"/g, '')}?t=${Date.now()}" alt="شعار المتجر">` : '<b>لا يوجد شعار</b>';
+    $('sLogoReset').hidden = !String(store.logo || '').startsWith('uploads/');
+  }
+  function logoMsg(t, type) { $('sLogoMsg').textContent = t; $('sLogoMsg').className = 'save-msg ' + (type || ''); }
+  $('sLogoUp').addEventListener('click', () => { if (canEdit) $('sLogoFile').click(); });
+  $('sLogoFile').addEventListener('change', async () => {
+    const f = $('sLogoFile').files[0];
+    if (!f) return;
+    const fd = new FormData(); fd.append('file', f);
+    $('sLogoUp').disabled = true; logoMsg('جارٍ الرفع…');
+    try { const r = await Api.upload('admin/settings/logo', fd); drawLogo(r.store); logoMsg('✓ ' + r.message, 'ok'); }
+    catch (e) { logoMsg(e.fields?.file ? [].concat(e.fields.file)[0] : e.message, 'err'); }
+    finally { $('sLogoUp').disabled = !canEdit; $('sLogoFile').value = ''; }
+  });
+  $('sLogoReset').addEventListener('click', async () => {
+    if (!canEdit || !confirm('الرجوع للشعار الافتراضي؟')) return;
+    try { const r = await Api.del('admin/settings/logo'); drawLogo(r.store); logoMsg('✓ ' + r.message, 'ok'); } catch (e) { logoMsg(e.message, 'err'); }
+  });
 
   async function loadSettings() {
     if (settingsLoaded) return;

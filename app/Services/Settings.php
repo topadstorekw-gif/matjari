@@ -17,6 +17,9 @@ class Settings
             'name_en' => 'Matjari',
             'email' => '',
             'phone' => '',
+            // شعار المتجر (يظهر في رسائل البريد والفاتورة): 512px وصورة صغيرة 192px
+            'logo' => 'images/store-logo.png',
+            'logo_small' => 'images/store-logo-192.png',
         ],
         'customer_accounts' => [
             'login_enabled' => true,      // السماح للعملاء بتسجيل الدخول
@@ -111,6 +114,7 @@ class Settings
                 : ! empty($ship['countries'][$c]['enabled']))),
             'payment_methods' => $this->paymentMethods(),
             'store_name' => $store['name_ar'],
+            'store_logo' => $store['logo'] ?: null,
             'contact_email' => $store['email'],
             'contact_phone' => $store['phone'],
             'login_enabled' => (bool) $accounts['login_enabled'],
@@ -134,5 +138,14 @@ class Settings
         }
 
         return $out;
+    }
+
+    /** رابط كامل لشعار المتجر (للبريد)، أو null */
+    public function logoUrl(bool $small = true): ?string
+    {
+        $store = $this->get('store');
+        $path = $small ? ($store['logo_small'] ?: $store['logo']) : ($store['logo'] ?: $store['logo_small']);
+
+        return $path ? url('/'.ltrim($path, '/')) : null;
     }
 }
