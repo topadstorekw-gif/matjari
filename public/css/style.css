@@ -1891,3 +1891,4 @@ body.site-closed { overflow: hidden; }
   .ac-track li { font-size: 11px; }
 }
 .co-who { font-size: 15px; color: #374151; }
+.co-pay-none { margin: 0; padding: 12px 14px; border-radius: 10px; background: #fff4e5; color: #8a4b00; border: 1px solid #f3c27a; font-size: 14px; font-weight: 600; }

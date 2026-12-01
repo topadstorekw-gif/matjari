@@ -50,7 +50,29 @@
     $('coCity').placeholder = { SA: 'مثال: الرياض', AE: 'مثال: دبي', QA: 'مثال: الدوحة', OM: 'مثال: مسقط' }[code] || '';
     $('govField').classList.remove('invalid');
   }
-  country.addEventListener('change', () => { applyCountry(); quote(); });
+  country.addEventListener('change', () => { applyCountry(); quote(); drawPayments(); });
+
+  // ===== طرق الدفع حسب الدولة (من لوحة التحكم → بوابات الدفع) =====
+  const PAY_ICONS = { cod: '<svg class="co-opt-ico" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>' };
+  let payMethods = null;   // null = لم تصل الإعدادات بعد (يبقى الخيار الافتراضي)
+  let payOk = true;
+  function drawPayments() {
+    if (!payMethods) return;
+    const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const list = payMethods.filter(m => (m.countries || []).includes(country.value));
+    const keep = document.querySelector('input[name=payment]:checked')?.value;
+    const sel = list.some(m => m.code === keep) ? keep : list[0]?.code;
+    $('coPayOpts').innerHTML = list.map(m => `
+            <label class="co-option${m.code === sel ? ' selected' : ''}">
+              <input type="radio" name="payment" value="${esc(m.code)}"${m.code === sel ? ' checked' : ''}>
+              <span class="co-radio"></span>
+              <span class="co-opt-txt"><b>${esc(m.title)}</b>${m.description ? `<small>${esc(m.description)}</small>` : ''}</span>
+              ${PAY_ICONS[m.code] || ''}
+            </label>`).join('');
+    payOk = list.length > 0;
+    $('coPayOpts').hidden = !payOk;
+    $('coPayNone').hidden = payOk;
+  }
   applyCountry();
 
   // ===== طرق التوصيل وسعرها من الخادم =====
@@ -104,6 +126,7 @@
         $('coSticky').hidden = true;
         return;
       }
+      if (Array.isArray(st.payment_methods)) payMethods = st.payment_methods;
       const allowed = st.shipping_countries || [];
       if (allowed.length) {
         country.innerHTML = COUNTRIES.filter(c => allowed.includes(c.code)).map(c => `<option value="${c.code}">${c.name}</option>`).join('');
@@ -112,6 +135,7 @@
         applyCountry();
       }
       quote();
+      drawPayments();
     }).catch(() => {});
   }
 
@@ -204,6 +228,7 @@
   $('checkoutForm').addEventListener('submit', e => {
     if (document.body.classList.contains('purchase-off')) { e.preventDefault(); e.stopImmediatePropagation(); $('coFormErr').textContent = 'الطلبات متوقفة مؤقتاً.'; return; }
     if (!shipOk) { e.preventDefault(); e.stopImmediatePropagation(); $('coFormErr').textContent = shipMsg || 'الشحن إلى هذه الدولة غير متاح حالياً. اختر دولة أخرى.'; $('coCountry').focus(); return; }
+    if (!payOk) { e.preventDefault(); e.stopImmediatePropagation(); $('coFormErr').textContent = 'لا توجد طريقة دفع متاحة لهذه الدولة. اختر دولة أخرى.'; $('coPayNone').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     e.preventDefault();
     if (!validate()) {
       $('coFormErr').textContent = 'راجع الحقول المعلّمة باللون الأحمر.';
@@ -257,7 +282,7 @@
         const { addresses } = await Api.get('account/addresses');
         const a = addresses.find(x => x.is_default) || addresses[0];
         if (!a || ![...country.options].some(o => o.value === a.country_code)) return;
-        country.value = a.country_code; applyCountry(); quote();
+        country.value = a.country_code; applyCountry(); quote(); drawPayments();
         if (![...$('coGov').options].some(o => o.value === a.city)) $('coGov').insertAdjacentHTML('beforeend', `<option>${a.city}</option>`);
         $('coGov').value = a.city;
         set('coArea', a.area); set('coBlock', a.block); set('coStreet', a.street); set('coHouse', a.building);

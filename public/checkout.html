@@ -422,7 +422,7 @@
         <!-- 5) الدفع -->
         <section class="cbox co-step" aria-labelledby="s5">
           <h2 id="s5"><span class="co-num">5</span>طريقة الدفع</h2>
-          <div class="co-options" role="radiogroup" aria-label="طريقة الدفع">
+          <div class="co-options" role="radiogroup" aria-label="طريقة الدفع" id="coPayOpts">
             <label class="co-option selected">
               <input type="radio" name="payment" value="cod" checked>
               <span class="co-radio"></span>
@@ -430,6 +430,8 @@
               <svg class="co-opt-ico" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>
             </label>
           </div>
+
+          <p class="co-pay-none" id="coPayNone" role="alert" hidden>لا توجد طريقة دفع متاحة لهذه الدولة حالياً. اختر دولة أخرى أو تواصل معنا.</p>
 
           <div class="field co-full co-notes">
             <label for="coNotes">ملاحظات على الطلب <span class="opt">(اختياري)</span></label>

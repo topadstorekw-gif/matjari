@@ -30,7 +30,7 @@
 
     <div class="sep">المتجر</div>
     <button class="nav" data-v="soon" data-title="الشحن والدول"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الشحن والدول</button>
-    <button class="nav" data-v="soon" data-title="بوابات الدفع"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>بوابات الدفع</button>
+    <button class="nav" data-v="payments"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>بوابات الدفع</button>
     <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 
     <div class="me">
@@ -630,6 +630,51 @@
       </dialog>
 
       <!-- العملاء -->
+      <section id="payments" class="view" hidden>
+        <div class="head">
+          <div><h2>بوابات الدفع</h2><p>طرق الدفع التي تظهر للعميل في صفحة إتمام الطلب</p></div>
+        </div>
+        <p class="readonly-note" id="payReadonly" hidden>صلاحيتك تسمح بعرض الإعدادات فقط. التعديل للمالك أو المدير.</p>
+
+        <form class="card pay-card" id="payCod" novalidate>
+          <div class="pay-head">
+            <span class="pay-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg></span>
+            <div class="pay-t"><h3 id="lblCod">الدفع عند الاستلام</h3><p class="s" id="payCodState">—</p></div>
+            <button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblCod" id="payCodOn"></button>
+          </div>
+
+          <div class="pay-body" id="payCodBody">
+            <h4 class="pay-sub">الدول التي يعمل بها</h4>
+            <div class="pay-mode" role="radiogroup" aria-label="الدول التي يعمل بها">
+              <label class="chk-row"><input type="radio" name="codMode" value="all"> <span><b>كل دول الشحن</b><small>يظهر لكل العملاء أينما كان الشحن متاحاً</small></span></label>
+              <label class="chk-row"><input type="radio" name="codMode" value="some"> <span><b>دول محددة فقط</b><small>يظهر فقط للعملاء في الدول التي تختارها</small></span></label>
+            </div>
+            <div class="pay-countries" id="payCountries" hidden></div>
+            <small class="ferr" data-err="cod.countries"></small>
+
+            <h4 class="pay-sub">كما يظهر للعميل</h4>
+            <div class="form-grid">
+              <div class="fld"><label for="payCodTitle">الاسم</label><input class="fi" id="payCodTitle" maxlength="60" name="cod.title"><small class="ferr" data-err="cod.title"></small></div>
+              <div class="fld"><label for="payCodDesc">وصف قصير <span class="opt">(اختياري)</span></label><input class="fi" id="payCodDesc" maxlength="150" name="cod.description"><small class="ferr" data-err="cod.description"></small></div>
+            </div>
+            <div class="pay-preview" aria-hidden="true">
+              <small>معاينة</small>
+              <div class="pay-prev-opt"><span class="pay-prev-r"></span><span><b id="payPrevT"></b><small id="payPrevD"></small></span></div>
+            </div>
+          </div>
+
+          <div class="pay-foot">
+            <span class="save-msg" id="payMsg" role="status"></span>
+            <button type="submit" class="btn" id="paySave">حفظ</button>
+          </div>
+        </form>
+
+        <div class="card pay-soon">
+          <h3>بوابات الدفع الإلكتروني</h3>
+          <p class="s">كي نت، فيزا وماستركارد، Apple Pay — نربطها لاحقاً عند اختيار شركة الدفع.</p>
+        </div>
+      </section>
+
       <section id="customers" class="view" hidden>
         <div id="cuList">
           <div class="head mb">
@@ -887,6 +932,7 @@
 <script src="js/dashboard-brands.js"></script>
 <script src="js/sortable.js"></script>
 <script src="js/dashboard-home.js"></script>
+<script src="js/dashboard-payments.js"></script>
 <script src="js/dashboard-customers.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>

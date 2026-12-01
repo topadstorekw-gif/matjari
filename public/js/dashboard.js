@@ -141,7 +141,7 @@
   });
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', payments: 'بوابات الدفع', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });

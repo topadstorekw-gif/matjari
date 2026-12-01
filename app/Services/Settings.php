@@ -36,6 +36,16 @@ class Settings
             'purchase_enabled' => true,
             'purchase_message' => 'الطلبات متوقفة مؤقتاً. تستطيع تصفّح المنتجات وسنعود لاستقبال الطلبات قريباً.',
         ],
+        // طرق الدفع: الدفع عند الاستلام (تشغيل/إيقاف، وكل الدول أو دول محددة)
+        'payments' => [
+            'cod' => [
+                'enabled' => true,
+                'all_countries' => true,          // true = كل دول الشحن، false = الدول المحددة فقط
+                'countries' => ['KW'],
+                'title' => 'الدفع عند الاستلام',
+                'description' => 'ادفع نقداً أو بالرابط عند وصول الطلب',
+            ],
+        ],
         // الشحن: الكويت بسعر ثابت (سريع وعادي)، وباقي الدول بالوزن (أول كيلو + كل كيلو إضافي)
         'shipping' => [
             'default_weight_kg' => 0.5,   // للمنتجات التي لم يُحدد وزنها
@@ -98,11 +108,30 @@ class Settings
             'shipping_countries' => array_values(array_filter(array_keys(self::COUNTRY_NAMES), fn ($c) => $c === 'KW'
                 ? ! empty($ship['kw']['enabled'])
                 : ! empty($ship['countries'][$c]['enabled']))),
+            'payment_methods' => $this->paymentMethods(),
             'store_name' => $store['name_ar'],
             'contact_email' => $store['email'],
             'contact_phone' => $store['phone'],
             'login_enabled' => (bool) $accounts['login_enabled'],
             'register_enabled' => (bool) $accounts['register_enabled'],
         ];
+    }
+
+    /** طرق الدفع المفعّلة، ومع كل طريقة الدول التي تعمل بها */
+    public function paymentMethods(): array
+    {
+        $out = [];
+        foreach ($this->get('payments') as $code => $m) {
+            if (! is_array($m) || empty($m['enabled'])) {
+                continue;
+            }
+            $countries = ! empty($m['all_countries']) ? array_keys(self::COUNTRY_NAMES)
+                : array_values(array_intersect(array_keys(self::COUNTRY_NAMES), $m['countries'] ?? []));
+            if ($countries) {
+                $out[] = ['code' => $code, 'title' => $m['title'] ?? $code, 'description' => $m['description'] ?? '', 'countries' => $countries];
+            }
+        }
+
+        return $out;
     }
 }
