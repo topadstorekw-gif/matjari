@@ -100,12 +100,22 @@ const Catalog = (function () {
     </article>`;
   }
 
+  // مخزون تجريبي ثابت لكل منتج (يُستبدل بالمخزون الحقيقي من لوحة التحكم)
+  function stockFor(name) {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 1000;
+    if (h % 11 === 0) return 0;          // نفد
+    if (h % 5 === 0) return 1 + (h % 4); // كمية قليلة
+    return 6 + (h % 40);
+  }
+  const sectionTitle = id => SECTIONS.find(s => s.id === id)?.title || '';
+
   // كل المنتجات مع معرّفاتها: { id, name, img, price, old, badge }
   const all = [];
   SECTIONS.forEach(sec => sec.products.forEach((p, i) => {
-    all.push({ id: `${sec.id}-${i}`, name: p[0], img: IMG[p[1]], price: p[2], old: p[3], badge: p[6], raw: p, section: sec.id });
+    all.push({ id: `${sec.id}-${i}`, name: p[0], img: IMG[p[1]], price: p[2], old: p[3], badge: p[6], raw: p, section: sec.id, stock: stockFor(p[0]) });
   }));
   const byId = Object.fromEntries(all.map(x => [x.id, x]));
 
-  return { IMG, SECTIONS, all, byId, card, fmt, priceHtml };
+  return { IMG, SECTIONS, all, byId, card, fmt, priceHtml, sectionTitle };
 })();
