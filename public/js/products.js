@@ -115,10 +115,10 @@ const Catalog = (function () {
 
   // العلامات التجارية (للبحث وقسم «تسوق حسب العلامة التجارية»)
   const BRANDS = {
-    ugreen: { name: 'UGREEN', ar: 'يوجرين' },
-    xiaomi: { name: 'Xiaomi', ar: 'شاومي' },
-    redmagic: { name: 'RedMagic', ar: 'ريد ماجيك' },
-    baseus: { name: 'Baseus', ar: 'بيسوس' }
+    ugreen: { name: 'UGREEN', ar: 'يوجرين', logo: 'images/brand-ugreen.webp', color: '#3a8a3e', desc: 'أدابترات وموزّعات وملحقات توصيل بجودة عالية' },
+    xiaomi: { name: 'Xiaomi', ar: 'شاومي', logo: 'images/brand-xiaomi.webp', color: '#ff6900', desc: 'شواحن وإلكترونيات ذكية بأسعار مناسبة' },
+    redmagic: { name: 'RedMagic', ar: 'ريد ماجيك', logo: 'images/brand-redmagic.webp', color: '#e8231a', desc: 'هواتف الألعاب ومراوح التبريد للاعبين المحترفين' },
+    baseus: { name: 'Baseus', ar: 'بيسوس', logo: 'images/brand-baseus.webp', color: '#f5d800', desc: 'شواحن وكابلات وإكسسوارات عملية للجوال' }
   };
   // ربط تجريبي للمنتجات بالعلامات (يُحدد من لوحة التحكم لاحقاً)
   function brandFor(section, i, name) {
