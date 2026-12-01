@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
 use App\Http\Controllers\Admin\BrandController as AdminBrands;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
+use App\Http\Controllers\Admin\CustomerController as AdminCustomers;
 use App\Http\Controllers\Admin\HomeSectionController as AdminHome;
 use App\Http\Controllers\Admin\MediaController as AdminMedia;
 use App\Http\Controllers\Admin\ProductController as AdminProducts;
@@ -73,9 +74,9 @@ Route::prefix('api')->group(function () {
             Route::post('forgot', [CustomerAuth::class, 'forgot']);
             Route::post('reset', [CustomerAuth::class, 'reset']);
         });
-        Route::get('me', [CustomerAuth::class, 'me']);
+        Route::get('me', [CustomerAuth::class, 'me'])->middleware('customer.active');
         Route::post('logout', [CustomerAuth::class, 'logout']);
-        Route::middleware('auth:customer')->group(function () {
+        Route::middleware(['auth:customer', 'customer.active'])->group(function () {
             Route::put('profile', [Account::class, 'profile']);
             Route::put('password', [Account::class, 'password']);
             Route::delete('/', [Account::class, 'destroy']);
@@ -136,6 +137,14 @@ Route::prefix('api')->group(function () {
             Route::patch('home-sections/{id}/active', [AdminHome::class, 'toggle'])->whereNumber('id');
             Route::post('home-sections/{id}/move', [AdminHome::class, 'move'])->whereNumber('id');
             Route::delete('home-sections/{id}', [AdminHome::class, 'destroy'])->whereNumber('id');
+        });
+
+        // العملاء
+        Route::get('customers', [AdminCustomers::class, 'index']);
+        Route::get('customers/{id}', [AdminCustomers::class, 'show'])->whereNumber('id');
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('customers/{id}', [AdminCustomers::class, 'update'])->whereNumber('id');
+            Route::post('customers/{id}/action', [AdminCustomers::class, 'action'])->whereNumber('id')->middleware('throttle:30,1');
         });
 
         // المنتجات

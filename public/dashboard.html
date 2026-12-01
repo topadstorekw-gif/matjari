@@ -22,7 +22,7 @@
     <button class="nav" data-v="storefront"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="5" rx="1.2"/></svg>واجهة المتجر</button>
 <button class="nav" data-v="brands"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>العلامات التجارية</button>
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
-    <button class="nav" data-v="soon" data-title="العملاء"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء</button>
+    <button class="nav" data-v="customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء<span class="n" id="custNew" hidden></span></button>
 
     <div class="sep">التسويق</div>
     <button class="nav" data-v="soon" data-title="الكوبونات والعروض"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
@@ -629,6 +629,61 @@
         </form>
       </dialog>
 
+      <!-- العملاء -->
+      <section id="customers" class="view" hidden>
+        <div id="cuList">
+          <div class="head mb">
+            <div><h2>العملاء</h2><p>كل عميل يسجّل في المتجر يظهر هنا مباشرة</p></div>
+            <div class="tools"><button class="btn o" type="button" id="cuRefresh">تحديث</button></div>
+          </div>
+          <div class="card">
+            <div class="cu-tabs" id="cuTabs" role="tablist">
+              <button type="button" class="on" data-st="all">الكل <b></b></button>
+              <button type="button" data-st="active">نشط <b></b></button>
+              <button type="button" data-st="unverified">غير مفعّل <b></b></button>
+              <button type="button" data-st="blocked">موقوف <b></b></button>
+            </div>
+            <div class="tools mb"><input class="fi grow" id="cuQ" type="search" placeholder="ابحث بالاسم أو البريد أو الجوال" aria-label="بحث في العملاء"></div>
+            <ul class="cu-rows" id="cuRows"></ul>
+            <div class="cat-empty" id="cuEmpty" hidden></div>
+            <nav class="pager" id="cuPager" aria-label="الصفحات"></nav>
+            <p class="save-msg" id="cuMsg" role="status"></p>
+          </div>
+        </div>
+
+        <!-- تفاصيل العميل -->
+        <div id="cuView" hidden>
+          <div class="head mb">
+            <div><button type="button" class="link pe-back" id="cuBack">‹ كل العملاء</button><h2 id="cuName"></h2><p id="cuSub"></p></div>
+            <div class="tools" id="cuActions"></div>
+          </div>
+          <p class="save-msg cu-vmsg" id="cuVMsg" role="status"></p>
+          <div class="kpis cu-kpis" id="cuKpis"></div>
+          <div class="cu-grid">
+            <div class="card">
+              <h3>بيانات العميل</h3>
+              <form id="cuForm" class="cu-form" novalidate>
+                <div class="fld"><label for="cuFName">الاسم</label><input class="fi" id="cuFName" name="full_name" maxlength="80"><small class="ferr"></small></div>
+                <div class="fld"><label for="cuFEmail">البريد الإلكتروني</label><input class="fi ltr" id="cuFEmail" name="email" type="email" dir="ltr"><small class="ferr"></small></div>
+                <div class="fld"><label for="cuFPhone">الجوال</label>
+                  <div class="mail-row"><select class="fi" id="cuFCountry" name="phone_country"></select><input class="fi ltr" id="cuFPhone" name="phone" inputmode="numeric" dir="ltr"></div>
+                  <small class="ferr"></small></div>
+                <div class="cu-form-foot"><button type="submit" class="btn" id="cuSave">حفظ البيانات</button><span class="save-msg" id="cuFMsg" role="status"></span></div>
+              </form>
+            </div>
+            <div class="card">
+              <h3>العناوين</h3>
+              <ul class="cu-addrs" id="cuAddrs"></ul>
+            </div>
+          </div>
+          <div class="card">
+            <h3>الطلبات</h3>
+            <p class="s" id="cuOrdersSub"></p>
+            <ul class="cu-orders" id="cuOrders"></ul>
+          </div>
+        </div>
+      </section>
+
       <!-- العلامات التجارية -->
       <section id="brands" class="view" hidden>
         <div class="head mb">
@@ -832,6 +887,7 @@
 <script src="js/dashboard-brands.js"></script>
 <script src="js/sortable.js"></script>
 <script src="js/dashboard-home.js"></script>
+<script src="js/dashboard-customers.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>
 </body>

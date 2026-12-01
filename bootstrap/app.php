@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminRole;
+use App\Http\Middleware\CustomerActive;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
         $middleware->redirectGuestsTo('/admin.html');
-        $middleware->alias(['admin.role' => AdminRole::class]);
+        $middleware->alias(['admin.role' => AdminRole::class, 'customer.active' => CustomerActive::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
