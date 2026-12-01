@@ -1215,11 +1215,12 @@ body.cart-open { overflow: hidden; }
 
 @media (max-width: 768px) {
   .co-title h1 { font-size: 21px; }
-  .co-choices { grid-template-columns: minmax(0, 1fr); }
-  .co-choice { flex-direction: row; text-align: right; padding: 12px; gap: 10px; }
-  .co-choice svg { margin: 0; flex: none; }
-  .co-choice b { flex: none; }
-  .co-choice small { margin-right: auto; text-align: left; }
+  /* الخيارات الثلاثة جنب بعض على الجوال أيضاً */
+  .co-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .co-choice { padding: 12px 4px; gap: 2px; }
+  .co-choice svg { width: 24px; height: 24px; margin-bottom: 2px; }
+  .co-choice b { font-size: 13px; line-height: 1.3; }
+  .co-choice small { font-size: 10.5px; line-height: 1.35; }
   .co-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .co-half { grid-column: auto; }
   .co-done { padding: 26px 16px; }
