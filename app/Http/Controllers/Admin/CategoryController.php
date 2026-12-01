@@ -59,8 +59,7 @@ class CategoryController extends Controller
         $counts = DB::table('products')->whereNotNull('category_id')
             ->groupBy('category_id')->pluck(DB::raw('COUNT(*)'), 'category_id');
 
-        $this->homeLayouts = Schema::hasTable('home_sections')
-            ? DB::table('home_sections')->where('source', 'category')->pluck('layout', 'category_id')->all() : [];
+        $this->homeLayouts = Schema::hasTable('home_sections') ? HomeSectionController::categoryLayouts() : [];
         $list = $this->query()->orderBy('c.sort_order')->orderBy('c.id')->get()
             ->map(fn ($c) => $this->present($c, (int) ($counts[$c->id] ?? 0)));
 
@@ -397,7 +396,7 @@ class CategoryController extends Controller
             'media_id' => $c->media_id ?? null,
             'image_alt' => $c->image_alt ?? null,
             'home_layout' => $this->homeLayouts[$c->id] ?? (Schema::hasTable('home_sections') && $this->homeLayouts === null
-                ? (DB::table('home_sections')->where('source', 'category')->where('category_id', $c->id)->value('layout') ?? 'none') : 'none'),
+                ? (HomeSectionController::singleCategoryBlock($c->id)->layout ?? 'none') : 'none'),
             'sort_order' => $c->sort_order,
             'is_active' => (bool) $c->is_active,
             'products' => $products,

@@ -448,14 +448,16 @@
               <small class="ferr"></small>
             </div>
             <div class="fld" id="hsCatBox">
-              <label for="hsCat">القسم</label>
-              <select class="fi" id="hsCat" name="category_id"></select>
-              <small class="hint">تظهر منتجات القسم وكل أقسامه الفرعية.</small>
-              <small class="ferr"></small>
+              <label for="hsCatQ">الأقسام <span class="opt">(اختر قسماً أو أكثر)</span></label>
+              <div class="hs-chips" id="hsChips"></div>
+              <input class="fi pe-cat-q" id="hsCatQ" type="search" placeholder="ابحث عن قسم" aria-label="بحث في الأقسام">
+              <div class="pe-cats" id="hsCats" role="group" aria-label="الأقسام"></div>
+              <small class="hint">تظهر منتجات الأقسام المختارة وأقسامها الفرعية معاً في نفس البلوك.</small>
+              <small class="ferr" data-for="category_ids"></small>
             </div>
             <div class="fld">
               <label for="hsTitle">عنوان القسم <span class="opt">(اختياري)</span></label>
-              <input class="fi" id="hsTitle" name="title" maxlength="120" placeholder="يُستخدم اسم القسم إذا تركته فارغاً">
+              <input class="fi" id="hsTitle" name="title" maxlength="120" placeholder="مثال: شواحن (يُستخدم اسم القسم إذا تركته فارغاً)">
               <small class="ferr"></small>
             </div>
             <fieldset class="fld layout-pick">

@@ -4,6 +4,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const list = $('hsList'), dlg = $('hsDlg'), form = $('hsForm');
   let sections = [], sources = {}, cats = [], loaded = false, canEdit = true, editing = null;
+  let picked = [];   // الأقسام المختارة في البلوك بالترتيب
   const TYPE = {
     hero: ['البنر الرئيسي', 'الصورة الكبيرة أعلى الصفحة'],
     categories: ['بطاقات الأقسام', 'البطاقات الأربع تحت البنر'],
@@ -37,7 +38,7 @@
       const prod = s.type === 'products';
       const [name, sub] = prod ? [s.title, null] : TYPE[s.type];
       const detail = prod
-        ? `${s.source === 'category' ? `من قسم «${esc(s.category_name || '—')}»` : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج`
+        ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج`
         : esc(sub);
       const empty = prod && s.products === 0;
       return `<li data-id="${s.id}" class="${s.is_active ? '' : 'off'}">
@@ -96,15 +97,11 @@
       cats = (await Api.get('admin/categories')).categories;
     } catch (e) { msg(e.message, 'err'); return; }
     $('hsSource').innerHTML = Object.entries(sources).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-    const kids = {};
-    cats.forEach(x => { (kids[x.parent_id || 0] = kids[x.parent_id || 0] || []).push(x); });
-    const opts = [];
-    const walk = (pid, d) => (kids[pid] || []).forEach(x => { opts.push(`<option value="${x.id}">${'   '.repeat(d)}${d ? '↳ ' : ''}${esc(x.name_ar)}${x.is_active ? '' : ' (مخفي)'}</option>`); walk(x.id, d + 1); });
-    walk(0, 0);
-    $('hsCat').innerHTML = '<option value="">اختر قسماً</option>' + opts.join('');
     $('hsDlgTitle').textContent = s ? `تعديل «${s.title}»` : 'قسم منتجات جديد';
     $('hsSource').value = s?.source || 'category';
-    $('hsCat').value = s?.category_id || '';
+    picked = [...(s?.category_ids || [])];
+    $('hsCatQ').value = '';
+    renderCats();
     $('hsTitle').value = s?.title || '';
     form.querySelectorAll('[name="layout"]').forEach(r => { r.checked = r.value === (s?.layout || 'carousel'); });
     $('hsLimit').value = s?.item_limit || 12;
@@ -115,6 +112,45 @@
     $('hsSource').focus();
   }
   function syncSource() { $('hsCatBox').hidden = $('hsSource').value !== 'category'; }
+
+  // اختيار الأقسام: شجرة بمربعات اختيار + بحث، والمختارة تظهر أعلى القائمة
+  function renderCats() {
+    const q = $('hsCatQ').value.trim().toLowerCase();
+    const kids = {};
+    cats.forEach(x => { (kids[x.parent_id || 0] = kids[x.parent_id || 0] || []).push(x); });
+    const show = new Set();
+    if (q) cats.filter(c => c.name_ar.toLowerCase().includes(q)).forEach(c => { for (let p = c; p; p = cats.find(x => x.id === p.parent_id)) show.add(p.id); });
+    const out = [];
+    const walk = (pid, d) => (kids[pid] || []).forEach(c => {
+      if (q && !show.has(c.id)) return;
+      out.push(`<label class="pe-cat" style="--d:${d}"><input type="checkbox" value="${c.id}"${picked.includes(c.id) ? ' checked' : ''}> <span>${esc(c.name_ar)}</span>${c.is_active ? '' : ' <em>(مخفي)</em>'}</label>`);
+      walk(c.id, d + 1);
+    });
+    walk(0, 0);
+    $('hsCats').innerHTML = out.join('') || '<p class="hint">لا توجد أقسام مطابقة.</p>';
+    renderChips();
+  }
+  function renderChips() {
+    $('hsChips').innerHTML = picked.map(id => {
+      const c = cats.find(x => x.id === id);
+      return c ? `<span class="hs-chip">${esc(c.name_ar)}<button type="button" data-unpick="${id}" aria-label="إزالة ${esc(c.name_ar)}">×</button></span>` : '';
+    }).join('');
+    $('hsChips').hidden = !picked.length;
+    $('hsTitle').placeholder = picked.length > 1 ? 'مثال: شواحن وملحقات' : 'مثال: شواحن (يُستخدم اسم القسم إذا تركته فارغاً)';
+  }
+  $('hsCatQ').addEventListener('input', renderCats);
+  $('hsCats').addEventListener('change', e => {
+    const id = Number(e.target.value);
+    picked = e.target.checked ? [...picked.filter(x => x !== id), id] : picked.filter(x => x !== id);
+    form.querySelector('[data-for="category_ids"]').textContent = '';
+    renderChips();
+  });
+  $('hsChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-unpick]');
+    if (!b) return;
+    picked = picked.filter(x => x !== Number(b.dataset.unpick));
+    renderCats();
+  });
   $('hsSource').addEventListener('change', syncSource);
   $('hsAdd').addEventListener('click', () => openForm(null));
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
@@ -124,7 +160,7 @@
     e.preventDefault();
     const data = {
       source: $('hsSource').value,
-      category_id: $('hsCat').value ? Number($('hsCat').value) : null,
+      category_ids: $('hsSource').value === 'category' ? picked : [],
       title: $('hsTitle').value.trim(),
       layout: form.querySelector('[name="layout"]:checked').value,
       item_limit: Number($('hsLimit').value),
@@ -141,6 +177,7 @@
       list.querySelector(`li[data-id="${r.section.id}"]`)?.classList.add('flash');
     } catch (err) {
       Object.entries(err.fields || {}).forEach(([k, m]) => {
+        if (k.startsWith('category_ids')) { form.querySelector('[data-for="category_ids"]').textContent = m[0]; return; }
         const f = form.querySelector(`[name="${k}"]`)?.closest('.fld');
         if (f) { f.classList.add('invalid'); f.querySelector('.ferr').textContent = m[0]; }
       });

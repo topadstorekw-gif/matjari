@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Admin;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * البيانات الأساسية: العملات، الدول، الشحن، الأقسام، منتجات تجريبية، والمدير الأول.
@@ -120,6 +121,11 @@ class DatabaseSeeder extends Seeder
                     'brand_id' => $brand ? DB::table('brands')->where('slug', $brand)->value('id') : null,
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
+                // ربط المنتج بقسمه (المنتج قد يكون في أكثر من قسم)
+                $catId = DB::table('categories')->where('slug', $cat)->value('id');
+                if ($catId && Schema::hasTable('category_product')) {
+                    DB::table('category_product')->insertOrIgnore(['category_id' => $catId, 'product_id' => $productId]);
+                }
                 foreach ($variants as $j => [$sku, $vname, $price, $compare, $stock]) {
                     DB::table('product_variants')->insert([
                         'product_id' => $productId, 'sku' => $sku, 'name_ar' => $vname, 'price' => $price,

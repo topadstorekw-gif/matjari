@@ -25,30 +25,42 @@ class HomeSectionController extends Controller
 
         return Cache::remember(self::CACHE_KEY, 300, function () {
             $out = [];
-            $sections = DB::table('home_sections as h')->leftJoin('categories as c', 'c.id', '=', 'h.category_id')
-                ->where('h.is_active', true)->orderBy('h.sort_order')->orderBy('h.id')
-                ->get(['h.*', 'c.name_ar as category_name', 'c.is_active as category_active']);
+            $sections = DB::table('home_sections')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+            $active = DB::table('categories')->where('is_active', true)->pluck('name_ar', 'id');
             foreach ($sections as $s) {
                 if ($s->type !== 'products') {
                     $out[] = ['type' => $s->type, 'title' => $s->title];
                     continue;
                 }
-                if ($s->source === 'category' && (! $s->category_id || ! $s->category_active)) {
-                    continue;
+                $cats = array_values(array_filter(self::catIds($s), fn ($id) => isset($active[$id])));
+                if ($s->source === 'category' && ! $cats) {
+                    continue;   // كل أقسامه مخفية أو محذوفة
                 }
                 $products = self::products($s);
                 if (! $products) {
                     continue;   // لا نعرض قسماً فارغاً
                 }
                 $out[] = [
-                    'type' => 'products', 'id' => $s->id, 'title' => $s->title ?: $s->category_name, 'layout' => $s->layout,
-                    'link' => $s->show_link && $s->source === 'category' ? 'search.html?q='.rawurlencode($s->category_name) : null,
+                    'type' => 'products', 'id' => $s->id, 'title' => $s->title ?: ($active[$cats[0]] ?? ''), 'layout' => $s->layout,
+                    // «عرض الكل» لقسم واحد فقط (يفتح البحث باسمه)
+                    'link' => $s->show_link && $s->source === 'category' && count($cats) === 1 ? 'search.html?q='.rawurlencode($active[$cats[0]]) : null,
                     'products' => $products,
                 ];
             }
 
             return ['sections' => $out];
         });
+    }
+
+    /** أقسام البلوك: category_ids، أو category_id للبلوكات القديمة */
+    public static function catIds(object $s): array
+    {
+        $ids = json_decode($s->category_ids ?? 'null', true);
+        if (! is_array($ids) || ! $ids) {
+            $ids = $s->category_id ? [(int) $s->category_id] : [];
+        }
+
+        return array_values(array_unique(array_map('intval', $ids)));
     }
 
     /** منتجات قسم: الظاهرة فقط، مع السعر والمخزون والصورة الأولى */
@@ -60,12 +72,13 @@ class HomeSectionController extends Controller
 
         if ($s->source === 'category') {
             // القسم وكل أقسامه الفرعية
-            $ids = [$s->category_id];
+            $ids = DB::table('categories')->whereIn('id', self::catIds($s))->where('is_active', true)->pluck('id')->all();
             for ($level = $ids, $i = 0; $level && $i < 6; $i++) {
                 $level = DB::table('categories')->whereIn('parent_id', $level)->where('is_active', true)->pluck('id')->all();
                 $ids = array_merge($ids, $level);
             }
-            $q->whereExists(fn ($e) => $e->from('category_product')->whereColumn('product_id', 'p.id')->whereIn('category_id', $ids));
+            $q->where(fn ($w) => $w->whereIn('p.category_id', $ids)
+                ->orWhereExists(fn ($e) => $e->from('category_product')->whereColumn('product_id', 'p.id')->whereIn('category_id', $ids)));
         }
         if ($s->source === 'sale') {
             $q->whereNotNull('v.compare_at_price')->whereColumn('v.compare_at_price', '>', 'v.price');
@@ -92,8 +105,7 @@ class HomeSectionController extends Controller
     /** GET /api/admin/home-sections */
     public function index(): JsonResponse
     {
-        $rows = DB::table('home_sections as h')->leftJoin('categories as c', 'c.id', '=', 'h.category_id')
-            ->orderBy('h.sort_order')->orderBy('h.id')->get(['h.*', 'c.name_ar as category_name']);
+        $rows = DB::table('home_sections')->orderBy('sort_order')->orderBy('id')->get();
 
         return response()->json([
             'sections' => $rows->map(fn ($s) => $this->present($s)),
@@ -178,7 +190,7 @@ class HomeSectionController extends Controller
     /** ربط قسم المتجر بالصفحة الرئيسية من نموذج القسم: none | carousel | grid */
     public static function syncCategory(int $categoryId, string $layout, string $name): void
     {
-        $existing = DB::table('home_sections')->where('type', 'products')->where('source', 'category')->where('category_id', $categoryId)->first();
+        $existing = self::singleCategoryBlock($categoryId);
         if ($layout === 'none') {
             if ($existing) {
                 DB::table('home_sections')->where('id', $existing->id)->delete();
@@ -194,7 +206,7 @@ class HomeSectionController extends Controller
                 DB::table('home_sections')->where('id', $last->id)->increment('sort_order');
             }
             DB::table('home_sections')->insert([
-                'type' => 'products', 'title' => $name, 'source' => 'category', 'category_id' => $categoryId,
+                'type' => 'products', 'title' => $name, 'source' => 'category', 'category_id' => $categoryId, 'category_ids' => json_encode([$categoryId]),
                 'layout' => $layout, 'item_limit' => $layout === 'grid' ? 8 : 12, 'show_link' => true, 'is_active' => true,
                 'sort_order' => $order,
                 'created_at' => now(), 'updated_at' => now(),
@@ -203,36 +215,63 @@ class HomeSectionController extends Controller
         Cache::forget(self::CACHE_KEY);
     }
 
+    /** البلوك الخاص بقسم واحد (البلوكات التي تجمع أكثر من قسم لا يغيّرها نموذج القسم) */
+    public static function singleCategoryBlock(int $categoryId): ?object
+    {
+        return DB::table('home_sections')->where('type', 'products')->where('source', 'category')->where('category_id', $categoryId)
+            ->get()->first(fn ($b) => self::catIds($b) === [$categoryId]);
+    }
+
+    /** طريقة عرض كل قسم في الصفحة الرئيسية: [category_id => carousel|grid] */
+    public static function categoryLayouts(): array
+    {
+        $out = [];
+        foreach (DB::table('home_sections')->where('type', 'products')->where('source', 'category')->get() as $b) {
+            $ids = self::catIds($b);
+            if (count($ids) === 1) {
+                $out[$ids[0]] = $b->layout;
+            }
+        }
+
+        return $out;
+    }
+
     // ===== أدوات داخلية =====
 
     private function validated(Request $request): array
     {
-        $request->merge(['category_id' => $request->input('category_id') ?: null]);
+        $request->merge(['category_ids' => array_values(array_filter((array) $request->input('category_ids', [])))]);
         $d = $request->validate([
             'title' => ['nullable', 'string', 'max:120'],
             'source' => ['required', Rule::in(array_keys(self::SOURCES))],
-            'category_id' => ['nullable', 'required_if:source,category', 'integer', 'exists:categories,id'],
+            'category_ids' => ['nullable', 'required_if:source,category', 'array', 'max:30'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
             'layout' => ['required', 'in:carousel,grid'],
             'item_limit' => ['required', 'integer', 'min:2', 'max:24'],
             'show_link' => ['nullable', 'boolean'],
         ], [
             'source.required' => 'اختر مصدر المنتجات.',
-            'category_id.required_if' => 'اختر القسم الذي تُعرض منتجاته.',
-            'category_id.exists' => 'القسم المختار غير موجود.',
+            'category_ids.required_if' => 'اختر قسماً واحداً على الأقل.',
+            'category_ids.max' => 'الحد الأقصى 30 قسماً في البلوك.',
+            'category_ids.*.exists' => 'قسم مختار غير موجود.',
             'layout.required' => 'اختر طريقة العرض.',
             'item_limit.min' => 'أقل عدد منتجين.',
             'item_limit.max' => 'أكثر عدد 24 منتجاً.',
             'title.max' => 'العنوان طويل جداً.',
         ]);
+        $ids = array_values(array_unique(array_map('intval', $d['category_ids'] ?? [])));
         if ($d['source'] === 'category' && empty($d['title'])) {
-            $d['title'] = DB::table('categories')->where('id', $d['category_id'])->value('name_ar');
+            // بدون عنوان: أسماء الأقسام، مثل «سماعات وشواحن»
+            $names = DB::table('categories')->whereIn('id', $ids)->pluck('name_ar', 'id');
+            $list = array_values(array_filter(array_map(fn ($id) => $names[$id] ?? null, $ids)));
+            $d['title'] = count($list) > 2 ? implode('، ', array_slice($list, 0, -1)).' و'.end($list) : implode(' و', $list);
         }
         if (empty($d['title'])) {
             $d['title'] = self::SOURCES[$d['source']];
         }
-        if ($d['source'] !== 'category') {
-            $d['category_id'] = null;
-        }
+        $d['category_ids'] = $d['source'] === 'category' ? json_encode($ids) : null;
+        // البلوك المرتبط بنموذج القسم يبقى مرتبطاً بقسمه الأول
+        $d['category_id'] = $d['source'] === 'category' ? ($ids[0] ?? null) : null;
         $d['show_link'] = (bool) ($d['show_link'] ?? true);
 
         return $d;
@@ -240,17 +279,19 @@ class HomeSectionController extends Controller
 
     private function find(int $id): array
     {
-        return $this->present(DB::table('home_sections as h')->leftJoin('categories as c', 'c.id', '=', 'h.category_id')
-            ->where('h.id', $id)->first(['h.*', 'c.name_ar as category_name']));
+        return $this->present(DB::table('home_sections')->find($id));
     }
 
     private function present(object $s): array
     {
         $count = $s->type === 'products' ? count(self::products($s)) : null;
+        $ids = self::catIds($s);
+        $names = $ids ? DB::table('categories')->whereIn('id', $ids)->pluck('name_ar', 'id') : collect();
 
         return [
             'id' => $s->id, 'type' => $s->type, 'title' => $s->title, 'source' => $s->source,
-            'category_id' => $s->category_id, 'category_name' => $s->category_name ?? null,
+            'category_ids' => $ids,
+            'category_names' => array_values(array_filter(array_map(fn ($id) => $names[$id] ?? null, $ids))),
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
             'is_active' => (bool) $s->is_active, 'products' => $count,
         ];
