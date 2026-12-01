@@ -29,14 +29,16 @@
     $('cgCrumbs').innerHTML = '<a href="index.html">الرئيسية</a>' +
       data.trail.map(t => `<span aria-hidden="true">‹</span><a href="${t.url ? esc(t.url) : '/c/' + encodeURIComponent(t.slug)}">${esc(t.name)}</a>`).join('') +
       `<span aria-hidden="true">‹</span><span aria-current="page">${esc(c.name)}</span>`;
-    const brand = isBrand();
+    const brand = isBrand(), deals = data.kind === 'deals', flat = brand || deals;
     $('cgTitle').textContent = brand && c.name_en && c.name_en !== c.name ? `${c.name} ${c.name_en}` : c.name;
-    $('cgDesc').hidden = !(brand && c.description);
-    $('cgDesc').textContent = (brand && c.description) || '';
+    $('cgDesc').hidden = !(flat && c.description);
+    $('cgDesc').textContent = (flat && c.description) || '';
     document.querySelector('.cg-head').classList.toggle('cg-brand', brand);
+    document.querySelector('.cg-head').classList.toggle('cg-deals', deals);
     if (c.image) { $('cgImg').hidden = false; $('cgImg').innerHTML = `<img src="${esc(c.image)}" alt="${esc(c.alt)}">`; }
+    if (deals) { $('cgImg').hidden = false; $('cgImg').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="m9 15 6-6M9.5 9.5h.01M14.5 14.5h.01"/></svg>'; }
     // الأقسام الفرعية بصورها
-    $('cgSubs').hidden = brand || !data.children.length;
+    $('cgSubs').hidden = flat || !data.children.length;
     $('cgSubs').innerHTML = data.children.map(s => `
       <a href="/c/${encodeURIComponent(s.slug)}" class="cg-sub">
         <span class="cg-sub-img">${s.image ? `<img src="${esc(s.image)}" alt="${esc(s.alt)}" loading="lazy">` : `<b>${esc(s.name.trim().charAt(0))}</b>`}</span>
@@ -44,12 +46,17 @@
         <small>${word(s.count)}</small>
       </a>`).join('');
     // فلاتر: الأقسام الفرعية والعلامات الموجودة في المنتجات
-    $('cgSubLegend').textContent = brand ? 'القسم' : 'القسم الفرعي';
+    $('cgSubLegend').textContent = flat ? 'القسم' : 'القسم الفرعي';
     $('cgSubGroup').hidden = !data.children.some(s => s.count);
     $('cgSubFilter').innerHTML = data.children.filter(s => s.count).map(s => `<label class="spf-check"><input type="checkbox" value="${s.id}"> ${esc(s.name)} <span class="spf-n">(${s.count})</span></label>`).join('');
     const brands = {};
     data.products.forEach(p => { if (p.brand_id) brands[p.brand_id] = brands[p.brand_id] || { name: p.brand, n: 0 }; if (p.brand_id) brands[p.brand_id].n++; });
     $('cgBrandGroup').hidden = brand || !Object.keys(brands).length;
+    if (deals && !data.products.length) {
+      $('cgEmptyTitle').textContent = 'لا توجد عروض حالياً';
+      $('cgEmptyText').textContent = 'العروض الجديدة تظهر هنا تلقائياً أول ما يتوفر خصم على أي منتج. تابعنا!';
+      document.querySelector('.sp-suggest').innerHTML = '<a href="index.html">الصفحة الرئيسية</a><button type="button" class="link-btn" data-open-drawer>كل الأقسام</button>';
+    }
     if (brand && !data.products.length) {
       $('cgEmptyTitle').textContent = `لا توجد منتجات ${c.name} حالياً`;
       $('cgEmptyText').textContent = 'تصفّح علامات تجارية أخرى، أو عُد لاحقاً.';
@@ -125,11 +132,16 @@
   async function start() {
     if ('__CATEGORY__' in window) data = window.__CATEGORY__ && window.__CATEGORY__.missing ? null : window.__CATEGORY__;
     else {
-      const qs = new URLSearchParams(location.search), b = qs.get('b'), slug = qs.get('c');
-      if ((b || slug) && typeof Api !== 'undefined') { try { data = await Api.get(b ? 'brands/' + encodeURIComponent(b) : 'categories/' + encodeURIComponent(slug)); } catch (e) { data = null; } }
+      const qs = new URLSearchParams(location.search), b = qs.get('b'), slug = qs.get('c'), deals = qs.has('deals');
+      if ((b || slug || deals) && typeof Api !== 'undefined') { try { data = await Api.get(deals ? 'deals' : b ? 'brands/' + encodeURIComponent(b) : 'categories/' + encodeURIComponent(slug)); } catch (e) { data = null; } }
     }
     if (!data) return notFound();
     if (!('__CATEGORY__' in window)) document.title = isBrand() ? `منتجات ${data.category.name} | متجري` : `${data.category.name} | متجري`;
+    // العروض: الترتيب الافتراضي «الخصم الأكبر»
+    if (data.kind === 'deals') {
+      state.sort = 'discount'; $('spSort').value = 'discount';
+      document.querySelectorAll('.nbar a').forEach(a => { const on = a.dataset.nav === 'deals'; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    }
     head();
     render();
   }

@@ -17,6 +17,7 @@ use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreBrandController;
 use App\Http\Controllers\StoreCategoryController;
+use App\Http\Controllers\StoreDealsController;
 use App\Http\Controllers\StoreProductController;
 use App\Http\Controllers\StoreSearchController;
 use App\Http\Controllers\Admin\SystemController as AdminSystem;
@@ -37,6 +38,7 @@ Route::get('/', fn () => response()->file(public_path('index.html')));
 Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '[^/]+');
 Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
 Route::get('b/{slug}', [StoreBrandController::class, 'page'])->where('slug', '[^/]+');
+Route::get('deals', [StoreDealsController::class, 'page']);
 // رابط قصير للمنتج برقمه (من السلة): يحوّل لصفحة المنتج
 Route::get('item/{id}', function (int $id) {
     $slug = \Illuminate\Support\Facades\DB::table('products')->where('id', $id)->value('slug');
@@ -124,6 +126,7 @@ Route::prefix('api')->group(function () {
     // صفحة القسم: القسم وأقسامه الفرعية ومنتجاته
     Route::get('categories/{slug}', [StoreCategoryController::class, 'json'])->where('slug', '[^/]+');
     Route::get('brands/{slug}', [StoreBrandController::class, 'json'])->where('slug', '[^/]+');
+    Route::get('deals', [StoreDealsController::class, 'json']);
 
     // بيانات منتج للعملاء
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');

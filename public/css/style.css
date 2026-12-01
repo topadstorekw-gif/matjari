@@ -2076,3 +2076,5 @@ body.site-closed { overflow: hidden; }
 .cat-skel > .skel-box:last-child { height: 12px; margin-top: 8px; }
 .cat-none { grid-column: 1 / -1; color: #565959; text-align: center; padding: 20px 0; }
 .brand-skel { min-height: 120px; }
+.cg-deals .cg-img { display: grid; place-items: center; background: #fde8e2; border-color: #f6c9bc; }
+.cg-deals .cg-img svg { width: 34px; height: 34px; fill: none; stroke: #c7511f; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
