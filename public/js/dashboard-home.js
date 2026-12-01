@@ -143,6 +143,7 @@
     const id = Number(e.target.value);
     picked = e.target.checked ? [...picked.filter(x => x !== id), id] : picked.filter(x => x !== id);
     form.querySelector('[data-for="category_ids"]').textContent = '';
+    $('hsFormMsg').textContent = '';
     renderChips();
   });
   $('hsChips').addEventListener('click', e => {
