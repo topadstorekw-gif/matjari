@@ -304,6 +304,11 @@ function applyAccountSettings(s) {
 
   // أزرار الدخول في الهيدر: تختفي إذا توقف الخياران، وتفتح الخيار المتاح فقط
   document.querySelectorAll('[data-open-auth]').forEach(el => {
+    // بطاقات صفحة الدفع: كل بطاقة تخص خياراً واحداً، فتختفي إذا توقف خيارها
+    if (el.closest('.co-choices')) {
+      el.hidden = el.dataset.openAuth === 'login' ? !login : !register;
+      return;
+    }
     el.hidden = !any;
     if (only) el.dataset.openAuth = only;
   });

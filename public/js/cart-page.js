@@ -5,14 +5,6 @@
   const fmt = n => Number(n).toFixed(3);
   const kwd = n => `${fmt(n)} د.ك`;
 
-  // نفس أسعار الشحن المبدئية في قاعدة البيانات
-  const SHIPPING = {
-    KW: { price: 1.5, freeOver: 10, eta: 'التوصيل خلال 1-2 يوم عمل' },
-    SA: { price: 4, freeOver: 30, eta: 'التوصيل خلال 3-5 أيام عمل' },
-    AE: { price: 4, freeOver: 30, eta: 'التوصيل خلال 3-5 أيام عمل' },
-    QA: { price: 4, freeOver: 30, eta: 'التوصيل خلال 3-5 أيام عمل' },
-    OM: { price: 4, freeOver: 30, eta: 'التوصيل خلال 3-6 أيام عمل' }
-  };
 
   // كوبونات تجريبية للتصميم (تُدار لاحقاً من لوحة التحكم)
   const COUPONS = {
@@ -25,19 +17,14 @@
     get: (k, d) => { try { return sessionStorage.getItem(k) || d; } catch (e) { return d; } },
     set: (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) { /* */ } }
   };
-  let country = store.get('cart-country', 'KW');
   let coupon = store.get('cart-coupon', '');
 
-  // قائمة الدول
-  $('shipCountry').innerHTML = COUNTRIES.map(c => `<option value="${c.code}"${c.code === country ? ' selected' : ''}>${c.name}</option>`).join('');
-  $('shipCountry').addEventListener('change', e => { country = e.target.value; store.set('cart-country', country); render(); });
 
   // ===== الحسابات =====
   function totals() {
     const items = Cart.items();
     const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0);
     const count = items.reduce((a, i) => a + i.qty, 0);
-    const ship = SHIPPING[country] || SHIPPING.KW;
     let discount = 0, freeShipCoupon = false, couponError = '';
     const c = COUPONS[coupon];
     if (c && count) {
@@ -49,9 +36,8 @@
       if (c.type === 'free_shipping') freeShipCoupon = true;
     }
     discount = Math.round(discount * 1000) / 1000;
-    const freeShip = freeShipCoupon || subtotal >= ship.freeOver;
-    const shipping = count ? (freeShip ? 0 : ship.price) : 0;
-    return { items, count, subtotal, discount, shipping, total: subtotal - discount + shipping, ship, freeShip, couponError };
+    // التوصيل يُختار ويُحسب في صفحة الدفع
+    return { items, count, subtotal, discount, freeShip: freeShipCoupon, total: subtotal - discount, couponError };
   }
 
   // ===== عرض المنتجات =====
@@ -120,12 +106,11 @@
     $('sumDiscountRow').hidden = !t.discount;
     $('sumCoupon').textContent = coupon ? `(${coupon})` : '';
     $('sumDiscount').textContent = `− ${kwd(t.discount)}`;
-    $('sumShipping').innerHTML = empty ? '—' : t.shipping ? kwd(t.shipping) : '<span class="free">مجاني</span>';
+    $('sumShipping').innerHTML = empty ? '—' : t.freeShip ? '<span class="free">مجاني</span>' : '<span class="later">يُحدد عند الدفع</span>';
     $('sumTotal').textContent = kwd(t.total);
-    $('shipEta').textContent = t.ship.eta;
     $('stickyTotal').textContent = kwd(t.total);
     $('cartSticky').hidden = empty;
-    $('checkoutBtn').disabled = empty;
+    $('checkoutBtn').classList.toggle('disabled', empty);
 
     // رسالة الكوبون
     const msg = $('couponMsg');
@@ -203,13 +188,6 @@
     render();
   });
 
-  // الدفع: صفحة الدفع تُبنى في خطوة الطلبات
-  const checkout = () => {
-    $('checkoutMsg').textContent = 'إتمام الطلب سيتوفر قريباً.';
-    setTimeout(() => { $('checkoutMsg').textContent = ''; }, 3000);
-  };
-  $('checkoutBtn').addEventListener('click', checkout);
-  $('stickyCheckout').addEventListener('click', () => { checkout(); $('checkoutBtn').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
   // إضافة من «قد يعجبك أيضاً» مع نفس حركة التحميل
   $('recommendGrid').addEventListener('click', e => {

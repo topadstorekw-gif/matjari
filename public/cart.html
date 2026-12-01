@@ -316,17 +316,14 @@
         <div class="cbox sum">
           <h2 id="sumTitle">ملخص الطلب</h2>
 
-          <label class="sum-label" for="shipCountry">الشحن إلى</label>
-          <select id="shipCountry" class="sum-select"></select>
-          <p class="sum-eta" id="shipEta"></p>
 
           <dl class="sum-rows">
             <div><dt>المجموع الفرعي <span id="sumCount"></span></dt><dd id="sumSubtotal"></dd></div>
             <div class="disc" id="sumDiscountRow" hidden><dt>الخصم <span id="sumCoupon"></span></dt><dd id="sumDiscount"></dd></div>
-            <div><dt>الشحن</dt><dd id="sumShipping"></dd></div>
-            <div class="total"><dt>الإجمالي</dt><dd id="sumTotal"></dd></div>
+            <div><dt>التوصيل</dt><dd id="sumShipping"></dd></div>
+            <div class="total"><dt>الإجمالي قبل التوصيل</dt><dd id="sumTotal"></dd></div>
           </dl>
-          <p class="sum-vat">الأسعار بالدينار الكويتي وتشمل كل الرسوم.</p>
+          <p class="sum-vat">رسوم التوصيل تُضاف في صفحة الدفع: 2.000 د.ك خلال 24 ساعة، أو 3.000 د.ك خلال 3-4 ساعات.</p>
 
           <form class="coupon" id="couponForm" novalidate>
             <label class="sum-label" for="couponInput">كود الخصم</label>
@@ -337,12 +334,11 @@
             <p class="coupon-msg" id="couponMsg" role="status"></p>
           </form>
 
-          <button type="button" class="btn-yellow checkout-btn" id="checkoutBtn">التوجه إلى الدفع</button>
-          <p class="checkout-msg" id="checkoutMsg" role="status"></p>
+          <a href="checkout.html" class="btn-yellow checkout-btn" id="checkoutBtn">التوجه إلى الدفع</a>
 
           <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>دفع آمن ومشفّر</p>
           <div class="pay-methods" aria-label="طرق الدفع">
-            <span class="pm knet">KNET</span><span class="pm visa">VISA</span><span class="pm mc">Mastercard</span><span class="pm apple">Apple Pay</span><span class="pm cod">الدفع عند الاستلام</span>
+            <span class="pm cod">الدفع عند الاستلام</span>
           </div>
         </div>
 
@@ -364,7 +360,7 @@
   <!-- شريط الدفع الثابت على الجوال -->
   <div class="cart-sticky" id="cartSticky">
     <div><small>الإجمالي</small><b id="stickyTotal"></b></div>
-    <button type="button" class="btn-yellow" id="stickyCheckout">التوجه إلى الدفع</button>
+    <a href="checkout.html" class="btn-yellow" id="stickyCheckout">التوجه إلى الدفع</a>
   </div>
 </main>
 

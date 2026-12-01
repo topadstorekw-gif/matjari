@@ -96,7 +96,7 @@ const Cart = (function () {
       <p class="cd-note">الشحن والخصومات تُحسب في صفحة الدفع.</p>
       <div class="cd-actions">
         <button type="button" class="cd-btn cd-continue">متابعة التسوق</button>
-        <a href="#" class="cd-btn cd-checkout">التوجه إلى الدفع</a>
+        <a href="checkout.html" class="cd-btn cd-checkout">التوجه إلى الدفع</a>
       </div>
       <a href="cart.html" class="cd-full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>عرض السلة كاملة</a>
     </div>`;
@@ -164,8 +164,7 @@ const Cart = (function () {
   drawer.querySelector('.cd-close').addEventListener('click', close);
   drawer.querySelector('.cd-continue').addEventListener('click', close);
   drawer.querySelector('.cd-checkout').addEventListener('click', e => {
-    e.preventDefault();   // صفحة الدفع تُبنى في خطوة الطلبات والدفع
-    if (!count()) return;
+    if (!count()) e.preventDefault();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawer.classList.contains('open')) close(); });
 
