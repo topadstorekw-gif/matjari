@@ -12,10 +12,10 @@
 
   // ===== التنقل بين الصفحات =====
   const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', settings: 'الإعدادات' };
-  function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); }
+  function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); document.documentElement.classList.remove('side-open'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
-    document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n === el || (v !== 'soon' && n.dataset.v === v)));
+    document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', el && el.classList.contains('nav') ? n === el : (v !== 'soon' && n.dataset.v === v && !n.dataset.go)));
     const title = v === 'soon' ? (el && el.dataset.title) || 'قريباً' : TITLES[v];
     $('ttl').textContent = title;
     if (v === 'soon') $('soonTitle').textContent = title + ' · قريباً';
@@ -27,9 +27,13 @@
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-v]');
-    if (b) view(b.dataset.v, b.classList.contains('nav') ? b : null);
+    if (b) {
+      view(b.dataset.v, b.classList.contains('nav') ? b : null);
+      // اختصار لقسم داخل الصفحة (مثل الشحن داخل الإعدادات، والبنر داخل واجهة المتجر)
+      if (b.dataset.go) setTimeout(() => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+    }
   });
-  $('burger').addEventListener('click', () => { $('side').classList.add('open'); $('shade').classList.add('on'); });
+  $('burger').addEventListener('click', () => { $('side').classList.add('open'); $('shade').classList.add('on'); document.documentElement.classList.add('side-open'); $('side').scrollTop = Math.max(0, ($('side').querySelector('.nav.on')?.offsetTop || 0) - 120); });
   $('shade').addEventListener('click', closeSide);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSide(); });
 

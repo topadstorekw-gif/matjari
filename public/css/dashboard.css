@@ -808,10 +808,20 @@ a.cbtn { text-decoration: none; }
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .side {
-    position: fixed; top: 0; bottom: 0; right: 0; width: 260px;
+    position: fixed; top: 0; bottom: 0; right: 0; width: min(280px, 86vw);
+    /* الآيفون: الارتفاع الحقيقي للشاشة (بدون شريط Safari) والتمرير داخل القائمة فقط */
+    height: 100%; height: 100dvh; max-height: 100dvh;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+    padding-top: max(16px, env(safe-area-inset-top, 0px));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     transform: translateX(100%); visibility: hidden;
     transition: transform .2s, visibility .2s;
   }
+  .side > * { flex-shrink: 0; }
+  .me { margin-top: 16px; }
+  /* الصفحة خلف القائمة لا تتحرك أثناء فتحها */
+  html.side-open, html.side-open body { overflow: hidden; overscroll-behavior: none; }
+  .shade.on { touch-action: none; }
   .side.open { transform: none; visibility: visible; box-shadow: 0 0 30px rgba(0, 0, 0, .4); }
   .shade.on { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 35; }
   .burger { display: grid; }
@@ -1079,3 +1089,4 @@ tr.click:hover td { background: var(--soft); }
 .d-logo i.has-img { background: #fff; padding: 2px; overflow: hidden; }
 .d-logo i.has-img img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .d-logo b { font: inherit; }
+#shippingCard, #heroForm { scroll-margin-top: 76px; }
