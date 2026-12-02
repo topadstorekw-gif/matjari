@@ -377,28 +377,40 @@
   }
 
   // ===== العميل المسجّل: تعبئة بياناته وعنوانه الافتراضي =====
+  // عند فتح الصفحة وهو داخل حسابه، أو بعد تسجيل الدخول من نافذة الدخول في نفس الصفحة (بدون تحديث)
+  let filledFor = null;
+  async function prefill(c) {
+    if (!c || filledFor === c.id) return;
+    filledFor = c.id;
+    const step1 = document.querySelector('[aria-labelledby="s1"]');
+    if (step1) step1.innerHTML = `<h2 id="s1"><span class="co-num">1</span>حسابك</h2><p class="co-who">تطلب باسم <b>${String(c.name).replace(/[<>&]/g, '')}</b> · <a href="account.html" class="link-btn">حسابي</a></p>`;
+    const set = (id, v) => { const el = $(id); if (el && !el.value && v) { el.value = v; el.closest('.field')?.classList.remove('invalid'); } };
+    set('coName', c.name); set('coEmail', c.email);
+    const wrap = $('coPhone').closest('.phone-field');
+    if (!$('coPhone').value && c.phone) { wrap.setCountry?.(c.phone_country); $('coPhone').value = c.phone; $('coPhone').closest('.field')?.classList.remove('invalid'); }
+    try {
+      await settingsReady;   // قائمة الدول المتاحة أولاً
+      const { addresses } = await Api.get('account/addresses');
+      const a = addresses.find(x => x.is_default) || addresses[0];
+      if (!a || ![...country.options].some(o => o.value === a.country_code)) return;
+      // لا نغيّر عنواناً بدأ العميل بكتابته
+      if ($('coArea').value.trim() || $('coStreet').value.trim() || $('coHouse').value.trim()) return;
+      country.value = a.country_code; applyCountry(); quote(); drawPayments();
+      if (![...$('coGov').options].some(o => o.value === a.city)) $('coGov').insertAdjacentHTML('beforeend', `<option>${String(a.city).replace(/[<>&]/g, '')}</option>`);
+      $('coGov').value = a.city;
+      set('coArea', a.area); set('coBlock', a.block); set('coCity', a.city_name || ''); set('coStreet', a.street); set('coAvenue', a.avenue); set('coHouse', a.building);
+      set('coFloor', a.floor); set('coApt', a.apartment); set('coDirections', a.notes);
+      $('coFormErr').textContent = '';
+    } catch (e) { /* بدون عنوان محفوظ */ }
+  }
   if (typeof Api !== 'undefined') {
-    Api.get('account/me').then(async r => {
-      const c = r.customer;
-      if (!c) return;
-      const step1 = document.querySelector('[aria-labelledby="s1"]');
-      if (step1) step1.innerHTML = `<h2 id="s1"><span class="co-num">1</span>حسابك</h2><p class="co-who">تطلب باسم <b>${c.name.replace(/[<>&]/g, '')}</b> · <a href="account.html" class="link-btn">حسابي</a></p>`;
-      const set = (id, v) => { if ($(id) && !$(id).value && v) $(id).value = v; };
-      set('coName', c.name); set('coEmail', c.email);
-      const wrap = $('coPhone').closest('.phone-field');
-      if (!$('coPhone').value) { wrap.setCountry?.(c.phone_country); $('coPhone').value = c.phone; }
-      try {
-        await settingsReady;   // قائمة الدول المتاحة أولاً
-        const { addresses } = await Api.get('account/addresses');
-        const a = addresses.find(x => x.is_default) || addresses[0];
-        if (!a || ![...country.options].some(o => o.value === a.country_code)) return;
-        country.value = a.country_code; applyCountry(); quote(); drawPayments();
-        if (![...$('coGov').options].some(o => o.value === a.city)) $('coGov').insertAdjacentHTML('beforeend', `<option>${a.city}</option>`);
-        $('coGov').value = a.city;
-        set('coArea', a.area); set('coBlock', a.block); set('coStreet', a.street); set('coHouse', a.building);
-        set('coFloor', a.floor); set('coApt', a.apartment); set('coDirections', a.notes);
-      } catch (e) { /* بدون عنوان محفوظ */ }
-    }).catch(() => {});
+    Api.get('account/me').then(r => prefill(r.customer)).catch(() => {});
+    document.addEventListener('customer:login', e => {
+      prefill(e.detail);
+      // إشعار بسيط أن البيانات عُبّئت
+      const who = document.querySelector('.co-who');
+      if (who) { who.classList.add('co-who-flash'); setTimeout(() => who.classList.remove('co-who-flash'), 1600); }
+    });
   }
 
   render();

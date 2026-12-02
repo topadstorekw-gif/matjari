@@ -2160,3 +2160,5 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .pg-body ul { list-style: disc; }
 .pg-body ol { list-style: decimal; }
 .pg-body li::marker { color: #e77600; }
+.co-who-flash { animation: coWho 1.6s ease; border-radius: 6px; }
+@keyframes coWho { 0% { background: #e6f4ef; } 100% { background: transparent; } }
