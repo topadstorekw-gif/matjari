@@ -38,6 +38,7 @@
     <button class="nav" data-v="soon" data-title="الشحن والدول"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الشحن والدول</button>
     <button class="nav" data-v="payments"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>بوابات الدفع</button>
     <button class="nav" data-v="notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>الإشعارات</button>
+    <button class="nav" data-v="backups" id="navBackups" hidden><svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>النسخ الاحتياطي</button>
     <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 
     <div class="me">
@@ -976,6 +977,44 @@
         </form>
       </section>
 
+      <section id="backups" class="view" hidden>
+        <div class="head">
+          <div><h2>النسخ الاحتياطي</h2><p>نسخة كاملة من المتجر في ملف واحد: قاعدة البيانات والصور والإعدادات. للحفظ أو للنقل إلى سيرفر آخر.</p></div>
+        </div>
+
+        <div class="card">
+          <h3>إنشاء نسخة احتياطية</h3>
+          <p class="s">تشمل المنتجات والأقسام والطلبات والعملاء والإعدادات وكل الصور المرفوعة. <span id="bkSizeHint"></span></p>
+          <div class="bk-create">
+            <div class="fld"><label for="bkPass">كلمة مرور للنسخة <span class="opt">(اختياري، يُنصح بها)</span></label>
+              <input class="fi ltr" id="bkPass" type="password" autocomplete="new-password" maxlength="100" placeholder="6 أحرف على الأقل">
+              <small class="hint">تشفّر الملف. احفظها جيداً: بدونها لا يمكن استعادة النسخة.</small><small class="ferr" data-err="password"></small></div>
+            <button type="button" class="btn" id="bkCreate">إنشاء نسخة احتياطية الآن</button>
+          </div>
+          <span class="save-msg" id="bkMsg" role="status"></span>
+          <p class="bk-warn">🔒 ملف النسخة يحتوي بيانات العملاء ومفتاح تشفير المتجر. نزّله واحفظه في مكان آمن ولا ترسله لأحد.</p>
+        </div>
+
+        <div class="card">
+          <h3>النسخ المحفوظة على السيرفر</h3>
+          <p class="s">في المجلد <code id="bkFolder" dir="ltr"></code>. يمكنك أيضاً رفع ملف نسخة لهذا المجلد بمدير الملفات ليظهر هنا.</p>
+          <ul class="bk-list" id="bkList"></ul>
+        </div>
+
+        <div class="card bk-restore">
+          <h3>استعادة نسخة احتياطية</h3>
+          <p class="s">⚠️ الاستعادة <b>تستبدل كل بيانات المتجر الحالية</b> (المنتجات والطلبات والعملاء والإعدادات وحساب المدير) بمحتوى النسخة. قبل الاستعادة نحفظ نسخة أمان تلقائية من الوضع الحالي.</p>
+          <div class="form-grid">
+            <div class="fld"><label for="bkSource">النسخة</label><select class="fi" id="bkSource"></select></div>
+            <div class="fld" id="bkFileBox" hidden><label for="bkFile">ملف النسخة (ZIP)</label><input class="fi" id="bkFile" type="file" accept=".zip,application/zip"><small class="hint" id="bkLimit"></small></div>
+            <div class="fld"><label for="bkRPass">كلمة مرور النسخة <span class="opt">(إن وُجدت)</span></label><input class="fi ltr" id="bkRPass" type="password" autocomplete="off" maxlength="100"></div>
+            <div class="fld"><label for="bkConfirm">للتأكيد اكتب: <b>استعادة</b></label><input class="fi" id="bkConfirm" maxlength="10" autocomplete="off"></div>
+          </div>
+          <small class="ferr" data-err="restore"></small>
+          <div class="bk-foot"><span class="save-msg" id="bkRMsg" role="status"></span><button type="button" class="btn danger" id="bkRestore">استعادة النسخة</button></div>
+        </div>
+      </section>
+
       <section id="customers" class="view" hidden>
         <div id="cuList">
           <div class="head mb">
@@ -1239,6 +1278,7 @@
 <script src="js/dashboard-customers.js"></script>
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>
+<script src="js/dashboard-backups.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>
 </body>

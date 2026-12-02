@@ -62,20 +62,70 @@ $old = $_POST + [
     'db_host' => 'localhost', 'db_port' => '3306', 'db_name' => '', 'db_user' => '', 'db_pass' => '',
     'admin_name' => 'مدير المتجر', 'admin_username' => 'admin', 'admin_email' => '', 'admin_password' => 'admin',
 ];
+// استعادة من نسخة احتياطية (نقل المتجر من سيرفر آخر)
+$mode = ($_POST['mode'] ?? 'fresh') === 'restore' ? 'restore' : 'fresh';
+$backupDir = $base.'/storage/app/backups';
+$serverBackups = array_map('basename', glob($backupDir.'/*.zip') ?: []);
+rsort($serverBackups);
+$restored = null;
 
 // ===== التركيب =====
 if (! $installed && $allOk && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (! hash_equals($_SESSION['install_token'], (string) ($_POST['token'] ?? ''))) {
         $errors[] = 'انتهت صلاحية الصفحة. حدّثها وحاول مرة أخرى.';
     }
-    foreach (['db_host' => 'خادم قاعدة البيانات', 'db_name' => 'اسم قاعدة البيانات', 'db_user' => 'مستخدم قاعدة البيانات',
-              'admin_name' => 'اسم المدير', 'admin_username' => 'اسم المستخدم', 'admin_password' => 'كلمة مرور المدير'] as $k => $label) {
+    $required = ['db_host' => 'خادم قاعدة البيانات', 'db_name' => 'اسم قاعدة البيانات', 'db_user' => 'مستخدم قاعدة البيانات'];
+    if ($mode === 'fresh') {
+        $required += ['admin_name' => 'اسم المدير', 'admin_username' => 'اسم المستخدم', 'admin_password' => 'كلمة مرور المدير'];
+    }
+    foreach ($required as $k => $label) {
         if (trim((string) $old[$k]) === '') {
             $errors[] = "اكتب {$label}.";
         }
     }
-    if (! filter_var($old['admin_email'], FILTER_VALIDATE_EMAIL)) {
+    if ($mode === 'fresh' && ! filter_var($old['admin_email'], FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'اكتب بريداً إلكترونياً صحيحاً للمدير.';
+    }
+
+    // ملف النسخة: مرفوع من الجهاز، أو موجود في مجلد النسخ على السيرفر
+    $backupPath = null;
+    $backupKey = null;
+    if ($mode === 'restore' && ! $errors) {
+        if (! class_exists('ZipArchive')) {
+            $errors[] = 'إضافة PHP «zip» غير مثبتة. ثبّتها من App Store ← PHP-8.3 ← Setting ← Install extensions.';
+        } elseif (! empty($_FILES['backup']['name'])) {
+            if (($_FILES['backup']['error'] ?? 1) !== UPLOAD_ERR_OK) {
+                $errors[] = 'تعذّر رفع ملف النسخة. غالباً حجمه أكبر من حد الرفع في السيرفر ('.ini_get('upload_max_filesize').'). ارفعه بمدير الملفات إلى المجلد matjari-app/storage/app/backups ثم اختره من القائمة.';
+            } else {
+                @mkdir($backupDir, 0750, true);
+                $backupPath = $backupDir.'/restore-'.date('Y-m-d-His').'.zip';
+                if (! move_uploaded_file($_FILES['backup']['tmp_name'], $backupPath)) {
+                    $errors[] = 'تعذّر حفظ ملف النسخة على السيرفر.';
+                    $backupPath = null;
+                }
+            }
+        } elseif (in_array($_POST['backup_name'] ?? '', $serverBackups, true)) {
+            $backupPath = $backupDir.'/'.$_POST['backup_name'];
+        } else {
+            $errors[] = 'اختر ملف النسخة الاحتياطية.';
+        }
+        if ($backupPath && ! $errors) {
+            $zip = new ZipArchive;
+            $info = $zip->open($backupPath) === true ? json_decode((string) $zip->getFromName('info.json'), true) : null;
+            if (($info['app'] ?? '') !== 'matjari') {
+                $errors[] = 'هذا الملف ليس نسخة احتياطية من متجري.';
+            } else {
+                if (($_POST['backup_password'] ?? '') !== '') {
+                    $zip->setPassword((string) $_POST['backup_password']);
+                }
+                $secrets = json_decode((string) $zip->getFromName('secrets.json'), true);
+                $backupKey = $secrets['app_key'] ?? null;
+                if (! $backupKey) {
+                    $errors[] = ! empty($info['encrypted']) ? 'كلمة مرور النسخة غير صحيحة.' : 'ملف النسخة تالف.';
+                }
+            }
+            $zip->close();
+        }
     }
 
     // تجربة الاتصال بقاعدة البيانات
@@ -98,7 +148,7 @@ if (! $installed && $allOk && $_SERVER['REQUEST_METHOD'] === 'POST') {
             '# أُنشئ بواسطة معالج التركيب - لا تشارك هذا الملف مع أحد',
             'APP_NAME=Matjari',
             'APP_ENV=production',
-            'APP_KEY=base64:'.base64_encode(random_bytes(32)),
+            'APP_KEY='.($backupKey ?: 'base64:'.base64_encode(random_bytes(32))),
             'APP_DEBUG=false',
             'APP_URL='.$siteUrl,
             'APP_LOCALE=ar',
@@ -132,8 +182,17 @@ if (! $installed && $allOk && $_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 require $base.'/vendor/autoload.php';
                 $app = require $base.'/bootstrap/app.php';
+                $app->usePublicPath(__DIR__);   // مجلد public_html (الصور المرفوعة)
                 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
                 $kernel->bootstrap();
+                if ($mode === 'restore') {
+                    // استعادة: قاعدة البيانات والصور من النسخة، ثم تحديثات قاعدة البيانات
+                    $restored = $app->make(App\Services\Backup::class)->restore($backupPath, (string) ($_POST['backup_password'] ?? ''));
+                    file_put_contents($lockFile, date('c'));
+                    $done = true;
+                    $selfDeleted = @unlink(__FILE__);
+                    goto finished;
+                }
                 config(['install.admin' => [
                     'name' => trim($old['admin_name']),
                     'username' => trim($old['admin_username']),
@@ -151,8 +210,17 @@ if (! $installed && $allOk && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $selfDeleted = @unlink(__FILE__);
             } catch (Throwable $e) {
                 @unlink($envFile);   // نحذف الإعدادات حتى تستطيع المحاولة مرة أخرى
-                $errors[] = 'حدث خطأ أثناء إنشاء الجداول: '.$e->getMessage();
+                // نفرّغ قاعدة البيانات حتى تقبل المحاولة التالية
+                try {
+                    $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+                    foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+                        $pdo->exec('DROP TABLE IF EXISTS `'.str_replace('`', '``', $t).'`');
+                    }
+                } catch (Throwable) {
+                }
+                $errors[] = ($mode === 'restore' ? 'حدث خطأ أثناء الاستعادة: ' : 'حدث خطأ أثناء إنشاء الجداول: ').$e->getMessage();
             }
+            finished:
         }
     }
 }
@@ -201,6 +269,13 @@ if ($installed && ! $done) {
   .msg ul { margin: 0; padding-inline-start: 18px; }
   .warn { background: #fff1db; color: #7a4100; border: 1px solid #f5d199; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .mode { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; margin: 0; }
+  .mode:has(input:checked) { border-color: #e77600; background: #fff8ef; }
+  .mode input { width: 18px; height: 18px; margin-top: 2px; accent-color: #e77600; flex: none; }
+  .mode b { display: block; font-size: 15px; } .mode small { display: block; color: var(--mut); font-weight: 400; font-size: 12.5px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) { .modes { grid-template-columns: 1fr; } }
   @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .card { padding: 16px; } }
 </style>
 </head>
@@ -210,6 +285,14 @@ if ($installed && ! $done) {
 
 <?php if ($done): ?>
   <div class="card">
+  <?php if ($restored): ?>
+    <h1>تمت استعادة المتجر بنجاح ✓</h1>
+    <p class="sub">نُقلت كل البيانات من النسخة الاحتياطية<?= ! empty($restored['info']['store']) ? ' ('.h($restored['info']['store']).')' : '' ?>: <?= (int) ($restored['info']['rows'] ?? 0) ?> صف و<?= (int) $restored['files'] ?> صورة.</p>
+    <div class="msg ok" style="margin-top:14px">ادخل لوحة التحكم بنفس اسم المستخدم وكلمة المرور اللذين كانا في المتجر القديم.</div>
+    <div class="msg warn" style="margin-top:10px">بعد الدخول: فعّل إشعارات الجوال من جديد على أجهزتك، وتأكد من إعدادات البريد (SMTP) إذا تغيّر الدومين.</div>
+    <?php if (! $selfDeleted): ?><div class="msg warn" style="margin-top:10px">⚠ احذف الملف <b>install.php</b> من مجلد public_html الآن من قسم Files.</div><?php endif; ?>
+    <div class="actions"><a class="btn" href="/admin.html">دخول لوحة التحكم</a><a class="btn" style="background:#fff;border-color:var(--line)" href="/">عرض المتجر</a></div>
+  <?php else: ?>
     <h1>تم التركيب بنجاح ✓</h1>
     <p class="sub">أُنشئت قاعدة البيانات والمدير الأول. تستطيع الآن الدخول إلى لوحة التحكم.</p>
     <div class="msg ok" style="margin-top:14px">اسم المستخدم: <b class="ltr"><?= h($old['admin_username']) ?></b></div>
@@ -220,6 +303,7 @@ if ($installed && ! $done) {
       <div class="msg warn" style="margin-top:10px">⚠ كلمة مرور المدير ضعيفة. مناسبة للتجربة فقط، غيّرها قبل فتح المتجر للعملاء.</div>
     <?php endif; ?>
     <div class="actions"><a class="btn" href="/admin.html">دخول لوحة التحكم</a><a class="btn" style="background:#fff;border-color:var(--line)" href="/">عرض المتجر</a></div>
+  <?php endif; ?>
   </div>
 
 <?php elseif ($installed): ?>
@@ -257,8 +341,12 @@ if ($installed && ! $done) {
   </div>
 
   <?php if ($allOk): ?>
-  <form class="card" method="post" autocomplete="off">
+  <form class="card" method="post" autocomplete="off" enctype="multipart/form-data">
     <input type="hidden" name="token" value="<?= h($_SESSION['install_token']) ?>">
+    <div class="modes" role="radiogroup" aria-label="طريقة التركيب">
+      <label class="mode"><input type="radio" name="mode" value="fresh"<?= $mode === 'fresh' ? ' checked' : '' ?>><span><b>تركيب جديد</b><small>متجر جديد فارغ ببيانات تجريبية</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="restore"<?= $mode === 'restore' ? ' checked' : '' ?>><span><b>استعادة من نسخة احتياطية</b><small>نقل متجرك من سيرفر أو دومين آخر بكل بياناته</small></span></label>
+    </div>
     <?php if ($errors): ?>
       <div class="msg err" style="margin-bottom:16px"><ul><?php foreach ($errors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>
@@ -273,6 +361,25 @@ if ($installed && ! $done) {
       <div><label for="db_port">المنفذ</label><input class="ltr" id="db_port" name="db_port" value="<?= h($old['db_port']) ?>"><div class="hint">اتركه 3306</div></div>
     </div>
 
+    <div id="restoreBox"<?= $mode === 'restore' ? '' : ' hidden' ?>>
+      <h2 style="margin-top:22px">3) ملف النسخة الاحتياطية</h2>
+      <p class="sub" style="margin:-6px 0 14px;font-size:13px">أنشئ النسخة من المتجر القديم: <b>لوحة التحكم ← النسخ الاحتياطي</b> ثم نزّلها.</p>
+      <div class="grid">
+        <div class="full"><label for="backup">رفع ملف النسخة (ZIP)</label><input type="file" id="backup" name="backup" accept=".zip,application/zip" style="padding:9px 12px;height:auto">
+          <div class="hint">الحد الأقصى للرفع في هذا السيرفر: <?= h((string) ini_get('upload_max_filesize')) ?>. للملفات الأكبر: ارفعها بمدير الملفات إلى <b class="ltr">matjari-app/storage/app/backups</b> ثم حدّث الصفحة واخترها بالأسفل.</div></div>
+        <?php $serverBackups = array_map('basename', glob($backupDir.'/*.zip') ?: []); rsort($serverBackups); ?>
+        <?php if ($serverBackups): ?>
+        <div class="full"><label for="backup_name">أو اختر نسخة موجودة على السيرفر</label>
+          <select id="backup_name" name="backup_name" class="ltr" style="width:100%;height:44px;border:1px solid #a6a6a6;border-radius:8px;padding:0 10px;font:inherit">
+            <option value="">—</option>
+            <?php foreach ($serverBackups as $b): ?><option value="<?= h($b) ?>"<?= ($_POST['backup_name'] ?? '') === $b ? ' selected' : '' ?>><?= h($b) ?></option><?php endforeach; ?>
+          </select></div>
+        <?php endif; ?>
+        <div class="full"><label for="backup_password">كلمة مرور النسخة <span style="font-weight:400;color:var(--mut)">(إذا وضعت لها كلمة مرور)</span></label><input class="ltr" type="password" id="backup_password" name="backup_password"></div>
+      </div>
+    </div>
+
+    <div id="adminBox"<?= $mode === 'restore' ? ' hidden' : '' ?>>
     <h2 style="margin-top:22px">3) حساب المدير</h2>
     <div class="grid">
       <div><label for="admin_name">الاسم</label><input id="admin_name" name="admin_name" value="<?= h($old['admin_name']) ?>" required></div>
@@ -281,8 +388,23 @@ if ($installed && ! $done) {
       <div><label for="admin_password">كلمة المرور</label><input class="ltr" id="admin_password" name="admin_password" value="<?= h($old['admin_password']) ?>" required><div class="hint">للتجربة: admin. غيّرها قبل فتح المتجر للعملاء</div></div>
     </div>
 
-    <div class="actions"><button class="btn" type="submit">تركيب المتجر</button></div>
+    </div>
+
+    <div class="actions"><button class="btn" type="submit" id="goBtn"><?= $mode === 'restore' ? 'استعادة المتجر' : 'تركيب المتجر' ?></button></div>
   </form>
+  <script>
+    // التبديل بين التركيب الجديد والاستعادة
+    document.querySelectorAll('input[name=mode]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        var rest = document.querySelector('input[name=mode]:checked').value === 'restore';
+        document.getElementById('restoreBox').hidden = !rest;
+        document.getElementById('adminBox').hidden = rest;
+        document.querySelectorAll('#adminBox input').forEach(function (i) { i.required = !rest; });
+        document.getElementById('goBtn').textContent = rest ? 'استعادة المتجر' : 'تركيب المتجر';
+      });
+    });
+    document.querySelector('form').addEventListener('submit', function () { var b = document.getElementById('goBtn'); b.disabled = true; b.textContent = 'جارٍ العمل… لا تغلق الصفحة'; });
+  </script>
   <?php endif; ?>
 <?php endif; ?>
 

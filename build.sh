@@ -10,7 +10,7 @@ rsync -a ./ dist/matjari-app/ \
   --exclude dist --exclude public --exclude .env --exclude .git --exclude node_modules \
   --exclude tests --exclude 'storage/logs/*.log' --exclude 'storage/framework/sessions/*' \
   --exclude 'storage/framework/views/*.php' --exclude 'storage/framework/cache/data/*' \
-  --exclude 'storage/installed.lock' --exclude build.sh --exclude INSTALL.md --exclude phpunit.xml \
+  --exclude 'storage/installed.lock' --exclude 'storage/app/backups/*' --exclude build.sh --exclude INSTALL.md --exclude phpunit.xml \
   --exclude package.json --exclude vite.config.js --exclude resources/css --exclude resources/js
 rsync -a public/ dist/public_html/ --exclude 'uploads/*/'
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController as AdminAuth;
 use App\Http\Controllers\Admin\BrandController as AdminBrands;
 use App\Http\Controllers\Admin\CategoryController as AdminCategories;
+use App\Http\Controllers\Admin\BackupController as AdminBackups;
 use App\Http\Controllers\Admin\NotificationController as AdminNotifications;
 use App\Http\Controllers\Admin\OrderController as AdminOrders;
 use App\Http\Controllers\Admin\OverviewController as AdminOverview;
@@ -159,6 +160,14 @@ Route::prefix('api')->group(function () {
         Route::post('push/subscribe', [AdminNotifications::class, 'subscribe'])->middleware('throttle:20,1');
         Route::delete('push/subscribe', [AdminNotifications::class, 'unsubscribe']);
         Route::post('push/test', [AdminNotifications::class, 'testPush'])->middleware('throttle:10,1');
+        // النسخ الاحتياطي (المالك فقط)
+        Route::middleware('admin.role:owner')->group(function () {
+            Route::get('backups', [AdminBackups::class, 'index']);
+            Route::post('backups', [AdminBackups::class, 'store'])->middleware('throttle:6,1');
+            Route::post('backups/restore', [AdminBackups::class, 'restore'])->middleware('throttle:3,1');
+            Route::get('backups/{name}/download', [AdminBackups::class, 'download'])->where('name', '[A-Za-z0-9._-]+\.zip');
+            Route::delete('backups/{name}', [AdminBackups::class, 'destroy'])->where('name', '[A-Za-z0-9._-]+\.zip');
+        });
         Route::get('payments', [AdminPayments::class, 'show']);
         Route::put('payments', [AdminPayments::class, 'update'])->middleware('admin.role:owner,manager');
         Route::get('settings', [AdminSettings::class, 'show']);

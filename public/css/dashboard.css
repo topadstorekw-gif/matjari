@@ -1022,3 +1022,23 @@ tr.click:hover td { background: var(--soft); }
 .or-emails li.ch-push b::after { content: " · إشعار جوال"; color: var(--b); font-weight: 600; }
 #ntForm textarea.fi { height: auto; min-height: 64px; padding: 10px 12px; line-height: 1.7; }
 #ntForm .nt-tpl textarea.fi { min-height: 150px; }
+
+/* ===== النسخ الاحتياطي ===== */
+.bk-create { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; }
+.bk-create .fld { flex: 1 1 260px; margin: 0; }
+.bk-create .hint { display: block; color: var(--mut); font-size: 12px; margin-top: 4px; }
+#bkMsg { display: block; margin-top: 10px; }
+.bk-warn { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--soft); font-size: 13px; }
+.bk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bk-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.bk-ico { font-size: 22px; }
+.bk-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bk-info b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-info small { color: var(--mut); font-size: 12px; }
+.bk-list a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.bk-restore { border-color: #f3b8a8; }
+.bk-restore .hint { display: block; color: var(--mut); font-size: 12px; margin-top: 4px; }
+.bk-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 12px; }
+.bk-foot .save-msg { margin-inline-end: auto; }
+#backups code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+@media (max-width: 600px) { .bk-list li { flex-wrap: wrap; } .bk-info { flex-basis: calc(100% - 40px); } }
