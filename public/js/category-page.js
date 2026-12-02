@@ -136,7 +136,7 @@
       if ((b || slug || deals) && typeof Api !== 'undefined') { try { data = await Api.get(deals ? 'deals' : b ? 'brands/' + encodeURIComponent(b) : 'categories/' + encodeURIComponent(slug)); } catch (e) { data = null; } }
     }
     if (!data) return notFound();
-    if (!('__CATEGORY__' in window)) document.title = isBrand() ? `منتجات ${data.category.name} | متجري` : `${data.category.name} | متجري`;
+    if (!('__CATEGORY__' in window)) document.title = isBrand() ? `منتجات ${data.category.name} | ${(window.StoreSite && StoreSite.store.name) || 'متجري'}` : `${data.category.name} | ${(window.StoreSite && StoreSite.store.name) || 'متجري'}`;
     // العروض: الترتيب الافتراضي «الخصم الأكبر»
     if (data.kind === 'deals') {
       state.sort = 'discount'; $('spSort').value = 'discount';

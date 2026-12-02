@@ -44,7 +44,7 @@
     $('acName').textContent = c.name;
     $('acEmail').textContent = c.email;
     $('acAv').textContent = (c.name || 'م').trim().charAt(0);
-    document.title = 'حسابي | متجري';
+    document.title = `حسابي | ${(window.StoreSite && StoreSite.store.name) || 'متجري'}`;
     if (q.get('verified') === '1') { banner('<b>✓ تم تفعيل حسابك بنجاح.</b> أهلاً بك! تستطيع الآن الطلب ومتابعة طلباتك وحفظ عناوينك.'); cleanUrl(); }
     route();
   }

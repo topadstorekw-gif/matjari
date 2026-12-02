@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * بيانات المتجر العامة لكل الصفحات: الاسم والشعار في الهيدر، والفوتر كامل (الصفحات، الروابط، التواصل الاجتماعي، طرق الدفع)
+ * تُحفظ مؤقتاً، وتُحدَّث عند تعديل الصفحات أو الفوتر أو الإعدادات
+ */
+class Site
+{
+    public const CACHE_KEY = 'site.public';
+
+    public const SOCIAL = [
+        'instagram' => ['إنستغرام', 'https://instagram.com/'],
+        'snapchat' => ['سناب شات', 'https://snapchat.com/add/'],
+        'tiktok' => ['تيك توك', 'https://tiktok.com/@'],
+        'x' => ['إكس', 'https://x.com/'],
+        'youtube' => ['يوتيوب', 'https://youtube.com/@'],
+        'facebook' => ['فيسبوك', 'https://facebook.com/'],
+        'whatsapp' => ['واتساب', 'https://wa.me/'],
+    ];
+
+    public static function flush(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /** رابط حساب تواصل اجتماعي: يقبل اسم المستخدم أو الرابط كامل */
+    public static function socialUrl(string $type, string $v): ?string
+    {
+        $v = trim($v);
+        if ($v === '') {
+            return null;
+        }
+        if ($type === 'whatsapp') {
+            $n = ltrim(preg_replace('/\D/', '', $v), '0');
+
+            return strlen($n) >= 8 ? 'https://wa.me/'.$n : null;
+        }
+        if (preg_match('#^https?://#i', $v)) {
+            return $v;
+        }
+
+        return self::SOCIAL[$type][1].ltrim($v, '@/');
+    }
+
+    public static function data(): array
+    {
+        return Cache::remember(self::CACHE_KEY, 300, function () {
+            $s = app(Settings::class);
+            $store = $s->get('store');
+            $f = $s->get('footer');
+            $pages = Schema::hasTable('pages')
+                ? DB::table('pages')->where('is_active', true)->where('footer_column', '>', 0)->orderBy('sort_order')->orderBy('id')->get(['slug', 'title', 'footer_column'])
+                : collect();
+            $link = fn ($p) => ['label' => $p->title, 'url' => '/page/'.rawurlencode($p->slug)];
+            $columns = [];
+            foreach ([1 => $f['col1_title'], 2 => $f['col2_title']] as $col => $title) {
+                $links = $pages->where('footer_column', $col)->map($link)->values()->all();
+                if ($links) {
+                    $columns[] = ['title' => $title ?: '—', 'links' => $links];
+                }
+            }
+            if (! empty($f['show_quick'])) {
+                $columns[] = ['title' => $f['quick_title'] ?: 'تسوّق', 'links' => [
+                    ['label' => 'العروض', 'url' => '/deals'],
+                    ['label' => 'كل العلامات التجارية', 'url' => '/brands.html'],
+                    ['label' => 'حسابي', 'url' => '/account.html'],
+                    ['label' => 'طلباتي', 'url' => '/account.html#orders'],
+                    ['label' => 'سلة المشتريات', 'url' => '/cart.html'],
+                ]];
+            }
+            $social = [];
+            foreach (array_keys(self::SOCIAL) as $type) {
+                if ($u = self::socialUrl($type, (string) ($f[$type] ?? ''))) {
+                    $social[] = ['type' => $type, 'label' => self::SOCIAL[$type][0], 'url' => $u];
+                }
+            }
+
+            return [
+                'store' => [
+                    'name' => $store['name_ar'] ?: 'متجري', 'name_en' => $store['name_en'] ?? '',
+                    'logo' => $store['logo_small'] ?: ($store['logo'] ?: null),
+                    'phone' => $store['phone'] ?? '', 'email' => $store['email'] ?? '',
+                ],
+                'footer' => [
+                    'columns' => $columns,
+                    'legal' => $pages->where('footer_column', 3)->map($link)->values()->all(),
+                    'social' => $social,
+                    'payments' => ! empty($f['show_payments']) ? array_column($s->paymentMethods(), 'code') : [],
+                    'about' => $f['about'] ?? '',
+                    'copyright' => $f['copyright'] ?: '',
+                ],
+            ];
+        });
+    }
+}

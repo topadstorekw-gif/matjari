@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\BackupController as AdminBackups;
 use App\Http\Controllers\Admin\NotificationController as AdminNotifications;
 use App\Http\Controllers\Admin\OrderController as AdminOrders;
 use App\Http\Controllers\Admin\OverviewController as AdminOverview;
+use App\Http\Controllers\Admin\PageController as AdminPages;
 use App\Http\Controllers\Admin\PaymentController as AdminPayments;
 use App\Http\Controllers\Admin\ProductPageController as AdminProductPage;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomers;
@@ -41,6 +42,7 @@ Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '
 Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
 Route::get('b/{slug}', [StoreBrandController::class, 'page'])->where('slug', '[^/]+');
 Route::get('deals', [StoreDealsController::class, 'page']);
+Route::get('page/{slug}', [\App\Http\Controllers\StorePageController::class, 'page'])->where('slug', '[^/]+');
 // رابط قصير للمنتج برقمه (من السلة): يحوّل لصفحة المنتج
 Route::get('item/{id}', function (int $id) {
     $slug = \Illuminate\Support\Facades\DB::table('products')->where('id', $id)->value('slug');
@@ -118,7 +120,9 @@ Route::prefix('api')->group(function () {
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
 
     // الصفحة الرئيسية للمتجر: الأقسام بالترتيب ومنتجاتها
-    Route::get('home', fn () => AdminHome::publicData());
+    Route::get('home', fn () => AdminHome::publicData() + ['hero' => app(\App\Services\Settings::class)->get('hero')]);
+    // اسم المتجر وشعاره والفوتر لكل الصفحات
+    Route::get('site', fn () => response()->json(\App\Services\Site::data())->header('Cache-Control', 'public, max-age=60'));
 
     // البحث في المنتجات (البحث المباشر وصفحة النتائج)
     Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1');
@@ -167,6 +171,18 @@ Route::prefix('api')->group(function () {
             Route::post('backups/restore', [AdminBackups::class, 'restore'])->middleware('throttle:3,1');
             Route::get('backups/{name}/download', [AdminBackups::class, 'download'])->where('name', '[A-Za-z0-9._-]+\.zip');
             Route::delete('backups/{name}', [AdminBackups::class, 'destroy'])->where('name', '[A-Za-z0-9._-]+\.zip');
+        });
+        // الصفحات والفوتر والبنر الرئيسي
+        Route::get('pages', [AdminPages::class, 'index']);
+        Route::get('hero', [AdminPages::class, 'hero']);
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('pages', [AdminPages::class, 'store']);
+            Route::post('pages/reorder', [AdminPages::class, 'reorder']);
+            Route::post('pages/{id}', [AdminPages::class, 'update'])->whereNumber('id');
+            Route::patch('pages/{id}', [AdminPages::class, 'quick'])->whereNumber('id');
+            Route::delete('pages/{id}', [AdminPages::class, 'destroy'])->whereNumber('id');
+            Route::put('footer', [AdminPages::class, 'footer']);
+            Route::put('hero', [AdminPages::class, 'saveHero']);
         });
         Route::get('payments', [AdminPayments::class, 'show']);
         Route::put('payments', [AdminPayments::class, 'update'])->middleware('admin.role:owner,manager');

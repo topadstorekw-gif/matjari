@@ -68,6 +68,7 @@ class PaymentController extends Controller
             'details' => json_encode(['before' => $before, 'after' => $saved], JSON_UNESCAPED_UNICODE), 'ip' => $request->ip(), 'created_at' => now(),
         ]);
 
+        \App\Services\Site::flush();
         return response()->json(['payments' => $saved, 'message' => 'تم حفظ إعدادات الدفع.']);
     }
 }

@@ -100,6 +100,7 @@ class SettingsController extends Controller
         }
         $store = $this->settings->set('store', ['logo' => "uploads/store/{$name}.png", 'logo_small' => "uploads/store/{$name}-192.png"]);
 
+        \App\Services\Site::flush();
         return response()->json(['store' => $store, 'message' => 'تم حفظ الشعار. سيظهر في رسائل البريد والفواتير.']);
     }
 
@@ -114,6 +115,7 @@ class SettingsController extends Controller
         }
         $store = $this->settings->set('store', ['logo' => Settings::DEFAULTS['store']['logo'], 'logo_small' => Settings::DEFAULTS['store']['logo_small']]);
 
+        \App\Services\Site::flush();
         return response()->json(['store' => $store, 'message' => 'تم الرجوع للشعار الافتراضي.']);
     }
 
@@ -240,6 +242,7 @@ class SettingsController extends Controller
             ]);
         }
 
+        \App\Services\Site::flush();
         // سجل العمليات: من غيّر الإعدادات ومتى
         DB::table('audit_log')->insert([
             'admin_id' => $request->user('admin')->id,

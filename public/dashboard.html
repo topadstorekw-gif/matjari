@@ -19,7 +19,7 @@
 <div class="app">
   <!-- القائمة الجانبية -->
   <aside class="side" id="side">
-    <div class="d-logo"><i>م</i><span>متجري<small>لوحة التحكم</small></span></div>
+    <div class="d-logo"><i id="dLogoMark">م</i><span><b id="dStoreName">متجري</b><small>لوحة التحكم</small></span></div>
 
     <button class="nav on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/></svg>الرئيسية</button>
     <button class="nav" data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>الطلبات<span class="n" id="newCount">0</span></button>
@@ -37,6 +37,7 @@
     <div class="sep">المتجر</div>
     <button class="nav" data-v="soon" data-title="الشحن والدول"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الشحن والدول</button>
     <button class="nav" data-v="payments"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>بوابات الدفع</button>
+    <button class="nav" data-v="pages"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>الصفحات والفوتر</button>
     <button class="nav" data-v="notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>الإشعارات</button>
     <button class="nav" data-v="backups" id="navBackups" hidden><svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>النسخ الاحتياطي</button>
     <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
@@ -716,6 +717,27 @@
           <p class="save-msg" id="hsMsg" role="status"></p>
         </div>
 
+        <!-- البنر الرئيسي -->
+        <form class="card hero-card" id="heroForm" novalidate>
+          <div class="head mb">
+            <div><h3>البنر الرئيسي</h3><p class="s">أعلى الصفحة الرئيسية: العنوان والنص والزر وصورة الخلفية.</p></div>
+            <button type="button" class="tg on" role="switch" aria-checked="true" aria-label="إظهار البنر" id="heroOn"></button>
+          </div>
+          <div class="hero-grid">
+            <div>
+              <div class="fld"><label for="heroTitle2">العنوان</label><textarea class="fi" id="heroTitle2" rows="2" maxlength="120" placeholder="سطر جديد = Enter"></textarea><small class="ferr" data-err="title"></small></div>
+              <div class="fld"><label for="heroText">النص</label><textarea class="fi" id="heroText" rows="2" maxlength="300"></textarea><small class="ferr" data-err="text"></small></div>
+              <div class="form-grid">
+                <div class="fld"><label for="heroBtn">نص الزر</label><input class="fi" id="heroBtn" maxlength="40" placeholder="تسوّق الآن"></div>
+                <div class="fld"><label for="heroLink">رابط الزر <span class="opt">(فارغ = نافذة الأقسام)</span></label><input class="fi ltr" id="heroLink" maxlength="300" placeholder="/deals"><small class="ferr" data-err="button_link"></small></div>
+              </div>
+              <div class="hero-img-row"><button type="button" class="btn o" id="heroPick">اختيار صورة خلفية</button><button type="button" class="link" id="heroNoImg" hidden>إزالة الصورة</button></div>
+            </div>
+            <div class="hero-prev" id="heroPrev" aria-hidden="true"><div><b></b><p></p><span></span></div></div>
+          </div>
+          <div class="pp-foot"><span class="save-msg" id="heroMsg" role="status"></span><button type="submit" class="btn" id="heroSave">حفظ البنر</button></div>
+        </form>
+
         <!-- صفحة المنتج: الصفوف أسفل المنتج -->
         <div class="card pp-card" id="ppCard">
           <div class="head mb">
@@ -1015,6 +1037,88 @@
         </div>
       </section>
 
+      <section id="pages" class="view" hidden>
+        <!-- القائمة -->
+        <div id="pgList">
+          <div class="head mb">
+            <div><h2>الصفحات والفوتر</h2><p>صفحات المتجر (من نحن، الخصوصية، الشحن…) وما يظهر في أسفل كل صفحة</p></div>
+            <div class="tools"><button class="btn" type="button" id="pgAdd">+ صفحة جديدة</button></div>
+          </div>
+          <p class="readonly-note" id="pgReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
+          <div class="card">
+            <h3>الصفحات</h3>
+            <p class="s">اسحب لترتيب الروابط داخل الفوتر، واختر مكان ظهور كل صفحة.</p>
+            <ul class="pglist" id="pgRows"></ul>
+            <span class="save-msg" id="pgMsg" role="status"></span>
+          </div>
+
+          <form class="card" id="ftForm" novalidate>
+            <h3>الفوتر</h3>
+            <p class="s">يظهر أسفل كل صفحات المتجر.</p>
+            <div class="form-grid">
+              <div class="fld"><label for="ftC1">عنوان العمود الأول</label><input class="fi" id="ftC1" maxlength="40"></div>
+              <div class="fld"><label for="ftC2">عنوان العمود الثاني</label><input class="fi" id="ftC2" maxlength="40"></div>
+              <div class="fld"><label for="ftCQ">عنوان عمود الروابط السريعة</label><input class="fi" id="ftCQ" maxlength="40"></div>
+              <div class="fld"><label for="ftCopy">نص الحقوق <span class="opt">(اختياري)</span></label><input class="fi" id="ftCopyIn" maxlength="150" placeholder="© السنة اسم المتجر. جميع الحقوق محفوظة."></div>
+              <div class="fld full"><label for="ftAbout">نبذة قصيرة تحت الشعار <span class="opt">(اختياري)</span></label><textarea class="fi" id="ftAbout" rows="2" maxlength="300" placeholder="مثال: متجر كويتي لإكسسوارات الألعاب، توصيل سريع والدفع عند الاستلام."></textarea></div>
+            </div>
+            <div class="sw-row">
+              <div><b id="lblFtQ">روابط سريعة</b><p>العروض، كل العلامات التجارية، حسابي، طلباتي، السلة.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblFtQ" data-ft="show_quick"></button>
+            </div>
+            <div class="sw-row">
+              <div><b id="lblFtP">شعارات طرق الدفع</b><p>تظهر طرق الدفع المفعّلة فقط (من بوابات الدفع).</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblFtP" data-ft="show_payments"></button>
+            </div>
+            <h4 class="pay-sub">حسابات التواصل الاجتماعي</h4>
+            <p class="s">اكتب اسم المستخدم أو الرابط كامل. الحساب الفارغ لا يظهر.</p>
+            <div class="form-grid ft-social">
+              <div class="fld"><label for="ftIg">إنستغرام</label><input class="fi ltr" id="ftIg" data-social="instagram" placeholder="topadstore"><small class="ferr" data-err="instagram"></small></div>
+              <div class="fld"><label for="ftSc">سناب شات</label><input class="fi ltr" id="ftSc" data-social="snapchat" placeholder="topadstore"><small class="ferr" data-err="snapchat"></small></div>
+              <div class="fld"><label for="ftTt">تيك توك</label><input class="fi ltr" id="ftTt" data-social="tiktok" placeholder="topadstore"><small class="ferr" data-err="tiktok"></small></div>
+              <div class="fld"><label for="ftX">إكس (تويتر)</label><input class="fi ltr" id="ftX" data-social="x" placeholder="topadstore"><small class="ferr" data-err="x"></small></div>
+              <div class="fld"><label for="ftYt">يوتيوب</label><input class="fi ltr" id="ftYt" data-social="youtube" placeholder="topadstore"><small class="ferr" data-err="youtube"></small></div>
+              <div class="fld"><label for="ftFb">فيسبوك</label><input class="fi ltr" id="ftFb" data-social="facebook" placeholder="topadstore"><small class="ferr" data-err="facebook"></small></div>
+              <div class="fld"><label for="ftWa">واتساب (رقم)</label><input class="fi ltr" id="ftWa" data-social="whatsapp" placeholder="96551234567" inputmode="tel"><small class="ferr" data-err="whatsapp"></small><small class="hint">يُستخدم أيضاً في زر الواتساب بصفحة «تواصل معنا».</small></div>
+            </div>
+            <p class="s">رقم التواصل والبريد والشعار تُعدّل من <button type="button" class="link" data-v="settings">الإعدادات</button>.</p>
+            <div class="save-bar"><span class="save-msg" id="ftMsg" role="status"></span><button class="btn" type="submit" id="ftSave">حفظ الفوتر</button></div>
+          </form>
+        </div>
+
+        <!-- محرر الصفحة -->
+        <form id="pgEdit" hidden novalidate>
+          <button type="button" class="link pe-back" id="pgBack">‹ كل الصفحات</button>
+          <div class="head mb"><div><h2 id="pgEditTitle">صفحة جديدة</h2></div><div class="tools"><a class="btn o" id="pgView" target="_blank" rel="noopener" hidden>عرض الصفحة ↗</a></div></div>
+          <div class="or-grid">
+            <div class="or-main">
+              <div class="card">
+                <div class="fld"><label for="pgTitle">عنوان الصفحة</label><input class="fi" id="pgTitle" maxlength="150"><small class="ferr" data-err="title"></small></div>
+                <div class="fld"><label>المحتوى</label><div id="pgEditor" class="pg-editor"></div></div>
+                <details class="pg-help"><summary>كلمات تُستبدل تلقائياً داخل النص</summary>
+                  <p><code>{store}</code> اسم المتجر · <code>{phone}</code> رقم التواصل · <code>{email}</code> البريد · <code>{whatsapp}</code> رابط واتساب</p>
+                  <p><code>[shipping_table]</code> جدول أسعار ومدة الشحن من إعداداتك (يتحدث تلقائياً) · <code>[contact_buttons]</code> أزرار واتساب واتصال وبريد</p>
+                </details>
+              </div>
+            </div>
+            <div class="or-side">
+              <div class="card">
+                <h3>الظهور</h3>
+                <div class="sw-row"><div><b id="lblPgOn">الصفحة ظاهرة</b><p>المخفية لا تفتح للعملاء.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblPgOn" id="pgActive"></button></div>
+                <div class="fld"><label for="pgCol">مكانها في الفوتر</label><select class="fi" id="pgCol"></select></div>
+                <div class="fld"><label for="pgSlug">الرابط</label><div class="pg-slug"><span dir="ltr">/page/</span><input class="fi ltr" id="pgSlug" maxlength="120" placeholder="about-us"></div><small class="hint" id="pgSlugHint"></small><small class="ferr" data-err="slug"></small></div>
+              </div>
+              <div class="card">
+                <h3>Google (SEO)</h3>
+                <div class="fld"><label for="pgMetaT">العنوان في جوجل <span class="opt">(اختياري)</span></label><input class="fi" id="pgMetaT" maxlength="70"><small class="ferr" data-err="meta_title"></small></div>
+                <div class="fld"><label for="pgMetaD">الوصف في جوجل <span class="opt">(اختياري)</span></label><textarea class="fi" id="pgMetaD" rows="3" maxlength="170"></textarea><small class="ferr" data-err="meta_description"></small></div>
+              </div>
+            </div>
+          </div>
+          <div class="oe-foot"><span class="save-msg" id="pgEMsg" role="status"></span><button type="button" class="btn o" id="pgCancel">إلغاء</button><button type="submit" class="btn" id="pgSave">حفظ الصفحة</button></div>
+        </form>
+      </section>
+
       <section id="customers" class="view" hidden>
         <div id="cuList">
           <div class="head mb">
@@ -1279,6 +1383,7 @@
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>
 <script src="js/dashboard-backups.js"></script>
+<script src="js/dashboard-pages.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/dashboard-products.js"></script>
 </body>

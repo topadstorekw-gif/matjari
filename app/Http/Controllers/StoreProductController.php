@@ -159,6 +159,11 @@ class StoreProductController extends Controller
             foreach (DB::table('categories')->where('is_active', true)->orderBy('sort_order')->get(['slug', 'updated_at']) as $c) {
                 $out[] = $u(url('/c/'.rawurlencode($c->slug)), $c->updated_at);
             }
+            if (\Illuminate\Support\Facades\Schema::hasTable('pages')) {
+                foreach (DB::table('pages')->where('is_active', true)->get(['slug', 'updated_at']) as $pg) {
+                    $out[] = $u(url('/page/'.rawurlencode($pg->slug)), $pg->updated_at);
+                }
+            }
             foreach (DB::table('brands')->where('is_active', true)->whereNotNull('slug')->orderBy('sort_order')->get(['slug', 'updated_at']) as $b) {
                 $out[] = $u(url('/b/'.rawurlencode($b->slug)), $b->updated_at);
             }

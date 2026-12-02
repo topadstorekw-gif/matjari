@@ -7,7 +7,7 @@
   // كتابة كلمة البحث في حقل البحث بالهيدر
   const input = $('searchInput');
   if (input) input.value = q;
-  document.title = q ? `${q} | نتائج البحث | متجري` : 'نتائج البحث | متجري';
+  document.title = q ? `${q} | نتائج البحث | متجري` : 'نتائج البحث | متجري';   // «متجري» يُستبدل باسم المتجر في js/main.js
 
   let all = [], isDb = false;
   const state = { sections: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'relevance' };

@@ -29,11 +29,28 @@
     // بدون خادم: لا نعرض منتجات أو أقسام وهمية
     root.remove();
     blocks.categories?.remove();
+    if (blocks.hero && blocks.hero.classList.contains('hero-loading')) { blocks.hero.remove(); blocks.hero = null; }
   }
   if (typeof Api === 'undefined') { fail(); return; }
 
+  // البنر الرئيسي من لوحة التحكم (واجهة المتجر ← البنر الرئيسي)
+  function hero(h) {
+    const el = blocks.hero;
+    if (!el) return;
+    if (!h || h.enabled === false || !(h.title || h.text)) { el.remove(); blocks.hero = null; return; }
+    el.classList.remove('hero-loading');
+    el.classList.toggle('has-img', !!h.image);
+    if (h.image) el.style.setProperty('--hero-img', `url("${String(h.image).replace(/["\\]/g, '')}")`);
+    const btn = h.button_text ? (h.button_link
+      ? `<a class="hero-btn" href="${esc(h.button_link)}">${esc(h.button_text)}</a>`
+      : `<button type="button" class="hero-btn" data-open-drawer>${esc(h.button_text)}</button>`) : '';
+    el.querySelector('.hero-in').innerHTML = `<h1 id="heroTitle">${esc(h.title).replace(/\n/g, '<br>')}</h1>${h.text ? `<p>${esc(h.text)}</p>` : ''}${btn}`;
+    el.querySelector('[data-open-drawer]')?.addEventListener('click', () => document.body.classList.add('drawer-open'));
+  }
+
   // 2) ترتيب الصفحة وأقسامها من لوحة التحكم
   Api.get('home').then(r => {
+    hero(r.hero);
     if (!Array.isArray(r.sections)) { fail(); return; }
     Object.values(blocks).forEach(el => el?.remove());
     root.remove();

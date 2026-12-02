@@ -94,7 +94,69 @@ document.querySelectorAll('.footer-col h3').forEach(h =>
 );
 
 // السنة الحالية
-document.getElementById('year').textContent = new Date().getFullYear();
+document.getElementById('year') && (document.getElementById('year').textContent = new Date().getFullYear());
+
+// ===== اسم المتجر وشعاره في الهيدر + الفوتر كامل من لوحة التحكم (الصفحات والفوتر) =====
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const $ = id => document.getElementById(id);
+  const ICONS = {
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/>',
+    snapchat: '<path d="M12 3c3 0 5 2.2 5 5.2v2.3l1.8.6c.5.2.5.8 0 1-1 .5-1.9.7-2.3 1.1.4 1.4 1.6 2.6 3.2 3.1.4.1.4.6 0 .8-.8.4-1.8.4-2.4.6-.3.5-.2 1.3-.8 1.4-.8.1-1.6-.4-2.7-.1-1 .3-1.6 1.2-2.8 1.2s-1.8-.9-2.8-1.2c-1.1-.3-1.9.2-2.7.1-.6-.1-.5-.9-.8-1.4-.6-.2-1.6-.2-2.4-.6-.4-.2-.4-.7 0-.8 1.6-.5 2.8-1.7 3.2-3.1-.4-.4-1.3-.6-2.3-1.1-.5-.2-.5-.8 0-1l1.8-.6V8.2C7 5.2 9 3 12 3Z"/>',
+    tiktok: '<path d="M14 3v11a3.5 3.5 0 1 1-3.5-3.5M14 3c.5 2.5 2.5 4 5 4"/>',
+    x: '<path d="M4 4l16 16M20 4 4 20"/>',
+    youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9 5 3-5 3z"/>',
+    facebook: '<path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V9H6.5v3.5H9V21h3.5v-8.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/>',
+    whatsapp: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 1.8 1.7 3.6 3.6 4.4l1.2-1 1.7.8c-.2.9-.9 1.6-1.9 1.6-2.9-.4-5.3-2.8-5.7-5.7 0-1 .7-1.7 1.6-1.9l.8 1.7z"/>'
+  };
+  const PAY = {
+    cod: '<span class="pb pb-cod" title="الدفع عند الاستلام"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>الدفع عند الاستلام</span>',
+    knet: '<span class="pb pb-knet" title="KNET"><b>K</b>NET</span>',
+    card: '<span class="pb pb-visa" title="VISA">VISA</span>'
+  };
+
+  function header(st) {
+    document.querySelectorAll('header .logo').forEach(a => {
+      const t = a.querySelector('.logo-text');
+      if (t) t.textContent = st.name;
+      let img = a.querySelector('.logo-img');
+      if (st.logo) {
+        if (!img) { img = document.createElement('img'); img.className = 'logo-img'; img.alt = ''; a.insertBefore(img, t); }
+        img.src = st.logo; a.classList.add('has-logo');
+      } else if (img) { img.remove(); a.classList.remove('has-logo'); }
+      a.setAttribute('aria-label', `${st.name} — الصفحة الرئيسية`);
+    });
+    if (document.title.includes('متجري')) document.title = document.title.replace('متجري', st.name);
+    try { localStorage.setItem('mj-store', JSON.stringify({ name: st.name, logo: st.logo })); } catch (e) { /* */ }
+  }
+
+  function footer(d) {
+    const f = d.footer, st = d.store;
+    if (!$('siteFooter')) return;
+    $('ftCols').innerHTML = f.columns.map(c => `
+      <div class="footer-col">
+        <h3>${esc(c.title)} <span class="chev">▾</span></h3>
+        <ul>${c.links.map(l => `<li><a href="${esc(l.url)}">${esc(l.label)}</a></li>`).join('')}</ul>
+      </div>`).join('');
+    $('ftCols').hidden = !f.columns.length;
+    $('ftCols').style.setProperty('--cols', Math.max(1, f.columns.length));
+    $('ftMid').innerHTML = `<a href="/" class="logo${st.logo ? ' has-logo' : ''}">${st.logo ? `<img class="logo-img" src="${esc(st.logo)}" alt="">` : ''}<span class="logo-text">${esc(st.name)}</span>${st.logo ? '' : '<span class="logo-dot"></span>'}</a>` +
+      (f.about ? `<p class="ft-about">${esc(f.about)}</p>` : '') +
+      ((st.phone || st.email) ? `<p class="ft-contact">${st.phone ? `<a href="tel:+${esc(st.phone.replace(/\D/g, '').replace(/^0+/, ''))}" dir="ltr">${esc(st.phone)}</a>` : ''}${st.phone && st.email ? ' · ' : ''}${st.email ? `<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>` : ''}</p>` : '');
+    $('ftSocial').innerHTML = f.social.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${esc(s.label)}" title="${esc(s.label)}"><svg viewBox="0 0 24 24">${ICONS[s.type] || ''}</svg></a>`).join('');
+    $('ftSocial').hidden = !f.social.length;
+    $('ftLegal').innerHTML = f.legal.map(l => `<li><a href="${esc(l.url)}">${esc(l.label)}</a></li>`).join('');
+    $('ftLegal').hidden = !f.legal.length;
+    $('ftCopy').innerHTML = f.copyright ? esc(f.copyright) : `© ${new Date().getFullYear()} ${esc(st.name)}. جميع الحقوق محفوظة.`;
+    $('ftPay').innerHTML = f.payments.map(p => PAY[p] || '').join('');
+    $('ftPay').hidden = !f.payments.length;
+    // أكورديون الفوتر على الجوال
+    $('ftCols').querySelectorAll('.footer-col h3').forEach(h => h.addEventListener('click', () => { if (innerWidth <= 768) h.parentElement.classList.toggle('open'); }));
+  }
+
+  if (typeof Api === 'undefined') return;
+  Api.get('site').then(d => { header(d.store); footer(d); window.StoreSite = d; document.dispatchEvent(new CustomEvent('site:ready', { detail: d })); }).catch(() => {});
+})();
 
 // البحث المنسدل
 const searchToggle = document.getElementById('searchToggle');

@@ -1,8 +1,17 @@
 // لوحة التحكم: التنقل بين الصفحات، الوضع الليلي، والإعدادات (الطلبات والرئيسية في ملفاتها)
 (function () {
   const $ = id => document.getElementById(id);
+  // اسم المتجر وشعاره في القائمة الجانبية وعنوان الصفحة
+  if (typeof Api !== 'undefined') Api.get('site').then(d => {
+    const st = d.store;
+    $('dStoreName').textContent = st.name;
+    if (st.logo) { $('dLogoMark').innerHTML = `<img src="${String(st.logo).replace(/"/g, '')}" alt="">`; $('dLogoMark').classList.add('has-img'); }
+    else $('dLogoMark').textContent = (st.name || 'م').trim().charAt(0);
+    document.title = document.title.replace('متجري', st.name);
+  }).catch(() => {});
+
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', backups: 'النسخ الاحتياطي', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
