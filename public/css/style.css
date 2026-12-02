@@ -2164,3 +2164,29 @@ a.hero-btn { display: inline-flex; align-items: center; }
 @keyframes coWho { 0% { background: #e6f4ef; } 100% { background: transparent; } }
 .acct-loading { display: grid; place-items: center; min-height: 50vh; }
 .acct-loading[hidden] { display: none; }
+
+/* ===== الديسكتوب (أكبر من 1024px): مربع البحث ظاهر في الهيدر بدل القائمة المنسدلة ===== */
+@media (min-width: 1025px) {
+  .header-main { gap: 10px; padding: 8px 16px; }
+  .header-main .header-spacer, .search-toggle { display: none; }
+  .search-panel {
+    position: relative; top: auto; left: auto; right: auto;
+    flex: 1; max-width: 860px; margin: 0 auto;
+    background: none; padding: 0; box-shadow: none;
+    opacity: 1; visibility: visible; transform: none; transition: none;
+  }
+  .search { height: 42px; max-width: none; margin: 0; }
+  .search input { font-size: 15px; padding: 0 14px; }
+  /* النتائج والاقتراحات تظهر تحت المربع */
+  .search-results {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    margin: 0; max-width: none; z-index: 70;
+  }
+  .search-suggest {
+    display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 69;
+    max-width: none; margin: 0; padding: 12px 14px; border-radius: 10px;
+    background: var(--nav-bg); box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+  }
+  .search-panel:focus-within .search-suggest:not([hidden]):not(:empty),
+  .search-suggest:hover:not([hidden]):not(:empty) { display: flex; }
+}

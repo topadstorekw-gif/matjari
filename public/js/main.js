@@ -171,11 +171,18 @@ searchToggle.addEventListener('click', e => {
   e.stopPropagation();
   setSearch(!searchPanel.classList.contains('open'));
 });
+// على الديسكتوب المربع ظاهر دائماً: نخفي النتائج فقط عند الضغط خارجه أو Escape، ونرجعها عند العودة للمربع
+const desktopSearch = () => matchMedia('(min-width: 1025px)').matches;
+const searchBox = document.getElementById('searchResults');
+function hideResults() { if (desktopSearch() && searchBox) searchBox.hidden = true; }
 document.addEventListener('click', e => {
-  if (!searchPanel.contains(e.target)) setSearch(false);
+  if (!searchPanel.contains(e.target)) { setSearch(false); hideResults(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') setSearch(false);
+  if (e.key === 'Escape') { setSearch(false); hideResults(); if (desktopSearch()) searchInput.blur(); }
+});
+searchInput.addEventListener('focus', () => {
+  if (desktopSearch() && searchBox && searchInput.value.trim() && searchBox.innerHTML.trim()) searchBox.hidden = false;
 });
 
 // أعلام الدول التي نخدمها
