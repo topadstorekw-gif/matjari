@@ -106,7 +106,8 @@
 
 <!-- صفحة الحساب -->
 <main class="account-page">
-  <div class="account-card">
+  <div class="acct-loading" id="acLoading" role="status" aria-label="جارٍ التحميل"><span class="od-spinner" aria-hidden="true"></span></div>
+  <div class="account-card" hidden>
     <aside class="account-aside">
       <a href="index.html" class="logo"><span class="logo-text">متجري</span><span class="logo-dot"></span></a>
       <h1>حساب واحد لكل مشترياتك</h1>
@@ -201,7 +202,7 @@
           </div>
           <small class="err">كلمتا المرور غير متطابقتين</small>
         </div>
-        <label class="check"><input type="checkbox" id="terms"> أوافق على <a href="#" class="link">الشروط</a> و<a href="#" class="link">سياسة الخصوصية</a></label>
+        <label class="check"><input type="checkbox" id="terms"> أوافق على <a href="/page/terms" class="link" target="_blank" rel="noopener">الشروط</a> و<a href="/page/privacy" class="link" target="_blank" rel="noopener">سياسة الخصوصية</a></label>
         <small class="err terms-err">يجب الموافقة على الشروط</small>
         <button type="submit" class="btn-primary">إنشاء حساب</button>
         <p class="form-msg" role="status"></p>
@@ -319,6 +320,7 @@
       </section>
     </div>
   </section>
+<script>/* حساب العميل: إذا كان داخلاً في آخر زيارة نعرض لوحته فوراً بدل نموذج الدخول (يتأكد منه js/account.js) */try{var mc=JSON.parse(localStorage.getItem('mj-customer')||'null');if(mc&&mc.first){document.getElementById('acLoading').hidden=true;var ap=document.getElementById('acctApp');ap.hidden=false;document.getElementById('acName').textContent=mc.first;document.getElementById('acAv').textContent=mc.first.charAt(0);}}catch(e){}</script>
 </main>
 
 <!-- ================= الفوتر ================= -->

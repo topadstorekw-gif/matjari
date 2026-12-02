@@ -18,6 +18,7 @@
   // ===== التبديل بين الدخول ولوحة العميل =====
   function showAuth() {
     me = null;
+    $('acLoading').hidden = true;
     app.hidden = true;
     if (card) card.hidden = false;
     if (q.get('verify') === 'expired' && box) {
@@ -39,6 +40,7 @@
   }
   function showApp(c) {
     me = c;
+    $('acLoading').hidden = true;
     if (card) card.hidden = true;
     app.hidden = false;
     $('acName').textContent = c.name;
