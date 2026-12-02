@@ -26,19 +26,17 @@ class OrderNotifier
         }
         $orders = app(OrderController::class);
         $data = $orders->present($o);
-        $to = trim((string) $o->customer_email);
         if ($kind === 'admin_new') {
-            $to = trim((string) ($this->settings->get('store')['email'] ?? ''));
-        }
-        if ($to === '' || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            $err = $kind === 'admin_new' ? 'لا يوجد بريد للمتجر في الإعدادات.' : 'لا يوجد بريد إلكتروني لهذا العميل.';
-        } elseif (! $this->mailer->configured()) {
-            $err = 'إعدادات البريد (SMTP) غير مضبوطة في الإعدادات.';
+            $err = $this->merchantEmail($o, $data, $adminId);
         } else {
-            $url = $kind === 'admin_new' ? url('/dashboard.html#orders/'.$o->id) : url('/'.$orders->viewUrl($o));
-            $err = $this->mailer->send($to, new OrderEmail($data, $kind, $url, $note ?: null));
-        }
-        if ($kind !== 'admin_new' || ! $err) {
+            $to = trim((string) $o->customer_email);
+            if ($to === '' || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                $err = 'لا يوجد بريد إلكتروني لهذا العميل.';
+            } elseif (! $this->mailer->configured()) {
+                $err = 'إعدادات البريد (SMTP) غير مضبوطة في الإعدادات.';
+            } else {
+                $err = $this->mailer->send($to, new OrderEmail($data, $kind, url('/'.$orders->viewUrl($o)), $note ?: null));
+            }
             DB::table('audit_log')->insert([
                 'admin_id' => $adminId, 'action' => 'order.email', 'entity' => 'order', 'entity_id' => $orderId,
                 'details' => json_encode(['kind' => $kind, 'to' => $to, 'status' => $o->status, 'ok' => ! $err, 'error' => $err ? mb_substr($err, 0, 200) : null], JSON_UNESCAPED_UNICODE),
@@ -55,6 +53,56 @@ class OrderNotifier
         }
 
         return $err;
+    }
+
+    /** بريد «لديك طلب جديد» للتاجر بكل التفاصيل (للعناوين في الإشعارات، أو بريد المتجر) */
+    private function merchantEmail(object $o, array $data, ?int $adminId): ?string
+    {
+        $cfg = $this->settings->get('notifications');
+        if (empty($cfg['merchant_email'])) {
+            return null;
+        }
+        $list = array_values(array_filter($cfg['merchant_emails'] ?? [], fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
+        if (! $list && filter_var($store = trim((string) ($this->settings->get('store')['email'] ?? '')), FILTER_VALIDATE_EMAIL)) {
+            $list = [$store];
+        }
+        if (! $list) {
+            return 'لا يوجد بريد للتاجر (أضفه في الإشعارات أو بريد المتجر في الإعدادات).';
+        }
+        if (! $this->mailer->configured()) {
+            return 'إعدادات البريد (SMTP) غير مضبوطة في الإعدادات.';
+        }
+        // تفاصيل إضافية للتاجر: المخزون المتبقي لكل منتج، وحساب العميل وطلباته السابقة
+        $stock = DB::table('order_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->where('i.order_id', $o->id)->orderBy('i.id')
+            ->get(['i.sku', 'v.stock_qty', 'v.low_stock_threshold'])->map(fn ($r) => ['stock' => $r->stock_qty !== null ? (int) $r->stock_qty : null, 'low' => (int) ($r->low_stock_threshold ?? 5)])->all();
+        $account = $o->customer_id ? DB::table('customers')->find($o->customer_id, ['id', 'full_name', 'email', 'created_at']) : null;
+        $prev = DB::table('orders')->where('id', '!=', $o->id)->where(fn ($q) => $q->where('customer_phone', $o->customer_phone)
+            ->when($o->customer_email, fn ($w) => $w->orWhere('customer_email', $o->customer_email))
+            ->when($o->customer_id, fn ($w) => $w->orWhere('customer_id', $o->customer_id)));
+        $phone = WhatsApp::number((string) $o->customer_phone);
+        $extra = [
+            'stock' => $stock,
+            'account' => $account ? ['id' => $account->id, 'since' => $account->created_at] : null,
+            'previous_orders' => (clone $prev)->count(),
+            'previous_total' => (float) (clone $prev)->whereNotIn('status', OrderStock::INACTIVE)->sum('total'),
+            'tel' => 'tel:+'.$phone, 'wa' => 'https://wa.me/'.$phone,
+            'source' => DB::table('order_status_history')->where('order_id', $o->id)->orderBy('id')->value('admin_id') ? 'لوحة التحكم' : 'المتجر',
+        ];
+        $url = url('/dashboard.html#orders/'.$o->id);
+        $errors = [];
+        foreach (array_slice($list, 0, 5) as $to) {
+            $err = $this->mailer->send($to, new OrderEmail($data, 'admin_new', $url, null, $extra));
+            if ($err) {
+                $errors[] = $err;
+            }
+            DB::table('audit_log')->insert([
+                'admin_id' => $adminId, 'action' => 'order.email', 'entity' => 'order', 'entity_id' => $o->id,
+                'details' => json_encode(['kind' => 'admin_new', 'to' => $to, 'status' => $o->status, 'ok' => ! $err, 'error' => $err ? mb_substr($err, 0, 200) : null], JSON_UNESCAPED_UNICODE),
+                'ip' => request()?->ip(), 'created_at' => now(),
+            ]);
+        }
+
+        return $errors[0] ?? null;
     }
 
     /** نتيجة آخر رسالة واتساب للعميل: null = لم تُرسل (غير مفعّل)، true = نجحت، نص = سبب الفشل */

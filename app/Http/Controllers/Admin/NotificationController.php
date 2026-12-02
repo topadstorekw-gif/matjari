@@ -29,6 +29,7 @@ class NotificationController extends Controller
         return [
             'notifications' => $c,
             'whatsapp_ready' => app(WhatsApp::class)->configured(),
+            'store_email' => $this->settings->get('store')['email'] ?? '',
             'push_key' => app(AdminPush::class)->keys()['public'],
             'devices' => DB::table('push_subscriptions as s')->leftJoin('admins as a', 'a.id', '=', 's.admin_id')->orderByDesc('s.id')
                 ->get(['s.id', 's.device', 's.created_at', 's.last_used_at', 's.admin_id', 'a.name as admin'])
@@ -60,6 +61,9 @@ class NotificationController extends Controller
             'merchant_numbers' => ['present', 'array', 'max:5'],
             'merchant_numbers.*' => ['string', 'regex:/^\+?\d{8,15}$/'],
             'merchant_push' => ['required', 'boolean'],
+            'merchant_email' => ['required', 'boolean'],
+            'merchant_emails' => ['present', 'array', 'max:5'],
+            'merchant_emails.*' => ['email:rfc', 'max:150'],
             'customer_placed' => ['required', 'boolean'],
             'customer_status' => ['required', 'boolean'],
             'tpl_merchant' => ['required', 'string', 'max:1500'],
@@ -72,6 +76,8 @@ class NotificationController extends Controller
             'meta_tpl_placed.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
             'meta_tpl_status.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
             'merchant_numbers.max' => 'الحد الأقصى 5 أرقام.',
+            'merchant_emails.max' => 'الحد الأقصى 5 عناوين.',
+            'merchant_emails.*.email' => 'بريد إلكتروني غير صحيح.',
             'merchant_numbers.*.regex' => 'رقم واتساب غير صحيح. اكتبه مع رمز الدولة، مثل +96551234567',
             'tpl_merchant.required' => 'اكتب نص الرسالة.', 'tpl_placed.required' => 'اكتب نص الرسالة.', 'tpl_status.required' => 'اكتب نص الرسالة.',
         ]);
@@ -81,6 +87,7 @@ class NotificationController extends Controller
             $d[$k] = ($d[$k] ?? '') !== '' ? Crypt::encryptString(trim($d[$k])) : $cur[$k];
         }
         $d['merchant_numbers'] = array_values(array_unique(array_map(fn ($n) => '+'.WhatsApp::number($n), $d['merchant_numbers'])));
+        $d['merchant_emails'] = array_values(array_unique(array_map(fn ($e) => strtolower(trim($e)), $d['merchant_emails'])));
         foreach (['ultramsg_instance', 'meta_phone_id', 'meta_lang', 'meta_tpl_merchant', 'meta_tpl_placed', 'meta_tpl_status'] as $k) {
             $d[$k] = trim((string) ($d[$k] ?? ''));
         }

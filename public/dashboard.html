@@ -932,6 +932,16 @@
             </div>
           </div>
 
+          <!-- بريد للتاجر -->
+          <div class="card">
+            <h3>📧 بريد لك عند كل طلب جديد</h3>
+            <div class="sw-row">
+              <div><b id="lblNtMe">إرسال بريد «لديك طلب جديد»</b><p>فيه كل تفاصيل الطلب: العميل وتواصله، عنوان الشحن كامل، المنتجات مع SKU والمخزون المتبقي، الفاتورة، الدفع، والملاحظات.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblNtMe" data-n="merchant_email"></button>
+            </div>
+            <div class="fld"><label for="ntEmails">العناوين التي يصلها البريد (عنوان في كل سطر، حتى 5)</label><textarea class="fi ltr" id="ntEmails" rows="2" placeholder="orders@example.com"></textarea><small class="hint" id="ntEmailsHint"></small><small class="ferr" data-err="merchant_emails"></small></div>
+          </div>
+
           <!-- واتساب للتاجر -->
           <div class="card">
             <h3>🛒 واتساب لك عند كل طلب جديد</h3>

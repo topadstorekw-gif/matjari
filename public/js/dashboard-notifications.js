@@ -28,6 +28,8 @@
     $('ntMTokHint').textContent = cfg.has_meta_token ? 'محفوظ ✓ — اتركه فارغاً لعدم التغيير' : '';
     $('ntTplM').value = cfg.meta_tpl_merchant || ''; $('ntTplP').value = cfg.meta_tpl_placed || ''; $('ntTplS').value = cfg.meta_tpl_status || '';
     $('ntNums').value = (cfg.merchant_numbers || []).join('\n');
+    $('ntEmails').value = (cfg.merchant_emails || []).join('\n');
+    $('ntEmailsHint').textContent = r.store_email ? `إذا تركته فارغاً يُرسل إلى بريد المتجر: ${r.store_email}` : 'إذا تركته فارغاً يُرسل إلى بريد المتجر في الإعدادات العامة (غير مكتوب حالياً).';
     $('ntTMerchant').value = cfg.tpl_merchant || ''; $('ntTPlaced').value = cfg.tpl_placed || ''; $('ntTStatus').value = cfg.tpl_status || '';
     $('ntWaState').innerHTML = r.whatsapp_ready ? '<span class="pill p-ok">يعمل</span> الرسائل تُرسل تلقائياً' : (cfg.whatsapp_enabled ? '<span class="pill p-pr">غير مكتمل</span> أكمل بيانات المزود' : 'متوقف');
     devices(r.devices);
@@ -61,6 +63,7 @@
       meta_phone_id: $('ntMPhone').value.trim(), meta_token: $('ntMTok').value.trim(), meta_lang: $('ntMLang').value.trim() || 'ar',
       meta_tpl_merchant: $('ntTplM').value.trim(), meta_tpl_placed: $('ntTplP').value.trim(), meta_tpl_status: $('ntTplS').value.trim(),
       merchant_numbers: $('ntNums').value.split(/[\n,]+/).map(x => x.replace(/[^\d+]/g, '')).filter(Boolean),
+      merchant_emails: $('ntEmails').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean),
       tpl_merchant: $('ntTMerchant').value, tpl_placed: $('ntTPlaced').value, tpl_status: $('ntTStatus').value
     };
     const btn = $('ntSave'); btn.disabled = true; msg($('ntMsg'), 'جارٍ الحفظ…');

@@ -17,6 +17,7 @@ class OrderEmail extends Mailable
         public string $kind,            // placed | status | updated | admin_new
         public string $viewUrl,
         public ?string $note = null,
+        public array $extra = [],        // للتاجر: المخزون المتبقي، بيانات حساب العميل، روابط التواصل
     ) {}
 
     public function envelope(): Envelope
@@ -28,7 +29,7 @@ class OrderEmail extends Mailable
             'placed' => "تم استلام طلبك {$n} — {$store}",
             'status' => "تحديث طلبك {$n}: {$this->order['status_ar']}",
             'updated' => "تم تعديل طلبك {$n} — {$store}",
-            'admin_new' => "طلب جديد {$n} — ".number_format($this->order['total'], 3).' د.ك',
+            'admin_new' => "🛒 طلب جديد {$n} — ".number_format($this->order['total'], 3).' د.ك — '.$this->order['customer']['name'],
             default => "طلبك {$n} — {$store}",
         });
     }
@@ -82,6 +83,10 @@ class OrderEmail extends Mailable
     {
         [$title, $intro] = $this->heading();
 
-        return new Content(html: 'emails.order', text: 'emails.order-text', with: ['title' => $title, 'intro' => $intro, 'delivery' => $this->deliveryText()]);
+        $with = ['title' => $title, 'intro' => $intro, 'delivery' => $this->deliveryText()];
+
+        return $this->kind === 'admin_new'
+            ? new Content(html: 'emails.order-admin', text: 'emails.order-admin-text', with: $with)
+            : new Content(html: 'emails.order', text: 'emails.order-text', with: $with);
     }
 }

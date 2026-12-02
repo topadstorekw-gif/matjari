@@ -50,6 +50,8 @@ class Settings
             'merchant_whatsapp' => true,
             'merchant_numbers' => [],              // ["+96551234567", ...]
             'merchant_push' => true,
+            'merchant_email' => true,
+            'merchant_emails' => [],               // فارغ = بريد المتجر في الإعدادات العامة
             // للعميل
             'customer_placed' => true,
             'customer_status' => true,
