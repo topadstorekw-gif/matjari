@@ -38,7 +38,8 @@ class OrderController extends Controller
         $base = DB::table('orders as o')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('o.order_number', 'like', $like)->orWhere('o.customer_name', 'like', $like)
                 ->orWhere('o.customer_email', 'like', $like)
-                ->when(strlen($digits) >= 3, fn ($y) => $y->orWhere('o.customer_phone', 'like', "%$digits%")->orWhere('o.id', (int) $digits - 1000))))
+                ->when(strlen($digits) >= 3, fn ($y) => $y->orWhere('o.customer_phone', 'like', "%$digits%"))
+                ->when((bool) preg_match('/^M-?\d{4,}$/i', $q), fn ($y) => $y->orWhere('o.id', (int) $digits - 1000))))
             ->when(in_array($status, self::STATUSES, true), fn ($w) => $w->where('o.status', $status))
             ->when(strlen($country) === 2, fn ($w) => $w->where('o.shipping_country', $country));
         $total = (clone $base)->count();
@@ -53,7 +54,7 @@ class OrderController extends Controller
                 $its = $items[$o->id] ?? collect();
 
                 return [
-                    'id' => $o->id, 'number' => $o->order_number ?: 'M-'.(1000 + $o->id),
+                    'id' => $o->id, 'number' => \App\Services\OrderNumber::of($o),
                     'customer' => $o->customer_name, 'phone' => $o->customer_phone, 'email' => $o->customer_email, 'customer_id' => $o->customer_id,
                     'country' => $o->shipping_country, 'status' => $o->status, 'status_ar' => CustomerAccountController::STATUS[$o->status] ?? $o->status,
                     'payment_method' => $o->payment_method, 'payment_status' => $o->payment_status,
@@ -202,7 +203,7 @@ class OrderController extends Controller
             }
             DB::table('orders')->where('id', $id)->delete();   // المنتجات والسجل تُحذف معه
 
-            return $o->order_number ?: 'M-'.(1000 + $o->id);
+            return \App\Services\OrderNumber::of($o);
         });
         $this->log($request, 'order.delete', $id, ['number' => $number, 'restock' => $restock]);
 
@@ -355,7 +356,7 @@ class OrderController extends Controller
                 } else {
                     $id = DB::table('orders')->insertGetId($row + ['status' => $status, 'payment_method' => 'cod', 'currency_code' => 'KWD', 'exchange_rate' => 1,
                         'shipped_at' => $status === 'shipped' ? now() : null, 'created_at' => now()]);
-                    DB::table('orders')->where('id', $id)->update(['order_number' => 'M-'.(1000 + $id)]);
+                    \App\Services\OrderNumber::assign($id);
                     DB::table('order_status_history')->insert(['order_id' => $id, 'from_status' => null, 'to_status' => $status, 'note' => 'طلب أُضيف من لوحة التحكم', 'admin_id' => $adminId, 'created_at' => now()]);
                 }
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $id], $items));

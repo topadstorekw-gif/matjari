@@ -223,7 +223,7 @@ class OrderController extends Controller
                     'paid_at' => $status === 'completed' ? $now : null,
                     'created_at' => $now, 'updated_at' => $now,
                 ]);
-                DB::table('orders')->where('id', $orderId)->update(['order_number' => 'M-'.(1000 + $orderId)]);
+                \App\Services\OrderNumber::assign($orderId);
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $orderId], $items));
                 DB::table('order_status_history')->insert(['order_id' => $orderId, 'from_status' => null, 'to_status' => $status, 'note' => 'طلب جديد من المتجر', 'created_at' => $now]);
                 // خصم الكمية من المخزون (الطلب الملغي لا يحجز المخزون)
@@ -266,11 +266,11 @@ class OrderController extends Controller
         return response()->json(['order' => $this->present($o), 'view_url' => $this->viewUrl($o)], 201);
     }
 
-    /** GET /api/orders/view?n=M-1001&k=... — بيانات صفحة «تم الطلب» والفاتورة */
+    /** GET /api/orders/view?n=482915&k=... — بيانات صفحة «تم الطلب» والفاتورة */
     public function view(Request $request): JsonResponse
     {
         $n = (string) $request->query('n', '');
-        $o = preg_match('/^M-(\d{4,})$/', $n, $m) ? DB::table('orders')->find((int) $m[1] - 1000) : null;
+        $o = \App\Services\OrderNumber::find($n);
         if (! $o || ! hash_equals(self::key($o), (string) $request->query('k', ''))) {
             return response()->json(['error' => ['message' => 'الطلب غير موجود أو الرابط غير صحيح.']], 404);
         }
@@ -281,7 +281,7 @@ class OrderController extends Controller
     /** رابط صفحة الطلب (يعمل للزائر بدون حساب، ولا يمكن تخمينه) */
     public function viewUrl(object $o): string
     {
-        return '/order?n='.rawurlencode($o->order_number ?: 'M-'.(1000 + $o->id)).'&k='.self::key($o);
+        return '/order?n='.rawurlencode(\App\Services\OrderNumber::of($o)).'&k='.self::key($o);
     }
 
     public static function key(object $o): string
@@ -296,7 +296,7 @@ class OrderController extends Controller
         $history = DB::table('order_status_history')->where('order_id', $o->id)->orderBy('created_at')->orderBy('id')->get(['to_status', 'created_at']);
 
         return [
-            'number' => $o->order_number ?: 'M-'.(1000 + $o->id),
+            'number' => \App\Services\OrderNumber::of($o),
             'status' => $o->status, 'status_ar' => CustomerAccountController::STATUS[$o->status] ?? $o->status,
             'payment_method' => $o->payment_method, 'payment_label' => self::PAYMENT_LABELS[$o->payment_method] ?? $o->payment_method,
             'payment_status' => $o->payment_status, 'payment_status_ar' => self::PAYMENT_STATUS[$o->payment_status] ?? $o->payment_status,

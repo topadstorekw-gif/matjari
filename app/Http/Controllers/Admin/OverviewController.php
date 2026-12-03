@@ -68,7 +68,7 @@ class OverviewController extends Controller
             'customers' => $newCust, 'customers_change' => $pct($newCust, $prevCust),
             'series' => array_map(fn ($v) => round($v, 3), $cur), 'previous' => array_map(fn ($v) => round($v, 3), $prev),
             'countries' => collect($byCountry)->map(fn ($v, $c) => ['code' => $c, 'total' => round($v, 3), 'share' => $sum > 0 ? round($v / $sum * 100) : 0])->values(),
-            'latest' => $latest->map(fn ($o) => ['id' => $o->id, 'number' => $o->order_number ?: 'M-'.(1000 + $o->id), 'customer' => $o->customer_name, 'country' => $o->shipping_country,
+            'latest' => $latest->map(fn ($o) => ['id' => $o->id, 'number' => \App\Services\OrderNumber::of($o), 'customer' => $o->customer_name, 'country' => $o->shipping_country,
                 'status' => $o->status, 'status_ar' => CustomerAccountController::STATUS[$o->status] ?? $o->status, 'total' => (float) $o->total, 'created_at' => $o->created_at]),
             'top' => $top->map(fn ($t) => ['name' => $t->name_ar, 'qty' => (int) $t->qty]),
             'low_stock' => $low->map(fn ($l) => ['id' => $l->id, 'name' => $l->name_ar, 'stock' => (int) $l->stock_qty]),

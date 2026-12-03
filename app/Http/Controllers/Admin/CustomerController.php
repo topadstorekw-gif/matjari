@@ -61,7 +61,7 @@ class CustomerController extends Controller
             'customer' => $this->row($c, (object) ['n' => $valid->count(), 't' => $valid->sum('total')]),
             'addresses' => DB::table('customer_addresses')->where('customer_id', $id)->orderByDesc('is_default')->orderByDesc('updated_at')->get(),
             'orders' => $orders->map(fn ($o) => [
-                'id' => $o->id, 'number' => $o->order_number ?: 'M-'.(1000 + $o->id),
+                'id' => $o->id, 'number' => \App\Services\OrderNumber::of($o),
                 'status' => $o->status, 'status_ar' => CustomerAccountController::STATUS[$o->status] ?? $o->status,
                 'payment_method' => $o->payment_method, 'payment_status' => $o->payment_status,
                 'subtotal' => (float) $o->subtotal, 'discount' => (float) $o->discount, 'shipping_fee' => (float) $o->shipping_fee, 'total' => (float) $o->total,

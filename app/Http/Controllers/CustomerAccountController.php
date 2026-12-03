@@ -232,7 +232,7 @@ class CustomerAccountController extends Controller
         $items = DB::table('order_items')->whereIn('order_id', $orders->pluck('id'))->get()->groupBy('order_id');
 
         return response()->json(['orders' => $orders->map(fn ($o) => [
-            'number' => $o->order_number ?: 'M-'.(1000 + $o->id),
+            'number' => \App\Services\OrderNumber::of($o),
             'status' => $o->status, 'status_ar' => self::STATUS[$o->status] ?? $o->status,
             'total' => (float) $o->total, 'created_at' => $o->created_at,
             'count' => (int) ($items[$o->id] ?? collect())->sum('qty'),
@@ -243,13 +243,14 @@ class CustomerAccountController extends Controller
     /** GET /api/account/orders/{number} */
     public function order(string $number): JsonResponse
     {
-        $o = DB::table('orders')->where('customer_id', $this->me()->id)
-            ->where(fn ($q) => $q->where('order_number', $number)->orWhere('id', (int) preg_replace('/\D/', '', $number) - 1000))
-            ->first() ?? abort(404, 'الطلب غير موجود.');
+        $o = \App\Services\OrderNumber::find($number);
+        if (! $o || (int) $o->customer_id !== $this->me()->id) {
+            abort(404, 'الطلب غير موجود.');
+        }
         $history = DB::table('order_status_history')->where('order_id', $o->id)->orderBy('created_at')->get(['to_status', 'created_at']);
 
         return response()->json(['order' => [
-            'number' => $o->order_number ?: 'M-'.(1000 + $o->id),
+            'number' => \App\Services\OrderNumber::of($o),
             'status' => $o->status, 'status_ar' => self::STATUS[$o->status] ?? $o->status,
             'payment_method' => $o->payment_method, 'payment_status' => $o->payment_status,
             'subtotal' => (float) $o->subtotal, 'discount' => (float) $o->discount, 'shipping_fee' => (float) $o->shipping_fee, 'total' => (float) $o->total,

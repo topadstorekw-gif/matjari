@@ -106,10 +106,10 @@ class NotificationController extends Controller
     {
         $to = $request->validate(['to' => ['required', 'regex:/^\+?\d{8,15}$/']], ['to.*' => 'اكتب رقم واتساب صحيح مع رمز الدولة.'])['to'];
         $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
-        $vars = ['name' => 'تجربة', 'full_name' => 'عميل تجريبي', 'number' => 'M-0000', 'total' => '0.000 د.ك', 'payment' => 'الدفع عند الاستلام',
+        $vars = ['name' => 'تجربة', 'full_name' => 'عميل تجريبي', 'number' => '000000', 'total' => '0.000 د.ك', 'payment' => 'الدفع عند الاستلام',
             'status' => 'جاري التجهيز', 'note' => '', 'phone' => $to, 'country' => 'الكويت', 'store' => $store, 'link' => url('/'),
             'admin_link' => url('/dashboard#orders'), 'eta' => 'غداً', 'items' => '• منتج تجريبي × 1'];
-        $err = app(WhatsApp::class)->send($to, 'merchant', $vars, ['M-0000', 'عميل تجريبي', $to, '0.000 د.ك', url('/dashboard#orders')]);
+        $err = app(WhatsApp::class)->send($to, 'merchant', $vars, ['000000', 'عميل تجريبي', $to, '0.000 د.ك', url('/dashboard#orders')]);
 
         return $err ? response()->json(['error' => ['message' => $err]], 422)
             : response()->json(['message' => "تم إرسال رسالة تجريبية إلى {$to}. تحقق من واتساب."]);
