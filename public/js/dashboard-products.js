@@ -210,6 +210,7 @@
   function initEditor() {
     if (quill) return;
     const Q = window.Quill;
+    EditorTools.register();   // صور بخصائص alt و title والحجم
     // المحاذاة والحجم بكلاسات (تبقى بعد التنظيف في الخادم)، والألوان بخاصية style
     quill = new Q('#peEditor', {
       theme: 'snow',
@@ -221,19 +222,17 @@
             ['bold', 'italic', 'underline', 'strike'], [{ color: [] }, { background: [] }],
             [{ list: 'ordered' }, { list: 'bullet' }], [{ indent: '-1' }, { indent: '+1' }],
             [{ align: [] }], [{ direction: 'rtl' }],
-            ['blockquote', 'code-block'], ['link', 'image', 'video'], ['clean']
+            ['blockquote', 'code-block'], ['link', 'image', 'video'], ['clean'], ['fullscreen']
           ],
           handlers: {
             image: async () => {
-              const range = quill.getSelection(true) || { index: quill.getLength() };
-              const f = await MediaLibrary.pick({ title: 'إدراج صورة في الوصف' });
-              if (!f) return;
-              quill.insertEmbed(range.index, 'image', f.url, 'user');
-              const [leaf] = quill.getLeaf(range.index + 1);
-              if (leaf?.domNode?.tagName === 'IMG') { leaf.domNode.setAttribute('alt', f.alt || ''); if (f.title) leaf.domNode.setAttribute('title', f.title); }
-              quill.setSelection(range.index + 1, 0);
+              // عدة صور دفعة واحدة بنفس ترتيب الاختيار، وتحت كل صورة سطر فارغ
+              const files = await MediaLibrary.pick({ title: 'إدراج صور في الوصف (يمكنك تحديد أكثر من صورة)', multiple: true });
+              if (!files || !files.length) return;
+              EditorTools.insertImages(quill, files);
               markDirty();
-            }
+            },
+            fullscreen: () => {}
           }
         },
         history: { delay: 800, maxStack: 200, userOnly: true }
@@ -241,6 +240,7 @@
     });
     quill.format('direction', 'rtl');
     quill.format('align', 'right');
+    EditorTools.attach(quill, { onChange: markDirty });
     // أسماء عربية للأزرار (تظهر عند مرور الماوس وتقرؤها قارئات الشاشة)
     const tips = { bold: 'عريض', italic: 'مائل', underline: 'تسطير', strike: 'يتوسطه خط', blockquote: 'اقتباس', 'code-block': 'كود', link: 'رابط', image: 'صورة من الوسائط', video: 'فيديو يوتيوب', clean: 'إزالة التنسيق', direction: 'اتجاه النص' };
     document.querySelectorAll('#pedit .ql-toolbar button').forEach(b => {

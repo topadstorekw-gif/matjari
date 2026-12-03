@@ -89,6 +89,7 @@
   // ===== محرر الصفحة =====
   function initEditor() {
     if (quill) return;
+    EditorTools.register();
     quill = new window.Quill('#pgEditor', {
       theme: 'snow',
       placeholder: 'اكتب محتوى الصفحة…',
@@ -96,22 +97,23 @@
         toolbar: {
           container: [
             [{ header: [2, 3, false] }], ['bold', 'italic', 'underline'], [{ color: [] }],
-            [{ list: 'ordered' }, { list: 'bullet' }], [{ align: [] }], ['blockquote', 'link', 'image'], ['clean']
+            [{ list: 'ordered' }, { list: 'bullet' }], [{ align: [] }], ['blockquote', 'link', 'image'], ['clean'], ['fullscreen']
           ],
           handlers: {
             image: async () => {
-              const range = quill.getSelection(true) || { index: quill.getLength() };
-              const f = await MediaLibrary.pick({ title: 'إدراج صورة في الصفحة' });
-              if (!f) return;
-              quill.insertEmbed(range.index, 'image', f.url, 'user');
-              quill.setSelection(range.index + 1, 0);
-            }
+              const files = await MediaLibrary.pick({ title: 'إدراج صور في الصفحة (يمكنك تحديد أكثر من صورة)', multiple: true });
+              if (!files || !files.length) return;
+              EditorTools.insertImages(quill, files);
+              dirty = true;
+            },
+            fullscreen: () => {}
           }
         },
         history: { delay: 800, maxStack: 200, userOnly: true }
       }
     });
     quill.on('text-change', (d, o, src) => { if (src === 'user') dirty = true; });
+    EditorTools.attach(quill, { onChange: () => { dirty = true; } });
   }
   function openEditor(p) {
     initEditor();
