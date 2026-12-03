@@ -1118,3 +1118,11 @@ html.ed-full-open, html.ed-full-open body { overflow: hidden; }
 .ed-img-sizes label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 18px; font-size: 13px; cursor: pointer; font-weight: 500; }
 .ed-img-sizes label:has(input:checked) { border-color: #e77600; background: rgba(231, 118, 0, .08); }
 .danger-text { color: var(--r) !important; }
+.cu-addr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cu-addr-head h3 { margin: 0; }
+.cu-addr-act { display: flex; gap: 12px; margin-top: 6px; }
+.cu-addr-act .link { padding: 0; font-size: 13px; }
+#cuAMsg { display: block; margin-top: 8px; }
+#cuAMsg:empty { display: none; }
+#cuAddrDlg { width: min(640px, 94vw); }
+#cuAddrDlg .chk-row { height: auto; margin-top: 8px; }

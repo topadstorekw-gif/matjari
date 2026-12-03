@@ -110,10 +110,50 @@ class CustomerAccountController extends Controller
     public function saveAddress(Request $request, ?int $id = null): JsonResponse
     {
         $c = $this->me();
-        if ($id && ! DB::table('customer_addresses')->where('id', $id)->where('customer_id', $c->id)->exists()) {
+        $id2 = self::storeAddress($c->id, $request, $id);
+
+        return response()->json(['addresses' => self::addressesOf($c->id), 'id' => $id2, 'message' => $id ? 'تم حفظ العنوان.' : 'تمت إضافة العنوان.'], $id ? 200 : 201);
+    }
+
+    /** POST /api/account/addresses/{id}/default */
+    public function defaultAddress(int $id): JsonResponse
+    {
+        $c = $this->me();
+        self::makeDefault($c->id, $id);
+
+        return response()->json(['addresses' => self::addressesOf($c->id), 'message' => 'أصبح هذا عنوانك الافتراضي.']);
+    }
+
+    /** DELETE /api/account/addresses/{id} */
+    public function deleteAddress(int $id): JsonResponse
+    {
+        $c = $this->me();
+        self::removeAddress($c->id, $id);
+
+        return response()->json(['addresses' => self::addressesOf($c->id), 'message' => 'تم حذف العنوان.']);
+    }
+
+    private function addressList(): array
+    {
+        return self::addressesOf($this->me()->id);
+    }
+
+    // ===== العناوين: مشتركة بين حساب العميل ولوحة التحكم (العملاء) =====
+
+    public static function addressesOf(int $customerId): array
+    {
+        return DB::table('customer_addresses')->where('customer_id', $customerId)
+            ->orderByDesc('is_default')->orderByDesc('updated_at')->get()
+            ->map(fn ($a) => (array) $a + ['is_default' => (bool) $a->is_default])->all();
+    }
+
+    /** يتحقق من بيانات العنوان ويحفظه (إضافة أو تعديل)، ويرجع رقم العنوان */
+    public static function storeAddress(int $customerId, Request $request, ?int $id = null): int
+    {
+        if ($id && ! DB::table('customer_addresses')->where('id', $id)->where('customer_id', $customerId)->exists()) {
             abort(404, 'العنوان غير موجود.');
         }
-        if (! $id && DB::table('customer_addresses')->where('customer_id', $c->id)->count() >= 10) {
+        if (! $id && DB::table('customer_addresses')->where('customer_id', $customerId)->count() >= 10) {
             throw ValidationException::withMessages(['label' => 'الحد الأقصى 10 عناوين.']);
         }
         $request->merge(['phone' => ltrim(preg_replace('/\D/', '', (string) $request->input('phone')), '0'), 'country_code' => strtoupper((string) $request->input('country_code', 'KW'))]);
@@ -142,59 +182,43 @@ class CustomerAccountController extends Controller
             'building.required' => 'اكتب رقم المنزل أو المبنى.',
             '*.max' => 'النص طويل جداً.',
         ]);
-        $isFirst = ! DB::table('customer_addresses')->where('customer_id', $c->id)->where('id', '!=', $id ?? 0)->exists();
+        $isFirst = ! DB::table('customer_addresses')->where('customer_id', $customerId)->where('id', '!=', $id ?? 0)->exists();
         $default = $isFirst || ! empty($d['is_default']);
         $row = array_map(fn ($v) => is_string($v) ? trim($v) : $v, array_diff_key($d, ['is_default' => 1])) + ['is_default' => $default, 'updated_at' => now()];
 
-        DB::transaction(function () use ($c, $id, $row, $default, &$id2) {
+        return DB::transaction(function () use ($customerId, $id, $row, $default) {
             if ($default) {
-                DB::table('customer_addresses')->where('customer_id', $c->id)->update(['is_default' => false]);
+                DB::table('customer_addresses')->where('customer_id', $customerId)->update(['is_default' => false]);
             }
             if ($id) {
                 DB::table('customer_addresses')->where('id', $id)->update($row);
-                $id2 = $id;
-            } else {
-                $id2 = DB::table('customer_addresses')->insertGetId($row + ['customer_id' => $c->id, 'created_at' => now()]);
-            }
-        });
 
-        return response()->json(['addresses' => $this->addressList(), 'id' => $id2, 'message' => $id ? 'تم حفظ العنوان.' : 'تمت إضافة العنوان.'], $id ? 200 : 201);
+                return $id;
+            }
+
+            return DB::table('customer_addresses')->insertGetId($row + ['customer_id' => $customerId, 'created_at' => now()]);
+        });
     }
 
-    /** POST /api/account/addresses/{id}/default */
-    public function defaultAddress(int $id): JsonResponse
+    public static function makeDefault(int $customerId, int $id): void
     {
-        $c = $this->me();
-        DB::table('customer_addresses')->where('id', $id)->where('customer_id', $c->id)->exists() || abort(404, 'العنوان غير موجود.');
-        DB::transaction(function () use ($c, $id) {
-            DB::table('customer_addresses')->where('customer_id', $c->id)->update(['is_default' => false]);
+        DB::table('customer_addresses')->where('id', $id)->where('customer_id', $customerId)->exists() || abort(404, 'العنوان غير موجود.');
+        DB::transaction(function () use ($customerId, $id) {
+            DB::table('customer_addresses')->where('customer_id', $customerId)->update(['is_default' => false]);
             DB::table('customer_addresses')->where('id', $id)->update(['is_default' => true]);
         });
-
-        return response()->json(['addresses' => $this->addressList(), 'message' => 'أصبح هذا عنوانك الافتراضي.']);
     }
 
-    /** DELETE /api/account/addresses/{id} */
-    public function deleteAddress(int $id): JsonResponse
+    public static function removeAddress(int $customerId, int $id): void
     {
-        $c = $this->me();
-        $a = DB::table('customer_addresses')->where('id', $id)->where('customer_id', $c->id)->first() ?? abort(404, 'العنوان غير موجود.');
+        $a = DB::table('customer_addresses')->where('id', $id)->where('customer_id', $customerId)->first() ?? abort(404, 'العنوان غير موجود.');
         DB::table('customer_addresses')->where('id', $id)->delete();
         if ($a->is_default) {
-            $next = DB::table('customer_addresses')->where('customer_id', $c->id)->orderByDesc('updated_at')->value('id');
+            $next = DB::table('customer_addresses')->where('customer_id', $customerId)->orderByDesc('updated_at')->value('id');
             if ($next) {
                 DB::table('customer_addresses')->where('id', $next)->update(['is_default' => true]);
             }
         }
-
-        return response()->json(['addresses' => $this->addressList(), 'message' => 'تم حذف العنوان.']);
-    }
-
-    private function addressList(): array
-    {
-        return DB::table('customer_addresses')->where('customer_id', $this->me()->id)
-            ->orderByDesc('is_default')->orderByDesc('updated_at')->get()
-            ->map(fn ($a) => (array) $a + ['is_default' => (bool) $a->is_default])->all();
     }
 
     // ===== الطلبات =====

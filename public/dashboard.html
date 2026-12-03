@@ -756,6 +756,32 @@
         </div>
       </section>
 
+      <!-- نافذة عنوان العميل -->
+      <dialog class="dlg" id="cuAddrDlg" aria-labelledby="cuAddrT">
+        <form id="cuAddrForm" novalidate>
+          <div class="dlg-head"><h3 id="cuAddrT">عنوان جديد</h3><button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <div class="dlg-body">
+            <div class="form-grid">
+              <div class="fld"><label for="caLabel">اسم العنوان <span class="opt">(اختياري)</span></label><input class="fi" id="caLabel" name="label" maxlength="40" placeholder="البيت، العمل…"></div>
+              <div class="fld"><label for="caCountry">الدولة</label><select class="fi" id="caCountry" name="country_code"></select></div>
+              <div class="fld"><label for="caRecipient">اسم المستلم</label><input class="fi" id="caRecipient" name="recipient" maxlength="80"><small class="ferr" data-err="recipient"></small></div>
+              <div class="fld"><label for="caPhone">جوال المستلم</label><input class="fi ltr" id="caPhone" name="phone" maxlength="15" inputmode="tel" placeholder="51234567"><small class="ferr" data-err="phone"></small></div>
+              <div class="fld"><label for="caCity" id="caCityLbl">المحافظة</label><select class="fi" id="caCity" name="city"></select><small class="ferr" data-err="city"></small></div>
+              <div class="fld"><label for="caArea">المنطقة</label><input class="fi" id="caArea" name="area" maxlength="80"><small class="ferr" data-err="area"></small></div>
+              <div class="fld" id="caBlockBox"><label for="caBlock">القطعة</label><input class="fi" id="caBlock" name="block" maxlength="20"><small class="ferr" data-err="block"></small></div>
+              <div class="fld"><label for="caStreet">الشارع</label><input class="fi" id="caStreet" name="street" maxlength="120"><small class="ferr" data-err="street"></small></div>
+              <div class="fld"><label for="caBuilding">المنزل / المبنى</label><input class="fi" id="caBuilding" name="building" maxlength="40"><small class="ferr" data-err="building"></small></div>
+              <div class="fld"><label for="caFloor">الدور <span class="opt">(اختياري)</span></label><input class="fi" id="caFloor" name="floor" maxlength="20"></div>
+              <div class="fld"><label for="caApt">الشقة <span class="opt">(اختياري)</span></label><input class="fi" id="caApt" name="apartment" maxlength="20"></div>
+              <div class="fld full"><label for="caNotes">ملاحظات للمندوب <span class="opt">(اختياري)</span></label><input class="fi" id="caNotes" name="notes" maxlength="300"></div>
+            </div>
+            <label class="chk-row"><input type="checkbox" id="caDefault" name="is_default"> <span>العنوان الافتراضي</span></label>
+            <small class="ferr" data-err="label"></small>
+          </div>
+          <div class="dlg-foot"><span class="save-msg" id="caMsg" role="status"></span><button type="button" class="btn o" data-close>إلغاء</button><button type="submit" class="btn" id="caSave">حفظ العنوان</button></div>
+        </form>
+      </dialog>
+
       <!-- نافذة قسم منتجات في الصفحة الرئيسية -->
       <dialog class="dlg" id="hsDlg" aria-labelledby="hsDlgTitle">
         <form id="hsForm" novalidate>
@@ -1161,8 +1187,9 @@
               </form>
             </div>
             <div class="card">
-              <h3>العناوين</h3>
+              <div class="cu-addr-head"><h3>العناوين</h3><button type="button" class="btn o" id="cuAddrAdd">+ إضافة عنوان</button></div>
               <ul class="cu-addrs" id="cuAddrs"></ul>
+              <span class="save-msg" id="cuAMsg" role="status"></span>
             </div>
           </div>
           <div class="card">

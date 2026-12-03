@@ -103,11 +103,7 @@
     $('cuForm').querySelectorAll('input, select, button').forEach(el => { el.disabled = !canEdit; });
     $('cuFMsg').textContent = '';
     // العناوين
-    $('cuAddrs').innerHTML = current.addresses.map(a => `<li class="${a.is_default ? 'def' : ''}">
-      <b>${esc(a.label || 'عنوان')}${a.is_default ? ' <span class="pill p-ok">الافتراضي</span>' : ''}</b>
-      <span>${esc(a.recipient)} · <span dir="ltr">${esc(a.phone)}</span></span>
-      <span>${esc([a.country_code, a.city, a.area, a.block && 'قطعة ' + a.block, 'شارع ' + a.street, 'منزل ' + a.building, a.floor && 'الدور ' + a.floor, a.apartment && 'شقة ' + a.apartment].filter(Boolean).join('، '))}</span>
-      ${a.notes ? `<small>${esc(a.notes)}</small>` : ''}</li>`).join('') || '<li class="cu-none">لا توجد عناوين محفوظة.</li>';
+    drawAddresses();
     // الطلبات
     const os = current.orders;
     $('cuOrdersSub').textContent = os.length ? `${word(os.length)} لهذا العميل` : '';
@@ -170,6 +166,81 @@
   });
 
   // ===== الصلاحيات والتحديث التلقائي =====
+  // ===== عناوين العميل: إضافة، تعديل، افتراضي، حذف =====
+  const cname = code => (typeof COUNTRIES !== 'undefined' && COUNTRIES.find(x => x.code === code)?.name) || code;
+  function drawAddresses() {
+    $('cuAddrAdd').hidden = !canEdit;
+    $('cuAddrs').innerHTML = current.addresses.map(a => `<li class="${a.is_default ? 'def' : ''}">
+      <b>${esc(a.label || 'عنوان')}${a.is_default ? ' <span class="pill p-ok">الافتراضي</span>' : ''}</b>
+      <span>${esc(a.recipient)} · <span dir="ltr">${esc(a.phone)}</span></span>
+      <span>${esc([cname(a.country_code), a.city, a.area, a.block && 'قطعة ' + a.block, 'شارع ' + a.street, 'منزل ' + a.building, a.floor && 'الدور ' + a.floor, a.apartment && 'شقة ' + a.apartment].filter(Boolean).join('، '))}</span>
+      ${a.notes ? `<small>${esc(a.notes)}</small>` : ''}
+      ${canEdit ? `<div class="cu-addr-act">
+        <button type="button" class="link" data-aedit="${a.id}">تعديل</button>
+        ${a.is_default ? '' : `<button type="button" class="link" data-adef="${a.id}">اجعله الافتراضي</button>`}
+        <button type="button" class="link danger-text" data-adel="${a.id}">حذف</button>
+      </div>` : ''}</li>`).join('') || '<li class="cu-none">لا توجد عناوين محفوظة.</li>';
+  }
+  const addrDlg = $('cuAddrDlg'), addrForm = $('cuAddrForm');
+  let editingAddr = null;
+  $('caCountry').innerHTML = ['KW', 'SA', 'AE', 'QA', 'OM'].map(c => `<option value="${c}">${esc(cname(c))}</option>`).join('');
+  function fillCities(keep) {
+    const r = (typeof REGIONS !== 'undefined' && REGIONS[$('caCountry').value]) || { label: 'المحافظة', list: [] };
+    $('caCityLbl').textContent = r.label;
+    const list = r.list.slice();
+    if (keep && !list.includes(keep)) list.unshift(keep);
+    $('caCity').innerHTML = `<option value="">اختر ${esc(r.label)}</option>` + list.map(x => `<option${x === keep ? ' selected' : ''}>${esc(x)}</option>`).join('');
+    $('caBlockBox').hidden = $('caCountry').value !== 'KW';
+  }
+  $('caCountry').addEventListener('change', () => fillCities(''));
+  function openAddr(a) {
+    editingAddr = a || null;
+    $('cuAddrT').textContent = a ? 'تعديل العنوان' : 'عنوان جديد';
+    addrForm.reset();
+    addrForm.querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
+    $('caMsg').textContent = '';
+    $('caCountry').value = a ? a.country_code : (current.customer.phone_country && ['KW', 'SA', 'AE', 'QA', 'OM'].includes(current.customer.phone_country) ? current.customer.phone_country : 'KW');
+    fillCities(a ? a.city : '');
+    const v = (id, x) => { $(id).value = x || ''; };
+    v('caLabel', a?.label); v('caRecipient', a ? a.recipient : current.customer.name); v('caPhone', a ? a.phone : current.customer.phone);
+    v('caArea', a?.area); v('caBlock', a?.block); v('caStreet', a?.street); v('caBuilding', a?.building);
+    v('caFloor', a?.floor); v('caApt', a?.apartment); v('caNotes', a?.notes);
+    $('caDefault').checked = a ? !!a.is_default : !current.addresses.length;
+    addrDlg.showModal();
+    setTimeout(() => $('caRecipient').focus(), 50);
+  }
+  $('cuAddrAdd').addEventListener('click', () => openAddr(null));
+  addrDlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => addrDlg.close()));
+  addrForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    addrForm.querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
+    const body = Object.fromEntries(['label', 'country_code', 'recipient', 'phone', 'city', 'area', 'block', 'street', 'building', 'floor', 'apartment', 'notes'].map(k => [k, (addrForm.elements[k].value || '').trim() || null]));
+    body.is_default = $('caDefault').checked;
+    const btn = $('caSave'); btn.disabled = true; $('caMsg').textContent = 'جارٍ الحفظ…'; $('caMsg').className = 'save-msg';
+    try {
+      const url = `admin/customers/${current.customer.id}/addresses` + (editingAddr ? '/' + editingAddr.id : '');
+      const r = await Api.post(url, body);
+      current.addresses = r.addresses; drawAddresses();
+      addrDlg.close();
+      $('cuAMsg').textContent = '✓ ' + r.message; $('cuAMsg').className = 'save-msg ok';
+    } catch (err) {
+      Object.entries(err.fields || {}).forEach(([k, v]) => { const el = addrForm.querySelector(`[data-err="${k}"]`); if (el) el.textContent = [].concat(v)[0]; });
+      $('caMsg').textContent = err.fields ? 'راجع الحقول المعلّمة.' : err.message; $('caMsg').className = 'save-msg err';
+    } finally { btn.disabled = false; }
+  });
+  $('cuAddrs').addEventListener('click', async e => {
+    const ed = e.target.closest('[data-aedit]'), df = e.target.closest('[data-adef]'), dl = e.target.closest('[data-adel]');
+    if (ed) { openAddr(current.addresses.find(a => a.id === +ed.dataset.aedit)); return; }
+    if (!df && !dl) return;
+    if (dl && !confirm('حذف هذا العنوان؟')) return;
+    try {
+      const id = current.customer.id, aid = (df || dl).dataset[df ? 'adef' : 'adel'];
+      const r = df ? await Api.post(`admin/customers/${id}/addresses/${aid}/default`) : await Api.del(`admin/customers/${id}/addresses/${aid}`);
+      current.addresses = r.addresses; drawAddresses();
+      $('cuAMsg').textContent = '✓ ' + r.message; $('cuAMsg').className = 'save-msg ok';
+    } catch (err) { $('cuAMsg').textContent = err.message; $('cuAMsg').className = 'save-msg err'; }
+  });
+
   function applyRole(admin) { canEdit = admin.role !== 'staff'; if (current) draw(); }
   if (window.AdminMe) applyRole(window.AdminMe);
   document.addEventListener('admin:ready', e => { applyRole(e.detail); load(true); });

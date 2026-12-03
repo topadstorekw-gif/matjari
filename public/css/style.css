@@ -2193,3 +2193,5 @@ a.hero-btn { display: inline-flex; align-items: center; }
 /* صور الوصف والصفحات: كل صورة في سطرها مع مسافة تحتها */
 .pd-rich img, .pg-body img { display: block; max-width: 100%; height: auto; margin: 0 auto 16px; border-radius: 8px; }
 .pd-rich p:has(> img:only-child), .pg-body p:has(> img:only-child) { margin-bottom: 4px; }
+.auth-sub:empty { display: none; }
+.auth-title { margin-bottom: 16px; }

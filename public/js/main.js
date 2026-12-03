@@ -262,8 +262,8 @@ document.querySelectorAll('.phone-field').forEach(initPhoneField);
 
 // ===== التبويبات (دخول / حساب جديد) =====
 const TAB_TEXT = {
-  login:    ['مرحباً بعودتك', 'سجّل دخولك لمتابعة طلباتك والتسوّق بسرعة'],
-  register: ['أنشئ حسابك الجديد', 'خطوة واحدة وتبدأ التسوّق']
+  login:    ['تسجيل الدخول', ''],
+  register: ['فتح حساب', '']
 };
 function switchTab(box, tab, focus = true) {
   box.querySelectorAll('.auth-tab').forEach(t => {

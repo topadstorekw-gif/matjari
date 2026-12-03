@@ -220,6 +220,10 @@ Route::prefix('api')->group(function () {
         Route::middleware('admin.role:owner,manager')->group(function () {
             Route::post('customers/{id}', [AdminCustomers::class, 'update'])->whereNumber('id');
             Route::post('customers/{id}/action', [AdminCustomers::class, 'action'])->whereNumber('id')->middleware('throttle:30,1');
+            Route::post('customers/{id}/addresses', [AdminCustomers::class, 'saveAddress'])->whereNumber('id');
+            Route::post('customers/{id}/addresses/{aid}', [AdminCustomers::class, 'saveAddress'])->whereNumber(['id', 'aid']);
+            Route::post('customers/{id}/addresses/{aid}/default', [AdminCustomers::class, 'defaultAddress'])->whereNumber(['id', 'aid']);
+            Route::delete('customers/{id}/addresses/{aid}', [AdminCustomers::class, 'deleteAddress'])->whereNumber(['id', 'aid']);
         });
 
         // المنتجات

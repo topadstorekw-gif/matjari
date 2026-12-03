@@ -126,6 +126,34 @@ class CustomerController extends Controller
         return response()->json(['customer' => $this->row(DB::table('customers')->find($id), null), 'message' => $msg]);
     }
 
+    /** POST /api/admin/customers/{id}/addresses (إضافة) أو /addresses/{aid} (تعديل) */
+    public function saveAddress(Request $request, int $id, ?int $aid = null): JsonResponse
+    {
+        DB::table('customers')->where('id', $id)->exists() || abort(404, 'العميل غير موجود.');
+        CustomerAccountController::storeAddress($id, $request, $aid);
+        $this->log($request, $aid ? 'customer.address_update' : 'customer.address_add', $id, []);
+
+        return response()->json(['addresses' => CustomerAccountController::addressesOf($id), 'message' => $aid ? 'تم حفظ العنوان.' : 'تمت إضافة العنوان.'], $aid ? 200 : 201);
+    }
+
+    /** POST /api/admin/customers/{id}/addresses/{aid}/default */
+    public function defaultAddress(Request $request, int $id, int $aid): JsonResponse
+    {
+        CustomerAccountController::makeDefault($id, $aid);
+        $this->log($request, 'customer.address_default', $id, []);
+
+        return response()->json(['addresses' => CustomerAccountController::addressesOf($id), 'message' => 'أصبح العنوان الافتراضي.']);
+    }
+
+    /** DELETE /api/admin/customers/{id}/addresses/{aid} */
+    public function deleteAddress(Request $request, int $id, int $aid): JsonResponse
+    {
+        CustomerAccountController::removeAddress($id, $aid);
+        $this->log($request, 'customer.address_delete', $id, []);
+
+        return response()->json(['addresses' => CustomerAccountController::addressesOf($id), 'message' => 'تم حذف العنوان.']);
+    }
+
     private function sendReset(Request $request, Customer $c, CustomerAuthController $auth): string
     {
         // نفس رسالة «نسيت كلمة المرور» للعميل
