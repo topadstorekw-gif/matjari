@@ -333,7 +333,7 @@
   function orderFailed(err) {
     const retry = '<button type="button" class="btn-yellow" data-fail="retry">حاول مرة أخرى</button>';
     const back = '<button type="button" class="od-btn" data-fail="close">العودة لمراجعة الطلب</button>';
-    const toCart = '<a href="cart.html" class="od-btn">الذهاب إلى السلة</a>';
+    const toCart = '<a href="/cart" class="od-btn">الذهاب إلى السلة</a>';
     let html;
     if (err.code === 'cart_issues' || err.code === 'stock') {
       html = failHtml('فشل الطلب', err.message + ' لم يتم إنشاء الطلب ولم يُخصم أي مبلغ.', err.issues,
@@ -343,7 +343,7 @@
     } else if (err.code === 'total_changed' || err.code === 'delivery' || err.code === 'shipping' || err.code === 'payment') {
       html = failHtml('فشل الطلب', err.message, null, '<button type="button" class="btn-yellow" data-fail="refresh">تحديث الملخص</button>' + back);
     } else if (err.code === 'purchase_off') {
-      html = failHtml('الطلبات متوقفة', err.message, null, '<a href="index.html" class="btn-yellow">الصفحة الرئيسية</a>');
+      html = failHtml('الطلبات متوقفة', err.message, null, '<a href="/" class="btn-yellow">الصفحة الرئيسية</a>');
     } else if (err.status === 422 && err.fields) {
       html = failHtml('فشل الطلب', 'بعض البيانات غير صحيحة: ' + Object.values(err.fields).map(v => [].concat(v)[0]).join(' · '), null, back);
     } else if (err.status === 429) {
@@ -383,7 +383,7 @@
     if (!c || filledFor === c.id) return;
     filledFor = c.id;
     const step1 = document.querySelector('[aria-labelledby="s1"]');
-    if (step1) step1.innerHTML = `<h2 id="s1"><span class="co-num">1</span>حسابك</h2><p class="co-who">تطلب باسم <b>${String(c.name).replace(/[<>&]/g, '')}</b> · <a href="account.html" class="link-btn">حسابي</a></p>`;
+    if (step1) step1.innerHTML = `<h2 id="s1"><span class="co-num">1</span>حسابك</h2><p class="co-who">تطلب باسم <b>${String(c.name).replace(/[<>&]/g, '')}</b> · <a href="/account" class="link-btn">حسابي</a></p>`;
     const set = (id, v) => { const el = $(id); if (el && !el.value && v) { el.value = v; el.closest('.field')?.classList.remove('invalid'); } };
     set('coName', c.name); set('coEmail', c.email);
     const wrap = $('coPhone').closest('.phone-field');

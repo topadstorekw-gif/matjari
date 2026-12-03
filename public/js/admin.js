@@ -5,7 +5,7 @@
 
   // ===== الاتصال بالخادم (js/api.js) =====
   const api = (path, body) => (body === undefined ? Api.get('admin/auth/' + path) : Api.post('admin/auth/' + path, body));
-  const goDashboard = () => { location.href = 'dashboard.html'; };
+  const goDashboard = () => { location.href = '/dashboard'; };
 
   // إذا كان المدير مسجلاً بالفعل، افتح لوحة التحكم مباشرة
   api('me').then(goDashboard).catch(() => {});
@@ -59,7 +59,7 @@
       try {
         const r = await api('login', { login: u.value.trim(), password: p.value, remember: $('rm').checked });
         if (!r.twoFactor) return goDashboard();
-        $('hint').textContent = r.phoneHint ? `جوالك المنتهي بـ ••• ${r.phoneHint}` : 'وسيلة التحقق المسجلة';
+        $('hint').textContent = r.emailHint || 'بريدك الإلكتروني';
         go('otp');
         startTimer();
       } catch (err) {

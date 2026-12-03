@@ -87,7 +87,7 @@ class OrderController extends Controller
             'customer_id' => $o->customer_id,
             'account' => $customer ? ['id' => $customer->id, 'name' => $customer->full_name, 'email' => $customer->email, 'status' => $customer->status] : null,
             'country' => $o->shipping_country,
-            'view_url' => url('/'.$this->orders->viewUrl($o)),
+            'view_url' => url($this->orders->viewUrl($o)),
             'edit_items' => $items->map(fn ($i) => ['id' => $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name_ar, 'variant' => $i->variant_ar,
                 'sku' => $i->sku, 'image' => $i->image_url, 'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total,
                 'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null]),

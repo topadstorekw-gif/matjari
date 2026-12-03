@@ -54,6 +54,13 @@ class Site
             $s = app(Settings::class);
             $store = $s->get('store');
             $f = $s->get('footer');
+            // روابط محفوظة قديماً بـ .html تتحول للرابط المختصر (/cart.html ← /cart)
+            array_walk_recursive($f, function (&$v, $k) {
+                if ($k === 'url' && is_string($v)) {
+                    $v = preg_replace('#^/?(account|brands|cart|checkout|order|search)\.html#', '/$1', $v);
+                    $v = preg_replace('#^/?index\.html#', '/', $v);
+                }
+            });
             $pages = Schema::hasTable('pages')
                 ? DB::table('pages')->where('is_active', true)->where('footer_column', '>', 0)->orderBy('sort_order')->orderBy('id')->get(['slug', 'title', 'footer_column'])
                 : collect();
@@ -68,10 +75,10 @@ class Site
             if (! empty($f['show_quick'])) {
                 $columns[] = ['title' => $f['quick_title'] ?: 'تسوّق', 'links' => [
                     ['label' => 'العروض', 'url' => '/deals'],
-                    ['label' => 'كل العلامات التجارية', 'url' => '/brands.html'],
-                    ['label' => 'حسابي', 'url' => '/account.html'],
-                    ['label' => 'طلباتي', 'url' => '/account.html#orders'],
-                    ['label' => 'سلة المشتريات', 'url' => '/cart.html'],
+                    ['label' => 'كل العلامات التجارية', 'url' => '/brands'],
+                    ['label' => 'حسابي', 'url' => '/account'],
+                    ['label' => 'طلباتي', 'url' => '/account#orders'],
+                    ['label' => 'سلة المشتريات', 'url' => '/cart'],
                 ]];
             }
             $social = [];

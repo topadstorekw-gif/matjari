@@ -281,7 +281,7 @@ class OrderController extends Controller
     /** رابط صفحة الطلب (يعمل للزائر بدون حساب، ولا يمكن تخمينه) */
     public function viewUrl(object $o): string
     {
-        return 'order.html?n='.rawurlencode($o->order_number ?: 'M-'.(1000 + $o->id)).'&k='.self::key($o);
+        return '/order?n='.rawurlencode($o->order_number ?: 'M-'.(1000 + $o->id)).'&k='.self::key($o);
     }
 
     public static function key(object $o): string

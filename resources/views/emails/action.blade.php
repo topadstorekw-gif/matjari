@@ -27,6 +27,11 @@
         @foreach($lines as $line)
           <p style="margin:0 0 14px;font-size:15px;line-height:1.9;color:#374151;">{{ $line }}</p>
         @endforeach
+        @if($code)
+          <div style="margin:22px 0 22px;padding:18px 12px;background:#f3f4f6;border:1px dashed #9ca3af;border-radius:12px;text-align:center;">
+            <span style="font-size:34px;font-weight:bold;letter-spacing:10px;color:#0f1111;font-family:Consolas,'Courier New',monospace;direction:ltr;unicode-bidi:embed;">{{ $code }}</span>
+          </div>
+        @endif
         @if($buttonText && $buttonUrl)
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 22px;">
             <tr><td style="background:#ffd814;border:1px solid #fcd200;border-radius:24px;">

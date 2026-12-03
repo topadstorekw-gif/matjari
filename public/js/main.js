@@ -319,7 +319,7 @@ function openAuth(tab = 'login') {
     history.replaceState(null, '', '#' + tab);
     pageBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else {
-    location.href = 'account.html#' + tab;
+    location.href = '/account#' + tab;
   }
 }
 function closeAuth() {
@@ -611,7 +611,7 @@ function applyCustomer(c) {
     if (c) {
       const first = (c.name || '').trim().split(/\s+/)[0];
       a.removeAttribute('data-open-auth');
-      a.href = 'account.html';
+      a.href = '/account';
       a.dataset.loggedIn = '1';
       const small = a.querySelector('.two-line small'), strong = a.querySelector('.two-line strong'), mob = a.querySelector('.account-mobile small');
       if (small) small.textContent = `مرحباً، ${first}`;
@@ -619,7 +619,7 @@ function applyCustomer(c) {
       if (mob) mob.textContent = `${first} ›`;
     }
   });
-  document.querySelectorAll('.nbar a[data-open-auth], nav a[href="account.html"][data-open-auth]').forEach(a => {
+  document.querySelectorAll('.nbar a[data-open-auth], nav a[href="/account"][data-open-auth]').forEach(a => {
     if (c) { a.removeAttribute('data-open-auth'); a.dataset.loggedIn = '1'; }
   });
 }
@@ -677,7 +677,7 @@ function applyStoreStatus(s) {
   if (s.site_enabled === false) {
     if (s.is_admin) {
       // المدير يرى المتجر كالمعتاد مع تنبيه
-      document.body.insertAdjacentHTML('afterbegin', '<div class="admin-note" role="status">المتجر مغلق للزوار الآن · تراه لأنك مسجّل دخول كمدير · <a href="dashboard.html#settings">الإعدادات</a></div>');
+      document.body.insertAdjacentHTML('afterbegin', '<div class="admin-note" role="status">المتجر مغلق للزوار الآن · تراه لأنك مسجّل دخول كمدير · <a href="/dashboard#settings">الإعدادات</a></div>');
     } else {
       document.body.classList.add('site-closed');
       document.body.insertAdjacentHTML('beforeend', `<div class="closed-screen" role="main">
@@ -714,7 +714,7 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => { applyStor
   Api.get('brands').then(r => {
     if (!r.brands || !r.brands.length) { section?.remove(); return; }
     grid.innerHTML = r.brands.slice(0, 8).map(b => `
-      <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : 'search.html?q=' + encodeURIComponent(b.name)}" class="brand-tile">
+      <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : '/search?q=' + encodeURIComponent(b.name)}" class="brand-tile">
         <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
       </a>`).join('');

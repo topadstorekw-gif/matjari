@@ -291,7 +291,7 @@ if ($installed && ! $done) {
     <div class="msg ok" style="margin-top:14px">ادخل لوحة التحكم بنفس اسم المستخدم وكلمة المرور اللذين كانا في المتجر القديم.</div>
     <div class="msg warn" style="margin-top:10px">بعد الدخول: فعّل إشعارات الجوال من جديد على أجهزتك، وتأكد من إعدادات البريد (SMTP) إذا تغيّر الدومين.</div>
     <?php if (! $selfDeleted): ?><div class="msg warn" style="margin-top:10px">⚠ احذف الملف <b>install.php</b> من مجلد public_html الآن من قسم Files.</div><?php endif; ?>
-    <div class="actions"><a class="btn" href="/admin.html">دخول لوحة التحكم</a><a class="btn" style="background:#fff;border-color:var(--line)" href="/">عرض المتجر</a></div>
+    <div class="actions"><a class="btn" href="/admin">دخول لوحة التحكم</a><a class="btn" style="background:#fff;border-color:var(--line)" href="/">عرض المتجر</a></div>
   <?php else: ?>
     <h1>تم التركيب بنجاح ✓</h1>
     <p class="sub">أُنشئت قاعدة البيانات والمدير الأول. تستطيع الآن الدخول إلى لوحة التحكم.</p>
@@ -302,7 +302,7 @@ if ($installed && ! $done) {
     <?php if (strlen($old['admin_password']) < 10): ?>
       <div class="msg warn" style="margin-top:10px">⚠ كلمة مرور المدير ضعيفة. مناسبة للتجربة فقط، غيّرها قبل فتح المتجر للعملاء.</div>
     <?php endif; ?>
-    <div class="actions"><a class="btn" href="/admin.html">دخول لوحة التحكم</a><a class="btn" style="background:#fff;border-color:var(--line)" href="/">عرض المتجر</a></div>
+    <div class="actions"><a class="btn" href="/admin">دخول لوحة التحكم</a><a class="btn" style="background:#fff;border-color:var(--line)" href="/">عرض المتجر</a></div>
   <?php endif; ?>
   </div>
 
@@ -311,7 +311,7 @@ if ($installed && ! $done) {
     <h1>المتجر مركّب بالفعل</h1>
     <p class="sub">لا يمكن تشغيل معالج التركيب مرة أخرى حمايةً لبياناتك.</p>
     <?php if (! $selfDeleted): ?><div class="msg warn" style="margin-top:12px">⚠ احذف الملف <b>install.php</b> من مجلد public_html.</div><?php endif; ?>
-    <div class="actions"><a class="btn" href="/admin.html">دخول لوحة التحكم</a></div>
+    <div class="actions"><a class="btn" href="/admin">دخول لوحة التحكم</a></div>
   </div>
 
 <?php else: ?>

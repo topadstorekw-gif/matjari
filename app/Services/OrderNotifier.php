@@ -35,7 +35,7 @@ class OrderNotifier
             } elseif (! $this->mailer->configured()) {
                 $err = 'إعدادات البريد (SMTP) غير مضبوطة في الإعدادات.';
             } else {
-                $err = $this->mailer->send($to, new OrderEmail($data, $kind, url('/'.$orders->viewUrl($o)), $note ?: null));
+                $err = $this->mailer->send($to, new OrderEmail($data, $kind, url($orders->viewUrl($o)), $note ?: null));
             }
             DB::table('audit_log')->insert([
                 'admin_id' => $adminId, 'action' => 'order.email', 'entity' => 'order', 'entity_id' => $orderId,
@@ -88,7 +88,7 @@ class OrderNotifier
             'tel' => 'tel:+'.$phone, 'wa' => 'https://wa.me/'.$phone,
             'source' => DB::table('order_status_history')->where('order_id', $o->id)->orderBy('id')->value('admin_id') ? 'لوحة التحكم' : 'المتجر',
         ];
-        $url = url('/dashboard.html#orders/'.$o->id);
+        $url = url('/dashboard#orders/'.$o->id);
         $errors = [];
         foreach (array_slice($list, 0, 5) as $to) {
             $err = $this->mailer->send($to, new OrderEmail($data, 'admin_new', $url, null, $extra));
@@ -120,7 +120,7 @@ class OrderNotifier
             'total' => $kwd($data['total']), 'payment' => $data['payment_label'], 'status' => $data['status_ar'],
             'note' => $note ? "رسالة من المتجر: {$note}\n" : '', 'phone' => $data['customer']['phone'],
             'country' => $data['address']['country_name'] ?? $o->shipping_country, 'store' => $data['store']['name'],
-            'link' => url('/'.$orders->viewUrl($o)), 'admin_link' => url('/dashboard.html#orders/'.$o->id),
+            'link' => url($orders->viewUrl($o)), 'admin_link' => url('/dashboard#orders/'.$o->id),
             'eta' => (new OrderEmail($data, 'placed', ''))->deliveryText() ?: '—',
             'items' => collect($data['items'])->take(15)->map(fn ($i) => '• '.$i['name'].' × '.$i['qty'])->implode("\n"),
         ];

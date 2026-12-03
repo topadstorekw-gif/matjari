@@ -10,6 +10,10 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_URI} (.+)/$
 RewriteRule ^ %1 [L,R=301]
 
+# الروابط القديمة بـ .html تتحول للرابط المختصر (/cart.html ← /cart) مع بقاء ?... و #...
+RewriteRule ^(account|admin|brands|cart|checkout|dashboard|order|search)\.html$ /$1 [R=301,L]
+RewriteRule ^index\.html$ / [R=301,L]
+
 # أي رابط ليس ملفاً أو مجلداً موجوداً يذهب إلى index.php
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f

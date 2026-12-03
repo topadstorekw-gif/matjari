@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // رمز التحقق على البريد عند دخول لوحة التحكم من جهاز جديد (للطوارئ فقط: ADMIN_OTP=false في .env)
+    'admin_otp' => (bool) env('ADMIN_OTP', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

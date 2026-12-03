@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\StoreEmail;
 use App\Models\Admin;
+use App\Services\AdminDevices;
 use App\Services\OneTimeCodes;
+use App\Services\Settings;
+use App\Services\StoreMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +29,7 @@ class AuthController extends Controller
 
     private const PENDING_KEY = 'admin_2fa_pending';   // مدير أدخل كلمة المرور وينتظر الرمز
 
-    public function __construct(private OneTimeCodes $codes) {}
+    public function __construct(private OneTimeCodes $codes, private AdminDevices $devices, private StoreMailer $mailer) {}
 
     /** POST /api/admin/auth/login  { login, password, remember } */
     public function login(Request $request): JsonResponse
@@ -69,13 +73,15 @@ class AuthController extends Controller
 
         $admin->forceFill(['failed_attempts' => 0, 'locked_until' => null])->save();
 
-        // التحقق بخطوتين: نحفظ المدير "بانتظار الرمز" بدون تسجيل دخوله
-        if ($admin->two_factor) {
+        // جهاز جديد: رمز تحقق على بريد المدير، ونحفظه "بانتظار الرمز" بدون تسجيل دخوله
+        if ($this->needsCode($request, $admin)) {
             $request->session()->regenerate();
             $request->session()->put(self::PENDING_KEY, ['id' => $admin->id, 'remember' => $remember]);
-            $this->sendCode($admin);
+            if ($err = $this->sendCode($request, $admin)) {
+                return $this->error($err, 503);
+            }
 
-            return response()->json(['twoFactor' => true, 'phoneHint' => $admin->phone ? substr($admin->phone, -2) : null]);
+            return response()->json(['twoFactor' => true, 'emailHint' => self::maskEmail($admin->email)]);
         }
 
         return $this->completeLogin($request, $admin, $remember);
@@ -108,6 +114,7 @@ class AuthController extends Controller
             return $this->error('انتهت الجلسة. سجّل الدخول من جديد.', 401);
         }
         $request->session()->forget(self::PENDING_KEY);
+        $this->devices->remember($request, $admin);   // لا نطلب الرمز على هذا الجهاز مرة ثانية
 
         return $this->completeLogin($request, $admin, $pending['remember']);
     }
@@ -123,7 +130,9 @@ class AuthController extends Controller
         if ($this->codes->sentRecently('admin', $admin->id, 'login_2fa')) {
             return $this->error('انتظر 30 ثانية قبل طلب رمز جديد.', 429);
         }
-        $this->sendCode($admin);
+        if ($err = $this->sendCode($request, $admin)) {
+            return $this->error($err, 503);
+        }
 
         return response()->json(['ok' => true]);
     }
@@ -157,6 +166,25 @@ class AuthController extends Controller
         return response()->json(['admin' => $request->user('admin')->toPublic()]);
     }
 
+    /** GET /api/admin/devices  أجهزة الدخول الموثوقة للمدير الحالي */
+    public function devices(Request $request): JsonResponse
+    {
+        return response()->json([
+            'devices' => $this->devices->list($request, $request->user('admin')),
+            'enabled' => (bool) config('app.admin_otp'),
+            'mail_ready' => $this->mailer->configured(),
+            'email' => $request->user('admin')->email,
+        ]);
+    }
+
+    /** DELETE /api/admin/devices/{id}  أو  DELETE /api/admin/devices (كل الأجهزة عدا الحالي) */
+    public function forgetDevice(Request $request, ?int $id = null): JsonResponse
+    {
+        $n = $this->devices->forget($request->user('admin'), $id, $id === null, $request);
+
+        return response()->json(['ok' => true, 'removed' => $n]);
+    }
+
     private function completeLogin(Request $request, Admin $admin, bool $remember): JsonResponse
     {
         Auth::guard('admin')->login($admin, $remember);
@@ -166,10 +194,55 @@ class AuthController extends Controller
         return response()->json(['twoFactor' => false, 'admin' => $admin->toPublic()]);
     }
 
-    private function sendCode(Admin $admin): void
+    /** هل يحتاج هذا الدخول رمز تحقق؟ (جهاز غير موثوق، والبريد مضبوط حتى يصل الرمز) */
+    private function needsCode(Request $request, Admin $admin): bool
+    {
+        if (! config('app.admin_otp') || ! $admin->email) {
+            return false;
+        }
+        if (! $this->mailer->configured()) {
+            Log::warning('[أمان] دخول لوحة التحكم بدون رمز تحقق لأن إعدادات البريد غير مضبوطة', ['admin' => $admin->id]);
+
+            return false;
+        }
+
+        return ! $this->devices->trusted($request, $admin);
+    }
+
+    /** يرسل رمز الدخول على بريد المدير. يرجع null عند النجاح أو رسالة خطأ */
+    private function sendCode(Request $request, Admin $admin): ?string
     {
         $code = $this->codes->issue('admin', $admin->id, 'login_2fa');
-        $this->codes->deliver($admin->phone ?: $admin->email, $code, 'login_2fa');
+        $store = app(Settings::class)->get('store')['name_ar'] ?? 'متجري';
+        $device = AdminDevices::describe((string) $request->userAgent());
+        $when = now()->timezone('Asia/Kuwait')->format('Y-m-d h:i A');
+        $err = $this->mailer->send($admin->email, new StoreEmail(
+            subjectLine: "رمز الدخول إلى لوحة التحكم: {$code} | {$store}",
+            heading: 'رمز التحقق لدخول لوحة التحكم',
+            lines: ["مرحباً {$admin->name}،", 'طلبتَ تسجيل الدخول إلى لوحة تحكم المتجر من جهاز جديد. أدخل هذا الرمز لإكمال الدخول:'],
+            after: [
+                'الرمز صالح لمدة 10 دقائق ويُستخدم مرة واحدة.',
+                "الجهاز: {$device} · IP: {$request->ip()} · {$when}",
+                '⚠️ إذا لم تكن أنت، لا تُعطِ الرمز لأحد وغيّر كلمة مرور لوحة التحكم فوراً.',
+            ],
+            storeName: $store, storeUrl: url('/'), preheader: "رمز الدخول: {$code}", code: $code,
+        ));
+        if ($err !== null) {
+            // البريد لم يُرسل: نكتب الرمز في سجل الموقع (storage/logs) حتى لا يُقفل صاحب المتجر خارج لوحته
+            Log::error("[login_2fa] تعذّر إرسال الرمز إلى {$admin->email}: {$err}. الرمز: {$code}");
+
+            return 'تعذّر إرسال رمز التحقق على البريد. تأكد من إعدادات البريد (SMTP) ثم حاول مرة أخرى.';
+        }
+
+        return null;
+    }
+
+    /** to••••@gmail.com */
+    private static function maskEmail(string $email): string
+    {
+        [$u, $d] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($u, 0, 2).'••••@'.$d;
     }
 
     private function error(string $message, int $status): JsonResponse

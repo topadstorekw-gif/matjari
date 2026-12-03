@@ -32,7 +32,7 @@
     return html;
   }
 
-  const resultsUrl = q => `search.html?q=${encodeURIComponent(q.trim())}`;
+  const resultsUrl = q => `/search?q=${encodeURIComponent(q.trim())}`;
 
   // ===== البحث في قاعدة البيانات (منتجات المتجر فقط) =====
   let token = 0;

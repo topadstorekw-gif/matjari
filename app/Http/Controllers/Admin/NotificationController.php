@@ -108,8 +108,8 @@ class NotificationController extends Controller
         $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
         $vars = ['name' => 'تجربة', 'full_name' => 'عميل تجريبي', 'number' => 'M-0000', 'total' => '0.000 د.ك', 'payment' => 'الدفع عند الاستلام',
             'status' => 'جاري التجهيز', 'note' => '', 'phone' => $to, 'country' => 'الكويت', 'store' => $store, 'link' => url('/'),
-            'admin_link' => url('/dashboard.html#orders'), 'eta' => 'غداً', 'items' => '• منتج تجريبي × 1'];
-        $err = app(WhatsApp::class)->send($to, 'merchant', $vars, ['M-0000', 'عميل تجريبي', $to, '0.000 د.ك', url('/dashboard.html#orders')]);
+            'admin_link' => url('/dashboard#orders'), 'eta' => 'غداً', 'items' => '• منتج تجريبي × 1'];
+        $err = app(WhatsApp::class)->send($to, 'merchant', $vars, ['M-0000', 'عميل تجريبي', $to, '0.000 د.ك', url('/dashboard#orders')]);
 
         return $err ? response()->json(['error' => ['message' => $err]], 422)
             : response()->json(['message' => "تم إرسال رسالة تجريبية إلى {$to}. تحقق من واتساب."]);
@@ -150,7 +150,7 @@ class NotificationController extends Controller
     /** POST /api/admin/push/test */
     public function testPush(Request $request): JsonResponse
     {
-        $n = app(AdminPush::class)->send('🔔 إشعار تجريبي', 'هكذا تصلك إشعارات الطلبات الجديدة على هذا الجهاز.', url('/dashboard.html#orders'), $request->user('admin')->id);
+        $n = app(AdminPush::class)->send('🔔 إشعار تجريبي', 'هكذا تصلك إشعارات الطلبات الجديدة على هذا الجهاز.', url('/dashboard#orders'), $request->user('admin')->id);
 
         return $n ? response()->json(['message' => $n === 1 ? 'أُرسل إشعار تجريبي إلى جهازك.' : "أُرسل إشعار تجريبي إلى {$n} أجهزة."])
             : response()->json(['error' => ['message' => 'لم يصل الإشعار. فعّل الإشعارات على هذا الجهاز أولاً.']], 422);

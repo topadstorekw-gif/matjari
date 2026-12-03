@@ -4,6 +4,10 @@
 {{ $line }}
 
 @endforeach
+@if($code)
+{{ $code }}
+
+@endif
 @if($buttonText && $buttonUrl)
 {{ $buttonText }}: {{ $buttonUrl }}
 

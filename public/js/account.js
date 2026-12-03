@@ -66,7 +66,7 @@
   $('acLogout').addEventListener('click', async () => {
     try { await Api.post('account/logout'); } catch (e) { /* */ }
     try { localStorage.removeItem('mj-customer'); } catch (e) { /* */ }
-    location.href = 'index.html';
+    location.href = '/';
   });
 
   const say = (form, text, type = 'bad') => { const m = form.querySelector('.form-msg'); m.innerHTML = text; m.className = 'form-msg show ' + type; };
@@ -271,7 +271,7 @@
       try {
         const r = await Api.del('account', { password: $('dlPass').value, confirm: 'حذف' });
         try { localStorage.removeItem('mj-customer'); } catch (e) { /* */ }
-        app.innerHTML = `<div class="acct-bye"><h1>${esc(r.message)}</h1><a href="index.html" class="btn-yellow">العودة للمتجر</a></div>`;
+        app.innerHTML = `<div class="acct-bye"><h1>${esc(r.message)}</h1><a href="/" class="btn-yellow">العودة للمتجر</a></div>`;
       } catch (err) { fieldErrs(dl, err.fields, { password: 'dlPass', confirm: 'dlConfirm' }); say(dl, esc(err.message)); }
     });
   });

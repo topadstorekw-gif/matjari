@@ -68,7 +68,7 @@
     try {
       const r = await Api.upload('admin/backups/restore', fd);
       msg($('bkRMsg'), '✓ ' + r.message, 'ok');
-      setTimeout(() => { location.href = 'admin.html'; }, 3500);
+      setTimeout(() => { location.href = '/admin'; }, 3500);
     } catch (e2) {
       err.textContent = e2.fields ? Object.values(e2.fields).map(v => [].concat(v)[0])[0] : e2.message;
       msg($('bkRMsg'), '');

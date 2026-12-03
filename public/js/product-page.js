@@ -21,7 +21,7 @@
   const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
 
   // ===== المسار =====
-  $('pdCrumbs').innerHTML = `<a href="index.html">الرئيسية</a><span aria-hidden="true">‹</span>${crumbs}<b class="crumb-cur">${esc(p.name)}</b>`;
+  $('pdCrumbs').innerHTML = `<a href="/">الرئيسية</a><span aria-hidden="true">‹</span>${crumbs}<b class="crumb-cur">${esc(p.name)}</b>`;
 
   // ===== المعلومات =====
   if (p.badge) {
@@ -32,7 +32,7 @@
   $('pdTitle').textContent = p.name;
   $('pdBrand').hidden = !brand;
   if (brand) {
-    $('pdBrand').href = brand.slug ? `/b/${encodeURIComponent(brand.slug)}` : `search.html?q=${encodeURIComponent(brand.name)}`;
+    $('pdBrand').href = brand.slug ? `/b/${encodeURIComponent(brand.slug)}` : `/search?q=${encodeURIComponent(brand.name)}`;
     $('pdBrand').innerHTML = `${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : ''}${esc(brand.name)}`;
   }
   $('pdSku').textContent = d.sku;
@@ -87,7 +87,7 @@
       setTimeout(() => { addBtn.innerHTML = addLabel; addBtn.classList.remove('done'); }, 1200);
     }, 700);
   });
-  nowBtn.addEventListener('click', () => { if (document.body.classList.contains('purchase-off')) return; addAll(); location.href = 'checkout.html'; });
+  nowBtn.addEventListener('click', () => { if (document.body.classList.contains('purchase-off')) return; addAll(); location.href = '/checkout'; });
 
   // ===== الصور: أسهم، عدّاد، حركة انتقال، وتكبير عند مرور الماوس =====
   const imgs = d.gallery;

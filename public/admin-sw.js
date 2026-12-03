@@ -13,18 +13,18 @@ self.addEventListener('push', e => {
     renotify: true,
     requireInteraction: false,
     dir: 'rtl', lang: 'ar',
-    data: { url: d.url || '/dashboard.html#orders' }
+    data: { url: d.url || '/dashboard#orders' }
   }));
 });
 
 // الضغط على الإشعار: يفتح الطلب في لوحة التحكم (أو يركّز على نافذة مفتوحة)
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = e.notification.data && e.notification.data.url || '/dashboard.html#orders';
+  const url = e.notification.data && e.notification.data.url || '/dashboard#orders';
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const w of wins) {
-      if (w.url.includes('/dashboard.html')) { await w.focus(); return w.navigate(url); }
+      if (w.url.includes('/dashboard')) { await w.focus(); return w.navigate(url); }
     }
     return self.clients.openWindow(url);
   })());

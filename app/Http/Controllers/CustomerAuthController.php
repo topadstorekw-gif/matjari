@@ -218,10 +218,10 @@ class CustomerAuthController extends Controller
     {
         $c = Customer::find($id);
         if (! $c || ! hash_equals(sha1($c->email), (string) $request->query('h'))) {
-            return redirect('/account.html?verify=invalid');
+            return redirect('/account?verify=invalid');
         }
         if (! $request->hasValidSignature()) {
-            return redirect('/account.html?verify=expired&email='.rawurlencode($c->email));
+            return redirect('/account?verify=expired&email='.rawurlencode($c->email));
         }
         if (! $c->isVerified()) {
             $c->forceFill(['email_verified_at' => now()])->save();
@@ -231,7 +231,7 @@ class CustomerAuthController extends Controller
             $this->loginNow($request, $c, false);
         }
 
-        return redirect('/account.html?verified=1');
+        return redirect('/account?verified=1');
     }
 
     /** GET /account/reset/{id} — رابط الاستعادة في البريد: نتحقق منه ثم نفتح نموذج كلمة المرور الجديدة */
@@ -239,11 +239,11 @@ class CustomerAuthController extends Controller
     {
         $c = Customer::find($id);
         if (! $c || ! $request->hasValidSignature() || ! hash_equals($this->passHash($c), (string) $request->query('h'))) {
-            return redirect('/account.html?reset=invalid');
+            return redirect('/account?reset=invalid');
         }
         $request->session()->put('customer_reset', ['id' => $c->id, 'until' => now()->addMinutes(20)->timestamp]);
 
-        return redirect('/account.html?reset=1');
+        return redirect('/account?reset=1');
     }
 
     /** POST /api/account/reset */

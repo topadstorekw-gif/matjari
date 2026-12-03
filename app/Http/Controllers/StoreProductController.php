@@ -155,7 +155,7 @@ class StoreProductController extends Controller
         $xml = Cache::remember('sitemap.xml', 3600, function () {
             $u = fn ($loc, $mod = null, $img = []) => '<url><loc>'.e($loc).'</loc>'.($mod ? '<lastmod>'.date('Y-m-d', strtotime($mod)).'</lastmod>' : '')
                 .implode('', array_map(fn ($i) => '<image:image><image:loc>'.e($i).'</image:loc></image:image>', $img)).'</url>';
-            $out = [$u(url('/')), $u(url('/deals')), $u(url('/brands.html'))];
+            $out = [$u(url('/')), $u(url('/deals')), $u(url('/brands'))];
             foreach (DB::table('categories')->where('is_active', true)->orderBy('sort_order')->get(['slug', 'updated_at']) as $c) {
                 $out[] = $u(url('/c/'.rawurlencode($c->slug)), $c->updated_at);
             }
@@ -183,7 +183,7 @@ class StoreProductController extends Controller
     /** GET /robots.txt */
     public function robots(): Response
     {
-        return response("User-agent: *\nDisallow: /admin.html\nDisallow: /dashboard.html\nDisallow: /install.php\nDisallow: /api/\n\nSitemap: ".url('/sitemap.xml')."\n")
+        return response("User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /checkout\nDisallow: /account\nDisallow: /install.php\nDisallow: /api/\n\nSitemap: ".url('/sitemap.xml')."\n")
             ->header('Content-Type', 'text/plain; charset=UTF-8');
     }
 

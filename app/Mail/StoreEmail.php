@@ -19,6 +19,7 @@ class StoreEmail extends Mailable
         public string $storeName = 'متجري',
         public string $storeUrl = '/',
         public ?string $preheader = null,
+        public ?string $code = null,       // رمز تحقق يظهر بخط كبير
     ) {}
 
     public function envelope(): Envelope

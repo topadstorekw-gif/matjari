@@ -58,7 +58,7 @@
       <button class="ic burger" id="burger" aria-label="القائمة"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <h1 id="ttl">الرئيسية</h1>
       <div class="srch"><input type="search" id="gsearch" placeholder="ابحث برقم الطلب أو اسم العميل" aria-label="بحث"></div>
-      <a class="vis" href="index.html">عرض المتجر ↗</a>
+      <a class="vis" href="/">عرض المتجر ↗</a>
       <button class="ic push" id="themeBtn" aria-label="الوضع الليلي"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
       <button class="ic" aria-label="الإشعارات"><svg viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><i class="dot"></i></button>
     </header>
@@ -670,6 +670,15 @@
             <button class="btn" type="submit" id="settingsSave">حفظ الإعدادات</button>
           </div>
         </form>
+
+        <div class="card" id="secCard">
+          <h3>أمان الدخول للوحة التحكم</h3>
+          <p class="s">عند الدخول من جهاز جديد يصلك <b>رمز تحقق على بريدك</b> <b class="ltr" dir="ltr" id="secEmail"></b>، وبعد إدخاله يُحفظ الجهاز ولا يُطلب الرمز عليه مرة ثانية (لمدة 6 أشهر).</p>
+          <p class="bk-warn" id="secWarn" hidden></p>
+          <h4 style="margin:14px 0 8px;font-size:14px">الأجهزة الموثوقة</h4>
+          <ul class="bk-list" id="secList"><li class="mut">جارٍ التحميل…</li></ul>
+          <div class="bk-foot"><span class="save-msg" id="secMsg" role="status"></span><button type="button" class="btn o" id="secAll">إزالة كل الأجهزة الأخرى</button></div>
+        </div>
       </section>
 
       <!-- الأقسام -->
@@ -708,7 +717,7 @@
       <section id="storefront" class="view" hidden>
         <div class="head mb">
           <div><h2>واجهة المتجر</h2><p>رتّب أقسام الصفحة الرئيسية وصفوف صفحة المنتج، وأضف أقساماً، وأظهر أو أخفِ أي قسم</p></div>
-          <div class="tools"><a class="btn o" href="index.html" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
+          <div class="tools"><a class="btn o" href="/" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
         </div>
         <p class="readonly-note" id="hsReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
         <div class="card">
@@ -1410,6 +1419,7 @@
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>
 <script src="js/dashboard-backups.js"></script>
+<script src="js/dashboard-security.js"></script>
 <script src="js/dashboard-pages.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/editor-tools.js"></script>

@@ -15,18 +15,18 @@
     $('cgCount').textContent = '';
     document.querySelector('.sp-layout').hidden = true;
     document.querySelector('.sp-tools').hidden = true;
-    $('cgCrumbs').innerHTML = '<a href="index.html">الرئيسية</a><span aria-hidden="true">‹</span><span>غير موجود</span>';
+    $('cgCrumbs').innerHTML = '<a href="/">الرئيسية</a><span aria-hidden="true">‹</span><span>غير موجود</span>';
     const box = $('cgEmpty');
     document.querySelector('.cpg-wrap').appendChild(box);
     box.hidden = false;
     $('cgEmptyTitle').textContent = brand ? 'هذه العلامة التجارية غير موجودة أو مخفية' : 'هذا القسم غير موجود أو مخفي';
     $('cgEmptyText').textContent = brand ? 'ربما تغيّر رابطها. تصفّح كل العلامات التجارية.' : 'ربما تغيّر رابطه. تصفّح الأقسام من نافذة الأقسام.';
-    if (brand) document.querySelector('.sp-suggest').innerHTML = '<a href="index.html">الصفحة الرئيسية</a><a href="brands.html">كل العلامات التجارية</a>';
+    if (brand) document.querySelector('.sp-suggest').innerHTML = '<a href="/">الصفحة الرئيسية</a><a href="/brands">كل العلامات التجارية</a>';
   }
 
   function head() {
     const c = data.category;
-    $('cgCrumbs').innerHTML = '<a href="index.html">الرئيسية</a>' +
+    $('cgCrumbs').innerHTML = '<a href="/">الرئيسية</a>' +
       data.trail.map(t => `<span aria-hidden="true">‹</span><a href="${t.url ? esc(t.url) : '/c/' + encodeURIComponent(t.slug)}">${esc(t.name)}</a>`).join('') +
       `<span aria-hidden="true">‹</span><span aria-current="page">${esc(c.name)}</span>`;
     const brand = isBrand(), deals = data.kind === 'deals', flat = brand || deals;
@@ -55,12 +55,12 @@
     if (deals && !data.products.length) {
       $('cgEmptyTitle').textContent = 'لا توجد عروض حالياً';
       $('cgEmptyText').textContent = 'العروض الجديدة تظهر هنا تلقائياً أول ما يتوفر خصم على أي منتج. تابعنا!';
-      document.querySelector('.sp-suggest').innerHTML = '<a href="index.html">الصفحة الرئيسية</a><button type="button" class="link-btn" data-open-drawer>كل الأقسام</button>';
+      document.querySelector('.sp-suggest').innerHTML = '<a href="/">الصفحة الرئيسية</a><button type="button" class="link-btn" data-open-drawer>كل الأقسام</button>';
     }
     if (brand && !data.products.length) {
       $('cgEmptyTitle').textContent = `لا توجد منتجات ${c.name} حالياً`;
       $('cgEmptyText').textContent = 'تصفّح علامات تجارية أخرى، أو عُد لاحقاً.';
-      document.querySelector('.sp-suggest').innerHTML = '<a href="index.html">الصفحة الرئيسية</a><a href="brands.html">كل العلامات التجارية</a>';
+      document.querySelector('.sp-suggest').innerHTML = '<a href="/">الصفحة الرئيسية</a><a href="/brands">كل العلامات التجارية</a>';
     }
     $('cgBrands').innerHTML = Object.entries(brands).map(([id, b]) => `<label class="spf-check"><input type="checkbox" value="${id}"> ${esc(b.name)} <span class="spf-n">(${b.n})</span></label>`).join('');
   }

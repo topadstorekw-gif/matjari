@@ -68,7 +68,7 @@ class StoreBrandController extends Controller
             'kind' => 'brand',
             'category' => ['id' => $b->id, 'name' => $b->name_ar ?: $b->name, 'name_en' => $b->name, 'slug' => $b->slug,
                 'image' => $b->logo_url, 'alt' => $b->alt ?: $b->name, 'description' => $b->description],
-            'trail' => [['name' => 'العلامات التجارية', 'url' => 'brands.html']],
+            'trail' => [['name' => 'العلامات التجارية', 'url' => '/brands']],
             'children' => $children,
             'products' => $products,
         ];
@@ -101,7 +101,7 @@ class StoreBrandController extends Controller
             .($d['children'] ? 'تشمل: '.implode('، ', array_column(array_slice($d['children'], 0, 6), 'name')).'. ' : '').'توصيل سريع والدفع عند الاستلام.'), 160, '…');
         $crumbs = [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'الرئيسية', 'item' => url('/')],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => 'العلامات التجارية', 'item' => url('/brands.html')],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'العلامات التجارية', 'item' => url('/brands')],
             ['@type' => 'ListItem', 'position' => 3, 'name' => $c['name'], 'item' => $url],
         ];
         $top = array_slice($d['products'], 0, 30);

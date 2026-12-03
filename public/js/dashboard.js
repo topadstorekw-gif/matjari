@@ -284,7 +284,7 @@
       checkSystem(admin);
       document.dispatchEvent(new CustomEvent('admin:ready', { detail: admin }));
     })
-    .catch(() => { location.replace('admin.html'); });
+    .catch(() => { location.replace('/admin'); });
 
   // ===== تحديث قاعدة البيانات بعد رفع نسخة جديدة =====
   async function checkSystem(admin) {
@@ -322,7 +322,7 @@
     } catch (e) {
       // حتى لو فشل الطلب نرجع لصفحة الدخول
     } finally {
-      location.replace('admin.html');
+      location.replace('/admin');
     }
   });
 

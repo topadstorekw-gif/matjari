@@ -37,6 +37,11 @@ use Illuminate\Support\Facades\Route;
 // الصفحة الرئيسية (لو كان index.php قبل index.html في إعدادات السيرفر)
 Route::get('/', fn () => response()->file(public_path('index.html')));
 
+// روابط بدون .html: /account /cart /checkout /admin /dashboard ... (والروابط القديمة .html تُحوَّل لها في .htaccess)
+foreach (['account', 'admin', 'brands', 'cart', 'checkout', 'dashboard', 'order', 'search'] as $page) {
+    Route::get($page, fn () => response()->file(public_path($page.'.html'), ['Cache-Control' => 'no-cache']));
+}
+
 // صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث
 Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '[^/]+');
 Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
@@ -47,7 +52,7 @@ Route::get('page/{slug}', [\App\Http\Controllers\StorePageController::class, 'pa
 Route::get('item/{id}', function (int $id) {
     $slug = \Illuminate\Support\Facades\DB::table('products')->where('id', $id)->value('slug');
 
-    return $slug ? redirect('/p/'.rawurlencode($slug), 301) : redirect('/search.html');
+    return $slug ? redirect('/p/'.rawurlencode($slug), 301) : redirect('/search');
 })->whereNumber('id');
 Route::get('sitemap.xml', [StoreProductController::class, 'sitemap']);
 Route::get('robots.txt', [StoreProductController::class, 'robots']);
@@ -145,6 +150,9 @@ Route::prefix('api')->group(function () {
     Route::prefix('admin')->middleware('auth:admin')->group(function () {
         // الطلبات والصفحة الرئيسية
         Route::get('overview', [AdminOverview::class, 'index']);
+        Route::get('devices', [AdminAuth::class, 'devices']);
+        Route::delete('devices', [AdminAuth::class, 'forgetDevice']);
+        Route::delete('devices/{id}', [AdminAuth::class, 'forgetDevice'])->whereNumber('id');
         Route::get('orders', [AdminOrders::class, 'index']);
         Route::get('orders/products', [AdminOrders::class, 'products']);
         Route::get('orders/{id}', [AdminOrders::class, 'show'])->whereNumber('id');
