@@ -1,7 +1,7 @@
 # تركيب متجري على aaPanel (بدون أوامر)
 
-المثال هنا لموقع `new.topadstore.com`، ومساره في aaPanel:
-`/www/wwwroot/new.topadstore.com`
+المثال هنا لموقع `topadstore.com`، ومساره في aaPanel:
+`/www/wwwroot/topadstore.com`
 
 ## 1) إعداد PHP 8.3
 
@@ -18,7 +18,7 @@
 
 ## 3) رفع الملفات
 
-1. **Files** ← ادخل `/www/wwwroot/new.topadstore.com`.
+1. **Files** ← ادخل `/www/wwwroot/topadstore.com`.
 2. احذف الملفات الافتراضية الموجودة فيه، مثل `index.html` و `404.html`. **لا تحذف** الملف `.user.ini` إن ظهر.
 3. ارفع `matjari.zip` داخل هذا المجلد.
 4. اضغط على الملف بالزر الأيمن ← **Unzip**.
@@ -26,7 +26,7 @@
 النتيجة:
 
 ```
-new.topadstore.com/
+topadstore.com/
 ├── matjari-app/    ← ملفات النظام
 ├── public_html/    ← ملفات المتجر
 └── INSTALL.md
@@ -46,7 +46,7 @@ new.topadstore.com/
 
 ## 6) التركيب من المتصفح
 
-1. افتح `http://new.topadstore.com`، فيفتح معالج التركيب تلقائياً.
+1. افتح `https://topadstore.com`، فيفتح معالج التركيب تلقائياً.
 2. تأكد أن كل بنود الفحص عليها ✓. إذا ظهر ✕ فالمعالج يشرح لك الحل.
 3. اكتب بيانات قاعدة البيانات من الخطوة 2.
 4. حساب المدير: اسم المستخدم `admin` وكلمة المرور `admin` (للتجربة).
@@ -56,8 +56,8 @@ new.topadstore.com/
 
 ## 7) التجربة
 
-- المتجر: `http://new.topadstore.com`
-- لوحة التحكم: `http://new.topadstore.com/admin.html`
+- المتجر: `https://topadstore.com`
+- لوحة التحكم: `https://topadstore.com/admin.html`
 
 ⚠ `admin` / `admin` للتجربة فقط. غيّرها قبل فتح المتجر للعملاء.
 
