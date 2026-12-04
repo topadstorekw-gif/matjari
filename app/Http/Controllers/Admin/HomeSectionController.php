@@ -87,7 +87,9 @@ class HomeSectionController extends Controller
                 }
             }
             if ($items) {
-                $out[] = ['title' => $card['title'], 'items' => $items, 'link' => $items[0]['link']];
+                // «عرض المزيد»: قسم واحد ← صفحته، أكثر من قسم ← كل منتجات أقسام البطاقة معاً
+                $link = count($items) > 1 && isset($s->id) ? "/h/{$s->id}/".count($out) : $items[0]['link'];
+                $out[] = ['title' => $card['title'], 'items' => $items, 'link' => $link];
             }
         }
 

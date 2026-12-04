@@ -46,7 +46,7 @@
         <small>${word(s.count)}</small>
       </a>`).join('');
     // فلاتر: الأقسام الفرعية والعلامات الموجودة في المنتجات
-    $('cgSubLegend').textContent = flat ? 'القسم' : 'القسم الفرعي';
+    $('cgSubLegend').textContent = flat || data.kind === 'collection' ? 'القسم' : 'القسم الفرعي';
     $('cgSubGroup').hidden = !data.children.some(s => s.count);
     $('cgSubFilter').innerHTML = data.children.filter(s => s.count).map(s => `<label class="spf-check"><input type="checkbox" value="${s.id}"> ${esc(s.name)} <span class="spf-n">(${s.count})</span></label>`).join('');
     const brands = {};

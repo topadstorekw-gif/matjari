@@ -47,6 +47,7 @@ Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '
 Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
 Route::get('b/{slug}', [StoreBrandController::class, 'page'])->where('slug', '[^/]+');
 Route::get('deals', [StoreDealsController::class, 'page']);
+Route::get('h/{section}/{card}', [\App\Http\Controllers\StoreCollectionController::class, 'page'])->whereNumber(['section', 'card']);
 Route::get('page/{slug}', [\App\Http\Controllers\StorePageController::class, 'page'])->where('slug', '[^/]+');
 // رابط قصير للمنتج برقمه (من السلة): يحوّل لصفحة المنتج
 Route::get('item/{id}', function (int $id) {
