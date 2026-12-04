@@ -1965,6 +1965,8 @@ body.site-closed { overflow: hidden; }
 .ac-i-img img { width: 100%; height: 100%; object-fit: contain; }
 .ac-i-name { flex: 1; min-width: 0; display: grid; font-size: 14px; }
 .ac-i-name small { color: #6b7280; font-size: 12px; }
+/* «آخر قطعة» متوقف من لوحة التحكم */
+.no-low-stock .pc-stock.low, .no-low-stock .sr-stock.low { display: none !important; }
 .ac-rv { justify-self: start; margin-top: 4px; font-size: 12px; font-weight: 700; color: #007185; }
 .ac-rv:hover { color: #c45500; text-decoration: underline; }
 .ac-rv.can { padding: 3px 12px; border-radius: 99px; background: #ffd814; border: 1px solid #fcd200; color: #0f1111; }

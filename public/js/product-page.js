@@ -41,9 +41,15 @@
     $('pdOld').hidden = false; $('pdOld').textContent = kwd(p.old);
     $('pdOff').hidden = false; $('pdOff').innerHTML = `خصم <bdi dir="ltr">${off}%</bdi>`;
   }
-  const stockText = p.stock === 0 ? 'غير متوفر حالياً' : p.stock <= 5 ? (p.stock === 1 ? 'آخر قطعة متبقية' : `متبقي ${p.stock} قطع فقط`) : 'متوفر في المخزون';
-  $('pdStock').textContent = `● ${stockText}`;
-  $('pdStock').className = `pd-stock ${p.stock === 0 ? 'out' : p.stock <= 5 ? 'low' : 'in'}`;
+  // «آخر قطعة / متبقي 3 قطع» يمكن إيقافه من لوحة التحكم ← الإعدادات
+  function drawStock() {
+    const low = p.stock > 0 && p.stock <= 5 && !document.documentElement.classList.contains('no-low-stock');
+    const stockText = p.stock === 0 ? 'غير متوفر حالياً' : low ? (p.stock === 1 ? 'آخر قطعة متبقية' : `متبقي ${p.stock} قطع فقط`) : 'متوفر في المخزون';
+    $('pdStock').textContent = `● ${stockText}`;
+    $('pdStock').className = `pd-stock ${p.stock === 0 ? 'out' : low ? 'low' : 'in'}`;
+  }
+  drawStock();
+  document.addEventListener('store:status', drawStock);
   $('pdShort').textContent = d.desc;
   $('pdShort').hidden = !d.desc;
   $('pdHighlights').innerHTML = d.highlights.map(h => `<li>${esc(h)}</li>`).join('');

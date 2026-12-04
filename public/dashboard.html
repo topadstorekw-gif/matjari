@@ -464,13 +464,13 @@
       <!-- الإعدادات -->
       <section id="settings" class="view" hidden>
         <div class="head">
-          <div><h2>الإعدادات</h2><p>معلومات المتجر والتحكم في حسابات العملاء</p></div>
+          <div><h2>الإعدادات</h2><p>كل إعدادات المتجر مقسّمة حسب النوع</p></div>
         </div>
 
         <p class="readonly-note" id="settingsReadonly" hidden>صلاحيتك تسمح بعرض الإعدادات فقط. التعديل للمالك أو المدير.</p>
 
         <form class="settings" id="settingsForm" novalidate>
-          <div class="card">
+          <div class="card" data-tab="general">
             <h3>الإعدادات العامة</h3>
             <p class="s">تظهر للعملاء في المتجر والفواتير والرسائل</p>
             <div class="form-grid">
@@ -497,7 +497,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" data-tab="general">
             <h3>شعار المتجر</h3>
             <p class="s">يظهر في رأس كل رسائل البريد (تفعيل الحساب، كلمة المرور، الطلبات) وفي الفاتورة</p>
             <div class="logo-set">
@@ -512,7 +512,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" data-tab="accounts">
             <h3>حسابات العملاء</h3>
             <p class="s">أوقف أي خيار مؤقتاً، مثلاً أثناء الصيانة أو قبل افتتاح المتجر</p>
             <div class="sw-row">
@@ -539,7 +539,7 @@
             <p class="sw-warn" id="accountsWarn" hidden>⚠ الخياران متوقفان: لن يظهر للعملاء أي زر للدخول أو التسجيل في المتجر.</p>
           </div>
 
-          <div class="card">
+          <div class="card" data-tab="mail">
             <h3>البريد الإلكتروني (SMTP)</h3>
             <p class="s">البريد الذي تُرسل منه رسائل تفعيل الحسابات واستعادة كلمة المرور. خذ هذه البيانات من مزوّد بريدك (بريد الاستضافة أو Gmail أو Zoho).</p>
             <p class="sw-warn" id="mailWarn" hidden>⚠ البريد غير مضبوط: لن يستطيع العملاء إنشاء حسابات ما دام «تفعيل الحساب بالبريد» مفعّلاً.</p>
@@ -587,7 +587,7 @@
             <small class="hint">احفظ الإعدادات أولاً، ثم أرسل رسالة تجريبية للتأكد.</small>
           </div>
 
-          <div class="card">
+          <div class="card" data-tab="general">
             <h3>حالة المتجر</h3>
             <p class="s">أغلق المتجر مؤقتاً للصيانة، أو أوقف استقبال الطلبات مع إبقاء المنتجات ظاهرة</p>
             <div class="sw-row">
@@ -617,7 +617,7 @@
             <p class="sw-warn" id="stWarn" hidden>⚠ المتجر مغلق للزوار الآن.</p>
           </div>
 
-          <div class="card" id="shippingCard">
+          <div class="card" data-tab="shipping" id="shippingCard">
             <h3>الشحن والتوصيل</h3>
             <p class="s">الدول المتاح الشحن لها وأسعار التوصيل. الكويت بسعر ثابت، وباقي الدول حسب وزن الطلب.</p>
 
@@ -654,7 +654,7 @@
             <p class="sw-warn" id="shErr" hidden></p>
           </div>
 
-          <div class="card">
+          <div class="card" data-tab="general">
             <h3>إعدادات أخرى</h3>
             <p class="s">خيارات إضافية للمتجر</p>
             <div class="sw-row">
@@ -672,6 +672,13 @@
               </div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblReviews" data-feat="reviews"></button>
             </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblLowStock">عبارة «آخر قطعة» تحت المنتج</b>
+                <p>عندما يبقى 5 قطع أو أقل يظهر تحت المنتج «آخر قطعة» أو «آخر 3 قطع» (في بطاقات المنتجات والبحث وصفحة المنتج). عند الإيقاف لا يظهر عدد القطع المتبقية، وتبقى «نفد من المخزون» كما هي.</p>
+              </div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblLowStock" data-feat="low_stock"></button>
+            </div>
           </div>
 
           <div class="save-bar">
@@ -680,7 +687,8 @@
           </div>
         </form>
 
-        <form class="card" id="accCard" novalidate autocomplete="off">
+        <div class="settings set-sec" id="setSec">
+        <form class="card" data-tab="security" id="accCard" novalidate autocomplete="off">
           <h3>حساب المدير</h3>
           <p class="s">اسم المستخدم والبريد وكلمة المرور التي تدخل بها لوحة التحكم. رمز التحقق للأجهزة الجديدة يصل على هذا البريد.</p>
           <div class="form-grid">
@@ -697,7 +705,7 @@
           <div class="bk-foot"><span class="save-msg" id="accMsg" role="status"></span><button type="submit" class="btn" id="accSave">حفظ بيانات الحساب</button></div>
         </form>
 
-        <div class="card" id="gateCard" hidden>
+        <div class="card" data-tab="security" id="gateCard" hidden>
           <h3>رابط دخول لوحة التحكم</h3>
           <p class="s">بدل الرابط المعروف <b dir="ltr">/admin</b> فعّل رابطاً سرياً لا يعرفه إلا أنت. مع الرابط السري: <b dir="ltr">/admin</b> تظهر «الصفحة غير موجودة»، ولا يُقبل تسجيل الدخول إلا من الرابط السري.</p>
           <div class="gate-now" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0">
@@ -717,13 +725,14 @@
           </div>
         </div>
 
-        <div class="card" id="secCard">
+        <div class="card" data-tab="security" id="secCard">
           <h3>أمان الدخول للوحة التحكم</h3>
           <p class="s">عند الدخول من جهاز جديد يصلك <b>رمز تحقق على بريدك</b> <b class="ltr" dir="ltr" id="secEmail"></b>، وبعد إدخاله يُحفظ الجهاز ولا يُطلب الرمز عليه مرة ثانية (لمدة 6 أشهر).</p>
           <p class="bk-warn" id="secWarn" hidden></p>
           <h4 style="margin:14px 0 8px;font-size:14px">الأجهزة الموثوقة</h4>
           <ul class="bk-list" id="secList"><li class="mut">جارٍ التحميل…</li></ul>
           <div class="bk-foot"><span class="save-msg" id="secMsg" role="status"></span><button type="button" class="btn o" id="secAll">إزالة كل الأجهزة الأخرى</button></div>
+        </div>
         </div>
       </section>
 
@@ -1581,6 +1590,7 @@
 <script src="js/dashboard-notifications.js"></script>
 <script src="js/dashboard-backups.js"></script>
 <script src="js/dashboard-security.js"></script>
+<script src="js/dashboard-settings-tabs.js"></script>
 <script src="js/dashboard-pages.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/editor-tools.js"></script>
