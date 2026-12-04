@@ -5,3 +5,16 @@
 - مسار الموقع على السيرفر: /www/wwwroot/topadstore.com وفيه matjari-app/ و public_html/ بجانب بعض.
 - التحديثات تُبنى بـ ./build.sh وتُرفع كـ zip، ثم «تحديث الآن» من لوحة التحكم لتشغيل الـ migrations.
 - لا يوجد دومين مكتوب داخل الكود؛ الروابط تأتي من APP_URL في matjari-app/.env.
+
+## آخر التحديثات (للمحادثات الجديدة)
+- قوالب صفحات المتجر في resources/pages/ (تُخدم عبر Laravel)، والجافاسكربت والـCSS في public/.
+- دخول لوحة التحكم: رمز تحقق على بريد المدير عند جهاز جديد (admin_devices)، ورابط دخول سري يغيّره المالك
+  من الإعدادات (AdminGate؛ /admin يعمل فقط إن لم يُفعَّل الرابط السري). تغيير اسم المستخدم وكلمة المرور من الإعدادات.
+- روابط نظيفة بدون .html (/account /cart /checkout /order /search /brands /dashboard).
+- أرقام الطلبات 6 أرقام عشوائية (App\Services\OrderNumber) وتقبل الأرقام القديمة M-xxxx.
+- «عرض المزيد» في بطاقة الأقسام → /h/{section}/{card}.
+- SEO: App\Services\Seo + Middleware StoreSeo + صفحة «SEO ومحركات البحث» في اللوحة، وحقول SEO للأقسام والعلامات.
+- التقييمات: جدول reviews، يقيّم فقط من لديه طلب «مكتمل» فيه المنتج، تقييم واحد لكل عميل/منتج، تُنشر بعد موافقة
+  المدير (لوحة التحكم ← التقييمات)، رد المتجر، Review schema. الملفات: App\Services\Reviews,
+  StoreReviewController, Admin\ReviewController, public/js/product-reviews.js, public/js/dashboard-reviews.js.
+- المستخدم لا يبرمج: الرد بالعربي، بدون صور شاشة، zip فقط عند الطلب («ارسله zip»)، commit + push بعد كل ميزة.
