@@ -138,6 +138,14 @@ Route::prefix('api')->group(function () {
     Route::get('recommend', [StoreProductController::class, 'recommend'])->middleware('throttle:120,1');
     Route::post('products/{id}/notify', [\App\Http\Controllers\StockAlertController::class, 'store'])->whereNumber('id')->middleware('throttle:10,1');
 
+    // تقييمات المنتجات: العرض للجميع، والإضافة والتعديل والحذف للعميل الذي اشترى المنتج
+    Route::get('products/{id}/reviews', [\App\Http\Controllers\StoreReviewController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1');
+    Route::middleware(['auth:customer', 'customer.active', 'throttle:10,1'])->group(function () {
+        Route::post('products/{id}/reviews', [\App\Http\Controllers\StoreReviewController::class, 'store'])->whereNumber('id');
+        Route::put('reviews/{id}', [\App\Http\Controllers\StoreReviewController::class, 'update'])->whereNumber('id');
+        Route::delete('reviews/{id}', [\App\Http\Controllers\StoreReviewController::class, 'destroy'])->whereNumber('id');
+    });
+
     // صفحة القسم: القسم وأقسامه الفرعية ومنتجاته
     Route::get('categories/{slug}', [StoreCategoryController::class, 'json'])->where('slug', '[^/]+');
     Route::get('brands/{slug}', [StoreBrandController::class, 'json'])->where('slug', '[^/]+');
@@ -275,6 +283,15 @@ Route::prefix('api')->group(function () {
             Route::delete('media/folders/{id}', [AdminMedia::class, 'destroyFolder'])->whereNumber('id');
             Route::post('media/{id}', [AdminMedia::class, 'update'])->whereNumber('id');
             Route::delete('media/{id}', [AdminMedia::class, 'destroy'])->whereNumber('id');
+        });
+
+        // تقييمات المنتجات: المراجعة والموافقة والرد والحذف
+        Route::get('reviews', [\App\Http\Controllers\Admin\ReviewController::class, 'index']);
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::post('reviews/bulk', [\App\Http\Controllers\Admin\ReviewController::class, 'bulk']);
+            Route::post('reviews/{id}/status', [\App\Http\Controllers\Admin\ReviewController::class, 'status'])->whereNumber('id');
+            Route::post('reviews/{id}/reply', [\App\Http\Controllers\Admin\ReviewController::class, 'reply'])->whereNumber('id');
+            Route::delete('reviews/{id}', [\App\Http\Controllers\Admin\ReviewController::class, 'destroy'])->whereNumber('id');
         });
 
         // تحديث قاعدة البيانات بعد رفع نسخة جديدة (المالك فقط)

@@ -47,6 +47,7 @@ class StoreProductController extends Controller
             'brand' => $brand ? ['name' => $brand->name, 'name_ar' => $brand->name_ar ?? $brand->name, 'logo' => $brand->logo_url, 'slug' => $brand->slug] : null,
             'images' => $images->map(fn ($i) => ['url' => $i->url, 'alt' => $i->alt_ar ?: $p->name_ar])->all(),
             'categories' => $trail,
+            'rating' => \App\Services\Reviews::enabled() ? ['average' => (float) ($p->rating_avg ?? 0), 'count' => (int) ($p->rating_count ?? 0)] : null,
             'updated_at' => $p->updated_at,
         ];
     }
@@ -100,6 +101,23 @@ class StoreProductController extends Controller
         }
         if ($d['categories']) {
             $schema['category'] = implode(' > ', array_column($d['categories'], 'name'));
+        }
+        // التقييمات (Google: تقييمات حقيقية ظاهرة في الصفحة فقط، ومن عملاء اشتروا المنتج)
+        if ($d['rating'] && $d['rating']['count'] > 0) {
+            $schema['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => number_format($d['rating']['average'], 1, '.', ''),
+                'reviewCount' => $d['rating']['count'],
+                'bestRating' => '5', 'worstRating' => '1',
+            ];
+            $schema['review'] = array_map(fn ($r) => array_filter([
+                '@type' => 'Review',
+                'author' => ['@type' => 'Person', 'name' => $r['author']],
+                'datePublished' => substr($r['date'], 0, 10),
+                'name' => $r['title'] ?: null,
+                'reviewBody' => $r['body'],
+                'reviewRating' => ['@type' => 'Rating', 'ratingValue' => (string) $r['rating'], 'bestRating' => '5', 'worstRating' => '1'],
+            ]), \App\Services\Reviews::list($d['id'], 'new', 1, 10)['reviews']);
         }
         $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'الرئيسية', 'item' => url('/')]];
         foreach ($d['categories'] as $i => $c) {

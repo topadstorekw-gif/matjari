@@ -90,10 +90,13 @@ class CustomerAccountController extends Controller
         }
         Auth::guard('customer')->logout();
         $request->session()->regenerateToken();
+        $reviewed = \Illuminate\Support\Facades\Schema::hasTable('reviews')
+            ? DB::table('reviews')->where('customer_id', $c->id)->where('status', 'approved')->pluck('product_id') : collect();
         DB::transaction(function () use ($c) {
             DB::table('customer_addresses')->where('customer_id', $c->id)->delete();
-            $c->delete();   // الطلبات: customer_id يصبح فارغاً وتبقى بياناتها المحفوظة وقت الطلب
+            $c->delete();   // الطلبات: customer_id يصبح فارغاً وتبقى بياناتها المحفوظة وقت الطلب (وتقييماته تُحذف معه)
         });
+        $reviewed->each(fn ($p) => \App\Services\Reviews::refresh((int) $p));
 
         return response()->json(['message' => 'تم حذف حسابك. نتمنى أن نراك مرة أخرى.']);
     }
@@ -257,8 +260,29 @@ class CustomerAccountController extends Controller
             'address' => json_decode($o->shipping_address, true), 'country' => $o->shipping_country,
             'notes' => $o->customer_notes, 'created_at' => $o->created_at, 'shipped_at' => $o->shipped_at,
             'invoice_url' => app(OrderController::class)->viewUrl($o),
-            'items' => DB::table('order_items')->where('order_id', $o->id)->get(['name_ar', 'variant_ar', 'image_url', 'unit_price', 'qty', 'line_total', 'product_id']),
+            'items' => $this->itemsWithReviews($o),
             'history' => $history->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => self::STATUS[$h->to_status] ?? $h->to_status, 'at' => $h->created_at]),
         ]]);
+    }
+
+    /** منتجات الطلب، ومع الطلب المكتمل: رابط المنتج وحالة تقييم العميل له (قيّم المنتج / تقييمك قيد المراجعة …) */
+    private function itemsWithReviews(object $o): \Illuminate\Support\Collection
+    {
+        $items = DB::table('order_items')->where('order_id', $o->id)->get(['name_ar', 'variant_ar', 'image_url', 'unit_price', 'qty', 'line_total', 'product_id']);
+        if (! in_array($o->status, \App\Services\Reviews::ELIGIBLE_STATUSES, true) || ! \App\Services\Reviews::enabled()) {
+            return $items;
+        }
+        $ids = $items->pluck('product_id')->filter()->unique();
+        $slugs = DB::table('products')->whereIn('id', $ids)->where('is_visible', true)->pluck('slug', 'id');
+        $mine = DB::table('reviews')->where('customer_id', $this->me()->id)->whereIn('product_id', $ids)->pluck('status', 'product_id');
+
+        return $items->map(function ($i) use ($slugs, $mine) {
+            if ($i->product_id && isset($slugs[$i->product_id])) {
+                $i->product_slug = $slugs[$i->product_id];
+                $i->review = $mine[$i->product_id] ?? 'can';
+            }
+
+            return $i;
+        });
     }
 }

@@ -145,6 +145,7 @@ class SettingsController extends Controller
             'store_status.purchase_enabled' => ['sometimes', 'boolean'],
             'store_status.purchase_message' => ['nullable', 'string', 'max:300'],
             'features.back_in_stock' => ['sometimes', 'boolean'],
+            'features.reviews' => ['sometimes', 'boolean'],
             // الشحن
             'shipping' => ['sometimes', 'array'],
             'shipping.default_weight_kg' => ['required_with:shipping', 'numeric', 'min:0', 'max:100'],
@@ -225,7 +226,10 @@ class SettingsController extends Controller
             'email_verification' => (bool) ($data['customer_accounts']['email_verification'] ?? $this->settings->get('customer_accounts')['email_verification']),
         ]);
         if (isset($data['features'])) {
-            $this->settings->set('features', ['back_in_stock' => (bool) ($data['features']['back_in_stock'] ?? true)]);
+            $this->settings->set('features', [
+                'back_in_stock' => (bool) ($data['features']['back_in_stock'] ?? true),
+                'reviews' => (bool) ($data['features']['reviews'] ?? $this->settings->get('features')['reviews'] ?? true),
+            ]);
         }
         if (isset($data['mail'])) {
             $cur = $this->settings->get('mail');

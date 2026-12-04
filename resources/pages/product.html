@@ -207,6 +207,7 @@
         <span class="pd-tag" id="pdBadge" hidden></span>
         <h1 class="pd-title" id="pdTitle"></h1>
         <a class="pd-brand" id="pdBrand" href="#"></a>
+        <a class="pd-rate" id="pdRate" href="#reviews" hidden></a>
         <p class="pd-sku">رمز المنتج: <span id="pdSku"></span></p>
 
         <div class="pd-price-row">
@@ -257,6 +258,64 @@
       <div class="pd-panel" data-panel="specs" hidden><table class="pd-specs"><tbody id="pdSpecs"></tbody></table></div>
     </section>
 
+    <!-- تقييمات العملاء (js/product-reviews.js) -->
+    <section class="pd-card rv" id="reviews" aria-labelledby="rvTitle" hidden>
+      <div class="rv-grid">
+        <aside class="rv-side">
+          <h2 class="rv-h" id="rvTitle">تقييمات العملاء</h2>
+          <div class="rv-avg"><span class="rv-stars rv-stars-lg" id="rvAvgStars"></span><b id="rvAvg"></b></div>
+          <p class="rv-total" id="rvTotal"></p>
+          <ul class="rv-dist" id="rvDist"></ul>
+          <div class="rv-cta" id="rvMe"></div>
+        </aside>
+        <div class="rv-main">
+          <form class="rv-form" id="rvForm" hidden novalidate>
+            <h3 id="rvFormTitle">اكتب تقييمك</h3>
+            <p class="rv-form-sub" id="rvFormSub"></p>
+            <fieldset class="rv-pick" id="rvPick">
+              <legend>تقييمك العام <span aria-hidden="true">*</span></legend>
+              <div class="rv-pick-stars">
+                <input type="radio" name="rvRating" id="rvR5" value="5"><label for="rvR5" title="ممتاز"><span class="sr">5 نجوم</span></label>
+                <input type="radio" name="rvRating" id="rvR4" value="4"><label for="rvR4" title="جيد جداً"><span class="sr">4 نجوم</span></label>
+                <input type="radio" name="rvRating" id="rvR3" value="3"><label for="rvR3" title="جيد"><span class="sr">3 نجوم</span></label>
+                <input type="radio" name="rvRating" id="rvR2" value="2"><label for="rvR2" title="مقبول"><span class="sr">نجمتان</span></label>
+                <input type="radio" name="rvRating" id="rvR1" value="1"><label for="rvR1" title="سيئ"><span class="sr">نجمة واحدة</span></label>
+              </div>
+              <span class="rv-pick-txt" id="rvPickTxt"></span>
+              <small class="rv-err" data-err="rating"></small>
+            </fieldset>
+            <label class="rv-lbl" for="rvTitleIn">عنوان التقييم <small>(اختياري)</small></label>
+            <input type="text" id="rvTitleIn" maxlength="100" placeholder="مثال: جودة ممتازة وسعر مناسب">
+            <small class="rv-err" data-err="title"></small>
+            <label class="rv-lbl" for="rvBody">رأيك في المنتج <span aria-hidden="true">*</span></label>
+            <textarea id="rvBody" rows="5" maxlength="2000" placeholder="ما الذي أعجبك أو لم يعجبك؟ كيف تستخدم المنتج؟"></textarea>
+            <small class="rv-count" id="rvBodyCount">0 / 2000</small>
+            <small class="rv-err" data-err="body"></small>
+            <div class="rv-form-btns">
+              <button type="submit" class="rv-btn rv-btn-y" id="rvSubmit">إرسال التقييم</button>
+              <button type="button" class="rv-btn" id="rvCancel">إلغاء</button>
+            </div>
+            <p class="rv-note">يظهر تقييمك باسم <b id="rvAs"></b> بعد مراجعته من المتجر.</p>
+            <p class="rv-msg" id="rvFormMsg" role="alert"></p>
+          </form>
+
+          <div class="rv-bar" id="rvBar" hidden>
+            <h3 id="rvListTitle">أحدث التقييمات</h3>
+            <label class="rv-sort"><span>ترتيب حسب</span>
+              <select id="rvSort">
+                <option value="new">الأحدث</option>
+                <option value="top">الأعلى تقييماً</option>
+                <option value="low">الأقل تقييماً</option>
+              </select>
+            </label>
+          </div>
+          <ol class="rv-list" id="rvList" aria-live="polite"></ol>
+          <p class="rv-empty" id="rvEmpty" hidden>لا توجد تقييمات لهذا المنتج بعد.<br><small>التقييمات هنا من عملاء اشتروا المنتج فعلاً من متجرنا.</small></p>
+          <button type="button" class="rv-btn rv-more" id="rvMore" hidden>عرض المزيد من التقييمات</button>
+        </div>
+      </div>
+    </section>
+
     <!-- صفوف المنتجات -->
     <div class="pd-rows" id="pdRows"></div>
 
@@ -298,5 +357,6 @@
 <script src="js/search.js"></script>
 <script src="js/add-to-cart.js"></script>
 <script src="js/product-page.js"></script>
+<script src="js/product-reviews.js"></script>
 </body>
 </html>

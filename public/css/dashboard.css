@@ -1150,3 +1150,39 @@ html.ed-full-open, html.ed-full-open body { overflow: hidden; }
 .seo-checks li small { color: var(--mut); }
 .seo-checks .ic-ok { color: var(--g); } .seo-checks .ic-warn { color: var(--y); }
 .seo-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* ===== التقييمات ===== */
+.rvd-off { background: var(--ybg); color: var(--y); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
+.rvd-bulk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.rvd-bulk .chk-row { height: 32px; }
+.rvd-bulk #rvSel { color: var(--mut); font-size: 13px; margin-inline-end: auto; }
+.rvd-bulk .btn { height: 32px; font-size: 13px; padding: 0 12px; }
+.rvd-rows { list-style: none; }
+.rvd-row { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+.rvd-row:last-child { border-bottom: 0; }
+.rvd-chk { width: 18px; height: 18px; margin-top: 22px; accent-color: #e77600; flex: none; }
+.rvd-img { width: 60px; height: 60px; border-radius: 8px; border: 1px solid var(--line); background: #fff; overflow: hidden; flex: none; }
+.rvd-img img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.rvd-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.rvd-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rvd-stars { color: #ffa41c; font-size: 17px; letter-spacing: 1px; direction: ltr; font-family: Arial, sans-serif; transform: scaleX(-1); display: inline-block; }
+.rvd-tag { font-size: 11px; color: var(--mut); border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; }
+.rvd-date { color: var(--mut); font-size: 12px; margin-inline-start: auto; }
+.rvd-prod { color: var(--link); font-weight: 600; font-size: 13px; }
+.rvd-prod:hover { text-decoration: underline; }
+.rvd-title { font-size: 14px; }
+.rvd-body { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.7; }
+.rvd-who { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--mut); }
+.rvd-ver { color: var(--g); font-weight: 700; }
+.rvd-reason { font-size: 12px; color: var(--r); }
+.rvd-reply { background: var(--soft); border-inline-start: 3px solid var(--org2); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.rvd-reply small { color: var(--mut); }
+.rvd-reply p { white-space: pre-line; overflow-wrap: anywhere; margin-top: 2px; }
+.rvd-rform { display: grid; gap: 8px; margin-top: 4px; }
+.rvd-rform textarea { width: 100%; height: auto; min-height: 80px; padding: 10px 12px; resize: vertical; line-height: 1.6; }
+.rvd-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.rvd-acts .btn { height: 32px; font-size: 13px; padding: 0 14px; }
+@media (max-width: 640px) {
+  .rvd-img { width: 46px; height: 46px; }
+  .rvd-date { margin-inline-start: 0; width: 100%; }
+}

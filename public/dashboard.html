@@ -29,6 +29,7 @@
 <button class="nav" data-v="brands"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>العلامات التجارية</button>
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء<span class="n" id="custNew" hidden></span></button>
+    <button class="nav" data-v="reviews"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>التقييمات<span class="n" id="rvPending" hidden></span></button>
 
     <div class="sep">التسويق</div>
     <button class="nav" data-v="soon" data-title="الكوبونات والعروض"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
@@ -663,6 +664,13 @@
                 <p class="bis-count" id="bisCount"></p>
               </div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblBis" data-feat="back_in_stock"></button>
+            </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblReviews">تقييمات المنتجات</b>
+                <p>النجوم والمراجعات في صفحة المنتج. يقيّم فقط العميل الذي اشترى المنتج واستلم طلبه، ولا يظهر التقييم إلا بعد موافقتك من صفحة «التقييمات».</p>
+              </div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblReviews" data-feat="reviews"></button>
             </div>
           </div>
 
@@ -1310,6 +1318,41 @@
         </div>
       </section>
 
+      <!-- تقييمات المنتجات -->
+      <section id="reviews" class="view" hidden>
+        <div class="head mb">
+          <div><h2>تقييمات المنتجات</h2><p>تقييمات العملاء الذين اشتروا المنتجات — لا يظهر أي تقييم في المتجر قبل موافقتك</p></div>
+          <div class="tools"><button class="btn o" type="button" id="rvRefresh">تحديث</button></div>
+        </div>
+        <p class="rvd-off" id="rvOff" hidden>⚠️ التقييمات متوقفة حالياً في المتجر. فعّلها من <button type="button" class="link" data-v="settings">الإعدادات ← إعدادات أخرى</button>.</p>
+        <div class="card">
+          <div class="cu-tabs" id="rvTabs" role="tablist">
+            <button type="button" class="on" data-st="pending">بانتظار المراجعة <b></b></button>
+            <button type="button" data-st="approved">منشورة <b></b></button>
+            <button type="button" data-st="rejected">مرفوضة <b></b></button>
+            <button type="button" data-st="all">الكل <b></b></button>
+          </div>
+          <div class="tools mb">
+            <input class="fi grow" id="rvQ" type="search" placeholder="ابحث في نص التقييم أو اسم المنتج أو العميل" aria-label="بحث في التقييمات">
+            <select class="fi" id="rvStars" aria-label="عدد النجوم">
+              <option value="">كل النجوم</option>
+              <option value="5">5 نجوم</option><option value="4">4 نجوم</option><option value="3">3 نجوم</option><option value="2">نجمتان</option><option value="1">نجمة واحدة</option>
+            </select>
+          </div>
+          <div class="rvd-bulk" id="rvBulk" hidden>
+            <label class="chk-row"><input type="checkbox" id="rvAll"> تحديد الكل</label>
+            <span id="rvSel"></span>
+            <button type="button" class="btn" data-bulk="approve">نشر المحدد</button>
+            <button type="button" class="btn o" data-bulk="reject">رفض المحدد</button>
+            <button type="button" class="btn o danger-o" data-bulk="delete">حذف المحدد</button>
+          </div>
+          <ul class="rvd-rows" id="rvRows"></ul>
+          <div class="cat-empty" id="rvEmpty" hidden></div>
+          <nav class="pager" id="rvPager" aria-label="الصفحات"></nav>
+          <p class="save-msg" id="rvMsg" role="status"></p>
+        </div>
+      </section>
+
       <!-- العلامات التجارية -->
       <section id="brands" class="view" hidden>
         <div class="head mb">
@@ -1533,6 +1576,7 @@
 <script src="js/dashboard-overview.js"></script>
 <script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
+<script src="js/dashboard-reviews.js"></script>
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>
 <script src="js/dashboard-backups.js"></script>
