@@ -2195,3 +2195,9 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .pd-rich p:has(> img:only-child), .pg-body p:has(> img:only-child) { margin-bottom: 4px; }
 .auth-sub:empty { display: none; }
 .auth-title { margin-bottom: 16px; }
+
+/* نص تعريفي بالقسم أسفل صفحته (SEO) */
+.cg-about { margin-top: 18px; padding: 20px 22px; }
+.cg-about h2 { margin: 0 0 10px; font-size: 18px; }
+.cg-about p { margin: 0 0 10px; color: #374151; font-size: 14.5px; line-height: 1.9; }
+.cg-about p:last-child { margin-bottom: 0; }

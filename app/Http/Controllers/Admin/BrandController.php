@@ -28,7 +28,8 @@ class BrandController extends Controller
                 ->get(['b.id', 'b.slug', 'b.name', 'b.name_ar', 'b.description', 'b.color', 'b.logo_url', 'm.alt', 'm.title'])
                 ->map(fn ($b) => [
                     'id' => $b->id, 'slug' => $b->slug, 'name' => $b->name, 'name_ar' => $b->name_ar ?: $b->name,
-                    'description' => $b->description, 'color' => $b->color, 'logo' => $b->logo_url,
+                    'description' => $b->description, 'color' => $b->color,
+            'meta_title' => $b->meta_title ?? null, 'meta_description' => $b->meta_description ?? null, 'logo' => $b->logo_url,
                     'alt' => $b->alt ?: $b->name, 'title' => $b->title,
                 ])->all();
         });
@@ -67,7 +68,7 @@ class BrandController extends Controller
             'is_active' => $data['is_active'] ?? true,
             'sort_order' => (int) DB::table('brands')->max('sort_order') + 1,
             'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ] + \App\Support\SeoFields::from($request, 'brands'));
         $this->log($request, 'brand.create', $id, ['name' => $data['name']]);
 
         return response()->json(['brand' => $this->find($id), 'message' => 'تمت إضافة العلامة التجارية.'], 201);
@@ -85,7 +86,7 @@ class BrandController extends Controller
             'color' => $data['color'] ?? null,
             'is_active' => $data['is_active'] ?? (bool) $b->is_active,
             'updated_at' => now(),
-        ];
+        ] + \App\Support\SeoFields::from($request, 'brands');
         if (! empty($data['media_id'])) {
             $changes['media_id'] = $data['media_id'];
             $changes['logo_url'] = DB::table('media')->where('id', $data['media_id'])->value('path');

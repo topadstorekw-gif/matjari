@@ -226,6 +226,14 @@
     $('catImgAlt').classList.toggle('warn', !!src && !alt);
   }
 
+  // معاينة نتيجة جوجل للقسم
+  const catSeo = SeoBox.attach({
+    box: $('catSeo'), title: $('catMetaT'), desc: $('catMetaD'), watch: [$('catNameAr'), $('catSlug')],
+    url: () => `${location.host} › c › ${$('catSlug').value.trim() || 'رابط-القسم'}`,
+    fallbackTitle: () => $('catNameAr').value.trim() || 'اسم القسم', suffix: () => ' | ' + SeoBox.storeName(),
+    fallbackDesc: () => $('catAbout').value.trim().replace(/\s+/g, ' ') || `تسوّق ${$('catNameAr').value.trim() || 'القسم'} من ${SeoBox.storeName()}. توصيل سريع والدفع عند الاستلام.`
+  });
+
   function openForm(c, parentId) {
     editing = c;
     pickedMedia = null; removeImage = false;
@@ -235,6 +243,11 @@
     $('catNameAr').value = c?.name_ar || '';
     $('catNameEn').value = c?.name_en || '';
     $('catSlug').value = c?.slug || '';
+    $('catAbout').value = c?.description || '';
+    $('catMetaT').value = c?.meta_title || '';
+    $('catMetaD').value = c?.meta_description || '';
+    $('catSeo').open = !!(c?.description || c?.meta_title || c?.meta_description);
+    catSeo.update();
     $('catParent').innerHTML = parentOptions(c, c ? c.parent_id : parentId || null);
     const hl = c?.home_layout || 'none';
     form.querySelectorAll('[name="home_layout"]').forEach(r => { r.checked = r.value === hl; });
@@ -290,6 +303,9 @@
     fd.append('name_ar', name);
     fd.append('name_en', $('catNameEn').value.trim());
     fd.append('slug', $('catSlug').value.trim());
+    fd.append('description', $('catAbout').value.trim());
+    fd.append('meta_title', $('catMetaT').value.trim());
+    fd.append('meta_description', $('catMetaD').value.trim());
     fd.append('parent_id', $('catParent').value);
     fd.append('is_active', $('catActive').getAttribute('aria-checked') === 'true' ? '1' : '0');
     fd.append('home_layout', form.querySelector('[name="home_layout"]:checked')?.value || 'none');

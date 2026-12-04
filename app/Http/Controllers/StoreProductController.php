@@ -62,7 +62,7 @@ class StoreProductController extends Controller
     /** GET /p/{slug} */
     public function page(string $slug): Response
     {
-        $html = (string) file_get_contents(public_path('product.html'));
+        $html = (string) file_get_contents(resource_path('pages/product.html'));
         $d = self::data($slug);
         if (! $d) {
             $head = '<base href="/"><meta name="robots" content="noindex"><title>المنتج غير موجود | '.e($this->storeName()).'</title>';

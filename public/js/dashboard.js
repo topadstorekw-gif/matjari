@@ -4,6 +4,7 @@
   // اسم المتجر وشعاره في القائمة الجانبية وعنوان الصفحة
   if (typeof Api !== 'undefined') Api.get('site').then(d => {
     const st = d.store;
+    window.StoreName = st.name;
     $('dStoreName').textContent = st.name;
     if (st.logo) { $('dLogoMark').innerHTML = `<img src="${String(st.logo).replace(/"/g, '')}" alt="">`; $('dLogoMark').classList.add('has-img'); }
     else $('dLogoMark').textContent = (st.name || 'م').trim().charAt(0);
@@ -11,7 +12,7 @@
   }).catch(() => {});
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); document.documentElement.classList.remove('side-open'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });

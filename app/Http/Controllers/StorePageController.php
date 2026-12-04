@@ -85,7 +85,7 @@ class StorePageController extends Controller
     /** GET /page/{slug} */
     public function page(string $slug): Response
     {
-        $html = (string) file_get_contents(public_path('page.html'));
+        $html = (string) file_get_contents(resource_path('pages/page.html'));
         $storeName = $this->settings->get('store')['name_ar'] ?: 'متجري';
         $p = DB::table('pages')->where('slug', $slug)->where('is_active', true)->first();
         if (! $p) {

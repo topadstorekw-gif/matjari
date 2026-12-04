@@ -169,6 +169,14 @@
   $('brColor').addEventListener('input', e => { $('brColorHex').value = e.target.value; });
   $('brColorHex').addEventListener('input', e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) $('brColor').value = e.target.value; });
 
+  // معاينة نتيجة جوجل للعلامة
+  const brSeo = SeoBox.attach({
+    box: $('brSeo'), title: $('brMetaT'), desc: $('brMetaD'), watch: [$('brNameAr'), $('brName'), $('brDesc'), $('brSlug')],
+    url: () => `${location.host} › b › ${$('brSlug').value.trim() || ($('brName').value.trim().toLowerCase().replace(/\s+/g, '-') || 'رابط-العلامة')}`,
+    fallbackTitle: () => 'منتجات ' + ($('brNameAr').value.trim() || $('brName').value.trim() || 'العلامة'), suffix: () => ' | ' + SeoBox.storeName(),
+    fallbackDesc: () => $('brDesc').value.trim() || `منتجات ${$('brNameAr').value.trim() || $('brName').value.trim() || 'العلامة'} الأصلية من ${SeoBox.storeName()}. توصيل سريع والدفع عند الاستلام.`
+  });
+
   function openForm(b) {
     editing = b || null;
     pickedMedia = null; removeImage = false;
@@ -179,6 +187,10 @@
     $('brName').value = b?.name || '';
     $('brDesc').value = b?.description || '';
     $('brSlug').value = b?.slug || '';
+    $('brMetaT').value = b?.meta_title || '';
+    $('brMetaD').value = b?.meta_description || '';
+    $('brSeo').open = !!(b?.meta_title || b?.meta_description);
+    brSeo.update();
     setColor(b?.color);
     const on = b ? b.is_active : true;
     $('brActive').classList.toggle('on', on);
@@ -226,6 +238,8 @@
       name: $('brName').value.trim(),
       description: $('brDesc').value.trim(),
       slug: $('brSlug').value.trim(),
+      meta_title: $('brMetaT').value.trim(),
+      meta_description: $('brMetaD').value.trim(),
       color: /^#[0-9a-f]{6}$/i.test(hex) ? hex : '',
       is_active: $('brActive').getAttribute('aria-checked') === 'true'
     };

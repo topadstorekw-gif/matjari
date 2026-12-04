@@ -38,6 +38,7 @@
     <button class="nav" data-v="settings" data-go="shippingCard"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الشحن والدول</button>
     <button class="nav" data-v="payments"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>بوابات الدفع</button>
     <button class="nav" data-v="pages"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>الصفحات والفوتر</button>
+    <button class="nav" data-v="seo"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M8 11l1.8 1.8L13 9"/></svg>SEO ومحركات البحث</button>
     <button class="nav" data-v="notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>الإشعارات</button>
     <button class="nav" data-v="backups" id="navBackups" hidden><svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>النسخ الاحتياطي</button>
     <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
@@ -1191,6 +1192,69 @@
         </form>
       </section>
 
+      <section id="seo" class="view" hidden>
+        <div class="head">
+          <div><h2>SEO ومحركات البحث</h2><p>كيف يظهر متجرك في جوجل، وربط أدوات جوجل لمتابعة الزيارات والفهرسة</p></div>
+        </div>
+        <p class="readonly-note" id="seoReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
+
+        <form id="seoForm" novalidate>
+          <div class="card">
+            <h3>المتجر في نتائج جوجل</h3>
+            <p class="s">العنوان والوصف اللذان يظهران عند البحث عن متجرك. صفحات المنتجات والأقسام لها عنوان ووصف خاص بها تلقائياً.</p>
+            <div class="seo-box" id="seoHomeBox" style="padding:14px">
+              <div class="seo-prev" aria-label="معاينة نتيجة جوجل"><small class="seo-prev-url" dir="ltr"></small><b class="seo-prev-t"></b><p class="seo-prev-d"></p></div>
+              <div class="fld"><label for="seoHomeT">عنوان الصفحة الرئيسية <span class="seo-n" data-for="seoHomeT"></span></label><input class="fi" id="seoHomeT" name="home_title" maxlength="70" placeholder="مثال: توباد ستور | إكسسوارات ألعاب وجوالات في الكويت"><small class="hint">الأفضل 30-60 حرفاً: اسم المتجر وأهم ما تبيعه والدولة.</small><small class="ferr" data-err="home_title"></small></div>
+              <div class="fld"><label for="seoHomeD">وصف المتجر <span class="seo-n" data-for="seoHomeD"></span></label><textarea class="fi" id="seoHomeD" name="home_description" rows="3" maxlength="170" placeholder="مثال: تسوّق سماعات جيمنج وشواحن وهواتف ألعاب أصلية بأفضل الأسعار في الكويت. توصيل سريع خلال 24 ساعة والدفع عند الاستلام."></textarea><small class="hint">الأفضل 120-160 حرفاً: ماذا تبيع، ولماذا يشتري العميل منك (توصيل، دفع عند الاستلام، منتجات أصلية).</small><small class="ferr" data-err="home_description"></small></div>
+              <div class="fld"><label for="seoKeys">كلمات مفتاحية <span class="opt">(اختياري)</span></label><input class="fi" id="seoKeys" name="keywords" maxlength="255" placeholder="سماعات جيمنج, شواحن, هواتف ألعاب, الكويت"><small class="hint">افصل بينها بفاصلة. جوجل لا يعتمد عليها كثيراً، لكن بعض محركات البحث تستخدمها.</small></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>صورة المشاركة</h3>
+            <p class="s">تظهر عند مشاركة رابط المتجر في واتساب وتويتر وفيسبوك (للصفحات التي ليس لها صورة خاصة). المقاس المثالي 1200×630.</p>
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div id="seoImgPrev" style="width:240px;aspect-ratio:1200/630;border:1px dashed var(--line);border-radius:10px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;color:var(--mut);font-size:13px"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn o" id="seoImgPick">اختيار صورة</button><button type="button" class="btn o" id="seoImgDel" hidden>إزالة</button></div>
+            </div>
+            <small class="ferr" data-err="og_image"></small>
+          </div>
+
+          <div class="card">
+            <h3>ربط أدوات جوجل وبينج</h3>
+            <p class="s">لتتابع ظهورك في البحث وعدد الزوار. كلها اختيارية.</p>
+            <div class="form-grid">
+              <div class="fld span2"><label for="seoGsc">كود التحقق من Google Search Console</label><input class="fi ltr" id="seoGsc" name="google_verification" maxlength="200" dir="ltr" placeholder='الصق الكود أو الوسم كاملاً: <meta name="google-site-verification" content="...">'>
+                <small class="hint">من <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console</a>: أضف موقعك ← «بادئة عنوان URL» ← طريقة «علامة HTML» ← انسخ الوسم والصقه هنا ← احفظ ← ارجع لجوجل واضغط «تحقق».</small><small class="ferr" data-err="google_verification"></small></div>
+              <div class="fld"><label for="seoGa">Google Analytics 4 <span class="opt">(Measurement ID)</span></label><input class="fi ltr" id="seoGa" name="ga4_id" maxlength="30" dir="ltr" placeholder="G-XXXXXXXXXX"><small class="hint">لمعرفة عدد الزوار ومن أين أتوا.</small><small class="ferr" data-err="ga4_id"></small></div>
+              <div class="fld"><label for="seoGtm">Google Tag Manager <span class="opt">(اختياري)</span></label><input class="fi ltr" id="seoGtm" name="gtm_id" maxlength="20" dir="ltr" placeholder="GTM-XXXXXXX"><small class="ferr" data-err="gtm_id"></small></div>
+              <div class="fld span2"><label for="seoBing">كود التحقق من Bing Webmaster Tools <span class="opt">(اختياري)</span></label><input class="fi ltr" id="seoBing" name="bing_verification" maxlength="200" dir="ltr" placeholder='<meta name="msvalidate.01" content="...">'><small class="ferr" data-err="bing_verification"></small></div>
+            </div>
+          </div>
+
+          <div class="save-bar">
+            <span class="save-msg" id="seoMsg" role="status"></span>
+            <button class="btn" type="submit" id="seoSave">حفظ إعدادات SEO</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <h3>خريطة الموقع وملف الزحف</h3>
+          <p class="s">تتحدث تلقائياً مع كل منتج أو قسم أو صفحة جديدة. بعد ربط Search Console افتح «خرائط الموقع» وأرسل رابط خريطة الموقع مرة واحدة.</p>
+          <div class="seo-links">
+            <a class="btn o" id="seoSitemap" target="_blank" rel="noopener">خريطة الموقع sitemap.xml ↗</a>
+            <button type="button" class="btn o" id="seoCopySitemap">نسخ رابط خريطة الموقع</button>
+            <a class="btn o" id="seoRobots" target="_blank" rel="noopener">ملف robots.txt ↗</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>فحص سريع</h3>
+          <p class="s">ما الموجود وما الذي ينقص لتقوية ظهور متجرك في جوجل.</p>
+          <ul class="seo-checks" id="seoChecks"><li class="mut">جارٍ الفحص…</li></ul>
+        </div>
+      </section>
+
       <section id="customers" class="view" hidden>
         <div id="cuList">
           <div class="head mb">
@@ -1322,6 +1386,12 @@
                 <small class="ferr"></small>
               </div>
             </div>
+                        <details class="seo-box" id="brSeo">
+              <summary>🔍 تحسين الظهور في جوجل (SEO) <span class="opt">اختياري</span></summary>
+              <div class="seo-prev" aria-label="معاينة نتيجة جوجل"><small class="seo-prev-url" dir="ltr"></small><b class="seo-prev-t"></b><p class="seo-prev-d"></p></div>
+              <div class="fld"><label for="brMetaT">العنوان في جوجل <span class="seo-n" data-for="brMetaT"></span></label><input class="fi" id="brMetaT" name="meta_title" maxlength="70" placeholder="يُستخدم الاسم إذا تركته فارغاً"><small class="ferr" data-err="meta_title"></small></div>
+              <div class="fld"><label for="brMetaD">الوصف في جوجل <span class="seo-n" data-for="brMetaD"></span></label><textarea class="fi" id="brMetaD" name="meta_description" rows="2" maxlength="170" placeholder="جملة أو جملتان تشجع على الضغط (يُكتب تلقائياً إذا تركته فارغاً)"></textarea><small class="ferr" data-err="meta_description"></small></div>
+            </details>
             <div class="sw-row">
               <div><b id="brActiveLbl">ظاهرة في المتجر</b><p>عند الإخفاء لا تظهر في الصفحة الرئيسية ولا في صفحة كل الشركات.</p></div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="brActiveLbl" id="brActive"></button>
@@ -1397,6 +1467,15 @@
                 <small class="ferr"></small>
               </div>
             </div>
+            <details class="seo-box" id="catSeo">
+              <summary>🔍 تحسين الظهور في جوجل (SEO) <span class="opt">اختياري</span></summary>
+              <div class="fld"><label for="catAbout">نص تعريفي بالقسم <span class="opt">(اختياري، مهم لجوجل)</span></label>
+                <textarea class="fi" id="catAbout" name="description" rows="4" maxlength="3000" placeholder="فقرة أو فقرتان عن القسم: ماذا يحتوي، ولماذا تشتري منه. يظهر أسفل صفحة القسم."></textarea>
+                <small class="hint">اكتب بشكل طبيعي للعميل، واذكر الكلمات التي يبحث بها الناس (مثل: سماعات جيمنج، سماعات بلوتوث). اترك سطراً فارغاً بين الفقرات.</small><small class="ferr" data-err="description"></small></div>
+              <div class="seo-prev" aria-label="معاينة نتيجة جوجل"><small class="seo-prev-url" dir="ltr"></small><b class="seo-prev-t"></b><p class="seo-prev-d"></p></div>
+              <div class="fld"><label for="catMetaT">العنوان في جوجل <span class="seo-n" data-for="catMetaT"></span></label><input class="fi" id="catMetaT" name="meta_title" maxlength="70" placeholder="يُستخدم الاسم إذا تركته فارغاً"><small class="ferr" data-err="meta_title"></small></div>
+              <div class="fld"><label for="catMetaD">الوصف في جوجل <span class="seo-n" data-for="catMetaD"></span></label><textarea class="fi" id="catMetaD" name="meta_description" rows="2" maxlength="170" placeholder="جملة أو جملتان تشجع على الضغط (يُكتب تلقائياً إذا تركته فارغاً)"></textarea><small class="ferr" data-err="meta_description"></small></div>
+            </details>
             <fieldset class="fld layout-pick layout-pick-3">
               <legend>العرض في الصفحة الرئيسية</legend>
               <label class="lp"><input type="radio" name="home_layout" value="none" checked>
@@ -1445,6 +1524,7 @@
 <script src="js/countries.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/media-library.js"></script>
+<script src="js/dashboard-seo.js"></script>
 <script src="js/dashboard-categories.js"></script>
 <script src="js/dashboard-brands.js"></script>
 <script src="js/sortable.js"></script>

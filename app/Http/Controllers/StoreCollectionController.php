@@ -86,7 +86,7 @@ class StoreCollectionController extends Controller
     /** GET /h/{section}/{card} */
     public function page(int $section, int $card): Response
     {
-        $html = (string) file_get_contents(public_path('category.html'));
+        $html = (string) file_get_contents(resource_path('pages/category.html'));
         $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
         $d = self::data($section, $card);
         $json = fn ($x) => json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);

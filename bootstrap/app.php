@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(\App\Http\Middleware\StoreSeo::class);
         // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
         $middleware->redirectGuestsTo('/');
         $middleware->alias(['admin.role' => AdminRole::class, 'customer.active' => CustomerActive::class]);

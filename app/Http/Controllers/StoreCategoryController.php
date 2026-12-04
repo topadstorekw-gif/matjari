@@ -77,7 +77,8 @@ class StoreCategoryController extends Controller
         ])->values()->all();
 
         return [
-            'category' => ['id' => $cat->id, 'name' => $cat->name_ar, 'name_en' => $cat->name_en, 'slug' => $cat->slug, 'image' => $cat->image_url, 'alt' => $cat->alt ?: $cat->name_ar],
+            'category' => ['id' => $cat->id, 'name' => $cat->name_ar, 'name_en' => $cat->name_en, 'slug' => $cat->slug, 'image' => $cat->image_url, 'alt' => $cat->alt ?: $cat->name_ar,
+                'about' => $cat->description ?? null, 'meta_title' => $cat->meta_title ?? null, 'meta_description' => $cat->meta_description ?? null],
             'trail' => $trail,
             'children' => $children,
             'products' => $products,
@@ -95,7 +96,7 @@ class StoreCategoryController extends Controller
     /** GET /c/{slug} */
     public function page(string $slug): Response
     {
-        $html = (string) file_get_contents(public_path('category.html'));
+        $html = (string) file_get_contents(resource_path('pages/category.html'));
         $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
         $d = self::data($slug);
         $json = fn ($x) => json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
@@ -106,7 +107,8 @@ class StoreCategoryController extends Controller
         $c = $d['category'];
         $url = url('/c/'.rawurlencode($c['slug']));
         $n = count($d['products']);
-        $desc = Str::limit("تسوّق {$c['name']} من {$store}".($n ? ' — '.Admin\CategoryController::count($n, 'منتج واحد', 'منتجان', 'منتجات', 'منتجاً') : '').'. '
+        $about = trim((string) ($c['about'] ?? ''));
+        $desc = trim((string) ($c['meta_description'] ?? '')) ?: ($about !== '' ? Str::limit(preg_replace('/\s+/u', ' ', $about), 160, '…') : null) ?: Str::limit("تسوّق {$c['name']} من {$store}".($n ? ' — '.Admin\CategoryController::count($n, 'منتج واحد', 'منتجان', 'منتجات', 'منتجاً') : '').'. '
             .($d['children'] ? 'يشمل: '.implode('، ', array_column(array_slice($d['children'], 0, 6), 'name')).'. ' : '')
             .'توصيل سريع والدفع عند الاستلام.', 160, '…');
         $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'الرئيسية', 'item' => url('/')]];
@@ -121,7 +123,7 @@ class StoreCategoryController extends Controller
 
         $head = implode("\n", array_filter([
             '<base href="/">',
-            '<title>'.e($c['name'].' | '.$store).'</title>',
+            '<title>'.e((trim((string) ($c['meta_title'] ?? '')) ?: $c['name']).' | '.$store).'</title>',
             '<meta name="description" content="'.e($desc).'">',
             '<link rel="canonical" href="'.e($url).'">',
             '<meta property="og:type" content="website">',
@@ -134,6 +136,12 @@ class StoreCategoryController extends Controller
             '<script type="application/ld+json">'.$json(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $crumbs]).'</script>',
             '<script type="application/ld+json">'.$json($list).'</script>',
         ]));
+
+        // نص تعريفي بالقسم أسفل الصفحة (يكتبه التاجر من لوحة التحكم ← الأقسام) — مهم لجوجل
+        if ($about !== '') {
+            $paras = implode('', array_map(fn ($p) => '<p>'.nl2br(e(trim($p))).'</p>', array_filter(preg_split('/\n\s*\n/', $about), 'trim')));
+            $html = str_replace('<!--CATEGORY_ABOUT-->', '<section class="cbox cg-about" aria-labelledby="cgAboutT"><h2 id="cgAboutT">عن '.e($c['name']).'</h2>'.$paras.'</section>', $html);
+        }
 
         return response($this->inject($html, $head, '<script>window.__CATEGORY__='.$json($d).';</script>'))
             ->header('Content-Type', 'text/html; charset=UTF-8');

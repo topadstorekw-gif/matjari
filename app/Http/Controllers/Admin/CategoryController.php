@@ -86,7 +86,7 @@ class CategoryController extends Controller
             'sort_order' => (int) DB::table('categories')->where('parent_id', $parentId)->max('sort_order') + 1,
             'is_active' => $data['is_active'] ?? true,
             'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ] + \App\Support\SeoFields::from($request, 'categories', true));
 
         $this->syncHome($request, $id, $data['name_ar']);
         $this->log($request, 'category.create', $id, ['name' => $data['name_ar'], 'parent_id' => $parentId]);
@@ -111,7 +111,7 @@ class CategoryController extends Controller
             'media_id' => $mediaId,
             'is_active' => $data['is_active'] ?? (bool) $cat->is_active,
             'updated_at' => now(),
-        ];
+        ] + \App\Support\SeoFields::from($request, 'categories', true);
         if (! empty($data['slug']) && $data['slug'] !== $cat->slug) {
             $changes['slug'] = $this->uniqueSlug($data['slug'], null, $id);
         }
@@ -401,6 +401,9 @@ class CategoryController extends Controller
             'sort_order' => $c->sort_order,
             'is_active' => (bool) $c->is_active,
             'products' => $products,
+            'description' => $c->description ?? null,
+            'meta_title' => $c->meta_title ?? null,
+            'meta_description' => $c->meta_description ?? null,
         ];
     }
 

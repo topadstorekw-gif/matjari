@@ -50,6 +50,17 @@ class Settings
             'copyright' => '',              // فارغ = «© السنة اسم المتجر. جميع الحقوق محفوظة.»
             'instagram' => '', 'snapchat' => '', 'tiktok' => '', 'x' => '', 'youtube' => '', 'facebook' => '', 'whatsapp' => '',
         ],
+        // SEO ومحركات البحث (لوحة التحكم ← SEO ومحركات البحث)
+        'seo' => [
+            'home_title' => '',            // عنوان الصفحة الرئيسية في جوجل (فارغ = «اسم المتجر | وصف قصير»)
+            'home_description' => '',      // وصف المتجر في نتائج البحث
+            'keywords' => '',              // كلمات مفتاحية (اختياري)
+            'og_image' => '',              // صورة المشاركة الافتراضية (واتساب، تويتر، فيسبوك...)
+            'google_verification' => '',   // Google Search Console
+            'bing_verification' => '',     // Bing Webmaster Tools
+            'ga4_id' => '',                // Google Analytics 4: G-XXXXXXX
+            'gtm_id' => '',                // Google Tag Manager: GTM-XXXXXX
+        ],
         // أمان لوحة التحكم: الرابط السري لصفحة الدخول (فارغ = /admin)
         'security' => ['admin_path' => ''],
         // البنر الرئيسي في الصفحة الرئيسية

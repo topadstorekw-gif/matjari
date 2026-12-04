@@ -1126,3 +1126,27 @@ html.ed-full-open, html.ed-full-open body { overflow: hidden; }
 #cuAMsg:empty { display: none; }
 #cuAddrDlg { width: min(640px, 94vw); }
 #cuAddrDlg .chk-row { height: auto; margin-top: 8px; }
+
+/* ===== SEO: صندوق «تحسين الظهور في جوجل» ومعاينة نتيجة البحث ===== */
+.seo-box { border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; margin: 12px 0; background: var(--soft); }
+.seo-box > summary { cursor: pointer; padding: 12px 0; font-weight: 700; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 8px; }
+.seo-box > summary::-webkit-details-marker { display: none; }
+.seo-box > summary::after { content: '▾'; margin-inline-start: auto; color: var(--mut); transition: transform .2s; }
+.seo-box[open] > summary::after { transform: rotate(180deg); }
+.seo-box[open] { padding-bottom: 12px; }
+.seo-box .opt { font-weight: 400; color: var(--mut); font-size: 12px; }
+.seo-prev { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 4px 0 12px; font-family: Arial, sans-serif; }
+.seo-prev-url { display: block; color: var(--mut); font-size: 12px; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seo-prev-t { display: block; color: #1a0dab; font-size: 18px; font-weight: 400; line-height: 1.35; margin-bottom: 4px; }
+[data-theme="dark"] .seo-prev-t { color: #8ab4f8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seo-prev-t { color: #8ab4f8; } }
+.seo-prev-d { margin: 0; color: var(--fg); opacity: .8; font-size: 13.5px; line-height: 1.6; }
+.seo-n { font-weight: 400; font-size: 12px; color: var(--mut); margin-inline-start: 6px; }
+.seo-n.warn { color: var(--y); }
+.seo-n.bad { color: var(--r); }
+.seo-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.seo-checks li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: 14px; }
+.seo-checks li b { display: block; }
+.seo-checks li small { color: var(--mut); }
+.seo-checks .ic-ok { color: var(--g); } .seo-checks .ic-warn { color: var(--y); }
+.seo-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

@@ -35,12 +35,14 @@ use Illuminate\Support\Facades\Route;
  */
 
 // الصفحة الرئيسية (لو كان index.php قبل index.html في إعدادات السيرفر)
-Route::get('/', fn () => response()->file(public_path('index.html')));
+Route::get('/', [\App\Http\Controllers\StoreHomeController::class, 'home']);
 
 // روابط بدون .html: /account /cart /checkout /admin /dashboard ... (والروابط القديمة .html تُحوَّل لها في .htaccess)
-foreach (['account', 'brands', 'cart', 'checkout', 'dashboard', 'order', 'search'] as $page) {
-    Route::get($page, fn () => response()->file(public_path($page.'.html'), ['Cache-Control' => 'no-cache']));
+Route::get('brands', [\App\Http\Controllers\StoreHomeController::class, 'brands']);
+foreach (['account', 'cart', 'checkout', 'order', 'search'] as $page) {
+    Route::get($page, fn () => app(\App\Http\Controllers\StoreHomeController::class)->private($page));
 }
+Route::get('dashboard', fn () => response()->file(public_path('dashboard.html'), ['Cache-Control' => 'no-cache', 'X-Robots-Tag' => 'noindex, nofollow']));
 
 // صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث
 Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '[^/]+');
@@ -152,6 +154,8 @@ Route::prefix('api')->group(function () {
         // الطلبات والصفحة الرئيسية
         Route::get('overview', [AdminOverview::class, 'index']);
         Route::get('devices', [AdminAuth::class, 'devices']);
+        Route::get('seo', [\App\Http\Controllers\Admin\SeoController::class, 'show']);
+        Route::put('seo', [\App\Http\Controllers\Admin\SeoController::class, 'update'])->middleware('admin.role:owner,manager');
         Route::put('account', [AdminAuth::class, 'updateAccount'])->middleware('throttle:10,1');
         Route::get('security', [AdminAuth::class, 'security'])->middleware('admin.role:owner');
         Route::put('security', [AdminAuth::class, 'updateSecurity'])->middleware(['admin.role:owner', 'throttle:10,1']);

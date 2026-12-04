@@ -67,7 +67,8 @@ class StoreBrandController extends Controller
         return [
             'kind' => 'brand',
             'category' => ['id' => $b->id, 'name' => $b->name_ar ?: $b->name, 'name_en' => $b->name, 'slug' => $b->slug,
-                'image' => $b->logo_url, 'alt' => $b->alt ?: $b->name, 'description' => $b->description],
+                'image' => $b->logo_url, 'alt' => $b->alt ?: $b->name, 'description' => $b->description,
+                'meta_title' => $b->meta_title ?? null, 'meta_description' => $b->meta_description ?? null],
             'trail' => [['name' => 'العلامات التجارية', 'url' => '/brands']],
             'children' => $children,
             'products' => $products,
@@ -85,7 +86,7 @@ class StoreBrandController extends Controller
     /** GET /b/{slug} */
     public function page(string $slug): Response
     {
-        $html = (string) file_get_contents(public_path('category.html'));
+        $html = (string) file_get_contents(resource_path('pages/category.html'));
         $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
         $d = self::data($slug);
         $json = fn ($x) => json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
@@ -97,7 +98,7 @@ class StoreBrandController extends Controller
         $url = url('/b/'.rawurlencode($c['slug']));
         $n = count($d['products']);
         $title = $c['name'] === $c['name_en'] ? $c['name'] : "{$c['name']} {$c['name_en']}";
-        $desc = Str::limit(trim(strip_tags((string) $c['description'])) ?: ("منتجات {$title} الأصلية من {$store}".($n ? ' — '.Admin\CategoryController::count($n, 'منتج واحد', 'منتجان', 'منتجات', 'منتجاً') : '').'. '
+        $desc = Str::limit(trim((string) ($c['meta_description'] ?? '')) ?: trim(strip_tags((string) $c['description'])) ?: ("منتجات {$title} الأصلية من {$store}".($n ? ' — '.Admin\CategoryController::count($n, 'منتج واحد', 'منتجان', 'منتجات', 'منتجاً') : '').'. '
             .($d['children'] ? 'تشمل: '.implode('، ', array_column(array_slice($d['children'], 0, 6), 'name')).'. ' : '').'توصيل سريع والدفع عند الاستلام.'), 160, '…');
         $crumbs = [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'الرئيسية', 'item' => url('/')],
@@ -112,7 +113,7 @@ class StoreBrandController extends Controller
 
         $head = implode("\n", array_filter([
             '<base href="/">',
-            '<title>'.e("منتجات {$title} | {$store}").'</title>',
+            '<title>'.e((trim((string) ($c['meta_title'] ?? '')) ?: "منتجات {$title}")." | {$store}").'</title>',
             '<meta name="description" content="'.e($desc).'">',
             '<link rel="canonical" href="'.e($url).'">',
             '<meta property="og:type" content="website">',
