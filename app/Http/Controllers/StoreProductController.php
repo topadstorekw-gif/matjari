@@ -183,7 +183,7 @@ class StoreProductController extends Controller
     /** GET /robots.txt */
     public function robots(): Response
     {
-        return response("User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /checkout\nDisallow: /account\nDisallow: /install.php\nDisallow: /api/\n\nSitemap: ".url('/sitemap.xml')."\n")
+        return response("User-agent: *\nDisallow: /dashboard\nDisallow: /checkout\nDisallow: /account\nDisallow: /install.php\nDisallow: /api/\n\nSitemap: ".url('/sitemap.xml')."\n")
             ->header('Content-Type', 'text/plain; charset=UTF-8');
     }
 

@@ -671,6 +671,43 @@
           </div>
         </form>
 
+        <form class="card" id="accCard" novalidate autocomplete="off">
+          <h3>حساب المدير</h3>
+          <p class="s">اسم المستخدم والبريد وكلمة المرور التي تدخل بها لوحة التحكم. رمز التحقق للأجهزة الجديدة يصل على هذا البريد.</p>
+          <div class="form-grid">
+            <div class="fld"><label for="accName">الاسم</label><input class="fi" id="accName" maxlength="60" autocomplete="name"><small class="ferr" data-err="name"></small></div>
+            <div class="fld"><label for="accUser">اسم المستخدم</label><input class="fi ltr" id="accUser" maxlength="40" autocomplete="username" dir="ltr"><small class="hint">أحرف إنجليزية وأرقام بدون مسافات</small><small class="ferr" data-err="username"></small></div>
+            <div class="fld"><label for="accEmail">البريد الإلكتروني</label><input class="fi ltr" id="accEmail" type="email" maxlength="150" autocomplete="email" dir="ltr"><small class="ferr" data-err="email"></small></div>
+          </div>
+          <h4 style="margin:16px 0 4px;font-size:14px">تغيير كلمة المرور <span class="opt" style="font-weight:400">(اتركها فارغة إذا لا تريد تغييرها)</span></h4>
+          <div class="form-grid">
+            <div class="fld"><label for="accPass">كلمة المرور الجديدة</label><input class="fi ltr" id="accPass" type="password" maxlength="100" autocomplete="new-password" placeholder="8 أحرف على الأقل، حروف وأرقام"><small class="ferr" data-err="password"></small></div>
+            <div class="fld"><label for="accPass2">تأكيد كلمة المرور الجديدة</label><input class="fi ltr" id="accPass2" type="password" maxlength="100" autocomplete="new-password"></div>
+          </div>
+          <div class="fld" style="max-width:360px;margin-top:6px"><label for="accCur">كلمة المرور الحالية <span class="opt">(للتأكيد)</span></label><input class="fi ltr" id="accCur" type="password" maxlength="100" autocomplete="current-password"><small class="ferr" data-err="current_password"></small></div>
+          <div class="bk-foot"><span class="save-msg" id="accMsg" role="status"></span><button type="submit" class="btn" id="accSave">حفظ بيانات الحساب</button></div>
+        </form>
+
+        <div class="card" id="gateCard" hidden>
+          <h3>رابط دخول لوحة التحكم</h3>
+          <p class="s">بدل الرابط المعروف <b dir="ltr">/admin</b> فعّل رابطاً سرياً لا يعرفه إلا أنت. مع الرابط السري: <b dir="ltr">/admin</b> تظهر «الصفحة غير موجودة»، ولا يُقبل تسجيل الدخول إلا من الرابط السري.</p>
+          <div class="gate-now" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0">
+            <span>الرابط الحالي:</span><b dir="ltr" id="gateUrl" style="word-break:break-all"></b>
+            <button type="button" class="btn o" id="gateCopy" style="margin-inline-start:auto">نسخ</button>
+          </div>
+          <p class="bk-warn" id="gateEnv" hidden>الرابط محدد من ملف .env (ADMIN_PATH)، ولا يمكن تغييره من هنا.</p>
+          <div id="gateForm">
+            <div class="form-grid">
+              <div class="fld"><label for="gatePath">الرابط السري</label>
+                <div style="display:flex;gap:6px;align-items:center;direction:ltr"><span class="mut" id="gateBase" style="white-space:nowrap"></span><input class="fi ltr" id="gatePath" maxlength="64" dir="ltr" autocomplete="off" spellcheck="false"><button type="button" class="btn o" id="gateGen" title="رابط عشوائي جديد">🎲</button></div>
+                <small class="hint">8 أحرف على الأقل: أحرف إنجليزية صغيرة وأرقام و -</small><small class="ferr" data-err="path"></small></div>
+              <div class="fld"><label for="gateCur">كلمة المرور الحالية <span class="opt">(للتأكيد)</span></label><input class="fi ltr" id="gateCur" type="password" maxlength="100" autocomplete="current-password"><small class="ferr" data-err="current_password"></small></div>
+            </div>
+            <p class="bk-warn">⚠️ احفظ الرابط الجديد في مكان آمن (المفضلة أو الملاحظات). إذا نسيته: أضف في ملف <b dir="ltr">matjari-app/.env</b> السطر <b dir="ltr">ADMIN_PATH=رابط-جديد</b> وادخل منه.</p>
+            <div class="bk-foot"><span class="save-msg" id="gateMsg" role="status"></span><button type="button" class="btn o" id="gateReset" hidden>الرجوع إلى /admin</button><button type="button" class="btn" id="gateSave">تفعيل الرابط السري</button></div>
+          </div>
+        </div>
+
         <div class="card" id="secCard">
           <h3>أمان الدخول للوحة التحكم</h3>
           <p class="s">عند الدخول من جهاز جديد يصلك <b>رمز تحقق على بريدك</b> <b class="ltr" dir="ltr" id="secEmail"></b>، وبعد إدخاله يُحفظ الجهاز ولا يُطلب الرمز عليه مرة ثانية (لمدة 6 أشهر).</p>

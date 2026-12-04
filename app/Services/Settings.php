@@ -50,6 +50,8 @@ class Settings
             'copyright' => '',              // فارغ = «© السنة اسم المتجر. جميع الحقوق محفوظة.»
             'instagram' => '', 'snapchat' => '', 'tiktok' => '', 'x' => '', 'youtube' => '', 'facebook' => '', 'whatsapp' => '',
         ],
+        // أمان لوحة التحكم: الرابط السري لصفحة الدخول (فارغ = /admin)
+        'security' => ['admin_path' => ''],
         // البنر الرئيسي في الصفحة الرئيسية
         'hero' => [
             'enabled' => true,

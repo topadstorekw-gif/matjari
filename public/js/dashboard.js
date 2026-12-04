@@ -266,6 +266,10 @@
 
   function applyReadonly() { sForm.querySelectorAll('input, textarea, select, .tg, #mTestBtn').forEach(el => { el.disabled = !canEdit; }); }
 
+  // صفحة الدخول التي دخل منها المدير على هذا الجهاز (قد تكون رابطاً سرياً)، وإلا الصفحة الرئيسية
+  function loginUrl() { try { return localStorage.getItem('mj-admin-gate') || '/'; } catch (e) { return '/'; } }
+  window.AdminLoginUrl = loginUrl;
+
   // ===== التحقق من تسجيل دخول المدير =====
   const ROLES = { owner: 'المالك', manager: 'مدير', staff: 'موظف' };
   Api.get('admin/auth/me')
@@ -284,7 +288,7 @@
       checkSystem(admin);
       document.dispatchEvent(new CustomEvent('admin:ready', { detail: admin }));
     })
-    .catch(() => { location.replace('/admin'); });
+    .catch(() => { location.replace(loginUrl()); });
 
   // ===== تحديث قاعدة البيانات بعد رفع نسخة جديدة =====
   async function checkSystem(admin) {
@@ -322,7 +326,7 @@
     } catch (e) {
       // حتى لو فشل الطلب نرجع لصفحة الدخول
     } finally {
-      location.replace('/admin');
+      location.replace(loginUrl());
     }
   });
 

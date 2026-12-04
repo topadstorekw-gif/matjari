@@ -16,7 +16,7 @@ rsync -a public/ dist/public_html/ --exclude 'uploads/*/'
 
 # رقم إصدار لملفات CSS و JS حتى يحمّل المتصفح النسخة الجديدة بعد كل تحديث
 VER=$(date +%Y%m%d%H%M)
-sed -i -E "s#(href=\"css/[^\"]+\.css)\"#\1?v=$VER\"#g; s#(src=\"js/[^\"]+\.js)\"#\1?v=$VER\"#g" dist/public_html/*.html
+sed -i -E "s#(href=\"css/[^\"]+\.css)\"#\1?v=$VER\"#g; s#(src=\"js/[^\"]+\.js)\"#\1?v=$VER\"#g" dist/public_html/*.html dist/matjari-app/resources/pages/*.html
 echo "$VER" > dist/public_html/version.txt
 
 # مكتبات الإنتاج فقط، بدون ملفات git

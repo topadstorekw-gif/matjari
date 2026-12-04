@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\StoreEmail;
 use App\Models\Admin;
 use App\Services\AdminDevices;
+use App\Services\AdminGate;
 use App\Services\OneTimeCodes;
 use App\Services\Settings;
 use App\Services\StoreMailer;
@@ -37,6 +38,11 @@ class AuthController extends Controller
         $login = trim((string) $request->input('login'));
         $password = (string) $request->input('password');
         $remember = $request->boolean('remember');
+
+        // الدخول يُقبل فقط من صفحة الدخول الصحيحة (الرابط السري إن وُجد)
+        if (! AdminGate::check($request->input('gate'))) {
+            return $this->error('البيانات غير صحيحة.', 401);
+        }
 
         if ($login === '' || $password === '') {
             return $this->error('اكتب البريد الإلكتروني أو اسم المستخدم وكلمة المرور.', 422);
@@ -183,6 +189,87 @@ class AuthController extends Controller
         $n = $this->devices->forget($request->user('admin'), $id, $id === null, $request);
 
         return response()->json(['ok' => true, 'removed' => $n]);
+    }
+
+    /** PUT /api/admin/account  تغيير اسم المستخدم والبريد وكلمة المرور للمدير الحالي (يحتاج كلمة المرور الحالية) */
+    public function updateAccount(Request $request): JsonResponse
+    {
+        /** @var Admin $admin */
+        $admin = $request->user('admin');
+        $d = $request->validate([
+            'current_password' => ['required', 'string'],
+            'name' => ['required', 'string', 'min:2', 'max:60'],
+            'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:admins,username,'.$admin->id],
+            'email' => ['required', 'email', 'max:150', 'unique:admins,email,'.$admin->id],
+            'password' => ['nullable', 'string', 'min:8', 'max:100', 'confirmed', 'regex:/[A-Za-z]/', 'regex:/\d/'],
+        ], [
+            'current_password.required' => 'اكتب كلمة المرور الحالية للتأكيد.',
+            'name.required' => 'اكتب الاسم.', 'name.min' => 'الاسم قصير جداً.',
+            'username.required' => 'اكتب اسم المستخدم.', 'username.min' => 'اسم المستخدم 3 أحرف على الأقل.',
+            'username.regex' => 'اسم المستخدم بالأحرف الإنجليزية والأرقام و . _ - فقط (بدون مسافات).',
+            'username.unique' => 'اسم المستخدم مستخدم لمدير آخر.',
+            'email.required' => 'اكتب البريد الإلكتروني.', 'email.email' => 'البريد الإلكتروني غير صحيح.', 'email.unique' => 'البريد مستخدم لمدير آخر.',
+            'password.min' => 'كلمة المرور الجديدة 8 أحرف على الأقل.', 'password.confirmed' => 'تأكيد كلمة المرور غير مطابق.',
+            'password.regex' => 'كلمة المرور يجب أن تحتوي حروفاً وأرقاماً.',
+        ]);
+        if (! Hash::check($d['current_password'], $admin->password)) {
+            return response()->json(['error' => ['message' => 'كلمة المرور الحالية غير صحيحة.', 'fields' => ['current_password' => 'كلمة المرور الحالية غير صحيحة.']]], 422);
+        }
+        $changed = [];
+        foreach (['name', 'username', 'email'] as $f) {
+            if ($admin->{$f} !== $d[$f]) {
+                $changed[] = $f;
+            }
+        }
+        $admin->fill(['name' => trim($d['name']), 'username' => $d['username'], 'email' => strtolower($d['email'])]);
+        if (! empty($d['password'])) {
+            $admin->password = $d['password'];
+            $changed[] = 'password';
+            // كلمة مرور جديدة: كل الأجهزة الأخرى تحتاج رمز تحقق من جديد
+            $this->devices->forget($admin, null, true, $request);
+            $admin->setRememberToken(\Illuminate\Support\Str::random(60));
+        }
+        $admin->save();
+        Log::info('[أمان] تعديل حساب المدير', ['admin' => $admin->id, 'changed' => $changed, 'ip' => $request->ip()]);
+
+        return response()->json(['admin' => $admin->toPublic(), 'message' => in_array('password', $changed, true)
+            ? 'تم الحفظ وتغيير كلمة المرور. الأجهزة الأخرى ستحتاج رمز تحقق عند دخولها القادم.' : 'تم حفظ بيانات الحساب.']);
+    }
+
+    /** GET /api/admin/security  رابط صفحة الدخول (المالك) */
+    public function security(): JsonResponse
+    {
+        return response()->json($this->gateInfo());
+    }
+
+    /** PUT /api/admin/security  { current_password, mode: secret|default, path? } */
+    public function updateSecurity(Request $request, Settings $settings): JsonResponse
+    {
+        $admin = $request->user('admin');
+        if (! Hash::check((string) $request->input('current_password'), $admin->password)) {
+            return response()->json(['error' => ['message' => 'كلمة المرور الحالية غير صحيحة.', 'fields' => ['current_password' => 'كلمة المرور الحالية غير صحيحة.']]], 422);
+        }
+        if (config('app.admin_path')) {
+            return $this->error('الرابط محدد من ملف .env (ADMIN_PATH). عدّله أو احذفه من هناك.', 422);
+        }
+        $path = '';
+        if ($request->input('mode') === 'secret') {
+            $path = strtolower(trim((string) $request->input('path'), '/ ')) ?: AdminGate::random();
+            if ($err = AdminGate::invalid($path)) {
+                return response()->json(['error' => ['message' => $err, 'fields' => ['path' => $err]]], 422);
+            }
+        }
+        $settings->set('security', ['admin_path' => $path]);
+        Log::warning('[أمان] تغيير رابط دخول لوحة التحكم', ['admin' => $admin->id, 'secret' => $path !== '', 'ip' => $request->ip()]);
+
+        return response()->json($this->gateInfo() + ['message' => $path ? 'تم تفعيل الرابط السري. احفظه الآن، الرابط /admin لم يعد يعمل.' : 'رجع رابط الدخول إلى /admin.']);
+    }
+
+    private function gateInfo(): array
+    {
+        $path = AdminGate::path();
+
+        return ['secret' => AdminGate::isSecret(), 'path' => $path, 'url' => url('/'.$path), 'from_env' => (bool) config('app.admin_path'), 'suggest' => AdminGate::random()];
     }
 
     private function completeLogin(Request $request, Admin $admin, bool $remember): JsonResponse

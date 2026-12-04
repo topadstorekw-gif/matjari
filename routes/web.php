@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => response()->file(public_path('index.html')));
 
 // روابط بدون .html: /account /cart /checkout /admin /dashboard ... (والروابط القديمة .html تُحوَّل لها في .htaccess)
-foreach (['account', 'admin', 'brands', 'cart', 'checkout', 'dashboard', 'order', 'search'] as $page) {
+foreach (['account', 'brands', 'cart', 'checkout', 'dashboard', 'order', 'search'] as $page) {
     Route::get($page, fn () => response()->file(public_path($page.'.html'), ['Cache-Control' => 'no-cache']));
 }
 
@@ -152,6 +152,9 @@ Route::prefix('api')->group(function () {
         // الطلبات والصفحة الرئيسية
         Route::get('overview', [AdminOverview::class, 'index']);
         Route::get('devices', [AdminAuth::class, 'devices']);
+        Route::put('account', [AdminAuth::class, 'updateAccount'])->middleware('throttle:10,1');
+        Route::get('security', [AdminAuth::class, 'security'])->middleware('admin.role:owner');
+        Route::put('security', [AdminAuth::class, 'updateSecurity'])->middleware(['admin.role:owner', 'throttle:10,1']);
         Route::delete('devices', [AdminAuth::class, 'forgetDevice']);
         Route::delete('devices/{id}', [AdminAuth::class, 'forgetDevice'])->whereNumber('id');
         Route::get('orders', [AdminOrders::class, 'index']);
@@ -279,3 +282,12 @@ Route::prefix('api')->group(function () {
     Route::any('{any}', fn () => response()->json(['error' => ['message' => 'المسار غير موجود.']], 404))
         ->where('any', '.*');
 });
+
+// صفحة دخول لوحة التحكم: /admin أو الرابط السري الذي يختاره المالك (أي رابط آخر = الصفحة غير موجودة)
+Route::get('{gate}', function (string $gate) {
+    abort_unless(\App\Services\AdminGate::check($gate), 404);
+
+    return response()->file(resource_path('pages/admin.html'), [
+        'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow', 'Referrer-Policy' => 'no-referrer',
+    ]);
+})->where('gate', '[a-z0-9][a-z0-9_-]{4,63}');

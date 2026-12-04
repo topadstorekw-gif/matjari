@@ -6,6 +6,9 @@
   // ===== الاتصال بالخادم (js/api.js) =====
   const api = (path, body) => (body === undefined ? Api.get('admin/auth/' + path) : Api.post('admin/auth/' + path, body));
   const goDashboard = () => { location.href = '/dashboard'; };
+  // رابط صفحة الدخول (/admin أو الرابط السري): يُرسل مع الدخول، ونتذكره للرجوع إليه بعد تسجيل الخروج
+  const GATE = location.pathname.replace(/^\/+|\/+$/g, '');
+  try { localStorage.setItem('mj-admin-gate', '/' + GATE); } catch (e) {}
 
   // إذا كان المدير مسجلاً بالفعل، افتح لوحة التحكم مباشرة
   api('me').then(goDashboard).catch(() => {});
@@ -57,7 +60,7 @@
     }
     busy($('b1'), 'جارٍ التحقق…', async () => {
       try {
-        const r = await api('login', { login: u.value.trim(), password: p.value, remember: $('rm').checked });
+        const r = await api('login', { login: u.value.trim(), password: p.value, remember: $('rm').checked, gate: GATE });
         if (!r.twoFactor) return goDashboard();
         $('hint').textContent = r.emailHint || 'بريدك الإلكتروني';
         go('otp');

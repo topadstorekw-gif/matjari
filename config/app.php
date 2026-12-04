@@ -18,6 +18,9 @@ return [
     // رمز التحقق على البريد عند دخول لوحة التحكم من جهاز جديد (للطوارئ فقط: ADMIN_OTP=false في .env)
     'admin_otp' => (bool) env('ADMIN_OTP', true),
 
+    // رابط دخول لوحة التحكم (للطوارئ إذا نسيت الرابط السري): ADMIN_PATH=my-secret-link
+    'admin_path' => env('ADMIN_PATH'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
