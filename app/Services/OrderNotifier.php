@@ -147,6 +147,16 @@ class OrderNotifier
 
             return;
         }
+        // للعميل: إشعار في تطبيق الجوال عند تغيير حالة طلبه
+        if ($kind === 'status' && $o->customer_id && ! empty(app(AppPush::class)->cfg()['order_status'])) {
+            $n = app(AppPush::class)->toCustomer((int) $o->customer_id,
+                "طلبك {$data['number']}: {$data['status_ar']}",
+                ($first ? "مرحباً {$first}، " : '').'تم تحديث حالة طلبك إلى «'.$data['status_ar'].'».'.($note ? " {$note}" : ''),
+                '/account/orders/'.$data['number']);
+            if ($n) {
+                $log('order.app_push', ['kind' => $kind, 'ok' => true, 'devices' => $n]);
+            }
+        }
         // للعميل: تأكيد الطلب، أو تحديث الحالة / تعديل الطلب
         $event = $kind === 'placed' ? 'placed' : 'status';
         if (! $wa->configured() || empty($cfg[$event === 'placed' ? 'customer_placed' : 'customer_status'])) {

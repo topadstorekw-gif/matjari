@@ -34,6 +34,7 @@
 
     <div class="sep">التسويق</div>
     <button class="nav" data-v="soon" data-title="الكوبونات والعروض"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
+    <button class="nav" data-v="apppush" id="navAppPush" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="17.5" cy="6" r="3" fill="currentColor" stroke="none"/></svg>إشعارات التطبيق</button>
     <button class="nav" data-v="storefront" data-go="heroForm"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>البنرات والسلايدر</button>
 
     <div class="sep">المتجر</div>
@@ -1495,6 +1496,153 @@
         </div>
       </section>
 
+      <!-- إشعارات تطبيق الجوال -->
+      <section id="apppush" class="view" hidden>
+        <div class="head mb">
+          <div><h2>إشعارات التطبيق</h2><p>أرسل العروض والخصومات والأخبار لعملائك على تطبيق توباد (أندرويد وآيفون)</p></div>
+          <div class="tools"><button class="btn o" type="button" id="apRefresh">تحديث</button></div>
+        </div>
+
+        <div class="ap-stats" id="apStats">
+          <div class="ap-stat"><span>أجهزة أندرويد</span><b id="apAndroid">0</b></div>
+          <div class="ap-stat"><span>أجهزة آيفون</span><b id="apIos">0</b></div>
+          <div class="ap-stat"><span>منها بحسابات عملاء</span><b id="apCustomers">0</b></div>
+          <div class="ap-stat"><span>الحالة</span><b id="apState">—</b></div>
+        </div>
+
+        <div class="ap-grid">
+          <!-- إنشاء إشعار -->
+          <form class="card ap-compose" id="apForm" novalidate>
+            <h3>✉️ إشعار جديد</h3>
+            <p class="s">يظهر على شاشة جوال العميل حتى لو كان التطبيق مغلقاً، والضغط عليه يفتح الرابط داخل التطبيق.</p>
+            <div class="fld"><label for="apTitle">العنوان</label><input class="fi" id="apTitle" maxlength="120" placeholder="مثال: خصم 20% على السماعات 🎧"><small class="ferr" data-err="title"></small></div>
+            <div class="fld"><label for="apBody">النص</label><textarea class="fi" id="apBody" rows="3" maxlength="500" placeholder="مثال: العرض لمدة 48 ساعة فقط. تسوّق الآن قبل نفاد الكمية!"></textarea><small class="hint"><span id="apBodyN">0</span>/500 — يظهر أول سطرين تقريباً على الشاشة المقفلة</small><small class="ferr" data-err="body"></small></div>
+
+            <div class="fld">
+              <label>صورة (اختياري)</label>
+              <div class="ap-img">
+                <div class="ap-img-box" id="apImgBox"><span>بدون صورة</span></div>
+                <div class="ap-img-btns">
+                  <button type="button" class="btn o" id="apImgPick">اختيار صورة</button>
+                  <button type="button" class="link" id="apImgDel" hidden>إزالة</button>
+                  <small class="hint">أفضل مقاس 1024×512 (عرض ضعف الارتفاع). تظهر كبيرة عند فتح الإشعار.</small>
+                </div>
+              </div>
+              <small class="ferr" data-err="image"></small>
+            </div>
+
+            <div class="fld">
+              <label for="apLinkType">عند الضغط على الإشعار يفتح</label>
+              <select class="fi" id="apLinkType">
+                <option value="">الصفحة الرئيسية للتطبيق</option>
+                <option value="deals">صفحة العروض</option>
+                <option value="product">منتج</option>
+                <option value="category">قسم</option>
+                <option value="brand">علامة تجارية</option>
+                <option value="url">رابط آخر</option>
+              </select>
+              <div class="ap-link" id="apLinkPick" hidden>
+                <input class="fi" id="apLinkQ" autocomplete="off" placeholder="ابحث…" aria-label="بحث">
+                <ul class="ap-sug" id="apSug" hidden></ul>
+                <p class="ap-chosen" id="apChosen" hidden></p>
+              </div>
+              <input class="fi ltr" id="apLinkUrl" hidden placeholder="https://topadstore.com/p/... أو /deals">
+              <small class="ferr" data-err="link"></small>
+            </div>
+
+            <div class="fld">
+              <label>إرسال إلى</label>
+              <div class="ap-seg" role="radiogroup" aria-label="إرسال إلى">
+                <label><input type="radio" name="apTarget" value="all" checked><span>الجميع</span></label>
+                <label><input type="radio" name="apTarget" value="android"><span>أندرويد</span></label>
+                <label><input type="radio" name="apTarget" value="ios"><span>آيفون</span></label>
+              </div>
+            </div>
+
+            <div class="fld">
+              <label>وقت الإرسال</label>
+              <div class="ap-seg" role="radiogroup" aria-label="وقت الإرسال">
+                <label><input type="radio" name="apWhen" value="now" checked><span>الآن</span></label>
+                <label><input type="radio" name="apWhen" value="later"><span>في وقت محدد</span></label>
+              </div>
+              <input class="fi ltr" type="datetime-local" id="apAt" hidden>
+              <small class="ferr" data-err="send_at"></small>
+            </div>
+
+            <div class="ap-actions">
+              <button type="submit" class="btn" id="apSend">إرسال الإشعار</button>
+              <span class="save-msg" id="apMsg" role="status"></span>
+            </div>
+            <details class="ap-test">
+              <summary>تجربة على جهاز عميل واحد قبل الإرسال للجميع</summary>
+              <div class="mail-test">
+                <input class="fi ltr" id="apTestTo" placeholder="بريد العميل أو رقم جواله" aria-label="بريد أو جوال العميل للتجربة">
+                <button type="button" class="btn o" id="apTestBtn">إرسال تجربة</button>
+              </div>
+              <small class="hint">سجّل دخولك في التطبيق بحسابك ثم اكتب بريدك هنا، ليصلك الإشعار وحدك.</small>
+              <small class="ferr" data-err="customer"></small>
+              <span class="save-msg" id="apTestMsg" role="status"></span>
+            </details>
+          </form>
+
+          <!-- المعاينة -->
+          <div class="ap-preview-wrap">
+            <p class="ap-pv-title">معاينة على الجوال</p>
+            <div class="ap-phone" aria-hidden="true">
+              <div class="ap-time" id="apPvTime">9:41</div>
+              <div class="ap-note">
+                <div class="ap-note-head"><img id="apPvIcon" src="" alt=""><span>توباد</span><small>الآن</small></div>
+                <b id="apPvTitle">عنوان الإشعار</b>
+                <p id="apPvBody">نص الإشعار يظهر هنا</p>
+                <img class="ap-note-img" id="apPvImg" alt="" hidden>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- السجل -->
+        <div class="card ap-mt">
+          <h3>📋 الإشعارات المرسلة والمجدولة</h3>
+          <ul class="ap-list" id="apList"></ul>
+          <div class="cat-empty" id="apEmpty" hidden><b>لم ترسل أي إشعار بعد</b><p>أول إشعار ترسله سيظهر هنا مع عدد الأجهزة التي وصلها.</p></div>
+          <nav class="pager" id="apPager" aria-label="الصفحات"></nav>
+        </div>
+
+        <!-- الإعداد -->
+        <form class="card ap-mt" id="apSetup" novalidate>
+          <h3>⚙️ ربط التطبيق بـ Firebase</h3>
+          <p class="s">Firebase خدمة مجانية من Google لإرسال الإشعارات. تربطها مرة واحدة برفع 3 ملفات من مشروعك في Firebase.</p>
+          <div class="sw-row">
+            <div><b id="lblApOn">تشغيل إشعارات التطبيق</b><p>عند الإيقاف لا يُرسل أي إشعار ولا يطلب التطبيق الإذن من العملاء.</p></div>
+            <button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblApOn" id="apEnabled"></button>
+          </div>
+          <div class="sw-row">
+            <div><b id="lblApOrder">إشعار العميل عند تغيير حالة طلبه</b><p>عندما تغيّر حالة الطلب وتختار «إشعار العميل»، يصله أيضاً إشعار في التطبيق (إن كان مسجّلاً دخوله فيه).</p></div>
+            <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblApOrder" id="apOrderStatus"></button>
+          </div>
+
+          <div class="ap-files">
+            <div class="ap-file" data-file="service_account">
+              <div class="ap-file-ico">🔑</div>
+              <div class="ap-file-txt"><b>ملف حساب الخدمة (للإرسال)</b><small>Firebase ← ⚙️ إعدادات المشروع ← حسابات الخدمة ← «إنشاء مفتاح خاص جديد» (ملف .json). يُحفظ مشفّراً ولا يظهر لأحد.</small><span class="ap-file-st" id="apStSa"></span></div>
+              <label class="btn o">رفع الملف<input type="file" accept=".json,application/json" hidden data-up="service_account"></label>
+            </div>
+            <div class="ap-file" data-file="google_services">
+              <div class="ap-file-ico">🤖</div>
+              <div class="ap-file-txt"><b>تطبيق أندرويد: google-services.json</b><small>في إعدادات المشروع ← تطبيقاتك ← أضف تطبيق أندرويد باسم الحزمة <bdi dir="ltr">com.topadstore.topad</bdi> ثم حمّل الملف.</small><span class="ap-file-st" id="apStAndroid"></span></div>
+              <label class="btn o">رفع الملف<input type="file" accept=".json,application/json" hidden data-up="google_services"></label>
+            </div>
+            <div class="ap-file" data-file="ios_plist">
+              <div class="ap-file-ico">🍎</div>
+              <div class="ap-file-txt"><b>تطبيق آيفون: GoogleService-Info.plist</b><small>أضف تطبيق iOS بنفس المعرّف <bdi dir="ltr">com.topadstore.topad</bdi> ثم حمّل الملف. إشعارات الآيفون تحتاج حساب Apple Developer ومفتاح APNs مرفوعاً في Firebase ← Cloud Messaging.</small><span class="ap-file-st" id="apStIos"></span></div>
+              <label class="btn o">رفع الملف<input type="file" accept=".plist,application/xml,text/xml" hidden data-up="ios_plist"></label>
+            </div>
+          </div>
+          <small class="ferr" data-err="file"></small>
+          <div class="ap-actions"><button type="submit" class="btn" id="apSave">حفظ الإعدادات</button><span class="save-msg" id="apSetupMsg" role="status"></span></div>
+        </form>
+      </section>
+
       <!-- العلامات التجارية -->
       <section id="brands" class="view" hidden>
         <div class="head mb">
@@ -1722,6 +1870,7 @@
 <script src="js/dashboard-activity.js"></script>
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>
+<script src="js/dashboard-apppush.js"></script>
 <script src="js/dashboard-backups.js"></script>
 <script src="js/dashboard-security.js"></script>
 <script src="js/dashboard-settings-tabs.js"></script>

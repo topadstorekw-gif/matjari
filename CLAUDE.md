@@ -26,3 +26,9 @@
   + تنظيف تلقائي عند فتح اللوحة). المتصفحات الآلية (Headless/bots) لا تُسجَّل إلا أحداث الدخول والأمان.
 - مهم: throttle بدون اسم في Laravel يشترك بعدّاد واحد لكل IP؛ المسارات الكثيفة (search, track, blocks…) لها بادئة خاصة
   مثل throttle:120,1,search حتى لا تمنع الدخول/الطلب.
+- إشعارات تطبيق الجوال (Firebase FCM HTTP v1، بدون مكتبات): جداول app_devices / app_notifications، App\Services\AppPush
+  (توقيع JWT بحساب الخدمة، إرسال Http::pool دفعات 100، حذف الرموز UNREGISTERED، runDue للمجدولة: cron app-push:due كل دقيقة
+  أو تلقائياً عند فتح التطبيق/اللوحة). إعدادات app_push في Settings (حساب الخدمة مشفّر + إعدادات أندرويد/آيفون من الملفات).
+  التطبيق: GET /api/app/config و POST /api/app/devices (AppDeviceController). اللوحة: Admin\AppPushController +
+  public/js/dashboard-apppush.js (صفحة «إشعارات التطبيق» للمالك والمدير). إشعار حالة الطلب في OrderNotifier (عند «إشعار العميل»).
+  اختبارات: tests/Feature/AppPushTest.php (تحتاج MySQL: DB_CONNECTION=mysql …).

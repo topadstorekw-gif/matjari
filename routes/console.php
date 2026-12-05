@@ -15,3 +15,9 @@ Artisan::command('activity:prune', function () {
     $this->info("visits closed: {$closed}, old logs deleted: {$n}");
 })->purpose('Close idle visits and delete activity logs older than the retention period');
 \Illuminate\Support\Facades\Schedule::command('activity:prune')->hourly();
+
+// إشعارات التطبيق المجدولة (تُرسل أيضاً تلقائياً عند فتح التطبيق أو لوحة التحكم إن لم يوجد cron)
+Artisan::command('app-push:due', function () {
+    $this->info('sent: '.app(\App\Services\AppPush::class)->runDue());
+})->purpose('Send scheduled mobile app notifications that are due');
+\Illuminate\Support\Facades\Schedule::command('app-push:due')->everyMinute();

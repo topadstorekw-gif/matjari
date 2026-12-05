@@ -95,6 +95,14 @@ class Settings
             'tpl_placed' => "مرحباً {name} 👋\nتم استلام طلبك رقم {number} من {store} بنجاح ✅\n\nالإجمالي: {total} ({payment})\nالتوصيل المتوقع: {eta}\n\nتفاصيل الطلب والفاتورة:\n{link}\n\nشكراً لتسوقك معنا 💛",
             'tpl_status' => "مرحباً {name}،\nتم تحديث حالة طلبك {number} إلى: *{status}*\n{note}\nتفاصيل الطلب:\n{link}\n\n{store}",
         ],
+        // إشعارات تطبيق الجوال (Firebase): حساب الخدمة مشفّر، وإعدادات التطبيق من ملفات Firebase
+        'app_push' => [
+            'enabled' => false,
+            'service_account' => '',   // مشفّر
+            'android' => [],           // من google-services.json
+            'ios' => [],               // من GoogleService-Info.plist
+            'order_status' => true,    // إشعار العميل في التطبيق عند تغيير حالة طلبه
+        ],
         // إعدادات أخرى
         'features' => [
             'back_in_stock' => true,   // «أعلمني عند التوفر» للمنتجات النافدة في صفحة المنتج

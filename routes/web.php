@@ -142,6 +142,9 @@ Route::prefix('api')->group(function () {
     Route::post('track', [\App\Http\Controllers\TrackController::class, 'store'])->middleware('throttle:120,1,track');
 
     // تقييمات المنتجات: العرض للجميع، والإضافة والتعديل والحذف للعميل الذي اشترى المنتج
+    // تطبيق الجوال: إعدادات الإشعارات وتسجيل الجهاز
+    Route::get('app/config', [\App\Http\Controllers\AppDeviceController::class, 'config'])->middleware('throttle:60,1,appcfg');
+    Route::post('app/devices', [\App\Http\Controllers\AppDeviceController::class, 'register'])->middleware('throttle:30,1,appdev');
     Route::get('products/{id}/reviews', [\App\Http\Controllers\StoreReviewController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1,reviews');
     Route::middleware(['auth:customer', 'customer.active', 'throttle:10,1'])->group(function () {
         Route::post('products/{id}/reviews', [\App\Http\Controllers\StoreReviewController::class, 'store'])->whereNumber('id');
@@ -286,6 +289,16 @@ Route::prefix('api')->group(function () {
             Route::delete('media/folders/{id}', [AdminMedia::class, 'destroyFolder'])->whereNumber('id');
             Route::post('media/{id}', [AdminMedia::class, 'update'])->whereNumber('id');
             Route::delete('media/{id}', [AdminMedia::class, 'destroy'])->whereNumber('id');
+        });
+
+        // إشعارات تطبيق الجوال (المالك والمدير)
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::get('app-push', [\App\Http\Controllers\Admin\AppPushController::class, 'index']);
+            Route::put('app-push/settings', [\App\Http\Controllers\Admin\AppPushController::class, 'settings']);
+            Route::post('app-push', [\App\Http\Controllers\Admin\AppPushController::class, 'store'])->middleware('throttle:20,1,apppush');
+            Route::post('app-push/test', [\App\Http\Controllers\Admin\AppPushController::class, 'test'])->middleware('throttle:20,1,apppush');
+            Route::post('app-push/{id}/cancel', [\App\Http\Controllers\Admin\AppPushController::class, 'cancel'])->whereNumber('id');
+            Route::delete('app-push/{id}', [\App\Http\Controllers\Admin\AppPushController::class, 'destroy'])->whereNumber('id');
         });
 
         // تقييمات المنتجات: المراجعة والموافقة والرد والحذف
