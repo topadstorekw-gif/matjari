@@ -99,9 +99,8 @@ class StoreProductController extends Controller
         if ($d['brand']) {
             $schema['brand'] = ['@type' => 'Brand', 'name' => $d['brand']['name']];
         }
-        if ($d['categories']) {
-            $schema['category'] = implode(' > ', array_column($d['categories'], 'name'));
-        }
+        // «category» لا يُرسل: Google Merchant يقبل فيه تصنيفات Google فقط ويعتبر أسماء الأقسام قيمة غير صالحة.
+        // مسار القسم يصل لـ Google عبر BreadcrumbList بالأسفل.
         // التقييمات (Google: تقييمات حقيقية ظاهرة في الصفحة فقط، ومن عملاء اشتروا المنتج)
         if ($d['rating'] && $d['rating']['count'] > 0) {
             $schema['aggregateRating'] = [
