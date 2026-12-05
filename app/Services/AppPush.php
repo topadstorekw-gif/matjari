@@ -81,7 +81,7 @@ class AppPush
         return $sa;
     }
 
-    /** google-services.json لتطبيق أندرويد (يختار التطبيق الذي اسم حزمته com.topadstore.topad إن وُجد) */
+    /** google-services.json لتطبيق أندرويد (يختار التطبيق الذي اسم حزمته com.topadstore.app إن وُجد) */
     public static function parseAndroid(string $json, string $package = ''): array
     {
         $g = json_decode($json, true);
@@ -89,7 +89,11 @@ class AppPush
         if (! is_array($g) || empty($g['project_info']['project_id']) || ! $clients) {
             throw new \InvalidArgumentException('هذا ليس ملف google-services.json صحيح لتطبيق أندرويد.');
         }
-        $pick = collect($clients)->first(fn ($c) => $package && ($c['client_info']['android_client_info']['package_name'] ?? '') === $package) ?? $clients[0];
+        $pick = collect($clients)->first(fn ($c) => $package && ($c['client_info']['android_client_info']['package_name'] ?? '') === $package);
+        if (! $pick && $package) {
+            throw new \InvalidArgumentException("الملف لا يحتوي تطبيق أندرويد باسم الحزمة {$package}. أضف التطبيق في Firebase بهذا الاسم بالضبط ثم حمّل الملف من جديد.");
+        }
+        $pick ??= $clients[0];
         $out = [
             'apiKey' => $pick['api_key'][0]['current_key'] ?? '',
             'appId' => $pick['client_info']['mobilesdk_app_id'] ?? '',
@@ -106,7 +110,7 @@ class AppPush
     }
 
     /** GoogleService-Info.plist لتطبيق الآيفون */
-    public static function parseIos(string $plist): array
+    public static function parseIos(string $plist, string $bundle = ''): array
     {
         $prev = libxml_use_internal_errors(true);
         $xml = simplexml_load_string($plist, \SimpleXMLElement::class, LIBXML_NONET);
@@ -131,6 +135,9 @@ class AppPush
         ];
         if (! $out['apiKey'] || ! $out['appId'] || ! $out['projectId']) {
             throw new \InvalidArgumentException('ملف GoogleService-Info.plist ناقص. حمّله من جديد من Firebase.');
+        }
+        if ($bundle && $out['iosBundleId'] && $out['iosBundleId'] !== $bundle) {
+            throw new \InvalidArgumentException("هذا الملف لتطبيق آيفون بالمعرّف {$out['iosBundleId']}، والمطلوب {$bundle}. أضف التطبيق في Firebase بهذا المعرّف ثم حمّل الملف.");
         }
 
         return $out;

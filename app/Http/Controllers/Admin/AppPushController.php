@@ -70,10 +70,10 @@ class AppPushController extends Controller
                 $new['service_account'] = Crypt::encryptString(json_encode($sa));
             }
             if (! empty($d['google_services'])) {
-                $new['android'] = AppPush::parseAndroid($d['google_services'], 'com.topadstore.topad');
+                $new['android'] = AppPush::parseAndroid($d['google_services'], 'com.topadstore.app');
             }
             if (! empty($d['ios_plist'])) {
-                $new['ios'] = AppPush::parseIos($d['ios_plist']);
+                $new['ios'] = AppPush::parseIos($d['ios_plist'], 'com.topadstore.topad');
             }
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);

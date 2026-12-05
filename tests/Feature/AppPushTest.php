@@ -26,7 +26,7 @@ class AppPushTest extends TestCase
     private function gs(string $project = 'topad-test'): string
     {
         return json_encode(['project_info' => ['project_number' => '1234567890', 'project_id' => $project, 'storage_bucket' => "$project.appspot.com"],
-            'client' => [['client_info' => ['mobilesdk_app_id' => '1:1234567890:android:abc', 'android_client_info' => ['package_name' => 'com.topadstore.topad']],
+            'client' => [['client_info' => ['mobilesdk_app_id' => '1:1234567890:android:abc', 'android_client_info' => ['package_name' => 'com.topadstore.app']],
                 'api_key' => [['current_key' => 'AIzaTEST']]]]]);
     }
 
@@ -94,6 +94,9 @@ class AppPushTest extends TestCase
             ->assertStatus(422);
         $this->actingAs($a, 'admin')->putJson('/api/admin/app-push/settings', ['enabled' => true, 'order_status' => true,
             'service_account' => $this->sa(), 'google_services' => $this->gs('other-project')])->assertStatus(422);
+        $wrongPkg = str_replace('com.topadstore.app', 'com.other.app', $this->gs());
+        $this->actingAs($a, 'admin')->putJson('/api/admin/app-push/settings', ['enabled' => true, 'order_status' => true, 'google_services' => $wrongPkg])
+            ->assertStatus(422)->assertJsonPath('error.fields.file.0', fn ($m) => str_contains($m, 'com.topadstore.app'));
     }
 
     public function test_send_now_counts_and_removes_uninstalled_devices(): void
