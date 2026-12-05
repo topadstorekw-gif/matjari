@@ -32,3 +32,8 @@
   التطبيق: GET /api/app/config و POST /api/app/devices (AppDeviceController). اللوحة: Admin\AppPushController +
   public/js/dashboard-apppush.js (صفحة «إشعارات التطبيق» للمالك والمدير). إشعار حالة الطلب في OrderNotifier (عند «إشعار العميل»).
   اختبارات: tests/Feature/AppPushTest.php (تحتاج MySQL: DB_CONNECTION=mysql …).
+- تطبيق الجوال (Flutter، أندرويد وآيفون) في مستودع منفصل `topadstorekw-gif/AndroidApp` وله ملف CLAUDE.md فيه حالته.
+  يستخدم نفس الـ API. أي تغيير في استجابات /api/* (المنتجات، الحساب، الطلبات، التقييمات، app/*) يؤثر على التطبيق.
+- حالة الإشعارات (ديسمبر 2026): الكود جاهز ومختبَر بـ Firebase وهمي، ولم يُفعَّل على السيرفر بعد. المطلوب من المالك:
+  «تحديث الآن» (migration app_push)، مشروع Firebase، تطبيق أندرويد `com.topadstore.app` + ملف حساب الخدمة في
+  لوحة التحكم ← إشعارات التطبيق. آيفون (`com.topadstore.topad`) بعد حساب Apple Developer + مفتاح APNs.
