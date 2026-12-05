@@ -33,6 +33,8 @@ class StockAlertController extends Controller
             ['customer_id' => Auth::guard('customer')->id(), 'created_at' => now()]
         );
 
+        \App\Services\Activity::log('stock_alert', DB::table('products')->where('id', $id)->value('name_ar'), 'product', $id);
+
         return response()->json(['message' => "تم! سنرسل لك رسالة على {$email} أول ما يتوفر المنتج."]);
     }
 }

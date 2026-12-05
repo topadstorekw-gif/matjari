@@ -18,3 +18,11 @@
   المدير (لوحة التحكم ← التقييمات)، رد المتجر، Review schema. الملفات: App\Services\Reviews,
   StoreReviewController, Admin\ReviewController, public/js/product-reviews.js, public/js/dashboard-reviews.js.
 - المستخدم لا يبرمج: الرد بالعربي، بدون صور شاشة، zip فقط عند الطلب («ارسله zip»)، commit + push بعد كل ميزة.
+- تتبع نشاط العملاء + حظر IP: جداول activity_visits / activity_logs / ip_blocks. App\Services\Activity (log/logSearch/touch/
+  closeIdle/prune، كوكي الزائر mj_vid)، App\Services\ClientIp (IP آمن: CF-Connecting-IP فقط من شبكة Cloudflare، و
+  X-Forwarded-For فقط من TRUSTED_PROXIES في .env)، App\Services\IpBlocks، Middleware BlockIps + TrackActivity (مجموعة web).
+  أحداث السلة من cart.js → POST /api/track (TrackController). اللوحة: Admin\ActivityController + public/js/dashboard-activity.js
+  (قسم مباشر أسفل الرئيسية يتحدث كل 10 ثوانٍ + صفحة «تتبع النشاط»). الاحتفاظ افتراضياً 90 يوماً (activity:prune كل ساعة
+  + تنظيف تلقائي عند فتح اللوحة). المتصفحات الآلية (Headless/bots) لا تُسجَّل إلا أحداث الدخول والأمان.
+- مهم: throttle بدون اسم في Laravel يشترك بعدّاد واحد لكل IP؛ المسارات الكثيفة (search, track, blocks…) لها بادئة خاصة
+  مثل throttle:120,1,search حتى لا تمنع الدخول/الطلب.

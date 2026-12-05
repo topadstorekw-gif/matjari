@@ -51,17 +51,57 @@ const Cart = (function () {
   const count = () => Object.values(read()).reduce((a, i) => a + i.qty, 0);
   const total = () => Object.values(read()).reduce((a, i) => a + i.qty * i.price, 0);
 
+  // ===== تتبع السلة (لوحة التحكم ← التتبع): نجمع الأحداث المتتالية لنفس المنتج في حدث واحد =====
+  const Track = (function () {
+    const pend = {};
+    const pid = id => { const m = String(id).match(/^db-(\d+)$/); return m ? Number(m[1]) : 0; };
+    function send(body) {
+      try {
+        const m = document.cookie.match('(?:^|; )XSRF-TOKEN=([^;]*)');
+        if (!m) { if (typeof Api !== 'undefined') Api.post('track', body).catch(() => {}); return; }
+        fetch('/api/track', { method: 'POST', keepalive: true, credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(m[1]) },
+          body: JSON.stringify(body) }).catch(() => {});
+      } catch (e) { /* التتبع لا يؤثر على السلة */ }
+    }
+    function flush(id) {
+      const p = pend[id]; if (!p) return;
+      clearTimeout(p.t); delete pend[id];
+      if (p.event === 'cart_qty' && p.from === p.qty) return;
+      send({ event: p.event, product_id: p.pid, qty: p.qty, from: p.from });
+    }
+    function queue(id, event, qty, from) {
+      const n = pid(id); if (!n) return;
+      const p = pend[id];
+      if (p && p.event === event) { p.qty = event === 'cart_add' ? p.qty + qty : qty; clearTimeout(p.t); }
+      else { flush(id); pend[id] = { event, pid: n, qty, from }; }
+      pend[id].t = setTimeout(() => flush(id), 1500);
+    }
+    const flushAll = () => Object.keys(pend).forEach(flush);
+    addEventListener('pagehide', flushAll);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+    return {
+      add: id => queue(id, 'cart_add', 1, null),
+      qty: (id, from, to) => queue(id, 'cart_qty', to, from),
+      remove: (id, qty) => { const n = pid(id); if (!n) return; flush(id); send({ event: 'cart_remove', product_id: n, qty }); }
+    };
+  })();
+
   function add(item) {
     const data = read();
     const cur = data[item.id];
     data[item.id] = { name: item.name, img: item.img, price: item.price, old: item.old || null, qty: Math.min((cur ? cur.qty : 0) + 1, MAX_QTY) };
     write(data);
+    Track.add(item.id);
   }
-  function setQty(id, qty) {
+  // silent: تعديل من النظام (مثل تقليل الكمية للمتوفر) وليس من العميل
+  function setQty(id, qty, silent) {
     const data = read();
     if (!data[id]) return;
+    const from = data[id].qty;
     data[id].qty = Math.max(1, Math.min(qty, MAX_QTY));
     write(data);
+    if (!silent && from !== data[id].qty) Track.qty(id, from, data[id].qty);
   }
   // تحديث سعر منتج في السلة (عندما يتغير سعره في المتجر)
   function setPrice(id, price, old) {
@@ -71,10 +111,13 @@ const Cart = (function () {
     data[id].old = old || null;
     write(data);
   }
-  function remove(id) {
+  // silent: تفريغ السلة بعد إتمام الطلب أو حذف منتج نفد (ليس حذفاً من العميل)
+  function remove(id, silent) {
     const data = read();
+    const qty = data[id] ? data[id].qty : 0;
     delete data[id];
     write(data);
+    if (!silent && qty) Track.remove(id, qty);
   }
 
   // ===== النافذة الجانبية =====

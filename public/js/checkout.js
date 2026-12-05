@@ -321,7 +321,7 @@
       overlay.querySelector('h2').textContent = 'تم الطلب بنجاح ✓';
       overlay.querySelector('p').textContent = 'جارٍ فتح تفاصيل طلبك…';
       // تفريغ السلة بعد نجاح الطلب
-      t.items.forEach(i => Cart.remove(i.id));
+      t.items.forEach(i => Cart.remove(i.id, true));
       session.del('cart-coupon');
       setTimeout(() => location.replace(res.view_url), 650);
       return;
@@ -360,8 +360,8 @@
       if (act === 'retry') { placeOrder(); return; }
       if (act === 'fix') {
         (err.issues || []).forEach(x => {
-          if (x.type === 'out_of_stock' || x.type === 'unavailable') Cart.remove(x.id);
-          else if (x.type === 'low_stock') Cart.setQty(x.id, x.available);
+          if (x.type === 'out_of_stock' || x.type === 'unavailable') Cart.remove(x.id, true);
+          else if (x.type === 'low_stock') Cart.setQty(x.id, x.available, true);
           if (x.type === 'price_changed') Cart.setPrice(x.id, x.price, x.old);
         });
         if (!Cart.items().length) { location.reload(); return; }

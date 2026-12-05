@@ -30,6 +30,7 @@
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء<span class="n" id="custNew" hidden></span></button>
     <button class="nav" data-v="reviews"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>التقييمات<span class="n" id="rvPending" hidden></span></button>
+    <button class="nav" data-v="tracking" id="navTracking" hidden><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>تتبع النشاط<span class="n trk-n" id="trkBadge" hidden></span></button>
 
     <div class="sep">التسويق</div>
     <button class="nav" data-v="soon" data-title="الكوبونات والعروض"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
@@ -115,6 +116,29 @@
             <div class="card"><h3>الأكثر مبيعاً</h3><p class="s" id="topLbl">آخر 14 يوم</p><div class="bars" id="top"></div></div>
           </div>
         </div>
+
+        <!-- تتبع نشاط العملاء (مباشر) — js/dashboard-activity.js -->
+        <section class="card trk-live" id="trkLive" hidden aria-labelledby="trkLiveT">
+          <div class="head mb">
+            <div><h3 id="trkLiveT">تتبع نشاط العملاء <span class="trk-en">Live Activity Tracking</span></h3>
+              <p class="s trk-sub"><span class="trk-dot" aria-hidden="true"></span><span id="trkUpd">يتحدث تلقائياً كل 10 ثوانٍ</span></p></div>
+            <div class="tools"><button class="btn o" type="button" data-v="tracking">صفحة التتبع الكاملة ›</button></div>
+          </div>
+          <div class="trk-kpis" id="trkKpis"></div>
+          <div class="trk-alerts" id="trkAlerts" hidden></div>
+          <div class="trk-g">
+            <div class="trk-box"><h4>آخر الأنشطة داخل المتجر</h4><ol class="trk-feed" id="trkFeed"></ol></div>
+            <div class="trk-col">
+              <div class="trk-box"><h4>آخر عناوين IP</h4><ul class="trk-list" id="trkIps"></ul></div>
+              <div class="trk-box"><h4>آخر الإضافات إلى السلة</h4><ul class="trk-list" id="trkCart"></ul></div>
+              <div class="trk-box"><h4>آخر عمليات الدخول والخروج</h4><ul class="trk-list" id="trkAuth"></ul></div>
+            </div>
+          </div>
+          <div class="trk-g2">
+            <div class="trk-box"><h4>أكثر المنتجات زيارة <small>آخر 7 أيام</small></h4><div class="bars" id="trkTopP"></div></div>
+            <div class="trk-box"><h4>أكثر الأقسام زيارة <small>آخر 7 أيام</small></h4><div class="bars" id="trkTopC"></div></div>
+          </div>
+        </section>
       </section>
 
       <!-- الطلبات -->
@@ -1327,6 +1351,115 @@
         </div>
       </section>
 
+      <!-- تتبع نشاط العملاء -->
+      <section id="tracking" class="view" hidden>
+        <div id="trMain">
+          <div class="head mb">
+            <div><h2>تتبع نشاط العملاء</h2><p>كل ما يفعله الزوار والعملاء داخل المتجر من الدخول حتى الخروج، وعناوين IP والحظر</p></div>
+            <div class="tools"><button class="btn o" type="button" id="trRefresh">تحديث</button></div>
+          </div>
+          <p class="rvd-off" id="trOff" hidden>⚠️ التتبع متوقف حالياً — لا تُسجَّل أنشطة جديدة. فعّله من تبويب «الإعدادات» بالأسفل.</p>
+          <div class="cu-tabs" id="trTabs" role="tablist">
+            <button type="button" class="on" data-trt="log">سجل الأنشطة</button>
+            <button type="button" data-trt="ips">عناوين IP</button>
+            <button type="button" data-trt="blocks">المحظورة <b id="trBlockN"></b></button>
+            <button type="button" data-trt="settings">الإعدادات</button>
+          </div>
+
+          <div class="card" data-trp="log">
+            <div class="tr-filters">
+              <input class="fi grow" id="trQ" type="search" placeholder="ابحث باسم العميل أو بريده أو IP أو منتج أو كلمة بحث" aria-label="بحث">
+              <select class="fi" id="trType" aria-label="نوع النشاط"><option value="">كل الأنشطة</option></select>
+              <select class="fi" id="trWho" aria-label="الزائر"><option value="">الكل</option><option value="customers">عملاء مسجّلون</option><option value="guests">زوار</option></select>
+              <select class="fi" id="trIpSt" aria-label="حالة IP"><option value="">كل العناوين</option><option value="blocked">محظور</option><option value="allowed">غير محظور</option></select>
+              <label class="tr-date"><span>من</span><input class="fi" type="date" id="trFrom"></label>
+              <label class="tr-date"><span>إلى</span><input class="fi" type="date" id="trTo"></label>
+              <button type="button" class="btn o" id="trExport" title="تصدير السجل الحالي (بنفس الفلاتر) إلى Excel">⬇ تصدير CSV</button>
+            </div>
+            <p class="tr-count" id="trCount"></p>
+            <div class="tw"><table class="tr-table"><thead><tr><th>الوقت</th><th>النشاط</th><th>العميل / الزائر</th><th>IP</th><th>الصفحة</th></tr></thead><tbody id="trRows"></tbody></table></div>
+            <div class="cat-empty" id="trEmpty" hidden></div>
+            <nav class="pager" id="trPager" aria-label="الصفحات"></nav>
+            <p class="save-msg" id="trMsg" role="status"></p>
+          </div>
+
+          <div class="card" data-trp="ips" hidden>
+            <div class="tr-filters">
+              <input class="fi grow" id="trIpQ" type="search" placeholder="ابحث بعنوان IP أو اسم العميل" aria-label="بحث في العناوين">
+              <select class="fi" id="trIpStatus" aria-label="الحالة"><option value="all">كل العناوين</option><option value="blocked">المحظورة</option><option value="allowed">غير المحظورة</option></select>
+            </div>
+            <div class="tw"><table class="tr-table"><thead><tr><th>IP</th><th>الزيارات</th><th>الصفحات</th><th>الأنشطة</th><th>العملاء</th><th>آخر نشاط</th><th></th></tr></thead><tbody id="trIpRows"></tbody></table></div>
+            <div class="cat-empty" id="trIpEmpty" hidden><b>لا توجد عناوين بعد</b></div>
+            <nav class="pager" id="trIpPager" aria-label="الصفحات"></nav>
+          </div>
+
+          <div data-trp="blocks" hidden>
+            <form class="card tr-addblock" id="trAddBlock" novalidate>
+              <h3>حظر عنوان IP</h3>
+              <p class="s">العنوان المحظور لا يستطيع فتح المتجر أو استخدامه نهائياً (الحظر من الخادم). تستطيع حظر عنوان واحد أو نطاق مثل <b dir="ltr">185.23.10.0/24</b>. عنوانك الحالي: <b dir="ltr" id="trMyIp">—</b></p>
+              <div class="form-grid">
+                <div class="fld"><label for="trBIp">عنوان IP</label><input class="fi ltr" id="trBIp" dir="ltr" maxlength="50" placeholder="185.23.10.4"><small class="ferr" data-err="ip"></small></div>
+                <div class="fld"><label for="trBReason">سبب الحظر</label><input class="fi" id="trBReason" maxlength="190" placeholder="مثال: محاولات دخول متكررة"></div>
+                <div class="fld full"><label for="trBNotes">ملاحظات إدارية <span class="opt">(اختياري)</span></label><input class="fi" id="trBNotes" maxlength="2000"></div>
+              </div>
+              <div class="bk-foot"><span class="save-msg" id="trBMsg" role="status"></span><button type="submit" class="btn">حظر العنوان</button></div>
+            </form>
+            <div class="card">
+              <h3>العناوين المحظورة</h3>
+              <ul class="tr-blocks" id="trBlocks"></ul>
+              <div class="cat-empty" id="trBlocksEmpty" hidden><b>لا توجد عناوين محظورة</b><p>تستطيع الحظر من هنا أو من زر «حظر» بجانب أي IP.</p></div>
+            </div>
+          </div>
+
+          <form class="card" data-trp="settings" id="trSettings" hidden novalidate>
+            <h3>إعدادات التتبع</h3>
+            <div class="sw-row">
+              <div><b id="lblTrOn">تتبع نشاط العملاء</b><p>تسجيل الصفحات والمنتجات والبحث والسلة والدخول والعناوين والطلبات. حظر عناوين IP يعمل دائماً حتى لو أوقفت التتبع.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblTrOn" id="trOn"></button>
+            </div>
+            <div class="fld" style="max-width:320px;margin-top:8px"><label for="trDays">مدة الاحتفاظ بالسجلات (بالأيام)</label><input class="fi" id="trDays" type="number" min="7" max="730"><small class="hint">السجلات الأقدم تُحذف تلقائياً. الافتراضي 90 يوماً.</small><small class="ferr" data-err="retention_days"></small></div>
+            <p class="s tr-stats" id="trStats"></p>
+            <p class="s">الخصوصية: لا تُحفظ كلمات المرور أو رموز الجلسات أو بيانات الدفع. الزائر غير المسجّل يُعرف برقم عشوائي فقط، والجهاز يُحفظ كنوع مختصر (مثل «آيفون · Safari»).</p>
+            <div class="bk-foot"><span class="save-msg" id="trSMsg" role="status"></span><button type="button" class="btn o" id="trPrune">حذف السجلات القديمة الآن</button><button type="submit" class="btn">حفظ</button></div>
+          </form>
+        </div>
+
+        <!-- تفاصيل عميل / IP / زائر -->
+        <div id="trDetail" hidden>
+          <div class="head mb">
+            <div><button type="button" class="link pe-back" id="trBack">‹ رجوع للتتبع</button><h2 id="trDTitle"></h2><p id="trDSub"></p></div>
+            <div class="tools" id="trDActions"></div>
+          </div>
+          <div class="trk-kpis" id="trDKpis"></div>
+          <div class="tr-dgrid">
+            <div class="card">
+              <div class="tr-filters">
+                <select class="fi" id="trDType" aria-label="نوع النشاط"><option value="">كل الأنشطة</option></select>
+                <label class="tr-date"><span>من</span><input class="fi" type="date" id="trDFrom"></label>
+                <label class="tr-date"><span>إلى</span><input class="fi" type="date" id="trDTo"></label>
+                <select class="fi" id="trDOrder" aria-label="الترتيب"><option value="desc">الأحدث أولاً</option><option value="asc">الأقدم أولاً</option></select>
+              </div>
+              <p class="tr-count" id="trDCount"></p>
+              <div class="tr-timeline" id="trDTimeline"></div>
+              <button type="button" class="btn o tr-more" id="trDMore" hidden>عرض المزيد</button>
+            </div>
+            <div class="stack" id="trDSide"></div>
+          </div>
+        </div>
+      </section>
+
+      <dialog class="dlg dlg-sm" id="trBlockDlg" aria-labelledby="trBlockDlgT">
+        <form id="trBlockForm" novalidate>
+          <div class="dlg-head"><h3 id="trBlockDlgT">حظر عنوان IP</h3><button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <div class="dlg-body">
+            <p>سيُمنع <b dir="ltr" id="trDlgIp"></b> من الوصول للمتجر فوراً.</p>
+            <div class="fld"><label for="trDlgReason">سبب الحظر</label><input class="fi" id="trDlgReason" maxlength="190" placeholder="مثال: محاولات دخول متكررة"></div>
+            <div class="fld"><label for="trDlgNotes">ملاحظات إدارية <span class="opt">(اختياري)</span></label><input class="fi" id="trDlgNotes" maxlength="2000"></div>
+          </div>
+          <div class="dlg-foot"><span class="save-msg" id="trDlgMsg" role="status"></span><button type="button" class="btn o" data-close>إلغاء</button><button type="submit" class="btn danger" id="trDlgSave">حظر الآن</button></div>
+        </form>
+      </dialog>
+
       <!-- تقييمات المنتجات -->
       <section id="reviews" class="view" hidden>
         <div class="head mb">
@@ -1586,6 +1719,7 @@
 <script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
 <script src="js/dashboard-reviews.js"></script>
+<script src="js/dashboard-activity.js"></script>
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>
 <script src="js/dashboard-backups.js"></script>

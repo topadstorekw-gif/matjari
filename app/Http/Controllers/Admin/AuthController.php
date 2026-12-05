@@ -60,6 +60,7 @@ class AuthController extends Controller
         $valid = Hash::check($password, $admin?->password ?? self::DUMMY_HASH);
 
         if (! $admin || ! $valid || ! $admin->is_active) {
+            \App\Services\Activity::log('admin_login_failed', 'اسم الدخول: '.mb_substr($login, 0, 3).'***', null, null, ['known' => (bool) $admin], null);
             if (! $admin) {
                 return $this->error('البيانات غير صحيحة.', 401);
             }

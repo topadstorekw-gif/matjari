@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         $middleware->append(\App\Http\Middleware\StoreSeo::class);
+        // حظر عناوين IP المحظورة + تتبع نشاط العملاء (بعد بدء الجلسة لمعرفة العميل والمدير)
+        $middleware->web(append: [\App\Http\Middleware\BlockIps::class, \App\Http\Middleware\TrackActivity::class]);
         // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
         $middleware->redirectGuestsTo('/');
         $middleware->alias(['admin.role' => AdminRole::class, 'customer.active' => CustomerActive::class]);

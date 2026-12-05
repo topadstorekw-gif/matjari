@@ -121,6 +121,7 @@ class StoreSearchController extends Controller
             array_filter($catRows, fn ($c) => count(array_filter($words, fn ($w) => $match($w, $c['t']))) === count($words))));
 
         $strip = fn ($p) => array_diff_key($p, ['t_name' => 1, 't_meta' => 1, 't_cat' => 1, 'sku' => 1]);
+        \App\Services\Activity::logSearch($q, count($found));
 
         return response()->json([
             'query' => $q,

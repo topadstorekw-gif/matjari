@@ -262,6 +262,8 @@ class OrderController extends Controller
         $notifier->later($result['order_id'], 'placed');
         $notifier->later($result['order_id'], 'admin_new');
         $o = DB::table('orders')->find($result['order_id']);
+        \App\Services\Activity::log('order_placed', 'طلب #'.\App\Services\OrderNumber::of($o).' · '.number_format((float) $o->total, 3).' د.ك', 'order', (int) $o->id,
+            ['items' => (int) DB::table('order_items')->where('order_id', $o->id)->sum('qty'), 'payment' => $o->payment_method], $o->customer_id ? (int) $o->customer_id : null);
 
         return response()->json(['order' => $this->present($o), 'view_url' => $this->viewUrl($o)], 201);
     }

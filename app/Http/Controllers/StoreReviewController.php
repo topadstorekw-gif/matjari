@@ -57,6 +57,8 @@ class StoreReviewController extends Controller
             return $this->fail('لقد قيّمت هذا المنتج من قبل. تستطيع تعديل تقييمك.', 409);
         }
 
+        \App\Services\Activity::log('review_add', DB::table('products')->where('id', $id)->value('name_ar'), 'product', $id, ['rating' => $d['rating']]);
+
         return response()->json([
             'review' => Reviews::present(DB::table('reviews')->find($rid), true),
             'message' => 'شكراً لك! استلمنا تقييمك وسيظهر بعد مراجعته.',
@@ -74,6 +76,7 @@ class StoreReviewController extends Controller
         if ($r->status === 'approved') {
             Reviews::refresh($r->product_id);   // يختفي من المتجر حتى تتم الموافقة على التعديل
         }
+        \App\Services\Activity::log('review_update', DB::table('products')->where('id', $r->product_id)->value('name_ar'), 'product', (int) $r->product_id, ['rating' => $d['rating']]);
 
         return response()->json([
             'review' => Reviews::present(DB::table('reviews')->find($r->id), true),
@@ -88,6 +91,7 @@ class StoreReviewController extends Controller
         if ($r->status === 'approved') {
             Reviews::refresh($r->product_id);
         }
+        \App\Services\Activity::log('review_delete', DB::table('products')->where('id', $r->product_id)->value('name_ar'), 'product', (int) $r->product_id);
 
         return response()->json(['message' => 'تم حذف تقييمك.']);
     }

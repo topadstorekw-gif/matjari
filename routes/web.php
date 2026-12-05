@@ -118,11 +118,11 @@ Route::prefix('api')->group(function () {
     });
 
     // حساب الشحن في صفحة الدفع (الكويت سعر ثابت، وباقي الدول بالوزن)
-    Route::post('shipping/quote', [ShippingController::class, 'quote'])->middleware('throttle:60,1');
+    Route::post('shipping/quote', [ShippingController::class, 'quote'])->middleware('throttle:60,1,quote');
 
     // الطلبات: إنشاء الطلب (تحقق كامل من المخزون والأسعار) وصفحة «تم الطلب» والفاتورة
     Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:10,1');
-    Route::get('orders/view', [OrderController::class, 'view'])->middleware('throttle:60,1');
+    Route::get('orders/view', [OrderController::class, 'view'])->middleware('throttle:60,1,orderview');
 
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
@@ -133,13 +133,16 @@ Route::prefix('api')->group(function () {
     Route::get('site', fn () => response()->json(\App\Services\Site::data())->header('Cache-Control', 'public, max-age=60'));
 
     // البحث في المنتجات (البحث المباشر وصفحة النتائج)
-    Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1');
-    Route::get('products/{id}/blocks', [StoreProductController::class, 'blocks'])->whereNumber('id')->middleware('throttle:120,1');
-    Route::get('recommend', [StoreProductController::class, 'recommend'])->middleware('throttle:120,1');
+    Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1,search');
+    Route::get('products/{id}/blocks', [StoreProductController::class, 'blocks'])->whereNumber('id')->middleware('throttle:120,1,blocks');
+    Route::get('recommend', [StoreProductController::class, 'recommend'])->middleware('throttle:120,1,recommend');
     Route::post('products/{id}/notify', [\App\Http\Controllers\StockAlertController::class, 'store'])->whereNumber('id')->middleware('throttle:10,1');
 
+    // تتبع أحداث السلة (السلة في متصفح الزائر)
+    Route::post('track', [\App\Http\Controllers\TrackController::class, 'store'])->middleware('throttle:120,1,track');
+
     // تقييمات المنتجات: العرض للجميع، والإضافة والتعديل والحذف للعميل الذي اشترى المنتج
-    Route::get('products/{id}/reviews', [\App\Http\Controllers\StoreReviewController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1');
+    Route::get('products/{id}/reviews', [\App\Http\Controllers\StoreReviewController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1,reviews');
     Route::middleware(['auth:customer', 'customer.active', 'throttle:10,1'])->group(function () {
         Route::post('products/{id}/reviews', [\App\Http\Controllers\StoreReviewController::class, 'store'])->whereNumber('id');
         Route::put('reviews/{id}', [\App\Http\Controllers\StoreReviewController::class, 'update'])->whereNumber('id');
@@ -276,7 +279,7 @@ Route::prefix('api')->group(function () {
         // مكتبة الوسائط: الجميع يتصفح، والرفع والتعديل والحذف للمالك والمدير
         Route::get('media', [AdminMedia::class, 'index']);
         Route::middleware('admin.role:owner,manager')->group(function () {
-            Route::post('media', [AdminMedia::class, 'store'])->middleware('throttle:120,1');
+            Route::post('media', [AdminMedia::class, 'store'])->middleware('throttle:120,1,media');
             Route::post('media/bulk', [AdminMedia::class, 'bulk']);
             Route::post('media/folders', [AdminMedia::class, 'storeFolder']);
             Route::post('media/folders/{id}', [AdminMedia::class, 'updateFolder'])->whereNumber('id');
@@ -292,6 +295,22 @@ Route::prefix('api')->group(function () {
             Route::post('reviews/{id}/status', [\App\Http\Controllers\Admin\ReviewController::class, 'status'])->whereNumber('id');
             Route::post('reviews/{id}/reply', [\App\Http\Controllers\Admin\ReviewController::class, 'reply'])->whereNumber('id');
             Route::delete('reviews/{id}', [\App\Http\Controllers\Admin\ReviewController::class, 'destroy'])->whereNumber('id');
+        });
+
+        // تتبع نشاط العملاء وحظر عناوين IP (المالك والمدير فقط)
+        Route::middleware('admin.role:owner,manager')->group(function () {
+            Route::get('activity/live', [\App\Http\Controllers\Admin\ActivityController::class, 'live']);
+            Route::get('activity', [\App\Http\Controllers\Admin\ActivityController::class, 'index']);
+            Route::get('activity/export', [\App\Http\Controllers\Admin\ActivityController::class, 'export'])->middleware('throttle:10,1');
+            Route::get('activity/ips', [\App\Http\Controllers\Admin\ActivityController::class, 'ips']);
+            Route::get('activity/subject', [\App\Http\Controllers\Admin\ActivityController::class, 'subject']);
+            Route::get('activity/settings', [\App\Http\Controllers\Admin\ActivityController::class, 'settings']);
+            Route::put('activity/settings', [\App\Http\Controllers\Admin\ActivityController::class, 'updateSettings']);
+            Route::post('activity/prune', [\App\Http\Controllers\Admin\ActivityController::class, 'prune'])->middleware('throttle:6,1');
+            Route::get('ip-blocks', [\App\Http\Controllers\Admin\ActivityController::class, 'blocks']);
+            Route::post('ip-blocks', [\App\Http\Controllers\Admin\ActivityController::class, 'storeBlock']);
+            Route::put('ip-blocks/{id}', [\App\Http\Controllers\Admin\ActivityController::class, 'updateBlock'])->whereNumber('id');
+            Route::delete('ip-blocks/{id}', [\App\Http\Controllers\Admin\ActivityController::class, 'destroyBlock'])->whereNumber('id');
         });
 
         // تحديث قاعدة البيانات بعد رفع نسخة جديدة (المالك فقط)

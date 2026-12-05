@@ -89,6 +89,7 @@ class CustomerAuthController extends Controller
         if (! $needVerify) {
             $customer->forceFill(['email_verified_at' => now()])->save();
             $this->loginNow($request, $customer, false);
+            \App\Services\Activity::log('register', null, null, null, [], $customer->id);
 
             return response()->json(['status' => 'ok', 'customer' => $customer->toPublic(), 'message' => 'تم إنشاء حسابك. أهلاً بك!'], 201);
         }
@@ -99,6 +100,7 @@ class CustomerAuthController extends Controller
             return $this->fail('تعذّر إرسال رسالة التفعيل إلى بريدك. تأكد من البريد أو حاول لاحقاً.', 503);
         }
         RateLimiter::hit('cust-verify:'.$customer->email, 60);
+        \App\Services\Activity::log('register', 'بانتظار تفعيل البريد', null, null, [], $customer->id);
 
         return response()->json(['status' => 'verify', 'email' => $customer->email, 'message' => 'أرسلنا رابط التفعيل إلى بريدك.'], 201);
     }
@@ -125,6 +127,7 @@ class CustomerAuthController extends Controller
         $key = 'cust-login:'.sha1(($email ?: $phone).'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $min = (int) ceil(RateLimiter::availableIn($key) / 60);
+            \App\Services\Activity::log('login_failed', $email !== '' ? \App\Services\Activity::maskEmail($email) : '***'.substr($phone, -3), null, null, ['reason' => 'locked']);
 
             return $this->fail("محاولات كثيرة. حاول مرة أخرى بعد {$min} دقيقة.", 429);
         }
@@ -134,10 +137,14 @@ class CustomerAuthController extends Controller
 
         if (! $customer || ! Hash::check($data['password'], $customer->password)) {
             RateLimiter::hit($key, 15 * 60);
+            \App\Services\Activity::log('login_failed', $email !== '' ? \App\Services\Activity::maskEmail($email) : '***'.substr($phone, -3), null, null,
+                ['reason' => $customer ? 'wrong_password' : 'no_account'], $customer?->id);
 
             return $this->fail($email !== '' ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' : 'رقم الجوال أو كلمة المرور غير صحيحة.', 422);
         }
         if ($customer->status === 'blocked') {
+            \App\Services\Activity::log('login_failed', 'حساب موقوف', null, null, ['reason' => 'account_blocked'], $customer->id);
+
             return $this->fail('هذا الحساب موقوف. تواصل مع المتجر.', 403);
         }
         if (! $customer->isVerified()) {
@@ -148,6 +155,7 @@ class CustomerAuthController extends Controller
         }
         RateLimiter::clear($key);
         $this->loginNow($request, $customer, (bool) ($data['remember'] ?? false));
+        \App\Services\Activity::log('login', null, null, null, [], $customer->id);
 
         return response()->json(['customer' => $customer->toPublic(), 'message' => 'أهلاً بعودتك!']);
     }
@@ -155,6 +163,9 @@ class CustomerAuthController extends Controller
     /** POST /api/account/logout */
     public function logout(Request $request): JsonResponse
     {
+        if ($id = $this->guard()->id()) {
+            \App\Services\Activity::log('logout', null, null, null, [], (int) $id);
+        }
         $this->guard()->logout();
         $request->session()->regenerateToken();
 
@@ -179,6 +190,7 @@ class CustomerAuthController extends Controller
         }
         RateLimiter::hit($key, 60);
         $c = Customer::where('email', $email)->first();
+        \App\Services\Activity::log('password_reset_request', \App\Services\Activity::maskEmail($email), null, null, [], $c?->id);
         if ($c && ! $c->isVerified()) {
             $this->sendVerification($c);
         }
@@ -230,6 +242,7 @@ class CustomerAuthController extends Controller
         if ($c->status === 'active') {
             $this->loginNow($request, $c, false);
         }
+        \App\Services\Activity::log('email_verified', null, null, null, [], $c->id);
 
         return redirect('/account?verified=1');
     }
@@ -266,6 +279,7 @@ class CustomerAuthController extends Controller
         }
         $request->session()->forget('customer_reset');
         $this->loginNow($request, $c, false);
+        \App\Services\Activity::log('password_reset', null, null, null, [], $c->id);
 
         return response()->json(['customer' => $c->toPublic(), 'message' => 'تم تغيير كلمة المرور، وتم تسجيل دخولك.']);
     }

@@ -46,7 +46,9 @@ class CustomerAccountController extends Controller
         if (Customer::where('phone_country', $data['phone_country'])->where('phone', $data['phone'])->where('id', '!=', $c->id)->exists()) {
             throw ValidationException::withMessages(['phone' => 'رقم الجوال مسجّل في حساب آخر.']);
         }
+        $changed = array_keys(array_diff_assoc($data, $c->only(array_keys($data))));
         $c->update($data);
+        \App\Services\Activity::log('profile_update', $changed ? implode('، ', array_map(fn ($k) => ['full_name' => 'الاسم', 'phone' => 'الجوال', 'phone_country' => 'دولة الجوال'][$k] ?? $k, $changed)) : null);
 
         return response()->json(['customer' => $c->toPublic(), 'message' => 'تم حفظ معلوماتك.']);
     }
@@ -73,6 +75,7 @@ class CustomerAccountController extends Controller
         $c->forceFill(['password' => $data['password']])->save();
         // تسجيل الخروج من الأجهزة الأخرى
         Auth::guard('customer')->logoutOtherDevices($data['password']);
+        \App\Services\Activity::log('password_change');
 
         return response()->json(['message' => 'تم تغيير كلمة المرور.']);
     }
@@ -88,6 +91,7 @@ class CustomerAccountController extends Controller
         if (! Hash::check($data['password'], $c->password)) {
             throw ValidationException::withMessages(['password' => 'كلمة المرور غير صحيحة.']);
         }
+        \App\Services\Activity::log('account_delete', $c->full_name, null, null, [], $c->id);
         Auth::guard('customer')->logout();
         $request->session()->regenerateToken();
         $reviewed = \Illuminate\Support\Facades\Schema::hasTable('reviews')
@@ -114,6 +118,7 @@ class CustomerAccountController extends Controller
     {
         $c = $this->me();
         $id2 = self::storeAddress($c->id, $request, $id);
+        \App\Services\Activity::log($id ? 'address_update' : 'address_add', self::addressLabel($id2), 'address', $id2);
 
         return response()->json(['addresses' => self::addressesOf($c->id), 'id' => $id2, 'message' => $id ? 'تم حفظ العنوان.' : 'تمت إضافة العنوان.'], $id ? 200 : 201);
     }
@@ -123,6 +128,7 @@ class CustomerAccountController extends Controller
     {
         $c = $this->me();
         self::makeDefault($c->id, $id);
+        \App\Services\Activity::log('address_default', self::addressLabel($id), 'address', $id);
 
         return response()->json(['addresses' => self::addressesOf($c->id), 'message' => 'أصبح هذا عنوانك الافتراضي.']);
     }
@@ -131,7 +137,9 @@ class CustomerAccountController extends Controller
     public function deleteAddress(int $id): JsonResponse
     {
         $c = $this->me();
+        $label = self::addressLabel($id);
         self::removeAddress($c->id, $id);
+        \App\Services\Activity::log('address_delete', $label, 'address', $id);
 
         return response()->json(['addresses' => self::addressesOf($c->id), 'message' => 'تم حذف العنوان.']);
     }
@@ -284,5 +292,17 @@ class CustomerAccountController extends Controller
 
             return $i;
         });
+    }
+
+    /** وصف مختصر للعنوان في سجل النشاط: «البيت · الكويت، حولي، السالمية» (بدون رقم المنزل والهاتف) */
+    private static function addressLabel(?int $id): ?string
+    {
+        $a = $id ? DB::table('customer_addresses')->find($id) : null;
+        if (! $a) {
+            return null;
+        }
+        $place = implode('، ', array_filter([\App\Services\Settings::COUNTRY_NAMES[$a->country_code ?? ''] ?? ($a->country_code ?? null), $a->city ?? null, $a->area ?? null]));
+
+        return trim(($a->label ? $a->label.' · ' : '').$place) ?: null;
     }
 }

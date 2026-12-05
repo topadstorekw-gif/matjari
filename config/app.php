@@ -16,6 +16,10 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     // رمز التحقق على البريد عند دخول لوحة التحكم من جهاز جديد (للطوارئ فقط: ADMIN_OTP=false في .env)
+    // بروكسي عكسي خاص أمام السيرفر (غير Cloudflare): عناوينه مفصولة بفواصل، مثل 127.0.0.1,10.0.0.0/8
+    // فارغ = لا نثق بأي رأس X-Forwarded-For (Cloudflare يُكتشف تلقائياً من نطاقاته الرسمية)
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
     'admin_otp' => (bool) env('ADMIN_OTP', true),
 
     // رابط دخول لوحة التحكم (للطوارئ إذا نسيت الرابط السري): ADMIN_PATH=my-secret-link
