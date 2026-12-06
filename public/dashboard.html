@@ -1043,11 +1043,31 @@
             </div>
             <div class="pay-mode nt-prov" role="radiogroup" aria-label="مزود واتساب">
               <label class="chk-row"><input type="radio" name="ntProv" value="ultramsg"> <span><b>UltraMsg</b><small>الأسهل: تربط رقم واتساب المتجر بمسح QR، والرسائل نصية تكتبها أنت بالأسفل.</small></span></label>
+              <label class="chk-row"><input type="radio" name="ntProv" value="evolution"> <span><b>Evolution API (مجاني على سيرفرك)</b><small>بدون اشتراك: برنامج مجاني تركّبه مرة واحدة على سيرفر المتجر، ثم تربط رقم المتجر بمسح QR من هنا. الرسائل نصية تكتبها أنت بالأسفل.</small></span></label>
               <label class="chk-row"><input type="radio" name="ntProv" value="meta"> <span><b>WhatsApp Cloud API (الرسمي من Meta)</b><small>رسمي وموثوق، لكن رسائل العملاء تحتاج قوالب معتمدة من Meta.</small></span></label>
             </div>
             <div class="form-grid" id="ntUltra">
               <div class="fld"><label for="ntUInst">Instance ID</label><input class="fi ltr" id="ntUInst" maxlength="60" placeholder="instance12345"><small class="ferr" data-err="ultramsg_instance"></small></div>
               <div class="fld"><label for="ntUTok">Token</label><input class="fi ltr" id="ntUTok" type="password" autocomplete="new-password" maxlength="200"><small class="hint" id="ntUTokHint"></small></div>
+            </div>
+            <div id="ntEvo" hidden>
+              <div class="form-grid">
+                <div class="fld"><label for="ntEUrl">رابط Evolution API</label><input class="fi ltr" id="ntEUrl" maxlength="200" placeholder="http://127.0.0.1:8080"><small class="hint">إذا كان على نفس سيرفر المتجر اكتب http://127.0.0.1:8080</small><small class="ferr" data-err="evo_url"></small></div>
+                <div class="fld"><label for="ntEKey">المفتاح (API Key)</label><input class="fi ltr" id="ntEKey" type="password" autocomplete="new-password" maxlength="200"><small class="hint" id="ntEKeyHint">نفس قيمة AUTHENTICATION_API_KEY عند التركيب</small><small class="ferr" data-err="evo_key"></small></div>
+                <div class="fld"><label for="ntEInst">اسم الربط <span class="opt">(اختياري)</span></label><input class="fi ltr" id="ntEInst" maxlength="40" placeholder="topad"><small class="ferr" data-err="evo_instance"></small></div>
+              </div>
+              <div class="evo-box" id="ntEvoBox">
+                <div class="evo-st"><b>رقم واتساب المتجر:</b> <span id="ntEvoState" class="mut">—</span></div>
+                <div class="evo-qr" id="ntEvoQr" hidden>
+                  <img id="ntEvoImg" alt="رمز QR لربط واتساب" width="240" height="240">
+                  <ol><li>افتح واتساب على جوال المتجر</li><li>الإعدادات ← <b>الأجهزة المرتبطة</b> ← <b>ربط جهاز</b></li><li>امسح هذا الرمز (يتجدد تلقائياً)</li></ol>
+                </div>
+                <div class="evo-btns">
+                  <button type="button" class="btn" id="ntEvoConnect">ربط رقم واتساب</button>
+                  <button type="button" class="btn o danger-o" id="ntEvoLogout" hidden>فصل الرقم</button>
+                  <span class="save-msg" id="ntEvoMsg" role="status"></span>
+                </div>
+              </div>
             </div>
             <div id="ntMeta" hidden>
               <div class="form-grid">

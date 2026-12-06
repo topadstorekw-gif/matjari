@@ -13,15 +13,18 @@
   const changed = () => { dirty = true; msg($('ntMsg'), 'لديك تغييرات غير محفوظة.'); };
   const prov = () => form.querySelector('input[name=ntProv]:checked')?.value || 'ultramsg';
   function provView() {
-    const meta = prov() === 'meta';
-    $('ntUltra').hidden = meta; $('ntMeta').hidden = !meta;
+    const meta = prov() === 'meta', evo = prov() === 'evolution';
+    $('ntUltra').hidden = meta || evo; $('ntMeta').hidden = !meta; $('ntEvo').hidden = !evo;
+    if (evo) evoStatus(); else evoStop();
     form.querySelectorAll('[data-ultra]').forEach(el => { el.hidden = meta; });
   }
 
   function fill(r) {
     cfg = r.notifications; pushKey = r.push_key;
     toggles.forEach(b => setT(b, !!cfg[b.dataset.n]));
-    form.querySelector(`input[name=ntProv][value=${cfg.provider === 'meta' ? 'meta' : 'ultramsg'}]`).checked = true;
+    form.querySelector(`input[name=ntProv][value=${['meta', 'evolution'].includes(cfg.provider) ? cfg.provider : 'ultramsg'}]`).checked = true;
+    $('ntEUrl').value = cfg.evo_url || ''; $('ntEKey').value = ''; $('ntEInst').value = cfg.evo_instance || 'topad';
+    $('ntEKeyHint').textContent = cfg.has_evo_key ? 'محفوظ ✓ — اتركه فارغاً لعدم التغيير' : 'نفس قيمة AUTHENTICATION_API_KEY عند التركيب';
     $('ntUInst').value = cfg.ultramsg_instance || ''; $('ntUTok').value = '';
     $('ntUTokHint').textContent = cfg.has_ultramsg_token ? 'محفوظ ✓ — اتركه فارغاً لعدم التغيير' : '';
     $('ntMPhone').value = cfg.meta_phone_id || ''; $('ntMTok').value = ''; $('ntMLang').value = cfg.meta_lang || 'ar';
@@ -60,6 +63,7 @@
       ...Object.fromEntries(toggles.map(b => [b.dataset.n, isOn(b)])),
       provider: prov(),
       ultramsg_instance: $('ntUInst').value.trim(), ultramsg_token: $('ntUTok').value.trim(),
+      evo_url: $('ntEUrl').value.trim(), evo_key: $('ntEKey').value.trim(), evo_instance: $('ntEInst').value.trim(),
       meta_phone_id: $('ntMPhone').value.trim(), meta_token: $('ntMTok').value.trim(), meta_lang: $('ntMLang').value.trim() || 'ar',
       meta_tpl_merchant: $('ntTplM').value.trim(), meta_tpl_placed: $('ntTplP').value.trim(), meta_tpl_status: $('ntTplS').value.trim(),
       merchant_numbers: $('ntNums').value.split(/[\n,]+/).map(x => x.replace(/[^\d+]/g, '')).filter(Boolean),
@@ -85,6 +89,60 @@
     catch (err) { msg($('ntTestMsg'), err.fields?.to ? [].concat(err.fields.to)[0] : err.message, 'err'); }
     finally { b.disabled = false; }
   });
+
+  // ===== Evolution API: ربط رقم واتساب بمسح QR =====
+  let evoTimer = null, evoQrAt = 0;
+  const EVO_ST = {
+    open: '<span class="pill p-ok">مربوط ✓</span> الرسائل تُرسل من رقم المتجر',
+    connecting: '<span class="pill p-pr">بانتظار مسح الرمز</span>',
+    close: '<span class="pill p-x">غير مربوط</span>',
+    missing: '<span class="pill p-x">غير مربوط</span>',
+    unset: '<span class="mut">احفظ الرابط والمفتاح أولاً</span>'
+  };
+  function evoStop() { clearTimeout(evoTimer); evoTimer = null; }
+  function evoShow(st, message) {
+    $('ntEvoState').innerHTML = EVO_ST[st] || `<span class="pill p-x">خطأ</span> ${esc(message || '')}`;
+    const open = st === 'open';
+    $('ntEvoLogout').hidden = !open || !canEdit;
+    $('ntEvoConnect').hidden = open || st === 'unset';
+    $('ntEvoConnect').textContent = st === 'connecting' ? 'تحديث الرمز' : 'ربط رقم واتساب';
+    if (open || st !== 'connecting') $('ntEvoQr').hidden = true;
+    if (open && evoQrAt) { msg($('ntEvoMsg'), '✓ تم ربط رقم واتساب بنجاح.', 'ok'); evoQrAt = 0; }
+  }
+  async function evoStatus() {
+    evoStop();
+    if (prov() !== 'evolution' || location.hash.split('/')[0] !== '#notifications') return;
+    try {
+      const r = await Api.get('admin/notifications/evolution');
+      evoShow(r.state, r.message);
+      // أثناء الربط: نتابع الحالة، ونجدد الرمز كل 40 ثانية لأنه ينتهي
+      if (r.state === 'connecting' && evoQrAt) {
+        if (Date.now() - evoQrAt > 40000) await evoConnect(true);
+        evoTimer = setTimeout(evoStatus, 3000);
+      }
+    } catch (e) { evoShow('error', e.message); }
+  }
+  async function evoConnect(silent) {
+    if (dirty) { msg($('ntEvoMsg'), 'احفظ الإعدادات أولاً ثم اربط الرقم.', 'err'); return; }
+    const b = $('ntEvoConnect'); b.disabled = true; if (!silent) msg($('ntEvoMsg'), 'جارٍ تجهيز الرمز…');
+    try {
+      const r = await Api.post('admin/notifications/evolution/connect');
+      if (r.state === 'open') { evoShow('open'); msg($('ntEvoMsg'), '✓ الرقم مربوط بالفعل.', 'ok'); return; }
+      if (r.qr) {
+        $('ntEvoImg').src = r.qr.startsWith('data:') ? r.qr : 'data:image/png;base64,' + r.qr;
+        $('ntEvoQr').hidden = false; evoQrAt = Date.now(); msg($('ntEvoMsg'), '');
+        evoShow('connecting'); evoStop(); evoTimer = setTimeout(evoStatus, 3000);
+      } else msg($('ntEvoMsg'), 'لم يصل الرمز بعد، اضغط «تحديث الرمز» بعد ثوانٍ.', 'err');
+    } catch (e) { msg($('ntEvoMsg'), e.message, 'err'); }
+    finally { b.disabled = false; }
+  }
+  $('ntEvoConnect').addEventListener('click', () => evoConnect(false));
+  $('ntEvoLogout').addEventListener('click', async () => {
+    if (!confirm('فصل رقم واتساب عن المتجر؟ ستتوقف الرسائل التلقائية حتى تربطه من جديد.')) return;
+    try { const r = await Api.post('admin/notifications/evolution/logout'); evoShow('close'); msg($('ntEvoMsg'), r.message, 'ok'); }
+    catch (e) { msg($('ntEvoMsg'), e.message, 'err'); }
+  });
+  document.addEventListener('dash:view', e => { if (e.detail !== 'notifications') evoStop(); });
 
   // ===== إشعارات الجوال (Web Push) على هذا الجهاز =====
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

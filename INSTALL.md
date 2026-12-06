@@ -81,3 +81,65 @@ topadstore.com/
 | خطأ بعد التركيب | السجلات في `matjari-app/storage/logs` |
 | «تعذّر إنشاء مجلد الصور» عند رفع صورة قسم | **Files** ← `public_html/uploads` ← **Permission**: `755` والمالك `www` ← طبّقها على المجلدات الفرعية |
 | «حجم الملف أكبر من المسموح» | **App Store** ← PHP ← **Setting** ← **Configuration** ← ارفع `upload_max_filesize` و `post_max_size` إلى `10M` |
+
+## واتساب مجاني: Evolution API على نفس السيرفر
+
+برنامج مجاني يرسل رسائل واتساب من رقم المتجر. يُركّب مرة واحدة من aaPanel عن طريق Docker.
+نستخدم الإصدار **v2.3.8** تحديداً: الإصدارات الأحدث (2.4) تطلب تفعيل ترخيص.
+
+1. aaPanel ← **Docker** (إن لم يكن مثبتاً اضغط تثبيت وانتظر).
+2. Docker ← **Compose** (أو «تنسيق الحاويات») ← **إضافة**: الاسم `evolution`، والصق المحتوى التالي.
+   غيّر `ضع-مفتاحا-طويلا-هنا` إلى كلمة سر طويلة من حروف وأرقام إنجليزية (احفظها)، وغيّر `كلمة-سر-قاعدة-البيانات`.
+
+```yaml
+services:
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: always
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SERVER_URL: http://127.0.0.1:8080
+      AUTHENTICATION_API_KEY: ضع-مفتاحا-طويلا-هنا
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:كلمة-سر-قاعدة-البيانات@postgres:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: evolution
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      CONFIG_SESSION_PHONE_CLIENT: Topad Store
+      DEL_INSTANCE: "false"
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      - postgres
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: كلمة-سر-قاعدة-البيانات
+      POSTGRES_DB: evolution
+    volumes:
+      - evolution_db:/var/lib/postgresql/data
+volumes:
+  evolution_instances:
+  evolution_db:
+```
+
+3. اضغط **تأكيد/تشغيل** وانتظر دقيقتين حتى يتنزّل ويعمل.
+4. لوحة تحكم المتجر ← الإعدادات ← **الإشعارات** ← واتساب: اختر **Evolution API**، والرابط `http://127.0.0.1:8080`،
+   والمفتاح نفس `AUTHENTICATION_API_KEY`، فعّل واتساب واضغط **حفظ**.
+5. اضغط **ربط رقم واتساب** وامسح الرمز من جوال المتجر: واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز.
+6. جرّب «إرسال رسالة تجريبية».
+
+ملاحظات: المنفذ 8080 مربوط على `127.0.0.1` فقط، فلا يصل إليه أحد من الإنترنت (لا تفتحه في الجدار الناري).
+يبقى الرقم مربوطاً حتى بعد إعادة تشغيل السيرفر. إذا فصلته من جوالك اربطه من جديد من نفس الصفحة.
+استخدم رقماً خاصاً بالمتجر، ولا ترسل رسائل جماعية لأرقام لا تعرفك (قد يحظر واتساب الرقم).

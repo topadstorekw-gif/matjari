@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -10,6 +11,7 @@ use Throwable;
  * إرسال رسائل واتساب من المتجر عن طريق مزود (الإعدادات في لوحة التحكم ← الإشعارات):
  * - UltraMsg: رسالة نصية عادية (النص قابل للتعديل من لوحة التحكم)
  * - Meta WhatsApp Cloud API (الرسمي): رسائل قوالب معتمدة من Meta بالمتغيرات بالترتيب
+ * - Evolution API (مجاني، يُركّب على سيرفر المتجر بـ Docker): رسالة نصية، والربط بمسح QR من لوحة التحكم
  */
 class WhatsApp
 {
@@ -27,9 +29,106 @@ class WhatsApp
             return false;
         }
 
-        return $c['provider'] === 'meta'
-            ? ! empty($c['meta_phone_id']) && ! empty($c['meta_token'])
-            : ! empty($c['ultramsg_instance']) && ! empty($c['ultramsg_token']);
+        return match ($c['provider']) {
+            'meta' => ! empty($c['meta_phone_id']) && ! empty($c['meta_token']),
+            'evolution' => ! empty($c['evo_url']) && ! empty($c['evo_key']) && ! empty($c['evo_instance']),
+            default => ! empty($c['ultramsg_instance']) && ! empty($c['ultramsg_token']),
+        };
+    }
+
+    // ===== Evolution API =====
+
+    /** طلب إلى Evolution API (المفتاح العام في رأس apikey) */
+    private function evo(string $method, string $path, array $body = []): Response
+    {
+        $c = $this->cfg();
+        $req = Http::timeout(20)->acceptJson()->withHeaders(['apikey' => $this->secret((string) ($c['evo_key'] ?? ''))]);
+        $url = rtrim((string) $c['evo_url'], '/').'/'.ltrim($path, '/');
+
+        return $method === 'get' ? $req->get($url) : $req->{$method}($url, $body);
+    }
+
+    private function evoName(): string
+    {
+        return rawurlencode((string) ($this->cfg()['evo_instance'] ?: 'topad'));
+    }
+
+    private static function evoError(Response $r): string
+    {
+        $m = $r->json('response.message') ?? $r->json('message') ?? $r->json('error') ?? $r->body();
+        if (is_array($m)) {
+            $m = implode(' ', array_map(fn ($x) => is_array($x) ? json_encode($x, JSON_UNESCAPED_UNICODE) : (string) $x, $m));
+        }
+        if ($r->status() === 401 || $r->status() === 403) {
+            return 'مفتاح Evolution API غير صحيح.';
+        }
+
+        return 'Evolution API: '.mb_substr((string) $m, 0, 200);
+    }
+
+    /**
+     * حالة ربط رقم واتساب: ['state' => open|connecting|close|missing|error, 'message' => ?]
+     */
+    public function evoState(): array
+    {
+        try {
+            $r = $this->evo('get', 'instance/connectionState/'.$this->evoName());
+            if ($r->status() === 404) {
+                return ['state' => 'missing'];
+            }
+            if ($r->failed()) {
+                return ['state' => 'error', 'message' => self::evoError($r)];
+            }
+
+            return ['state' => (string) ($r->json('instance.state') ?? $r->json('state') ?? 'close')];
+        } catch (Throwable $e) {
+            return ['state' => 'error', 'message' => 'تعذّر الاتصال بـ Evolution API: تأكد من الرابط وأن البرنامج يعمل على السيرفر.'];
+        }
+    }
+
+    /**
+     * يبدأ الربط ويرجع رمز QR (صورة base64) لمسحه من واتساب، ويُنشئ الـ instance إن لم يكن موجوداً
+     * يرجع ['qr' => ?, 'pairing' => ?, 'state' => ?] أو ['error' => '...']
+     */
+    public function evoConnect(): array
+    {
+        try {
+            if ($this->evoState()['state'] === 'missing') {
+                $r = $this->evo('post', 'instance/create', [
+                    'instanceName' => (string) ($this->cfg()['evo_instance'] ?: 'topad'),
+                    'integration' => 'WHATSAPP-BAILEYS', 'qrcode' => true,
+                ]);
+                if ($r->failed()) {
+                    return ['error' => self::evoError($r)];
+                }
+                if ($qr = $r->json('qrcode.base64')) {
+                    return ['qr' => $qr, 'pairing' => $r->json('qrcode.pairingCode'), 'state' => 'connecting'];
+                }
+            }
+            $r = $this->evo('get', 'instance/connect/'.$this->evoName());
+            if ($r->failed()) {
+                return ['error' => self::evoError($r)];
+            }
+            if ($r->json('instance.state') === 'open') {
+                return ['state' => 'open'];
+            }
+
+            return ['qr' => $r->json('base64'), 'pairing' => $r->json('pairingCode'), 'state' => 'connecting'];
+        } catch (Throwable $e) {
+            return ['error' => 'تعذّر الاتصال بـ Evolution API: تأكد من الرابط وأن البرنامج يعمل على السيرفر.'];
+        }
+    }
+
+    /** فصل رقم واتساب عن المتجر */
+    public function evoLogout(): ?string
+    {
+        try {
+            $r = $this->evo('delete', 'instance/logout/'.$this->evoName());
+
+            return $r->failed() && $r->status() !== 404 ? self::evoError($r) : null;
+        } catch (Throwable $e) {
+            return 'تعذّر الاتصال بـ Evolution API.';
+        }
     }
 
     /** رقم دولي بدون + أو أصفار في البداية: 96551234567 */
@@ -90,6 +189,22 @@ class WhatsApp
                 return null;
             }
             $body = self::fill((string) ($c['tpl_'.$event] ?? ''), $vars);
+            if ($c['provider'] === 'evolution') {
+                $r = $this->evo('post', 'message/sendText/'.$this->evoName(), ['number' => $num, 'text' => $body]);
+                if ($r->failed()) {
+                    if ($r->status() === 404) {
+                        return 'رقم واتساب المتجر غير مربوط بعد: اضغط «ربط رقم واتساب» في الإعدادات وامسح الرمز.';
+                    }
+                    $e = self::evoError($r);
+                    if (stripos($e, 'Connection Closed') !== false || stripos($e, 'not connected') !== false) {
+                        return 'رقم واتساب المتجر غير مربوط: اضغط «ربط رقم واتساب» في الإعدادات وامسح الرمز.';
+                    }
+
+                    return str_contains($e, 'exists') || str_contains($e, '"exists":false') ? 'هذا الرقم ليس عليه واتساب.' : $e;
+                }
+
+                return null;
+            }
             $r = Http::timeout(15)->asForm()->post('https://api.ultramsg.com/'.rawurlencode($c['ultramsg_instance']).'/messages/chat', [
                 'token' => $this->secret($c['ultramsg_token']), 'to' => '+'.$num, 'body' => $body,
             ]);

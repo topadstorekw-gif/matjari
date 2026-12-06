@@ -191,6 +191,9 @@ Route::prefix('api')->group(function () {
         Route::get('notifications', [AdminNotifications::class, 'show']);
         Route::put('notifications', [AdminNotifications::class, 'update'])->middleware('admin.role:owner,manager');
         Route::post('notifications/test-whatsapp', [AdminNotifications::class, 'testWhatsApp'])->middleware(['admin.role:owner,manager', 'throttle:6,1']);
+        Route::get('notifications/evolution', [AdminNotifications::class, 'evoStatus'])->middleware(['admin.role:owner,manager', 'throttle:60,1,evo']);
+        Route::post('notifications/evolution/connect', [AdminNotifications::class, 'evoConnect'])->middleware(['admin.role:owner,manager', 'throttle:20,1,evoc']);
+        Route::post('notifications/evolution/logout', [AdminNotifications::class, 'evoLogout'])->middleware(['admin.role:owner,manager', 'throttle:6,1,evol']);
         Route::post('push/subscribe', [AdminNotifications::class, 'subscribe'])->middleware('throttle:20,1');
         Route::delete('push/subscribe', [AdminNotifications::class, 'unsubscribe']);
         Route::post('push/test', [AdminNotifications::class, 'testPush'])->middleware('throttle:10,1');

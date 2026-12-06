@@ -24,7 +24,8 @@ class NotificationController extends Controller
         $c = $this->settings->get('notifications');
         $c['has_ultramsg_token'] = ! empty($c['ultramsg_token']);
         $c['has_meta_token'] = ! empty($c['meta_token']);
-        unset($c['ultramsg_token'], $c['meta_token']);
+        $c['has_evo_key'] = ! empty($c['evo_key']);
+        unset($c['ultramsg_token'], $c['meta_token'], $c['evo_key']);
 
         return [
             'notifications' => $c,
@@ -48,7 +49,10 @@ class NotificationController extends Controller
     {
         $d = $request->validate([
             'whatsapp_enabled' => ['required', 'boolean'],
-            'provider' => ['required', Rule::in(['ultramsg', 'meta'])],
+            'provider' => ['required', Rule::in(['ultramsg', 'meta', 'evolution'])],
+            'evo_url' => ['nullable', 'string', 'max:200', 'regex:#^https?://[^\s/?\#]+(:\d+)?(/[^\s?\#]*)?$#i'],
+            'evo_key' => ['nullable', 'string', 'max:200'],
+            'evo_instance' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]*$/'],
             'ultramsg_instance' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9_-]*$/'],
             'ultramsg_token' => ['nullable', 'string', 'max:200'],
             'meta_phone_id' => ['nullable', 'string', 'max:40', 'regex:/^\d*$/'],
@@ -72,6 +76,8 @@ class NotificationController extends Controller
         ], [
             'ultramsg_instance.regex' => 'رقم الـ Instance غير صحيح (مثل instance12345).',
             'meta_phone_id.regex' => 'Phone Number ID أرقام فقط.',
+            'evo_url.regex' => 'اكتب الرابط كاملاً، مثل http://127.0.0.1:8080 أو https://wa.example.com',
+            'evo_instance.regex' => 'اسم الربط: حروف إنجليزية وأرقام و - و _ فقط.',
             'meta_tpl_merchant.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
             'meta_tpl_placed.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
             'meta_tpl_status.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
@@ -83,22 +89,74 @@ class NotificationController extends Controller
         ]);
         $cur = $this->settings->get('notifications');
         // التوكن: فارغ = بدون تغيير
-        foreach (['ultramsg_token', 'meta_token'] as $k) {
+        foreach (['ultramsg_token', 'meta_token', 'evo_key'] as $k) {
             $d[$k] = ($d[$k] ?? '') !== '' ? Crypt::encryptString(trim($d[$k])) : $cur[$k];
         }
         $d['merchant_numbers'] = array_values(array_unique(array_map(fn ($n) => '+'.WhatsApp::number($n), $d['merchant_numbers'])));
         $d['merchant_emails'] = array_values(array_unique(array_map(fn ($e) => strtolower(trim($e)), $d['merchant_emails'])));
-        foreach (['ultramsg_instance', 'meta_phone_id', 'meta_lang', 'meta_tpl_merchant', 'meta_tpl_placed', 'meta_tpl_status'] as $k) {
+        foreach (['ultramsg_instance', 'meta_phone_id', 'meta_lang', 'meta_tpl_merchant', 'meta_tpl_placed', 'meta_tpl_status', 'evo_url', 'evo_instance'] as $k) {
             $d[$k] = trim((string) ($d[$k] ?? ''));
         }
+        $d['evo_url'] = rtrim($d['evo_url'], '/');
+        $d['evo_instance'] = $d['evo_instance'] ?: 'topad';
         $this->settings->set('notifications', $d);
         if ($d['whatsapp_enabled'] && ! app(WhatsApp::class)->configured()) {
-            throw ValidationException::withMessages(['whatsapp' => $d['provider'] === 'meta' ? 'أكمل Phone Number ID والتوكن لتفعيل واتساب.' : 'أكمل Instance ID والتوكن لتفعيل واتساب.']);
+            throw ValidationException::withMessages(['whatsapp' => match ($d['provider']) {
+                'meta' => 'أكمل Phone Number ID والتوكن لتفعيل واتساب.',
+                'evolution' => 'أكمل رابط Evolution API والمفتاح لتفعيل واتساب.',
+                default => 'أكمل Instance ID والتوكن لتفعيل واتساب.',
+            }]);
         }
         DB::table('audit_log')->insert(['admin_id' => $request->user('admin')->id, 'action' => 'notifications.update', 'entity' => 'settings', 'entity_id' => null,
             'details' => json_encode(['whatsapp' => $d['whatsapp_enabled'], 'provider' => $d['provider']]), 'ip' => $request->ip(), 'created_at' => now()]);
 
         return response()->json($this->publicCfg($request) + ['message' => 'تم حفظ إعدادات الإشعارات.']);
+    }
+
+    /** GET /api/admin/notifications/evolution — حالة ربط رقم واتساب في Evolution API */
+    public function evoStatus(): JsonResponse
+    {
+        if (! $this->evoReady()) {
+            return response()->json(['state' => 'unset']);
+        }
+
+        return response()->json(app(WhatsApp::class)->evoState());
+    }
+
+    /** POST /api/admin/notifications/evolution/connect — رمز QR لربط الرقم */
+    public function evoConnect(Request $request): JsonResponse
+    {
+        if (! $this->evoReady()) {
+            return response()->json(['error' => ['message' => 'احفظ رابط Evolution API والمفتاح أولاً.']], 422);
+        }
+        $r = app(WhatsApp::class)->evoConnect();
+        if (isset($r['error'])) {
+            return response()->json(['error' => ['message' => $r['error']]], 422);
+        }
+
+        return response()->json($r);
+    }
+
+    /** POST /api/admin/notifications/evolution/logout — فصل الرقم */
+    public function evoLogout(Request $request): JsonResponse
+    {
+        if (! $this->evoReady()) {
+            return response()->json(['error' => ['message' => 'Evolution API غير مضبوط.']], 422);
+        }
+        if ($err = app(WhatsApp::class)->evoLogout()) {
+            return response()->json(['error' => ['message' => $err]], 422);
+        }
+        DB::table('audit_log')->insert(['admin_id' => $request->user('admin')->id, 'action' => 'notifications.whatsapp_logout', 'entity' => 'settings', 'entity_id' => null,
+            'details' => null, 'ip' => $request->ip(), 'created_at' => now()]);
+
+        return response()->json(['message' => 'تم فصل رقم واتساب عن المتجر.', 'state' => 'close']);
+    }
+
+    private function evoReady(): bool
+    {
+        $c = $this->settings->get('notifications');
+
+        return ! empty($c['evo_url']) && ! empty($c['evo_key']);
     }
 
     /** POST /api/admin/notifications/test-whatsapp {to} */

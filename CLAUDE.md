@@ -37,3 +37,7 @@
 - حالة الإشعارات (ديسمبر 2026): الكود جاهز ومختبَر بـ Firebase وهمي، ولم يُفعَّل على السيرفر بعد. المطلوب من المالك:
   «تحديث الآن» (migration app_push)، مشروع Firebase، تطبيق أندرويد `com.topadstore.app` + ملف حساب الخدمة في
   لوحة التحكم ← إشعارات التطبيق. آيفون (`com.topadstore.topad`) بعد حساب Apple Developer + مفتاح APNs.
+- واتساب عبر Evolution API (مجاني، Docker على سيرفر المتجر، الإصدار v2.3.8 لأن 2.4 يطلب ترخيصاً): provider=evolution في
+  Settings notifications (evo_url, evo_key مشفّر, evo_instance=topad). App\Services\WhatsApp (evo/evoState/evoConnect/evoLogout،
+  الإرسال POST message/sendText/{instance} {number,text} برأس apikey). مسارات: admin/notifications/evolution (+ /connect /logout).
+  الربط بـ QR من لوحة التحكم ← الإشعارات. طريقة التركيب (docker-compose) في INSTALL.md. اختبار: tests/Feature/WhatsAppEvolutionTest.php.
