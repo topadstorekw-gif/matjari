@@ -116,6 +116,7 @@ services:
       CACHE_LOCAL_ENABLED: "true"
       CONFIG_SESSION_PHONE_CLIENT: Topad Store
       DEL_INSTANCE: "false"
+      TELEMETRY_ENABLED: "false"
     volumes:
       - evolution_instances:/evolution/instances
     depends_on:
