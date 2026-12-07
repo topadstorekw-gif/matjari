@@ -287,7 +287,9 @@
       root.classList.remove('auth-pending');
       window.AdminMe = admin;
       checkSystem(admin);
-      document.dispatchEvent(new CustomEvent('admin:ready', { detail: admin }));
+      // ننتظر تحميل كل ملفات اللوحة حتى لا يفوت الحدث ملفاً تأخر تحميله (فتختفي أزرار مثل «إشعارات التطبيق»)
+      const ready = () => document.dispatchEvent(new CustomEvent('admin:ready', { detail: admin }));
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true }); else ready();
     })
     .catch(() => { location.replace(loginUrl()); });
 
