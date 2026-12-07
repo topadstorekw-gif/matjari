@@ -190,6 +190,11 @@
       $('trOn').classList.toggle('on', r.enabled); $('trOn').setAttribute('aria-checked', r.enabled);
       $('trDays').value = r.retention_days;
       $('trStats').textContent = `عدد السجلات المحفوظة: ${num(r.rows)}${r.oldest ? ' · أقدم سجل: ' + dt(r.oldest) : ''}`;
+      const sel = $('trPruneDays');
+      [...sel.options].forEach(o => {
+        const n = o.value === '0' ? r.rows : (r.older?.[o.value] ?? 0);
+        o.textContent = o.textContent.replace(/ \(.*\)$/, '') + ` (${num(n)} سجل)`;
+      });
       $('trOff').hidden = r.enabled;
     } catch (e) { msg('trSMsg', e.message, 'err'); }
   }
@@ -213,7 +218,17 @@
   $('trExport').addEventListener('click', () => { location.href = '/api/admin/activity/export?' + logParams(); });
 
   // ===== الإعدادات =====
-  $('trOn').addEventListener('click', () => { const on = !$('trOn').classList.contains('on'); $('trOn').classList.toggle('on', on); $('trOn').setAttribute('aria-checked', on); });
+  // الإيقاف/التشغيل يُحفظ فوراً
+  $('trOn').addEventListener('click', async () => {
+    const b = $('trOn'), on = !b.classList.contains('on');
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.disabled = true;
+    try {
+      const r = await Api.put('admin/activity/settings', { enabled: on, retention_days: Number($('trDays').value) || 90 });
+      msg('trSMsg', r.enabled ? '✓ تم تشغيل التتبع.' : '✓ تم إيقاف التتبع: لن يُسجَّل أي نشاط حتى تشغّله من جديد.', 'ok');
+      $('trOff').hidden = r.enabled;
+    } catch (err) { b.classList.toggle('on', !on); b.setAttribute('aria-checked', !on); msg('trSMsg', err.message, 'err'); }
+    finally { b.disabled = false; }
+  });
   $('trSettings').addEventListener('submit', async e => {
     e.preventDefault();
     try {
@@ -222,8 +237,11 @@
     } catch (err) { msg('trSMsg', err.message, 'err'); }
   });
   $('trPrune').addEventListener('click', async () => {
-    if (!confirm('حذف كل السجلات الأقدم من مدة الاحتفاظ الآن؟')) return;
-    try { const r = await Api.post('admin/activity/prune'); msg('trSMsg', '✓ ' + r.message, 'ok'); loadSettings(); } catch (err) { msg('trSMsg', err.message, 'err'); }
+    const days = Number($('trPruneDays').value);
+    if (!confirm(days === 0 ? 'حذف كل سجلات التتبع نهائياً؟ لا يمكن التراجع.' : `حذف السجلات الأقدم من ${days} ${days === 1 ? 'يوم' : 'يوماً'} نهائياً؟`)) return;
+    const b = $('trPrune'); b.disabled = true; msg('trSMsg', 'جارٍ الحذف…');
+    try { const r = await Api.post('admin/activity/prune', { days }); msg('trSMsg', '✓ ' + r.message, 'ok'); loadSettings(); } catch (err) { msg('trSMsg', err.message, 'err'); }
+    finally { b.disabled = false; }
   });
 
   // ===== الحظر =====

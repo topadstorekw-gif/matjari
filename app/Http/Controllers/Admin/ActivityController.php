@@ -280,8 +280,11 @@ class ActivityController extends Controller
     /** GET /api/admin/activity/settings */
     public function settings(): JsonResponse
     {
+        $c = fn ($d) => DB::table('activity_logs')->where('created_at', '<', now()->subDays($d))->count();
+
         return response()->json(Activity::settings() + [
             'rows' => DB::table('activity_logs')->count(),
+            'older' => ['1' => $c(1), '7' => $c(7), '30' => $c(30), '90' => $c(90)],
             'oldest' => $this->iso(DB::table('activity_logs')->min('created_at')),
         ]);
     }
@@ -297,12 +300,21 @@ class ActivityController extends Controller
         return response()->json(['message' => 'تم حفظ إعدادات التتبع.'] + Activity::settings());
     }
 
-    /** POST /api/admin/activity/prune — حذف السجلات الأقدم من مدة الاحتفاظ الآن */
-    public function prune(): JsonResponse
+    /** POST /api/admin/activity/prune {days} — حذف السجلات الأقدم من عدد أيام (0 = حذف كل السجلات) */
+    public function prune(Request $request): JsonResponse
     {
-        $n = Activity::prune(50);
+        $v = $request->validate(['days' => ['nullable', 'integer', 'in:0,1,7,30,90']]);
+        $days = isset($v['days']) ? (int) $v['days'] : null;
+        $n = Activity::prune(500, $days);
+        $left = DB::table('activity_logs')->count();
+        $what = $days === 0 ? 'كل السجلات' : 'السجلات الأقدم من '.($days ?? Activity::settings()['retention_days']).' يوماً';
+        DB::table('audit_log')->insert(['admin_id' => $request->user('admin')->id, 'action' => 'activity.prune', 'entity' => 'activity_logs', 'entity_id' => null,
+            'details' => json_encode(['days' => $days, 'deleted' => $n]), 'ip' => $request->ip(), 'created_at' => now()]);
 
-        return response()->json(['message' => $n ? "تم حذف {$n} سجل قديم." : 'لا توجد سجلات أقدم من مدة الاحتفاظ.', 'rows' => DB::table('activity_logs')->count()]);
+        return response()->json([
+            'message' => $n ? 'تم حذف '.number_format($n)." سجل ({$what})." : "لا توجد سجلات للحذف ({$what}).",
+            'deleted' => $n, 'rows' => $left,
+        ]);
     }
 
     // ===================== مساعدات =====================

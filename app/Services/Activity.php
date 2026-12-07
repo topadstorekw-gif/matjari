@@ -231,7 +231,13 @@ class Activity
                 ->where('last_seen_at', '<', now()->subMinutes(self::IDLE_MINUTES))
                 ->when($visitorId, fn ($q) => $q->where('visitor_id', $visitorId))
                 ->orderBy('id')->limit($limit)->get();
+            $on = self::enabled();
             foreach ($rows as $v) {
+                if (! $on) {   // التتبع متوقف: نغلق الزيارة فقط بدون تسجيل أي نشاط جديد
+                    DB::table('activity_visits')->where('id', $v->id)->update(['ended_at' => $v->last_seen_at]);
+
+                    continue;
+                }
                 DB::table('activity_logs')->insert([
                     'visit_id' => $v->id, 'visitor_id' => $v->visitor_id, 'customer_id' => $v->customer_id, 'ip' => $v->ip,
                     'type' => 'visit_end', 'label' => 'انتهت الزيارة · '.self::duration($v->started_at, $v->last_seen_at),
@@ -247,18 +253,27 @@ class Activity
     }
 
     /** يحذف السجلات الأقدم من مدة الاحتفاظ (دفعات صغيرة حتى لا يُثقل السيرفر) */
-    public static function prune(int $batches = 10): int
+    /**
+     * حذف السجلات الأقدم من $days يوماً (الافتراضي: مدة الاحتفاظ)، و $days = 0 يحذف كل السجلات
+     */
+    public static function prune(int $batches = 10, ?int $days = null): int
     {
-        $before = now()->subDays(self::settings()['retention_days']);
+        $days ??= self::settings()['retention_days'];
+        $before = $days > 0 ? now()->subDays($days) : null;
         $n = 0;
         for ($i = 0; $i < $batches; $i++) {
-            $d = DB::table('activity_logs')->where('created_at', '<', $before)->orderBy('id')->limit(5000)->delete();
+            $d = DB::table('activity_logs')->when($before, fn ($q) => $q->where('created_at', '<', $before))->orderBy('id')->limit(5000)->delete();
             $n += $d;
             if ($d < 5000) {
                 break;
             }
         }
-        DB::table('activity_visits')->where('last_seen_at', '<', $before)->limit(20000)->delete();
+        if ($before) {
+            DB::table('activity_visits')->where('last_seen_at', '<', $before)->limit(20000)->delete();
+        } else {
+            DB::table('activity_visits')->delete();
+        }
+        Cache::forget('activity:live-blocks');
 
         return $n;
     }

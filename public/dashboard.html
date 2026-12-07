@@ -1435,13 +1435,24 @@
           <form class="card" data-trp="settings" id="trSettings" hidden novalidate>
             <h3>إعدادات التتبع</h3>
             <div class="sw-row">
-              <div><b id="lblTrOn">تتبع نشاط العملاء</b><p>تسجيل الصفحات والمنتجات والبحث والسلة والدخول والعناوين والطلبات. حظر عناوين IP يعمل دائماً حتى لو أوقفت التتبع.</p></div>
+              <div><b id="lblTrOn">تتبع نشاط العملاء</b><p>تسجيل الصفحات والمنتجات والبحث والسلة والدخول والعناوين والطلبات. عند الإيقاف لا يُسجَّل أي نشاط إطلاقاً (يُحفظ فوراً). حظر عناوين IP يعمل دائماً حتى لو أوقفت التتبع.</p></div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblTrOn" id="trOn"></button>
             </div>
             <div class="fld" style="max-width:320px;margin-top:8px"><label for="trDays">مدة الاحتفاظ بالسجلات (بالأيام)</label><input class="fi" id="trDays" type="number" min="7" max="730"><small class="hint">السجلات الأقدم تُحذف تلقائياً. الافتراضي 90 يوماً.</small><small class="ferr" data-err="retention_days"></small></div>
             <p class="s tr-stats" id="trStats"></p>
+            <div class="tr-prune">
+              <label for="trPruneDays"><b>حذف السجلات</b></label>
+              <select class="fi" id="trPruneDays">
+                <option value="0">كل السجلات</option>
+                <option value="1">الأقدم من يوم</option>
+                <option value="7">الأقدم من 7 أيام</option>
+                <option value="30">الأقدم من 30 يوماً</option>
+                <option value="90">الأقدم من 90 يوماً</option>
+              </select>
+              <button type="button" class="btn o danger-o" id="trPrune">حذف الآن</button>
+            </div>
             <p class="s">الخصوصية: لا تُحفظ كلمات المرور أو رموز الجلسات أو بيانات الدفع. الزائر غير المسجّل يُعرف برقم عشوائي فقط، والجهاز يُحفظ كنوع مختصر (مثل «آيفون · Safari»).</p>
-            <div class="bk-foot"><span class="save-msg" id="trSMsg" role="status"></span><button type="button" class="btn o" id="trPrune">حذف السجلات القديمة الآن</button><button type="submit" class="btn">حفظ</button></div>
+            <div class="bk-foot"><span class="save-msg" id="trSMsg" role="status"></span><button type="submit" class="btn">حفظ مدة الاحتفاظ</button></div>
           </form>
         </div>
 
