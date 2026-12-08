@@ -377,10 +377,10 @@ class CustomerAuthController extends Controller
             $c->forceFill(['email_verified_at' => now()])->save();   // فتح رابط البريد يثبت ملكيته (رمز واتساب لا يثبت البريد)
         }
         $request->session()->forget('customer_reset');
-        $this->loginNow($request, $c, false);
+        // لا نسجّل دخوله تلقائياً: يدخل بنفسه بكلمة المرور الجديدة
         Activity::log('password_reset', ($r['via'] ?? 'email') === 'whatsapp' ? 'عن طريق واتساب' : 'عن طريق البريد', null, null, [], $c->id);
 
-        return response()->json(['customer' => $c->toPublic(), 'message' => 'تم تغيير كلمة المرور، وتم تسجيل دخولك.']);
+        return response()->json(['message' => 'تم تغيير كلمة المرور بنجاح. سجّل دخولك بكلمة المرور الجديدة.', 'email' => $c->email]);
     }
 
     // ===== أدوات =====

@@ -44,4 +44,4 @@
 - استعادة كلمة المرور عبر واتساب: في «نسيت كلمة المرور» (main.js forgotPanel/codePanel) تبويب واتساب يظهر إذا
   settings/public.reset_whatsapp (customer_accounts.reset_whatsapp + واتساب مضبوط؛ Meta يحتاج meta_tpl_otp). POST account/forgot-phone
   (رمز 6 أرقام مشفّر في الكاش 10 دقائق، طلب كل 60 ثانية للرقم و5/30 دقيقة لكل IP، رد عام لا يكشف وجود الحساب) ثم
-  account/forgot-phone/verify (5 محاولات) ← نفس جلسة customer_reset ← account/reset. نص الرسالة tpl_otp. اختبار PasswordResetWhatsAppTest.
+  account/forgot-phone/verify (5 محاولات) ← نفس جلسة customer_reset ← account/reset (بدون دخول تلقائي: رسالة «سجّل دخولك» في تبويب الدخول). نص الرسالة tpl_otp. اختبار PasswordResetWhatsAppTest.

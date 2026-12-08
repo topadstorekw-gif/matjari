@@ -598,9 +598,13 @@ const CustomerAuth = (function () {
       busy(f, true, 'جارٍ الحفظ…');
       try {
         const r = await Api.post('account/reset', { password: a.value, password_confirmation: b.value });
+        // لا دخول تلقائي: نرجع لتسجيل الدخول مع رسالة النجاح
         closePanel(box);
-        document.dispatchEvent(new CustomEvent('customer:login', { detail: r.customer }));
-        AccountUI.toast?.('✓ ' + r.message);
+        switchTab(box, 'login', false);
+        const lf = box.querySelector('.auth-form[data-form="login"]');
+        const em = lf?.querySelector('#loginEmail');
+        if (em && r.email && !em.closest('.field')?.hidden) em.value = r.email;
+        if (lf) { say(lf, '✓ ' + escT(r.message), 'ok'); setTimeout(() => lf.querySelector('#loginPass')?.focus(), 60); }
       } catch (err) { say(f, escT(err.message)); busy(f, false); }
     });
   }

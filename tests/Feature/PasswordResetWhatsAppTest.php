@@ -53,7 +53,7 @@ class PasswordResetWhatsAppTest extends TestCase
         $c = Customer::first();
         $this->assertTrue(Hash::check('New-pass12', $c->password));
         $this->assertNull($c->email_verified_at, 'رمز واتساب لا يفعّل البريد');
-        $this->assertAuthenticatedAs($c, 'customer');
+        $this->assertGuest('customer');   // لا دخول تلقائي بعد الاستعادة
     }
 
     public function test_unknown_number_is_generic_and_sends_nothing(): void
