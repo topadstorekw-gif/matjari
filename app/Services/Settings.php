@@ -106,6 +106,14 @@ class Settings
             'ios' => [],               // من GoogleService-Info.plist
             'order_status' => true,    // إشعار العميل في التطبيق عند تغيير حالة طلبه
         ],
+        // إشعارات تطبيق الإدارة على الآيفون عبر Apple Push Notification Service (مفتاح .p8 من حساب Apple Developer)
+        'apns' => [
+            'enabled' => false,
+            'key_id' => '',
+            'team_id' => '',
+            'bundle_id' => 'com.topadstore.admin',
+            'key' => '',              // محتوى ملف AuthKey_XXXX.p8 (مشفّر)
+        ],
         // إعدادات أخرى
         'features' => [
             'back_in_stock' => true,   // «أعلمني عند التوفر» للمنتجات النافدة في صفحة المنتج

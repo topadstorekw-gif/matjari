@@ -45,3 +45,12 @@
   settings/public.reset_whatsapp (customer_accounts.reset_whatsapp + واتساب مضبوط؛ Meta يحتاج meta_tpl_otp). POST account/forgot-phone
   (رمز 6 أرقام مشفّر في الكاش 10 دقائق، طلب كل 60 ثانية للرقم و5/30 دقيقة لكل IP، رد عام لا يكشف وجود الحساب) ثم
   account/forgot-phone/verify (5 محاولات) ← نفس جلسة customer_reset ← account/reset (بدون دخول تلقائي: رسالة «سجّل دخولك» في تبويب الدخول). نص الرسالة tpl_otp. اختبار PasswordResetWhatsAppTest.
+- تطبيق إدارة المتجر على الآيفون (Flutter) في مستودع `topadstorekw-gif/ControlAppAdmin` (Bundle ID `com.topadstore.admin`).
+  الواجهات: routes/mobile.php تحت /api/mobile (مجموعة api: بدون جلسة/CSRF، توكن Bearer أو X-Admin-Token). كل واجهات لوحة الويب
+  نُقلت إلى routes/admin.php وتُحمَّل مرتين: /api/admin/* (الويب) و /api/mobile/admin/* (التطبيق، Middleware mobile.auth يضع المدير
+  على حارس admin فتعمل admin.role كما هي). جدول admin_app_sessions (توكن sha256، رمز APNs، تفضيلات الإشعارات). الدخول
+  App\Http\Controllers\Mobile\AuthController (نفس القفل/الرابط السري/رمز البريد؛ trust_token يُحفظ في admin_devices).
+  App\Http\Controllers\Mobile\AppController: dashboard, sync, device, push/test, apns (المالك), products/{id}/stock, store-status.
+  إشعارات الآيفون: App\Services\Apns (APNs مباشرة HTTP/2 + JWT ES256، مفتاح .p8 في Settings apns مشفّر أو APNS_* في .env).
+  الأحداث: order_new (OrderNotifier admin_new)، order_status/order_updated (Admin\OrderController، لا تصل لمن قام بالإجراء)،
+  low_stock (OrderStock عند عبور حد التنبيه)، review_new (StoreReviewController). اختبار: tests/Feature/MobileApiTest.php.

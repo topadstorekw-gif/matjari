@@ -121,6 +121,8 @@ class OrderController extends Controller
         $d = $this->validated($request, false);
         $this->save($id, $d, $request);
         $msg = 'تم حفظ تعديلات الطلب.';
+        $num = \App\Services\OrderNumber::of(DB::table('orders')->find($id));
+        \App\Services\Apns::later('order_updated', "✏️ تعديل الطلب {$num}", 'عدّل '.$request->user('admin')->name.' تفاصيل الطلب.', ['order_id' => $id, 'number' => $num], $request->user('admin')->id);
         if (! empty($d['notify'])) {
             $err = $this->notifier->send($id, 'updated', $d['customer_message'] ?? null, $request->user('admin')->id);
             $msg .= $err ? ' لم يُرسل البريد: '.$err : ' وأُرسلت الفاتورة المعدّلة إلى بريد العميل.';
@@ -172,6 +174,9 @@ class OrderController extends Controller
             throw ValidationException::withMessages(['status' => 'لا يمكن إعادة تفعيل الطلب. '.$e->getMessage()]);
         }
         $this->log($request, 'order.status', $id, ['status' => $d['status']]);
+        $num = \App\Services\OrderNumber::of(DB::table('orders')->find($id));
+        \App\Services\Apns::later('order_status', "🔄 الطلب {$num}: ".CustomerAccountController::STATUS[$d['status']],
+            'غيّر '.$request->user('admin')->name.' حالة الطلب إلى «'.CustomerAccountController::STATUS[$d['status']].'».', ['order_id' => $id, 'number' => $num], $adminId);
         $msg = 'تم تحديث حالة الطلب إلى «'.CustomerAccountController::STATUS[$d['status']].'».';
         if (! empty($d['notify'])) {
             $err = $this->notifier->send($id, 'status', $d['note'] ?? null, $adminId);

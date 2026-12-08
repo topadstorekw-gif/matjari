@@ -46,9 +46,10 @@ class OrderStock
             return;
         }
         $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.product_id', 'v.stock_qty', 'p.name_ar'])->keyBy('id');
+            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.product_id', 'v.stock_qty', 'v.low_stock_threshold', 'p.name_ar'])->keyBy('id');
         $short = [];
         $restocked = [];
+        $low = [];
         foreach ($ids as $id) {
             $delta = ($after[$id] ?? 0) - ($before[$id] ?? 0);
             if ($delta > 0) {
@@ -59,6 +60,11 @@ class OrderStock
                     continue;
                 }
                 DB::table('product_variants')->where('id', $id)->decrement('stock_qty', $delta);
+                // تنبيه المخزون: نزلت الكمية إلى حد التنبيه أو نفدت (مرة واحدة عند عبور الحد)
+                $left = $v->stock_qty - $delta;
+                if ($left <= (int) $v->low_stock_threshold && $v->stock_qty > (int) $v->low_stock_threshold || ($left === 0 && $v->stock_qty > 0)) {
+                    $low[$v->product_id] = ['name' => $v->name_ar, 'left' => $left];
+                }
             } elseif ($delta < 0 && isset($variants[$id])) {
                 DB::table('product_variants')->where('id', $id)->increment('stock_qty', -$delta);
                 $restocked[] = $variants[$id]->product_id;
@@ -66,6 +72,10 @@ class OrderStock
         }
         if ($short) {
             throw new StockException('المخزون لا يكفي: '.implode('، ', $short));
+        }
+        foreach ($low as $pid => $l) {
+            Apns::later('low_stock', $l['left'] === 0 ? '⛔ نفد المخزون' : '⚠️ مخزون منخفض',
+                $l['name'].' — '.($l['left'] === 0 ? 'نفدت الكمية.' : "باقي {$l['left']} فقط."), ['product_id' => $pid, 'stock' => $l['left']], null, ['owner', 'manager']);
         }
         // رجوع كمية لمنتج كان نافداً (إلغاء طلب أو حذفه): إشعار «أعلمني عند التوفر»
         if ($restocked) {

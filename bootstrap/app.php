@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function () {
+            // تطبيق إدارة المتجر على الآيفون: توكن Bearer بدون جلسة أو CSRF
+            \Illuminate\Support\Facades\Route::middleware(['api', \App\Http\Middleware\BlockIps::class])
+                ->prefix('api/mobile')->group(base_path('routes/mobile.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
@@ -25,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [\App\Http\Middleware\BlockIps::class, \App\Http\Middleware\TrackActivity::class]);
         // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
         $middleware->redirectGuestsTo('/');
-        $middleware->alias(['admin.role' => AdminRole::class, 'customer.active' => CustomerActive::class]);
+        $middleware->alias(['admin.role' => AdminRole::class, 'customer.active' => CustomerActive::class, 'mobile.auth' => \App\Http\Middleware\MobileAuth::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

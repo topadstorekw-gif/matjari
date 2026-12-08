@@ -130,6 +130,9 @@ class OrderNotifier
         };
 
         if ($kind === 'admin_new') {
+            // تطبيق الإدارة على الآيفون (APNs): يفتح الطلب عند الضغط على الإشعار
+            app(Apns::class)->event('order_new', "🛒 طلب جديد {$data['number']} — ".$kwd($data['total']),
+                $data['customer']['name'].' · '.count($data['items']).' منتج · '.$vars['country'], ['order_id' => $o->id, 'number' => $data['number']]);
             // للتاجر: إشعار على الجوال + واتساب للأرقام المحددة
             if (! empty($cfg['merchant_push'])) {
                 $n = app(AdminPush::class)->send("🛒 طلب جديد {$data['number']} — ".$kwd($data['total']),

@@ -228,6 +228,7 @@ class AuthController extends Controller
             $changed[] = 'password';
             // كلمة مرور جديدة: كل الأجهزة الأخرى تحتاج رمز تحقق من جديد
             $this->devices->forget($admin, null, true, $request);
+            \App\Services\MobileSessions::revokeOthers($admin->id, $request->attributes->get('mobile_session')?->id);
             $admin->setRememberToken(\Illuminate\Support\Str::random(60));
         }
         $admin->save();
@@ -298,7 +299,7 @@ class AuthController extends Controller
     }
 
     /** يرسل رمز الدخول على بريد المدير. يرجع null عند النجاح أو رسالة خطأ */
-    private function sendCode(Request $request, Admin $admin): ?string
+    public function sendCode(Request $request, Admin $admin): ?string
     {
         $code = $this->codes->issue('admin', $admin->id, 'login_2fa');
         $store = app(Settings::class)->get('store')['name_ar'] ?? 'متجري';
@@ -326,7 +327,7 @@ class AuthController extends Controller
     }
 
     /** to••••@gmail.com */
-    private static function maskEmail(string $email): string
+    public static function maskEmail(string $email): string
     {
         [$u, $d] = array_pad(explode('@', $email, 2), 2, '');
 

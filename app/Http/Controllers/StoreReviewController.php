@@ -57,6 +57,8 @@ class StoreReviewController extends Controller
             return $this->fail('لقد قيّمت هذا المنتج من قبل. تستطيع تعديل تقييمك.', 409);
         }
 
+        \App\Services\Apns::later('review_new', '⭐ تقييم جديد '.str_repeat('★', (int) $d['rating']),
+            mb_substr(DB::table('products')->where('id', $id)->value('name_ar') ?? '', 0, 80).' — بانتظار موافقتك.', ['review_id' => $rid, 'product_id' => $id]);
         \App\Services\Activity::log('review_add', DB::table('products')->where('id', $id)->value('name_ar'), 'product', $id, ['rating' => $d['rating']]);
 
         return response()->json([

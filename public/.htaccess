@@ -2,6 +2,10 @@
 # (يعمل على OpenLiteSpeed و Apache)
 RewriteEngine On
 
+# تمرير رأس Authorization إلى PHP (تطبيق الآيفون يستخدم توكن Bearer)
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # منع فتح الملفات المخفية مثل .env
 RewriteRule (^|/)\.(?!well-known) - [F]
 
