@@ -99,6 +99,8 @@ Route::prefix('api')->group(function () {
             Route::post('login', [CustomerAuth::class, 'login']);
             Route::post('resend', [CustomerAuth::class, 'resend']);
             Route::post('forgot', [CustomerAuth::class, 'forgot']);
+            Route::post('forgot-phone', [CustomerAuth::class, 'forgotPhone']);
+            Route::post('forgot-phone/verify', [CustomerAuth::class, 'verifyPhoneCode']);
             Route::post('reset', [CustomerAuth::class, 'reset']);
         });
         Route::get('me', [CustomerAuth::class, 'me'])->middleware('customer.active');

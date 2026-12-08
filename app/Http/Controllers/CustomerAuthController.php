@@ -4,14 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Mail\StoreEmail;
 use App\Models\Customer;
+use App\Services\Activity;
 use App\Services\Settings;
 use App\Services\StoreMailer;
+use App\Services\WhatsApp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -89,7 +93,7 @@ class CustomerAuthController extends Controller
         if (! $needVerify) {
             $customer->forceFill(['email_verified_at' => now()])->save();
             $this->loginNow($request, $customer, false);
-            \App\Services\Activity::log('register', null, null, null, [], $customer->id);
+            Activity::log('register', null, null, null, [], $customer->id);
 
             return response()->json(['status' => 'ok', 'customer' => $customer->toPublic(), 'message' => 'تم إنشاء حسابك. أهلاً بك!'], 201);
         }
@@ -100,7 +104,7 @@ class CustomerAuthController extends Controller
             return $this->fail('تعذّر إرسال رسالة التفعيل إلى بريدك. تأكد من البريد أو حاول لاحقاً.', 503);
         }
         RateLimiter::hit('cust-verify:'.$customer->email, 60);
-        \App\Services\Activity::log('register', 'بانتظار تفعيل البريد', null, null, [], $customer->id);
+        Activity::log('register', 'بانتظار تفعيل البريد', null, null, [], $customer->id);
 
         return response()->json(['status' => 'verify', 'email' => $customer->email, 'message' => 'أرسلنا رابط التفعيل إلى بريدك.'], 201);
     }
@@ -127,7 +131,7 @@ class CustomerAuthController extends Controller
         $key = 'cust-login:'.sha1(($email ?: $phone).'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $min = (int) ceil(RateLimiter::availableIn($key) / 60);
-            \App\Services\Activity::log('login_failed', $email !== '' ? \App\Services\Activity::maskEmail($email) : '***'.substr($phone, -3), null, null, ['reason' => 'locked']);
+            Activity::log('login_failed', $email !== '' ? Activity::maskEmail($email) : '***'.substr($phone, -3), null, null, ['reason' => 'locked']);
 
             return $this->fail("محاولات كثيرة. حاول مرة أخرى بعد {$min} دقيقة.", 429);
         }
@@ -137,13 +141,13 @@ class CustomerAuthController extends Controller
 
         if (! $customer || ! Hash::check($data['password'], $customer->password)) {
             RateLimiter::hit($key, 15 * 60);
-            \App\Services\Activity::log('login_failed', $email !== '' ? \App\Services\Activity::maskEmail($email) : '***'.substr($phone, -3), null, null,
+            Activity::log('login_failed', $email !== '' ? Activity::maskEmail($email) : '***'.substr($phone, -3), null, null,
                 ['reason' => $customer ? 'wrong_password' : 'no_account'], $customer?->id);
 
             return $this->fail($email !== '' ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' : 'رقم الجوال أو كلمة المرور غير صحيحة.', 422);
         }
         if ($customer->status === 'blocked') {
-            \App\Services\Activity::log('login_failed', 'حساب موقوف', null, null, ['reason' => 'account_blocked'], $customer->id);
+            Activity::log('login_failed', 'حساب موقوف', null, null, ['reason' => 'account_blocked'], $customer->id);
 
             return $this->fail('هذا الحساب موقوف. تواصل مع المتجر.', 403);
         }
@@ -155,7 +159,7 @@ class CustomerAuthController extends Controller
         }
         RateLimiter::clear($key);
         $this->loginNow($request, $customer, (bool) ($data['remember'] ?? false));
-        \App\Services\Activity::log('login', null, null, null, [], $customer->id);
+        Activity::log('login', null, null, null, [], $customer->id);
 
         return response()->json(['customer' => $customer->toPublic(), 'message' => 'أهلاً بعودتك!']);
     }
@@ -164,7 +168,7 @@ class CustomerAuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         if ($id = $this->guard()->id()) {
-            \App\Services\Activity::log('logout', null, null, null, [], (int) $id);
+            Activity::log('logout', null, null, null, [], (int) $id);
         }
         $this->guard()->logout();
         $request->session()->regenerateToken();
@@ -190,7 +194,7 @@ class CustomerAuthController extends Controller
         }
         RateLimiter::hit($key, 60);
         $c = Customer::where('email', $email)->first();
-        \App\Services\Activity::log('password_reset_request', \App\Services\Activity::maskEmail($email), null, null, [], $c?->id);
+        Activity::log('password_reset_request', Activity::maskEmail($email), null, null, [], $c?->id);
         if ($c && ! $c->isVerified()) {
             $this->sendVerification($c);
         }
@@ -225,6 +229,101 @@ class CustomerAuthController extends Controller
         return response()->json(['message' => 'إذا كان البريد مسجّلاً لدينا، ستصلك رسالة فيها رابط لاختيار كلمة مرور جديدة.']);
     }
 
+    /**
+     * POST /api/account/forgot-phone {phone, phone_country}
+     * استعادة كلمة المرور برقم الجوال: نرسل رمزاً من 6 أرقام على واتساب (صالح 10 دقائق)
+     */
+    public function forgotPhone(Request $request): JsonResponse
+    {
+        $wa = app(WhatsApp::class);
+        if (! $wa->otpReady()) {
+            return $this->fail('الاستعادة عن طريق واتساب غير متاحة حالياً. استخدم البريد الإلكتروني.', 403);
+        }
+        [$country, $phone] = $this->phoneInput($request);
+        $key = 'cust-forgot-wa:'.$country.$phone;
+        $ipKey = 'cust-forgot-wa-ip:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($key, 1)) {
+            return $this->fail('انتظر '.RateLimiter::availableIn($key).' ثانية قبل طلب رمز جديد.', 429);
+        }
+        if (RateLimiter::tooManyAttempts($ipKey, 5)) {
+            return $this->fail('طلبات كثيرة. حاول بعد '.ceil(RateLimiter::availableIn($ipKey) / 60).' دقيقة.', 429);
+        }
+        RateLimiter::hit($key, 60);
+        RateLimiter::hit($ipKey, 30 * 60);
+
+        $c = Customer::where('phone_country', $country)->where('phone', $phone)->first();
+        if ($c && $c->status === 'active') {
+            $code = (string) random_int(100000, 999999);
+            Cache::put($this->otpKey($country, $phone), ['id' => $c->id, 'hash' => Hash::make($code), 'tries' => 0], now()->addMinutes(10));
+            $dial = (string) DB::table('countries')->where('code', $country)->value('dial_code');
+            $store = $this->store()['name'];
+            $err = $wa->send('+'.$dial.$phone, 'otp', ['code' => $code, 'store' => $store, 'name' => $this->firstName($c)], [$code]);
+            if ($err) {
+                Log::warning('[reset_whatsapp] تعذّر إرسال رمز الاستعادة للعميل '.$c->id.': '.$err);
+            }
+            Activity::log('password_reset_request', 'عن طريق واتساب', null, null, ['via' => 'whatsapp'], $c->id);
+        }
+
+        return response()->json(['message' => 'إذا كان الرقم مسجّلاً لدينا، سيصلك رمز من 6 أرقام على واتساب خلال لحظات.']);
+    }
+
+    /**
+     * POST /api/account/forgot-phone/verify {phone, phone_country, code}
+     * رمز صحيح ← نفتح نموذج كلمة المرور الجديدة (نفس خطوة رابط البريد)
+     */
+    public function verifyPhoneCode(Request $request): JsonResponse
+    {
+        [$country, $phone] = $this->phoneInput($request);
+        $code = preg_replace('/\D/', '', (string) $request->input('code'));
+        if (strlen($code) !== 6) {
+            throw ValidationException::withMessages(['code' => 'اكتب الرمز المكوّن من 6 أرقام.']);
+        }
+        $k = $this->otpKey($country, $phone);
+        $r = Cache::get($k);
+        if (! $r) {
+            return $this->fail('انتهت صلاحية الرمز أو لم يُطلب. اطلب رمزاً جديداً.', 410);
+        }
+        if (! Hash::check($code, $r['hash'])) {
+            $r['tries']++;
+            if ($r['tries'] >= 5) {
+                Cache::forget($k);
+                Activity::log('login_failed', 'رمز واتساب خاطئ 5 مرات', null, null, ['reason' => 'otp_locked'], $r['id']);
+
+                return $this->fail('أخطأت في الرمز 5 مرات. اطلب رمزاً جديداً.', 429);
+            }
+            Cache::put($k, $r, now()->addMinutes(10));
+
+            throw ValidationException::withMessages(['code' => 'الرمز غير صحيح. تبقّى '.(5 - $r['tries']).' محاولات.']);
+        }
+        Cache::forget($k);
+        $c = Customer::find($r['id']);
+        if (! $c || $c->status !== 'active') {
+            return $this->fail('تعذّر استعادة هذا الحساب. تواصل مع المتجر.', 403);
+        }
+        $request->session()->put('customer_reset', ['id' => $c->id, 'until' => now()->addMinutes(20)->timestamp, 'via' => 'whatsapp']);
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function phoneInput(Request $request): array
+    {
+        $d = $request->validate([
+            'phone' => ['required', 'string', 'max:20'],
+            'phone_country' => ['required', 'string', 'size:2'],
+        ], ['phone.required' => 'اكتب رقم الجوال.', 'phone_country.*' => 'اختر الدولة.']);
+        $phone = ltrim(preg_replace('/\D/', '', $d['phone']), '0');
+        if (strlen($phone) < 7 || strlen($phone) > 12) {
+            throw ValidationException::withMessages(['phone' => 'رقم الجوال غير صحيح.']);
+        }
+
+        return [strtoupper($d['phone_country']), $phone];
+    }
+
+    private function otpKey(string $country, string $phone): string
+    {
+        return 'cust-reset-otp:'.sha1($country.'|'.$phone);
+    }
+
     /** GET /account/verify/{id} — رابط التفعيل في البريد */
     public function verify(Request $request, int $id): RedirectResponse
     {
@@ -242,7 +341,7 @@ class CustomerAuthController extends Controller
         if ($c->status === 'active') {
             $this->loginNow($request, $c, false);
         }
-        \App\Services\Activity::log('email_verified', null, null, null, [], $c->id);
+        Activity::log('email_verified', null, null, null, [], $c->id);
 
         return redirect('/account?verified=1');
     }
@@ -274,12 +373,12 @@ class CustomerAuthController extends Controller
             'password.numbers' => 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل.',
         ]);
         $c->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
-        if (! $c->isVerified()) {
-            $c->forceFill(['email_verified_at' => now()])->save();   // فتح رابط البريد يثبت ملكيته
+        if (! $c->isVerified() && ($r['via'] ?? 'email') === 'email') {
+            $c->forceFill(['email_verified_at' => now()])->save();   // فتح رابط البريد يثبت ملكيته (رمز واتساب لا يثبت البريد)
         }
         $request->session()->forget('customer_reset');
         $this->loginNow($request, $c, false);
-        \App\Services\Activity::log('password_reset', null, null, null, [], $c->id);
+        Activity::log('password_reset', ($r['via'] ?? 'email') === 'whatsapp' ? 'عن طريق واتساب' : 'عن طريق البريد', null, null, [], $c->id);
 
         return response()->json(['customer' => $c->toPublic(), 'message' => 'تم تغيير كلمة المرور، وتم تسجيل دخولك.']);
     }

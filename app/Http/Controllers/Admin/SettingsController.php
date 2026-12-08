@@ -3,10 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\StoreEmail;
 use App\Services\Settings;
+use App\Services\Site;
+use App\Services\StoreMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /** إعدادات المتجر في لوحة التحكم */
 class SettingsController extends Controller
@@ -20,7 +27,7 @@ class SettingsController extends Controller
             'store' => $this->settings->get('store'),
             'customer_accounts' => $this->settings->get('customer_accounts'),
             'store_status' => $this->settings->get('store_status'),
-            'features' => $this->settings->get('features') + ['waiting_alerts' => \Illuminate\Support\Facades\Schema::hasTable('stock_alerts') ? DB::table('stock_alerts')->count() : 0],
+            'features' => $this->settings->get('features') + ['waiting_alerts' => Schema::hasTable('stock_alerts') ? DB::table('stock_alerts')->count() : 0],
             'shipping' => $this->settings->get('shipping'),
             'country_names' => Settings::COUNTRY_NAMES,
             'mail' => $this->mailPublic(),
@@ -38,14 +45,14 @@ class SettingsController extends Controller
     }
 
     /** POST /api/admin/settings/test-mail — رسالة تجريبية للتأكد من إعدادات البريد */
-    public function testMail(Request $request, \App\Services\StoreMailer $mailer): JsonResponse
+    public function testMail(Request $request, StoreMailer $mailer): JsonResponse
     {
         $to = $request->validate(['to' => ['required', 'email']], ['to.*' => 'اكتب بريداً صحيحاً لإرسال الرسالة التجريبية.'])['to'];
         if (! $mailer->configured()) {
             return response()->json(['error' => ['message' => 'احفظ إعدادات البريد أولاً (الخادم وبريد المرسل).']], 422);
         }
         $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
-        $err = $mailer->send($to, new \App\Mail\StoreEmail(
+        $err = $mailer->send($to, new StoreEmail(
             subjectLine: "رسالة تجريبية من {$store}",
             heading: 'إعدادات البريد تعمل ✓',
             lines: ['هذه رسالة تجريبية من لوحة التحكم.', 'إذا وصلتك، فرسائل تفعيل الحسابات واستعادة كلمة المرور ستصل لعملائك أيضاً.'],
@@ -53,7 +60,7 @@ class SettingsController extends Controller
         ));
 
         return $err
-            ? response()->json(['error' => ['message' => 'تعذّر الإرسال: '.\Illuminate\Support\Str::limit($err, 200)]], 422)
+            ? response()->json(['error' => ['message' => 'تعذّر الإرسال: '.Str::limit($err, 200)]], 422)
             : response()->json(['message' => "تم إرسال رسالة تجريبية إلى {$to}. تحقق من البريد الوارد والرسائل غير المرغوبة."]);
     }
 
@@ -68,13 +75,13 @@ class SettingsController extends Controller
         ]);
         $src = @imagecreatefromstring((string) file_get_contents($request->file('file')->getRealPath()));
         if (! $src) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['file' => 'تعذّرت قراءة الصورة.']);
+            throw ValidationException::withMessages(['file' => 'تعذّرت قراءة الصورة.']);
         }
         $dir = public_path('uploads/store');
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-        $name = 'logo-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10));
+        $name = 'logo-'.Str::lower(Str::random(10));
         $w = imagesx($src);
         $h = imagesy($src);
         foreach ([512 => "{$name}.png", 192 => "{$name}-192.png"] as $size => $file) {
@@ -100,7 +107,8 @@ class SettingsController extends Controller
         }
         $store = $this->settings->set('store', ['logo' => "uploads/store/{$name}.png", 'logo_small' => "uploads/store/{$name}-192.png"]);
 
-        \App\Services\Site::flush();
+        Site::flush();
+
         return response()->json(['store' => $store, 'message' => 'تم حفظ الشعار. سيظهر في رسائل البريد والفواتير.']);
     }
 
@@ -115,7 +123,8 @@ class SettingsController extends Controller
         }
         $store = $this->settings->set('store', ['logo' => Settings::DEFAULTS['store']['logo'], 'logo_small' => Settings::DEFAULTS['store']['logo_small']]);
 
-        \App\Services\Site::flush();
+        Site::flush();
+
         return response()->json(['store' => $store, 'message' => 'تم الرجوع للشعار الافتراضي.']);
     }
 
@@ -130,6 +139,7 @@ class SettingsController extends Controller
             'customer_accounts.login_enabled' => ['required', 'boolean'],
             'customer_accounts.register_enabled' => ['required', 'boolean'],
             'customer_accounts.email_verification' => ['sometimes', 'boolean'],
+            'customer_accounts.reset_whatsapp' => ['sometimes', 'boolean'],
             // البريد الصادر
             'mail' => ['sometimes', 'array'],
             'mail.host' => ['nullable', 'string', 'max:150', 'regex:/^[A-Za-z0-9.-]+$/'],
@@ -190,10 +200,10 @@ class SettingsController extends Controller
             $countries = array_intersect_key($sh['countries'] ?? [], array_flip(array_diff(array_keys(Settings::COUNTRY_NAMES), ['KW'])));
             $anyCountry = ! empty($sh['kw']['enabled']) || collect($countries)->contains(fn ($c) => ! empty($c['enabled']));
             if (! $anyCountry) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['shipping' => 'فعّل الشحن لدولة واحدة على الأقل.']);
+                throw ValidationException::withMessages(['shipping' => 'فعّل الشحن لدولة واحدة على الأقل.']);
             }
             if (! empty($sh['kw']['enabled']) && empty($sh['kw']['express_enabled']) && empty($sh['kw']['standard_enabled'])) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['shipping.kw.standard_enabled' => 'فعّل طريقة توصيل واحدة على الأقل داخل الكويت.']);
+                throw ValidationException::withMessages(['shipping.kw.standard_enabled' => 'فعّل طريقة توصيل واحدة على الأقل داخل الكويت.']);
             }
             $num = fn ($v) => $v === null || $v === '' ? null : round((float) $v, 3);
             $shipping = $this->settings->set('shipping', [
@@ -225,6 +235,7 @@ class SettingsController extends Controller
             'login_enabled' => (bool) $data['customer_accounts']['login_enabled'],
             'register_enabled' => (bool) $data['customer_accounts']['register_enabled'],
             'email_verification' => (bool) ($data['customer_accounts']['email_verification'] ?? $this->settings->get('customer_accounts')['email_verification']),
+            'reset_whatsapp' => (bool) ($data['customer_accounts']['reset_whatsapp'] ?? $this->settings->get('customer_accounts')['reset_whatsapp'] ?? true),
         ]);
         if (isset($data['features'])) {
             $this->settings->set('features', [
@@ -242,13 +253,13 @@ class SettingsController extends Controller
                 'encryption' => $m['encryption'] ?? 'tls',
                 'username' => trim((string) ($m['username'] ?? '')),
                 // كلمة المرور: فارغة = بدون تغيير
-                'password' => ($m['password'] ?? '') !== '' ? \Illuminate\Support\Facades\Crypt::encryptString($m['password']) : $cur['password'],
+                'password' => ($m['password'] ?? '') !== '' ? Crypt::encryptString($m['password']) : $cur['password'],
                 'from_address' => trim((string) ($m['from_address'] ?? '')),
                 'from_name' => trim((string) ($m['from_name'] ?? '')),
             ]);
         }
 
-        \App\Services\Site::flush();
+        Site::flush();
         // سجل العمليات: من غيّر الإعدادات ومتى
         DB::table('audit_log')->insert([
             'admin_id' => $request->user('admin')->id,

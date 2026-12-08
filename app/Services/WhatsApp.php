@@ -36,6 +36,17 @@ class WhatsApp
         };
     }
 
+    /** استعادة كلمة المرور برمز على واتساب: مفعّلة من الإعدادات وواتساب مضبوط (Meta يحتاج قالب الرمز) */
+    public function otpReady(): bool
+    {
+        if (empty($this->settings->get('customer_accounts')['reset_whatsapp'] ?? true) || ! $this->configured()) {
+            return false;
+        }
+        $c = $this->cfg();
+
+        return $c['provider'] !== 'meta' || trim((string) ($c['meta_tpl_otp'] ?? '')) !== '';
+    }
+
     // ===== Evolution API =====
 
     /** طلب إلى Evolution API (المفتاح العام في رأس apikey) */

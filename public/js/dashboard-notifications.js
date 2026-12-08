@@ -29,7 +29,7 @@
     $('ntUTokHint').textContent = cfg.has_ultramsg_token ? 'محفوظ ✓ — اتركه فارغاً لعدم التغيير' : '';
     $('ntMPhone').value = cfg.meta_phone_id || ''; $('ntMTok').value = ''; $('ntMLang').value = cfg.meta_lang || 'ar';
     $('ntMTokHint').textContent = cfg.has_meta_token ? 'محفوظ ✓ — اتركه فارغاً لعدم التغيير' : '';
-    $('ntTplM').value = cfg.meta_tpl_merchant || ''; $('ntTplP').value = cfg.meta_tpl_placed || ''; $('ntTplS').value = cfg.meta_tpl_status || '';
+    $('ntTplM').value = cfg.meta_tpl_merchant || ''; $('ntTplP').value = cfg.meta_tpl_placed || ''; $('ntTplS').value = cfg.meta_tpl_status || ''; $('ntTplO').value = cfg.meta_tpl_otp || '';
     $('ntNums').value = (cfg.merchant_numbers || []).join('\n');
     $('ntEmails').value = (cfg.merchant_emails || []).join('\n');
     $('ntEmailsHint').textContent = r.store_email ? `إذا تركته فارغاً يُرسل إلى بريد المتجر: ${r.store_email}` : 'إذا تركته فارغاً يُرسل إلى بريد المتجر في الإعدادات العامة (غير مكتوب حالياً).';
@@ -65,7 +65,7 @@
       ultramsg_instance: $('ntUInst').value.trim(), ultramsg_token: $('ntUTok').value.trim(),
       evo_url: $('ntEUrl').value.trim(), evo_key: $('ntEKey').value.trim(), evo_instance: $('ntEInst').value.trim(),
       meta_phone_id: $('ntMPhone').value.trim(), meta_token: $('ntMTok').value.trim(), meta_lang: $('ntMLang').value.trim() || 'ar',
-      meta_tpl_merchant: $('ntTplM').value.trim(), meta_tpl_placed: $('ntTplP').value.trim(), meta_tpl_status: $('ntTplS').value.trim(),
+      meta_tpl_merchant: $('ntTplM').value.trim(), meta_tpl_placed: $('ntTplP').value.trim(), meta_tpl_status: $('ntTplS').value.trim(), meta_tpl_otp: $('ntTplO').value.trim(),
       merchant_numbers: $('ntNums').value.split(/[\n,]+/).map(x => x.replace(/[^\d+]/g, '')).filter(Boolean),
       merchant_emails: $('ntEmails').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean),
       tpl_merchant: $('ntTMerchant').value, tpl_placed: $('ntTPlaced').value, tpl_status: $('ntTStatus').value

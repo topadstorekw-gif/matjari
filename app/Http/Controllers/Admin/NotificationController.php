@@ -61,6 +61,7 @@ class NotificationController extends Controller
             'meta_tpl_merchant' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]*$/'],
             'meta_tpl_placed' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]*$/'],
             'meta_tpl_status' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]*$/'],
+            'meta_tpl_otp' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]*$/'],
             'merchant_whatsapp' => ['required', 'boolean'],
             'merchant_numbers' => ['present', 'array', 'max:5'],
             'merchant_numbers.*' => ['string', 'regex:/^\+?\d{8,15}$/'],
@@ -81,6 +82,7 @@ class NotificationController extends Controller
             'meta_tpl_merchant.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
             'meta_tpl_placed.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
             'meta_tpl_status.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
+            'meta_tpl_otp.regex' => 'اسم القالب: حروف إنجليزية صغيرة وأرقام و _ فقط.',
             'merchant_numbers.max' => 'الحد الأقصى 5 أرقام.',
             'merchant_emails.max' => 'الحد الأقصى 5 عناوين.',
             'merchant_emails.*.email' => 'بريد إلكتروني غير صحيح.',
@@ -94,7 +96,7 @@ class NotificationController extends Controller
         }
         $d['merchant_numbers'] = array_values(array_unique(array_map(fn ($n) => '+'.WhatsApp::number($n), $d['merchant_numbers'])));
         $d['merchant_emails'] = array_values(array_unique(array_map(fn ($e) => strtolower(trim($e)), $d['merchant_emails'])));
-        foreach (['ultramsg_instance', 'meta_phone_id', 'meta_lang', 'meta_tpl_merchant', 'meta_tpl_placed', 'meta_tpl_status', 'evo_url', 'evo_instance'] as $k) {
+        foreach (['ultramsg_instance', 'meta_phone_id', 'meta_lang', 'meta_tpl_merchant', 'meta_tpl_placed', 'meta_tpl_status', 'meta_tpl_otp', 'evo_url', 'evo_instance'] as $k) {
             $d[$k] = trim((string) ($d[$k] ?? ''));
         }
         $d['evo_url'] = rtrim($d['evo_url'], '/');

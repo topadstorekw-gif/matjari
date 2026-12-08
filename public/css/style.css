@@ -2327,3 +2327,11 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .cg-about h2 { margin: 0 0 10px; font-size: 18px; }
 .cg-about p { margin: 0 0 10px; color: #374151; font-size: 14.5px; line-height: 1.9; }
 .cg-about p:last-child { margin-bottom: 0; }
+/* نسيت كلمة المرور: اختيار البريد أو واتساب */
+.auth-panel .ap-via { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #f3f4f6; border-radius: 10px; }
+.auth-panel .ap-via button { border: 0; background: none; padding: 9px 8px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: #4b5563; cursor: pointer; }
+.auth-panel .ap-via button[aria-selected="true"] { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.auth-panel .ap-ico.ap-wa { background: #dcfce7; }
+.auth-panel .ap-ico.ap-wa svg { stroke: #16a34a; }
+.auth-panel .ap-code { text-align: center; letter-spacing: .5em; font-size: 22px; font-weight: 700; }
+.auth-panel .link-btn:disabled { opacity: .55; cursor: default; }

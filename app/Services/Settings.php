@@ -25,6 +25,7 @@ class Settings
             'login_enabled' => true,      // السماح للعملاء بتسجيل الدخول
             'register_enabled' => true,   // السماح بفتح حسابات جديدة
             'email_verification' => true, // الحساب الجديد لا يعمل إلا بعد تفعيله من رابط البريد
+            'reset_whatsapp' => true,     // استعادة كلمة المرور برمز يصل على واتساب (يعمل فقط إذا كان واتساب مضبوطاً)
         ],
         // البريد الصادر (SMTP) لرسائل التفعيل واستعادة كلمة المرور
         'mail' => [
@@ -81,7 +82,7 @@ class Settings
             'ultramsg_instance' => '', 'ultramsg_token' => '',              // التوكن مشفّر
             'evo_url' => '', 'evo_key' => '', 'evo_instance' => 'topad',     // Evolution API على سيرفرك (المفتاح مشفّر)
             'meta_phone_id' => '', 'meta_token' => '', 'meta_lang' => 'ar', // التوكن مشفّر
-            'meta_tpl_merchant' => '', 'meta_tpl_placed' => '', 'meta_tpl_status' => '',
+            'meta_tpl_merchant' => '', 'meta_tpl_placed' => '', 'meta_tpl_status' => '', 'meta_tpl_otp' => '',
             // للتاجر
             'merchant_whatsapp' => true,
             'merchant_numbers' => [],              // ["+96551234567", ...]
@@ -94,6 +95,7 @@ class Settings
             // نصوص الرسائل (للمزود UltraMsg و Evolution API)
             'tpl_merchant' => "🛒 طلب جديد {number}\nالعميل: {full_name} — {phone}\nالدولة: {country}\nالإجمالي: {total}\nالمنتجات:\n{items}\n\nفتح الطلب: {admin_link}",
             'tpl_placed' => "مرحباً {name} 👋\nتم استلام طلبك رقم {number} من {store} بنجاح ✅\n\nالإجمالي: {total} ({payment})\nالتوصيل المتوقع: {eta}\n\nتفاصيل الطلب والفاتورة:\n{link}\n\nشكراً لتسوقك معنا 💛",
+            'tpl_otp' => "رمز استعادة كلمة المرور في {store}: *{code}*\nالرمز صالح لمدة 10 دقائق.\n\nلا تشارك هذا الرمز مع أي أحد. إذا لم تطلبه تجاهل الرسالة.",
             'tpl_status' => "مرحباً {name}،\nتم تحديث حالة طلبك {number} إلى: *{status}*\n{note}\nتفاصيل الطلب:\n{link}\n\n{store}",
         ],
         // إشعارات تطبيق الجوال (Firebase): حساب الخدمة مشفّر، وإعدادات التطبيق من ملفات Firebase
@@ -193,6 +195,7 @@ class Settings
             'contact_phone' => $store['phone'],
             'login_enabled' => (bool) $accounts['login_enabled'],
             'register_enabled' => (bool) $accounts['register_enabled'],
+            'reset_whatsapp' => app(WhatsApp::class)->otpReady(),
         ];
     }
 

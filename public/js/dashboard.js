@@ -61,7 +61,7 @@
 
   const setToggle = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on); };
   const isOn = btn => btn.getAttribute('aria-checked') === 'true';
-  function updateWarn() { $('accountsWarn').hidden = toggles.filter(t => t.dataset.key !== 'email_verification').some(isOn); }
+  function updateWarn() { $('accountsWarn').hidden = toggles.filter(t => ['login_enabled', 'register_enabled'].includes(t.dataset.key)).some(isOn); }
   function settingsMsg(text, type) { const m = $('settingsMsg'); m.textContent = text; m.className = 'save-msg ' + (type || ''); }
 
   toggles.forEach(btn => btn.addEventListener('click', () => {

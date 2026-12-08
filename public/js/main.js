@@ -486,17 +486,45 @@ const CustomerAuth = (function () {
     p.querySelector('.ap-back').addEventListener('click', () => { clearTimeout(timer); closePanel(box); switchTab(box, 'login'); });
   }
 
-  function forgotPanel(box) {
+  function forgotPanel(box, via) {
+    const wa = !!window.StoreSettings?.reset_whatsapp;
+    via = wa && via === 'wa' ? 'wa' : 'email';
     const p = panel(box, `<div class="ap-ico"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
       <h3>نسيت كلمة المرور؟</h3>
-      <p>اكتب بريدك الإلكتروني، وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.</p>
+      ${wa ? `<div class="ap-via" role="tablist" aria-label="طريقة الاستعادة">
+        <button type="button" role="tab" data-via="email" aria-selected="${via === 'email'}">البريد الإلكتروني</button>
+        <button type="button" role="tab" data-via="wa" aria-selected="${via === 'wa'}">واتساب</button>
+      </div>` : ''}
+      ${via === 'email' ? `<p>اكتب بريدك الإلكتروني، وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.</p>
       <form class="ap-form" novalidate>
         <div class="field"><label for="fgEmail">البريد الإلكتروني</label><input type="email" id="fgEmail" autocomplete="email" placeholder="name@example.com" required><small class="err">أدخل بريداً إلكترونياً صحيحاً</small></div>
         <button type="submit" class="btn-primary">إرسال الرابط</button>
         <p class="form-msg" role="status"></p>
-      </form>
+      </form>` : `<p>اكتب رقم جوالك المسجّل في حسابك، وسنرسل لك رمزاً من 6 أرقام على واتساب.</p>
+      <form class="ap-form" novalidate>
+        <div class="field"><label for="fgPhone">رقم الجوال</label>
+          <div class="phone-field" data-default="${escT(document.querySelector('#loginPhone')?.closest('.phone-field')?.dataset.country || 'KW')}"><input type="tel" id="fgPhone" inputmode="numeric" autocomplete="tel-national"></div>
+          <small class="err">أدخل رقم جوال صحيح</small></div>
+        <button type="submit" class="btn-primary">إرسال الرمز على واتساب</button>
+        <p class="form-msg" role="status"></p>
+      </form>`}
       <button type="button" class="link-btn ap-back">الرجوع لتسجيل الدخول</button>`);
+    p.querySelectorAll('[data-via]').forEach(b => b.addEventListener('click', () => { if (b.dataset.via !== via) forgotPanel(box, b.dataset.via); }));
+    p.querySelector('.ap-back').addEventListener('click', () => { closePanel(box); switchTab(box, 'login'); });
     const f = p.querySelector('form');
+    f.addEventListener('input', () => f.querySelector('.field').classList.remove('invalid'));
+    if (via === 'wa') {
+      const pf = f.querySelector('.phone-field'); initPhoneField(pf);
+      f.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!pf.isValid()) { f.querySelector('.field').classList.add('invalid'); return; }
+        busy(f, true, 'جارٍ الإرسال…');
+        const phone = { phone: pf.querySelector('input').value, phone_country: pf.country().code };
+        try { const r = await Api.post('account/forgot-phone', phone); codePanel(box, phone, pf.fullNumber(), r.message); }
+        catch (err) { say(f, escT(err.message)); busy(f, false); }
+      });
+      return;
+    }
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const email = f.querySelector('input').value.trim();
@@ -506,8 +534,49 @@ const CustomerAuth = (function () {
       catch (err) { say(f, escT(err.message)); }
       finally { busy(f, false); }
     });
-    f.addEventListener('input', () => f.querySelector('.field').classList.remove('invalid'));
-    p.querySelector('.ap-back').addEventListener('click', () => { closePanel(box); switchTab(box, 'login'); });
+  }
+
+  // رمز واتساب (6 أرقام) ← ثم نموذج كلمة المرور الجديدة
+  function codePanel(box, phone, full, note) {
+    const p = panel(box, `<div class="ap-ico ap-wa"><svg viewBox="0 0 24 24"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.4-4.2a8.5 8.5 0 1 1 15.6-4.6Z"/><path d="M9 9.2c.3 1.6 1.9 3.6 3.8 4.4l1.1-1 1.6.7-.3 1.4c-2.6.4-6.5-2.9-6.9-5.6l1.3-.5.7 1.6-1.3-1Z"/></svg></div>
+      <h3>أدخل الرمز</h3>
+      <p>${escT(note)}<br><b dir="ltr">${escT(full)}</b></p>
+      <form class="ap-form" novalidate>
+        <div class="field"><label for="fgCode">الرمز (6 أرقام)</label><input type="text" id="fgCode" class="ap-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="••••••"><small class="err">اكتب الرمز المكوّن من 6 أرقام</small></div>
+        <button type="submit" class="btn-primary">تأكيد الرمز</button>
+        <p class="form-msg" role="status"></p>
+      </form>
+      <button type="button" class="link-btn ap-resend">إعادة إرسال الرمز</button>
+      <button type="button" class="link-btn ap-change">تغيير الرقم</button>`);
+    const f = p.querySelector('form'), inp = f.querySelector('input'), rs = p.querySelector('.ap-resend');
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 6); f.querySelector('.field').classList.remove('invalid');
+      if (inp.value.length === 6) f.requestSubmit();
+    });
+    let left = 60, timer;
+    const tick = () => {
+      if (left > 0) { rs.disabled = true; rs.textContent = `إعادة إرسال الرمز بعد ${left} ثانية`; left--; timer = setTimeout(tick, 1000); }
+      else { rs.disabled = false; rs.textContent = 'إعادة إرسال الرمز'; }
+    };
+    tick();
+    rs.addEventListener('click', async () => {
+      rs.disabled = true;
+      try { const r = await Api.post('account/forgot-phone', phone); say(f, '✓ ' + escT(r.message), 'ok'); left = 60; tick(); }
+      catch (err) { say(f, escT(err.message)); rs.disabled = false; }
+    });
+    p.querySelector('.ap-change').addEventListener('click', () => { clearTimeout(timer); forgotPanel(box, 'wa'); });
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (inp.value.length !== 6) { f.querySelector('.field').classList.add('invalid'); return; }
+      busy(f, true, 'جارٍ التحقق…');
+      try { await Api.post('account/forgot-phone/verify', { ...phone, code: inp.value }); clearTimeout(timer); resetPanel(box); }
+      catch (err) {
+        say(f, escT(err.fields?.code ? [].concat(err.fields.code)[0] : err.message));
+        if (err.status === 410 || err.status === 429) { inp.disabled = true; f.querySelector('[type=submit]').hidden = true; left = 0; clearTimeout(timer); tick(); }
+        else { inp.select(); }
+        busy(f, false);
+      }
+    });
   }
 
   function resetPanel(box) {
