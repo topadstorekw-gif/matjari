@@ -101,6 +101,7 @@ class Settings
             'merchant_emails' => [],               // فارغ = بريد المتجر في الإعدادات العامة
             // للعميل
             'customer_placed' => true,
+            'customer_invoice' => true,            // إرسال الفاتورة PDF كملف بعد رسالة تأكيد الطلب (Evolution / UltraMsg)
             'customer_status' => true,
             // نصوص الرسائل (للمزود UltraMsg و Evolution API)
             'tpl_merchant' => "🛒 طلب جديد {number}\nالعميل: {full_name} — {phone}\nالدولة: {country}\nالإجمالي: {total}\nالمنتجات:\n{items}\n\nفتح الطلب: {admin_link}",

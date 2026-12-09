@@ -184,6 +184,7 @@
               <button type="button" class="btn o danger" id="orDelete">حذف</button>
             </div>
           </div>
+          <p class="hint warn" id="orInvWarn" hidden></p>
           <p class="save-msg cu-vmsg" id="orVMsg" role="status"></p>
 
           <div class="or-grid">
@@ -1293,6 +1294,10 @@
             <div class="sw-row">
               <div><b id="lblNtCp">تأكيد الطلب</b><p>يصل للعميل بعد الطلب مباشرة، مع رابط الطلب والفاتورة.</p></div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblNtCp" data-n="customer_placed"></button>
+            </div>
+            <div class="sw-row" data-ultra>
+              <div><b id="lblNtCi">إرسال الفاتورة PDF</b><p>بعد رسالة تأكيد الطلب يصل للعميل ملف الفاتورة PDF على واتساب.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblNtCi" data-n="customer_invoice"></button>
             </div>
             <div class="fld nt-tpl" data-ultra><label for="ntTPlaced">نص رسالة تأكيد الطلب</label><textarea class="fi" id="ntTPlaced" rows="7" maxlength="1500"></textarea><small class="ferr" data-err="tpl_placed"></small></div>
             <div class="sw-row">

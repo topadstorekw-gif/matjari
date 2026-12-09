@@ -172,6 +172,17 @@ class OrderNotifier
         $err = $wa->send($data['customer']['phone'], $event, $vars, $params);
         $this->lastWhatsApp = $err ?: true;
         $log('order.whatsapp', ['kind' => $kind, 'to' => $data['customer']['phone'], 'ok' => ! $err, 'error' => $err]);
+        // فاتورة PDF كملف بعد رسالة تأكيد الطلب (Evolution / UltraMsg)
+        if (! $err && $kind === 'placed' && ! empty($cfg['customer_invoice']) && $wa->canSendDocuments()) {
+            try {
+                $pdf = \App\Services\InvoicePdf::render($data);
+                $e2 = $wa->sendDocument($data['customer']['phone'], $pdf, \App\Services\InvoicePdf::filename($data), "فاتورة طلبك رقم {$data['number']} 🧾");
+            } catch (\Throwable $e) {
+                report($e);
+                $e2 = 'تعذّر إنشاء الفاتورة PDF.';
+            }
+            $log('order.whatsapp', ['kind' => 'invoice', 'to' => $data['customer']['phone'], 'ok' => ! $e2, 'error' => $e2]);
+        }
     }
 
     /** بعد إرسال الرد للمتصفح (لا ينتظر العميل اتصال البريد) */

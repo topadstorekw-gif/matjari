@@ -71,4 +71,6 @@
   App\Services\InvoicePdf (render/html/filename؛ الصور من public فقط وwebp يُحوّل PNG) + القالب resources/views/invoice-pdf.blade.php
   (بيانات OrderController::present). العميل: GET /api/orders/invoice.pdf?n=&k=[&download=1] (نفس مفتاح رابط الطلب؛ أزرار في صفحة الطلب
   أسفل الفاتورة وفي «طلباتي» invoice_pdf_url). المدير/التطبيق: GET admin/orders/{id}/invoice.pdf (زر «طباعة الفاتورة» بإطار مخفي على الكمبيوتر،
-  وفتح تبويب على الجوال + «تحميل PDF»). مرفق تلقائي في بريد placed/updated/admin_new (OrderEmail::attachments؛ يُرسل بدونه عند الخطأ). اختبار InvoicePdfTest.
+  وفتح تبويب على الجوال + «تحميل PDF»). مرفق تلقائي في بريد placed/updated/admin_new (OrderEmail::attachments؛ يُرسل بدونه عند الخطأ).
+  واتساب: بعد رسالة تأكيد الطلب يُرسل الملف (WhatsApp::sendDocument — Evolution message/sendMedia أو UltraMsg messages/document؛ Meta لا)، خيار
+  notifications.customer_invoice. صور webp تُحوّل PNG مصغّرة (GD أو Imagick)؛ InvoicePdf::problems() يظهر كتحذير في صفحة الطلب باللوحة. اختبار InvoicePdfTest.

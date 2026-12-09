@@ -105,6 +105,58 @@ class InvoicePdfTest extends TestCase
         }
     }
 
+    public function test_whatsapp_sends_invoice_pdf_after_order_confirmation(): void
+    {
+        app(\App\Services\Settings::class)->set('notifications', [
+            'whatsapp_enabled' => true, 'provider' => 'evolution', 'evo_url' => 'http://127.0.0.1:8080',
+            'evo_key' => \Illuminate\Support\Facades\Crypt::encryptString('k-1'), 'evo_instance' => 'topad', 'customer_placed' => true,
+        ]);
+        $sent = [];
+        \Illuminate\Support\Facades\Http::fake(function ($req) use (&$sent) {
+            $sent[] = [$req->url(), $req->data()];
+
+            return \Illuminate\Support\Facades\Http::response(['key' => ['id' => 'x']], 201);
+        });
+        app(\App\Services\OrderNotifier::class)->send($this->order->id, 'placed');
+        $this->assertCount(2, $sent);
+        $this->assertStringEndsWith('/message/sendText/topad', $sent[0][0]);
+        $this->assertStringEndsWith('/message/sendMedia/topad', $sent[1][0]);
+        $doc = $sent[1][1];
+        $this->assertSame(['96551234567', 'document', 'application/pdf', 'invoice-482915.pdf'], [$doc['number'], $doc['mediatype'], $doc['mimetype'], $doc['fileName']]);
+        $this->assertStringStartsWith('%PDF', base64_decode($doc['media']));
+        $this->assertTrue(DB::table('audit_log')->where('action', 'order.whatsapp')->where('details', 'like', '%"kind":"invoice"%"ok":true%')->exists());
+
+        // إيقاف خيار الفاتورة: رسالة نصية فقط
+        app(\App\Services\Settings::class)->set('notifications', ['customer_invoice' => false]);
+        $sent = [];
+        app(\App\Services\OrderNotifier::class)->send($this->order->id, 'placed');
+        $this->assertCount(1, $sent);
+        // تحديث الحالة لا يرسل الفاتورة
+        app(\App\Services\Settings::class)->set('notifications', ['customer_invoice' => true]);
+        $sent = [];
+        app(\App\Services\OrderNotifier::class)->send($this->order->id, 'status');
+        $this->assertCount(1, $sent);
+    }
+
+    public function test_webp_product_image_is_embedded(): void
+    {
+        $dir = public_path('uploads/test-inv');
+        @mkdir($dir, 0775, true);
+        $im = imagecreatetruecolor(400, 300);
+        imagewebp($im, $dir.'/p.webp');
+        try {
+            $d = $this->present();
+            $d['items'] = collect($d['items'])->map(fn ($i) => ['image' => 'uploads/test-inv/p.webp'] + $i)->all();
+            $html = \App\Services\InvoicePdf::html($d);
+            $this->assertStringContainsString('data:image/png;base64,', $html);
+            $d['items'] = collect($d['items'])->map(fn ($i) => array_merge($i, ['image' => url('/uploads/test-inv/p.webp?v=2')]))->all();
+            $this->assertStringContainsString('data:image/png;base64,', \App\Services\InvoicePdf::html($d));
+        } finally {
+            @unlink($dir.'/p.webp');
+            @rmdir($dir);
+        }
+    }
+
     public function test_customer_account_lists_pdf_link(): void
     {
         $this->assertStringContainsString('/api/orders/invoice.pdf?n=482915&k=', app(OrderController::class)->pdfUrl($this->order));

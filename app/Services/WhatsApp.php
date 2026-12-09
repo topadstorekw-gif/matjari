@@ -171,6 +171,48 @@ class WhatsApp
      * يرسل رسالة. $event: merchant | placed | status — و$vars المتغيرات، و$params متغيرات قالب Meta بالترتيب
      * يرجع null عند النجاح أو سبب الفشل
      */
+    /** هل يدعم المزود إرسال ملف (فاتورة PDF)؟ Meta يحتاج قالباً خاصاً، فلا يُرسل عبره */
+    public function canSendDocuments(): bool
+    {
+        return $this->configured() && in_array($this->cfg()['provider'], ['evolution', 'ultramsg'], true);
+    }
+
+    /** إرسال ملف PDF (الفاتورة) مع نص قصير. null = نجح، أو سبب الفشل */
+    public function sendDocument(string $to, string $pdf, string $filename, string $caption = ''): ?string
+    {
+        if (! $this->canSendDocuments()) {
+            return 'مزود واتساب الحالي لا يدعم إرسال الملفات.';
+        }
+        $c = $this->cfg();
+        $num = self::number($to);
+        if (strlen($num) < 8) {
+            return 'رقم الجوال غير صحيح.';
+        }
+        try {
+            if ($c['provider'] === 'evolution') {
+                $r = $this->evo('post', 'message/sendMedia/'.$this->evoName(), [
+                    'number' => $num, 'mediatype' => 'document', 'mimetype' => 'application/pdf',
+                    'media' => base64_encode($pdf), 'fileName' => $filename, 'caption' => $caption,
+                ]);
+
+                return $r->failed() ? self::evoError($r) : null;
+            }
+            $r = Http::timeout(30)->asForm()->post('https://api.ultramsg.com/'.rawurlencode($c['ultramsg_instance']).'/messages/document', [
+                'token' => $this->secret($c['ultramsg_token']), 'to' => '+'.$num, 'filename' => $filename,
+                'document' => base64_encode($pdf), 'caption' => $caption,
+            ]);
+            if ($r->failed() || $r->json('error')) {
+                $err = $r->json('error');
+
+                return 'UltraMsg: '.mb_substr(is_array($err) ? json_encode($err, JSON_UNESCAPED_UNICODE) : (string) ($err ?: $r->body()), 0, 200);
+            }
+
+            return null;
+        } catch (Throwable $e) {
+            return 'تعذّر إرسال الملف عبر واتساب: '.mb_substr($e->getMessage(), 0, 150);
+        }
+    }
+
     public function send(string $to, string $event, array $vars, array $params = []): ?string
     {
         $c = $this->cfg();

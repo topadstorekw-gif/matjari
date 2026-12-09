@@ -92,6 +92,7 @@ class OrderController extends Controller
 
         return response()->json(['order' => $data + [
             'id' => $o->id,
+            'invoice_warnings' => \App\Services\InvoicePdf::problems(),
             'admin_notes' => $o->admin_notes,
             'customer_id' => $o->customer_id,
             'account' => $customer ? ['id' => $customer->id, 'name' => $customer->full_name, 'email' => $customer->email, 'status' => $customer->status] : null,

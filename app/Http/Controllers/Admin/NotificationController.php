@@ -70,6 +70,7 @@ class NotificationController extends Controller
             'merchant_emails' => ['present', 'array', 'max:5'],
             'merchant_emails.*' => ['email:rfc', 'max:150'],
             'customer_placed' => ['required', 'boolean'],
+            'customer_invoice' => ['sometimes', 'boolean'],
             'customer_status' => ['required', 'boolean'],
             'tpl_merchant' => ['required', 'string', 'max:1500'],
             'tpl_placed' => ['required', 'string', 'max:1500'],

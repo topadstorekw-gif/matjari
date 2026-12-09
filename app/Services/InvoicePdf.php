@@ -17,34 +17,92 @@ class InvoicePdf
         return 'invoice-'.preg_replace('/[^A-Za-z0-9\-]/', '', (string) $order['number']).'.pdf';
     }
 
-    /** الشعار كملف محلي (لا يجلب mPDF روابط خارجية) */
+    /**
+     * صورة من مجلد الموقع العام كملف أو data URI يفهمه mPDF (لا يجلب روابط خارجية).
+     * webp ← PNG عبر GD أو Imagick. مجلد uploads قد يكون رابطاً رمزياً، لذلك نرفض «..» بدل realpath.
+     */
     private static function logo(?string $url): ?string
     {
         if (! $url) {
             return null;
         }
-        $path = public_path(ltrim((string) parse_url($url, PHP_URL_PATH), '/'));
-        $real = realpath($path);
-        $root = realpath(public_path());
-        if (! $real || ! $root || ! str_starts_with($real, $root.DIRECTORY_SEPARATOR) || ! is_file($real)) {
+        $rel = ltrim(rawurldecode((string) parse_url($url, PHP_URL_PATH)), '/');
+        if ($rel === '' || preg_match('#(^|/)\.\.(/|$)#', $rel) || str_contains($rel, "\0")) {
             return null;
         }
-        $ext = strtolower(pathinfo($real, PATHINFO_EXTENSION));
-        if ($ext === 'webp' && function_exists('imagecreatefromwebp')) {   // mPDF لا يدعم webp: تحويل إلى PNG
-            $im = @imagecreatefromwebp($real);
-            if (! $im) {
-                return null;
+        $path = public_path($rel);
+        if (! is_file($path) || ! is_readable($path)) {
+            return null;
+        }
+        $data = @file_get_contents($path);
+        if ($data === false || $data === '') {
+            return null;
+        }
+        $type = self::sniff($data);
+        if (in_array($type, ['png', 'jpeg', 'gif'], true)) {
+            return $path;
+        }
+        if ($type !== 'webp') {
+            return null;
+        }
+        $png = self::webpToPng($path, $data);
+
+        return $png ? 'data:image/png;base64,'.base64_encode($png) : null;
+    }
+
+    /** نوع الصورة من أول بايتات الملف (الامتداد قد لا يطابق المحتوى) */
+    private static function sniff(string $d): ?string
+    {
+        return match (true) {
+            str_starts_with($d, "\x89PNG") => 'png',
+            str_starts_with($d, "\xFF\xD8") => 'jpeg',
+            str_starts_with($d, 'GIF8') => 'gif',
+            str_starts_with($d, 'RIFF') && substr($d, 8, 4) === 'WEBP' => 'webp',
+            default => null,
+        };
+    }
+
+    private static function webpToPng(string $path, string $data): ?string
+    {
+        $im = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false;
+        if (! $im && function_exists('imagecreatefromstring')) {
+            $im = @imagecreatefromstring($data);
+        }
+        if ($im) {
+            // تصغير الصورة الكبيرة (الفاتورة تعرضها صغيرة) ليبقى حجم الملف مناسباً للبريد وواتساب
+            $w = imagesx($im);
+            $h = imagesy($im);
+            if (max($w, $h) > 240) {
+                $r = 240 / max($w, $h);
+                $small = imagecreatetruecolor(max(1, (int) ($w * $r)), max(1, (int) ($h * $r)));
+                imagealphablending($small, false);
+                imagesavealpha($small, true);
+                imagecopyresampled($small, $im, 0, 0, 0, 0, imagesx($small), imagesy($small), $w, $h);
+                imagedestroy($im);
+                $im = $small;
             }
             imagesavealpha($im, true);
             ob_start();
-            imagepng($im);
+            imagepng($im, null, 6);
             $png = ob_get_clean();
             imagedestroy($im);
 
-            return 'data:image/png;base64,'.base64_encode($png);
+            return $png ?: null;
+        }
+        if (class_exists(\Imagick::class)) {
+            try {
+                $m = new \Imagick();
+                $m->readImageBlob($data);
+                $m->thumbnailImage(240, 240, true);
+                $m->setImageFormat('png');
+
+                return $m->getImageBlob() ?: null;
+            } catch (\Throwable $e) {
+                return null;
+            }
         }
 
-        return in_array($ext, ['png', 'jpg', 'jpeg', 'gif'], true) ? $real : null;
+        return null;
     }
 
     public static function html(array $o): string
@@ -88,6 +146,9 @@ class InvoicePdf
         $p = [];
         foreach (['mbstring', 'gd'] as $ext) {
             extension_loaded($ext) || $p[] = "إضافة PHP «{$ext}» غير مفعّلة (aaPanel ← App Store ← PHP 8.3 ← Settings ← Install extensions).";
+        }
+        if (extension_loaded('gd') && empty(gd_info()['WebP Support']) && ! class_exists(\Imagick::class)) {
+            $p[] = 'إضافة gd بدون دعم WebP، فصور المنتجات (webp) لا تظهر في الفاتورة: فعّل إضافة imagick من aaPanel ← PHP 8.3 ← Install extensions.';
         }
         $off = array_map('trim', explode(',', (string) ini_get('disable_functions')));
         foreach (['chmod', 'tempnam', 'rename', 'file_put_contents'] as $fn) {

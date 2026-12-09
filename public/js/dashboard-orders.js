@@ -20,7 +20,7 @@
   const ORDER = ['new', 'processing', 'on_hold', 'shipped', 'completed', 'cancelled', 'refunded'];
   let STATUS = { new: 'تم الطلب', processing: 'جاري التجهيز', on_hold: 'معلّق', shipped: 'تم الشحن', completed: 'مكتمل', cancelled: 'ملغي', refunded: 'مسترجع' };
   const PAY = { pending: 'لم يُدفع بعد', paid: 'مدفوع', failed: 'فشل الدفع', refunded: 'مسترجع' };
-  const EMAIL_KIND = { placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'إشعار المتجر (طلب جديد)', merchant: 'إشعار المتجر (طلب جديد)' };
+  const EMAIL_KIND = { placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'إشعار المتجر (طلب جديد)', merchant: 'إشعار المتجر (طلب جديد)', invoice: 'الفاتورة PDF' };
   let canEdit = true, state = { status: '', page: 1 }, current = null, token = 0, poll = null, qt = null;
 
   function msg(el, t, type) { el.textContent = t || ''; el.className = 'save-msg ' + (el.id === 'orVMsg' ? 'cu-vmsg ' : '') + (type || ''); }
@@ -90,6 +90,9 @@
     $('orSub').textContent = `${new Date(o.created_at).toLocaleString('ar-KW', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${o.payment_label} · ${o.payment_status_ar}`;
     $('orInvoice').href = o.view_url;
     $('orPdf').href = `/api/admin/orders/${o.id}/invoice.pdf?download=1`;
+    const iw = o.invoice_warnings || [];
+    $('orInvWarn').hidden = !iw.length;
+    $('orInvWarn').textContent = iw.length ? '⚠️ الفاتورة PDF: ' + iw.join(' ') : '';
     $('orEditBtn').hidden = $('orDelete').hidden = !canEdit;
     // المنتجات
     $('orItems').innerHTML = o.edit_items.map(i => `
