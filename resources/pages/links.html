@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#131921">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+  <title>روابط المتجر</title>
+  <link rel="icon" href="/images/store-logo-192.png">
+  <link rel="apple-touch-icon" href="/images/store-logo-192.png">
+  <link rel="stylesheet" href="css/links.css">
+</head>
+<body class="bl">
+
+<!-- صفحة الروابط (Bio Link): المحتوى يُبنى من js/links-config.js بواسطة js/links.js -->
+<div class="bl-page">
+
+  <!-- الجزء العلوي الداكن (نفس لون هيدر المتجر) -->
+  <header class="bl-hero">
+    <div class="bl-glow" aria-hidden="true"></div>
+    <button type="button" class="bl-lang" id="blLang" hidden></button>
+
+    <div class="bl-brand bl-in" style="--d:0">
+      <div class="bl-logo-ring">
+        <img class="bl-logo" id="blLogo" src="/images/store-logo.png" alt="" width="104" height="104">
+      </div>
+      <h1 class="bl-name">
+        <span id="blName"></span>
+        <span class="bl-verified" id="blVerified" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 1.8l2.4 1.9 3-.3.9 2.9 2.7 1.4-.9 2.9 1.2 2.8-2.4 1.8-.3 3-3 .4-1.8 2.4-2.8-1.2-2.8 1.2-1.8-2.4-3-.4-.3-3-2.4-1.8 1.2-2.8-.9-2.9 2.7-1.4.9-2.9 3 .3z"/><path class="tick" d="m8.2 12.3 2.6 2.6 5-5.3"/></svg>
+        </span>
+      </h1>
+      <p class="bl-tagline" id="blTagline"></p>
+      <ul class="bl-perks" id="blPerks"></ul>
+    </div>
+  </header>
+
+  <!-- البطاقات (تركب على أسفل الجزء الداكن بنفس أسلوب الصفحة الرئيسية) -->
+  <main class="bl-main">
+
+    <!-- الزر الرئيسي: تسوق الآن + صور المنتجات -->
+    <section class="bl-card bl-shop bl-in" style="--d:1" aria-labelledby="blShopLabel">
+      <div class="bl-showcase" id="blShowcase" aria-hidden="true"></div>
+      <a class="bl-cta" id="blShop" href="/">
+        <span class="bl-cta-ico">
+          <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>
+        </span>
+        <span class="bl-cta-txt">
+          <strong id="blShopLabel"></strong>
+          <small id="blShopHint"></small>
+        </span>
+        <span class="bl-cta-arrow"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span>
+      </a>
+    </section>
+
+    <!-- التواصل والخدمات -->
+    <section class="bl-card bl-in" style="--d:2" aria-labelledby="blContactTitle">
+      <h2 class="bl-title" id="blContactTitle"></h2>
+      <ul class="bl-links" id="blContact"></ul>
+    </section>
+
+    <!-- تطبيق المتجر -->
+    <section class="bl-card bl-apps bl-in" style="--d:3" aria-labelledby="blAppsTitle">
+      <div class="bl-apps-head">
+        <img class="bl-app-icon" id="blAppIcon" src="/images/store-logo-192.png" alt="" width="52" height="52">
+        <div>
+          <h2 class="bl-title" id="blAppsTitle"></h2>
+          <p class="bl-apps-text" id="blAppsText"></p>
+        </div>
+      </div>
+      <div class="bl-stores" id="blStores"></div>
+    </section>
+
+  </main>
+
+  <footer class="bl-foot bl-in" style="--d:4">
+    <a href="/" class="bl-foot-store" id="blVisit"></a>
+    <p><span dir="ltr">©&nbsp;<span id="blYear"></span></span> <span id="blFootName"></span> — <span id="blRights"></span></p>
+  </footer>
+</div>
+
+<script src="js/links-config.js"></script>
+<script src="js/links.js"></script>
+</body>
+</html>

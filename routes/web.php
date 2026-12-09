@@ -42,6 +42,8 @@ Route::get('brands', [\App\Http\Controllers\StoreHomeController::class, 'brands'
 foreach (['account', 'cart', 'checkout', 'order', 'search'] as $page) {
     Route::get($page, fn () => app(\App\Http\Controllers\StoreHomeController::class)->private($page));
 }
+// صفحة الروابط (Bio Link) لإنستغرام: واجهة ثابتة، بياناتها في public/js/links-config.js
+Route::get('links', fn () => response()->file(resource_path('pages/links.html'), ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-cache']));
 Route::get('dashboard', fn () => response()->file(public_path('dashboard.html'), ['Cache-Control' => 'no-cache', 'X-Robots-Tag' => 'noindex, nofollow']));
 
 // صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث
