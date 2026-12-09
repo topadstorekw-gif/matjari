@@ -50,6 +50,7 @@ Route::delete('devices/{id}', [AdminAuth::class, 'forgetDevice'])->whereNumber('
 Route::get('orders', [AdminOrders::class, 'index']);
 Route::get('orders/products', [AdminOrders::class, 'products']);
 Route::get('orders/{id}', [AdminOrders::class, 'show'])->whereNumber('id');
+Route::get('orders/{id}/invoice.pdf', [AdminOrders::class, 'invoicePdf'])->whereNumber('id')->middleware('throttle:30,1,invoice');
 Route::post('orders/{id}/status', [AdminOrders::class, 'status'])->whereNumber('id')->middleware('throttle:60,1');
 Route::post('orders/{id}/email', [AdminOrders::class, 'email'])->whereNumber('id')->middleware('throttle:20,1');
 Route::middleware('admin.role:owner,manager')->group(function () {

@@ -79,6 +79,23 @@ class OrderEmail extends Mailable
         return ! empty($d['date_from']) && $d['date_from'] !== $d['date_to'] ? 'بين '.$name($d['date_from']).' و'.$name($d['date_to']) : $name($d['date_to']);
     }
 
+    /** فاتورة PDF مرفقة مع تأكيد الطلب وتعديله ونسخة المتجر (إن تعذّر إنشاؤها تُرسل الرسالة بدونها) */
+    public function attachments(): array
+    {
+        if (! in_array($this->kind, ['placed', 'updated', 'admin_new'], true)) {
+            return [];
+        }
+        try {
+            $pdf = \App\Services\InvoicePdf::render($this->order);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
+
+        return [\Illuminate\Mail\Mailables\Attachment::fromData(fn () => $pdf, \App\Services\InvoicePdf::filename($this->order))->withMime('application/pdf')];
+    }
+
     public function content(): Content
     {
         [$title, $intro] = $this->heading();

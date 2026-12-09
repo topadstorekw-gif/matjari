@@ -114,7 +114,7 @@
       const a = o.address || {};
       $('acOrder').innerHTML = `
         <button type="button" class="link-btn ac-back">‹ كل الطلبات</button>
-        <div class="ac-o-head"><h2 dir="ltr">#${esc(o.number)}</h2><span class="ac-pill st-${esc(o.status)}">${esc(o.status_ar)}</span><small>${dateAr(o.created_at)}</small>${o.invoice_url ? `<a href="${esc(o.invoice_url)}" class="link-btn ac-inv">عرض الفاتورة</a>` : ''}</div>
+        <div class="ac-o-head"><h2 dir="ltr">#${esc(o.number)}</h2><span class="ac-pill st-${esc(o.status)}">${esc(o.status_ar)}</span><small>${dateAr(o.created_at)}</small>${o.invoice_url ? `<a href="${esc(o.invoice_url)}" class="link-btn ac-inv">عرض الفاتورة</a>` : ''}${o.invoice_pdf_url ? `<a href="${esc(o.invoice_pdf_url)}&download=1" class="link-btn ac-inv" download>PDF</a>` : ''}</div>
         ${stopped ? `<p class="ac-warn"><b>${esc(o.status_ar)}</b></p>` : `<ol class="ac-track">${STEPS.map(([k, t], i) => `<li class="${i <= idx ? 'done' : ''}${i === idx ? ' now' : ''}"><span></span><b>${t}</b>${at(k) ? `<small>${dateAr(at(k))}</small>` : ''}</li>`).join('')}</ol>`}
         <h3>المنتجات</h3>
         <ul class="ac-items">${o.items.map(i => `<li><span class="ac-i-img">${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : ''}</span><span class="ac-i-name">${esc(i.name_ar)}${i.variant_ar ? `<small>${esc(i.variant_ar)}</small>` : ''}<small>الكمية: ${i.qty}</small>${i.review ? `<a class="ac-rv${i.review === 'can' ? ' can' : ''}" href="/p/${encodeURIComponent(i.product_slug)}#write-review">${{ can: '★ قيّم المنتج', pending: 'تقييمك قيد المراجعة', approved: '✓ قيّمت المنتج', rejected: 'عدّل تقييمك' }[i.review] || ''}</a>` : ''}</span><b>${kwd(i.line_total)}</b></li>`).join('')}</ul>

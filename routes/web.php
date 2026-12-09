@@ -128,6 +128,7 @@ Route::prefix('api')->group(function () {
     // الطلبات: إنشاء الطلب (تحقق كامل من المخزون والأسعار) وصفحة «تم الطلب» والفاتورة
     Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:10,1');
     Route::get('orders/view', [OrderController::class, 'view'])->middleware('throttle:60,1,orderview');
+    Route::get('orders/invoice.pdf', [OrderController::class, 'invoicePdf'])->middleware('throttle:20,1,invoice');
 
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);

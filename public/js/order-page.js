@@ -110,6 +110,9 @@
   const n = qs.get('n'), k = qs.get('k');
   if (!n || !k || typeof Api === 'undefined') { fail(); return; }
   // تحميل خفيف قبل عرض الطلب
+  const pdf = `/api/orders/invoice.pdf?n=${encodeURIComponent(n)}&k=${encodeURIComponent(k)}`;
+  $('odPdf').href = $('invPdf').href = pdf + '&download=1';
+  $('invPdfView').href = pdf;
   const minWait = new Promise(r => setTimeout(r, 700));
   Api.get(`orders/view?n=${encodeURIComponent(n)}&k=${encodeURIComponent(k)}`)
     .then(async r => { await minWait; draw(r.order); })

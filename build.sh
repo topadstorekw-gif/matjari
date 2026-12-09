@@ -22,6 +22,8 @@ echo "$VER" > dist/public_html/version.txt
 # مكتبات الإنتاج فقط، بدون ملفات git
 (cd dist/matjari-app && COMPOSER_NO_INTERACTION=1 composer install --no-dev --optimize-autoloader --no-scripts --quiet)
 find dist/matjari-app/vendor -name .git -type d -prune -exec rm -rf {} +
+# mPDF (فاتورة PDF): خطوطنا في resources/fonts، فلا حاجة لخطوط المكتبة (~90MB) ولا اختباراتها
+rm -rf dist/matjari-app/vendor/mpdf/mpdf/ttfonts dist/matjari-app/vendor/mpdf/mpdf/tests dist/matjari-app/vendor/mpdf/mpdf/utils
 rm -f dist/matjari-app/bootstrap/cache/*.php
 
 cp INSTALL.md dist/

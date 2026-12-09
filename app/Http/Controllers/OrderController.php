@@ -281,6 +281,35 @@ class OrderController extends Controller
     }
 
     /** رابط صفحة الطلب (يعمل للزائر بدون حساب، ولا يمكن تخمينه) */
+    /** GET /api/orders/invoice.pdf?n=482915&k=...[&download=1] — فاتورة PDF بنفس رابط الطلب الخاص */
+    public function invoicePdf(Request $request)
+    {
+        $o = \App\Services\OrderNumber::find((string) $request->query('n', ''));
+        if (! $o || ! hash_equals(self::key($o), (string) $request->query('k', ''))) {
+            abort(404, 'الطلب غير موجود أو الرابط غير صحيح.');
+        }
+
+        return self::pdfResponse($this->present($o), $request->boolean('download'));
+    }
+
+    /** رد PDF (عرض في المتصفح أو تحميل) */
+    public static function pdfResponse(array $order, bool $download = false)
+    {
+        $name = \App\Services\InvoicePdf::filename($order);
+
+        return response(\App\Services\InvoicePdf::render($order), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Robots-Tag' => 'noindex',
+        ]);
+    }
+
+    public function pdfUrl(object $o): string
+    {
+        return '/api/orders/invoice.pdf?n='.rawurlencode(\App\Services\OrderNumber::of($o)).'&k='.self::key($o);
+    }
+
     public function viewUrl(object $o): string
     {
         return '/order?n='.rawurlencode(\App\Services\OrderNumber::of($o)).'&k='.self::key($o);

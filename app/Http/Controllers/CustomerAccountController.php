@@ -268,6 +268,7 @@ class CustomerAccountController extends Controller
             'address' => json_decode($o->shipping_address, true), 'country' => $o->shipping_country,
             'notes' => $o->customer_notes, 'created_at' => $o->created_at, 'shipped_at' => $o->shipped_at,
             'invoice_url' => app(OrderController::class)->viewUrl($o),
+            'invoice_pdf_url' => app(OrderController::class)->pdfUrl($o),
             'items' => $this->itemsWithReviews($o),
             'history' => $history->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => self::STATUS[$h->to_status] ?? $h->to_status, 'at' => $h->created_at]),
         ]]);

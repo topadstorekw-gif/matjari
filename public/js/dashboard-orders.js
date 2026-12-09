@@ -89,6 +89,7 @@
     $('orPill').textContent = o.status_ar; $('orPill').className = 'pill ' + (PILL[o.status] || '');
     $('orSub').textContent = `${new Date(o.created_at).toLocaleString('ar-KW', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${o.payment_label} · ${o.payment_status_ar}`;
     $('orInvoice').href = o.view_url;
+    $('orPdf').href = `/api/admin/orders/${o.id}/invoice.pdf?download=1`;
     $('orEditBtn').hidden = $('orDelete').hidden = !canEdit;
     // المنتجات
     $('orItems').innerHTML = o.edit_items.map(i => `
@@ -309,6 +310,27 @@
   $('oeCancel').addEventListener('click', leaveEdit);
   $('orAdd').addEventListener('click', () => startEdit(null));
   $('orEditBtn').addEventListener('click', () => startEdit(current));
+  // طباعة الفاتورة PDF: على الكمبيوتر تفتح نافذة الطباعة مباشرة، وعلى الجوال تُفتح الفاتورة (فيها زر الطباعة والمشاركة)
+  $('orPrint').addEventListener('click', () => {
+    if (!current) return;
+    const url = `/api/admin/orders/${current.id}/invoice.pdf`;
+    if (matchMedia('(pointer: coarse)').matches) { window.open(url, '_blank', 'noopener'); return; }
+    const btn = $('orPrint'), old = btn.textContent;
+    btn.disabled = true; btn.textContent = 'جارٍ تجهيز الفاتورة…';
+    document.getElementById('orPrintFrame')?.remove();
+    const f = Object.assign(document.createElement('iframe'), { id: 'orPrintFrame', src: url, title: 'الفاتورة' });
+    f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;border:0;bottom:0;left:0';
+    const done = () => { btn.disabled = false; btn.textContent = old; };
+    const timer = setTimeout(() => { done(); window.open(url, "_blank", "noopener"); }, 8000);
+    f.onload = () => {
+      clearTimeout(timer);
+      setTimeout(() => {
+        try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank', 'noopener'); }
+        done();
+      }, 400);
+    };
+    document.body.appendChild(f);
+  });
 
   // ===== الصلاحيات، الروابط المباشرة، والتحديث التلقائي =====
   function applyRole(admin) { canEdit = admin.role !== 'staff'; $('orAdd').hidden = !canEdit; if (current) draw(); }

@@ -67,3 +67,8 @@
   للمدير)، Admin\BioController: GET/PUT admin/bio (الحفظ للمالك والمدير) + POST admin/bio/preview (معاينة مباشرة بدون حفظ عبر postMessage).
   الواجهة: public/js/links.js + public/css/links.css، واللوحة: public/js/dashboard-bio.js (+ قسم #bio في dashboard.html؛ ترتيب الأزرار بالسحب من مقبض .bio-drag بأحداث pointer للماوس واللمس، أو بالأسهم). «links» محجوز في
   AdminGate. اختبار BioPageTest. لم تُضف migrations (الإعدادات في جدول settings).
+- فواتير PDF: مكتبة mpdf/mpdf (عربي RTL، خط Tajawal في resources/fonts؛ build.sh يحذف ttfonts/tests/utils من المكتبة ~90MB).
+  App\Services\InvoicePdf (render/html/filename؛ الصور من public فقط وwebp يُحوّل PNG) + القالب resources/views/invoice-pdf.blade.php
+  (بيانات OrderController::present). العميل: GET /api/orders/invoice.pdf?n=&k=[&download=1] (نفس مفتاح رابط الطلب؛ أزرار في صفحة الطلب
+  أسفل الفاتورة وفي «طلباتي» invoice_pdf_url). المدير/التطبيق: GET admin/orders/{id}/invoice.pdf (زر «طباعة الفاتورة» بإطار مخفي على الكمبيوتر،
+  وفتح تبويب على الجوال + «تحميل PDF»). مرفق تلقائي في بريد placed/updated/admin_new (OrderEmail::attachments؛ يُرسل بدونه عند الخطأ). اختبار InvoicePdfTest.

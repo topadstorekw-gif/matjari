@@ -69,6 +69,14 @@ class OrderController extends Controller
     }
 
     /** GET /api/admin/orders/{id} */
+    /** GET /api/admin/orders/{id}/invoice.pdf[?download=1] — طباعة الفاتورة من لوحة التحكم (وتطبيق الآيفون) */
+    public function invoicePdf(Request $request, int $id)
+    {
+        $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
+
+        return \App\Http\Controllers\OrderController::pdfResponse($this->orders->present($o), $request->boolean('download'));
+    }
+
     public function show(int $id): JsonResponse
     {
         $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');

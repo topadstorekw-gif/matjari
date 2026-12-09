@@ -10,7 +10,8 @@
         "ezyang/htmlpurifier": "^4.18",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
-        "minishlink/web-push": "^11.0"
+        "minishlink/web-push": "^11.0",
+        "mpdf/mpdf": "^8.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
