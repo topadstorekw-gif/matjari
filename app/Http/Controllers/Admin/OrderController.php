@@ -74,7 +74,7 @@ class OrderController extends Controller
     {
         $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
 
-        return \App\Http\Controllers\OrderController::pdfResponse($this->orders->present($o), $request->boolean('download'));
+        return \App\Http\Controllers\OrderController::pdfResponse($this->orders->present($o), $request->boolean('download'), true);
     }
 
     public function show(int $id): JsonResponse

@@ -293,11 +293,20 @@ class OrderController extends Controller
     }
 
     /** رد PDF (عرض في المتصفح أو تحميل) */
-    public static function pdfResponse(array $order, bool $download = false)
+    public static function pdfResponse(array $order, bool $download = false, bool $admin = false)
     {
         $name = \App\Services\InvoicePdf::filename($order);
+        try {
+            $pdf = \App\Services\InvoicePdf::render($order);
+        } catch (\Throwable $e) {
+            report($e);
+            // للمدير: سبب المشكلة وطريقة حلها. للعميل: رسالة عامة
+            $why = $admin ? array_merge(\App\Services\InvoicePdf::problems(), ['التفاصيل التقنية: '.class_basename($e).': '.$e->getMessage()]) : [];
 
-        return response(\App\Services\InvoicePdf::render($order), 200, [
+            return response()->view('invoice-error', ['admin' => $admin, 'why' => $why], 500);
+        }
+
+        return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.$name.'"',
             'Cache-Control' => 'private, no-store',

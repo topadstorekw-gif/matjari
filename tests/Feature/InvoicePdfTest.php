@@ -82,6 +82,29 @@ class InvoicePdfTest extends TestCase
         $this->assertSame([], (new OrderEmail($d, 'status', '/order'))->attachments());
     }
 
+    public function test_failure_shows_reason_to_admin_only(): void
+    {
+        // صورة تُسقط mPDF ← إعادة المحاولة بدون صور تنجح
+        $d = $this->present();
+        $this->assertStringStartsWith('%PDF', \App\Services\InvoicePdf::render($d));
+        $this->assertSame([], \App\Services\InvoicePdf::problems());
+        // فشل كامل: خط غير موجود
+        config(['view.paths' => [resource_path('views')]]);
+        $fonts = resource_path('fonts/Tajawal-Regular.ttf');
+        rename($fonts, $fonts.'.bak');
+        try {
+            $staff = Admin::create(['name' => 'S', 'email' => 's2@x.com', 'password' => bcrypt('x12345678'), 'role' => 'staff', 'is_active' => true]);
+            $r = $this->actingAs($staff, 'admin')->get('/api/admin/orders/'.$this->order->id.'/invoice.pdf')->assertStatus(500);
+            $this->assertStringContainsString('Tajawal-Regular.ttf', $r->getContent());
+            auth('admin')->logout();
+            $r = $this->get(app(OrderController::class)->pdfUrl($this->order))->assertStatus(500);
+            $this->assertStringContainsString('مشكلة مؤقتة', $r->getContent());
+            $this->assertStringNotContainsString('Tajawal', $r->getContent());
+        } finally {
+            rename($fonts.'.bak', $fonts);
+        }
+    }
+
     public function test_customer_account_lists_pdf_link(): void
     {
         $this->assertStringContainsString('/api/orders/invoice.pdf?n=482915&k=', app(OrderController::class)->pdfUrl($this->order));
