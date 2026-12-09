@@ -65,5 +65,5 @@
   واتساب/الاتصال من رقم المتجر، والحسابات من الفوتر؛ الزر بدون قيمة صالحة لا يظهر. App\Services\BioPage (الأنواع، الروابط، config للصفحة)،
   App\Http\Controllers\BioController (يحقن window.LINKS_CONFIG في resources/pages/links.html؛ الصفحة المتوقفة تحوّل للرئيسية، و?preview=1
   للمدير)، Admin\BioController: GET/PUT admin/bio (الحفظ للمالك والمدير) + POST admin/bio/preview (معاينة مباشرة بدون حفظ عبر postMessage).
-  الواجهة: public/js/links.js + public/css/links.css، واللوحة: public/js/dashboard-bio.js (+ قسم #bio في dashboard.html). «links» محجوز في
+  الواجهة: public/js/links.js + public/css/links.css، واللوحة: public/js/dashboard-bio.js (+ قسم #bio في dashboard.html؛ ترتيب الأزرار بالسحب من مقبض .bio-drag بأحداث pointer للماوس واللمس، أو بالأسهم). «links» محجوز في
   AdminGate. اختبار BioPageTest. لم تُضف migrations (الإعدادات في جدول settings).

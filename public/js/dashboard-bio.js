@@ -19,6 +19,7 @@
     facebook: '<path d="M14.5 21v-8h2.7l.4-3.2h-3.1V7.9c0-.9.3-1.6 1.6-1.6h1.7V3.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.3H8.4V13h2.8v8"/>',
     email: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
     up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', x2: '<path d="M6 6l12 12M18 6 6 18"/>'
   };
@@ -88,6 +89,7 @@
       return `
       <li class="bio-link${l.enabled ? '' : ' off'}" data-i="${i}">
         <div class="bio-link-head">
+          <button type="button" class="bio-drag" aria-label="اسحب لتغيير الترتيب" title="اسحب لأعلى أو لأسفل لتغيير الترتيب">${icon('grip')}</button>
           <span class="bio-ico t-${esc(l.type)}">${icon(l.type)}</span>
           <b>${esc(t.label)}</b>
           <span class="bio-link-tools">
@@ -234,6 +236,45 @@
     else if (a === 'down' && i < links.length - 1) [links[i + 1], links[i]] = [links[i], links[i + 1]];
     drawLinks(); changed();
   });
+
+  // ترتيب أزرار التواصل بالسحب (ماوس أو لمس): أثناء السحب تُطوى البطاقات لتظهر كلها كسطور قصيرة
+  (function () {
+    const ul = $('bioLinks');
+    let li = null, pid = null, start = '';
+    const order = () => [...ul.children].map(el => el.dataset.i).join(',');
+    ul.addEventListener('pointerdown', e => {
+      const h = e.target.closest('.bio-drag');
+      if (!h || !canEdit || e.button > 0) return;
+      e.preventDefault();
+      li = h.closest('.bio-link'); pid = e.pointerId; start = order();
+      ul.classList.add('sorting'); li.classList.add('dragging');
+      const r = li.getBoundingClientRect();
+      window.scrollBy(0, r.top + r.height / 2 - e.clientY);   // يبقى السطر تحت المؤشر بعد طي البطاقات
+      try { h.setPointerCapture(pid); } catch (_) {}
+    });
+    ul.addEventListener('pointermove', e => {
+      if (!li || e.pointerId !== pid) return;
+      const y = e.clientY;
+      if (y < 70) window.scrollBy(0, -12); else if (y > innerHeight - 70) window.scrollBy(0, 12);
+      const next = [...ul.children].find(el => el !== li && el.getBoundingClientRect().top + el.offsetHeight / 2 > y);
+      if (next) { if (next !== li.nextElementSibling) ul.insertBefore(li, next); }
+      else if (ul.lastElementChild !== li) ul.appendChild(li);
+    });
+    const end = e => {
+      if (!li || e.pointerId !== pid) return;
+      const now = order();
+      ul.classList.remove('sorting'); li.classList.remove('dragging');
+      const moved = li; li = null;
+      if (now !== start) {
+        links = now.split(',').map(i => links[+i]);
+        drawLinks(); changed();
+        const el = ul.children[now.split(',').indexOf(moved.dataset.i)];
+        if (el) { el.classList.add('moved'); el.scrollIntoView({ block: 'nearest' }); setTimeout(() => el.classList.remove('moved'), 900); }
+      }
+    };
+    ul.addEventListener('pointerup', end);
+    ul.addEventListener('pointercancel', end);
+  })();
 
   $('bioPerkAdd').addEventListener('click', () => {
     if (!canEdit || perks.length >= lim('perks')) return;
