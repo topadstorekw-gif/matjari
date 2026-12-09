@@ -59,6 +59,7 @@ Route::get('item/{id}', function (int $id) {
 })->whereNumber('id');
 Route::get('sitemap.xml', [StoreProductController::class, 'sitemap']);
 Route::get('robots.txt', [StoreProductController::class, 'robots']);
+Route::get('feeds/google.xml', [StoreProductController::class, 'googleFeed'])->middleware('throttle:60,1,feed');
 
 // روابط البريد: تفعيل الحساب واستعادة كلمة المرور (روابط موقّعة)
 Route::get('account/verify/{id}', [CustomerAuth::class, 'verify'])->whereNumber('id')->name('customer.verify');

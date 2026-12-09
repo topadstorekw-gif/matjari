@@ -54,3 +54,7 @@
   إشعارات الآيفون: App\Services\Apns (APNs مباشرة HTTP/2 + JWT ES256، مفتاح .p8 في Settings apns مشفّر أو APNS_* في .env).
   الأحداث: order_new (OrderNotifier admin_new)، order_status/order_updated (Admin\OrderController، لا تصل لمن قام بالإجراء)،
   low_stock (OrderStock عند عبور حد التنبيه)، review_new (StoreReviewController). اختبار: tests/Feature/MobileApiTest.php.
+- Google Merchant Center (تسوق جوجل): App\Services\Merchant — ملف المنتجات /feeds/google.xml (كاش 30 دقيقة، يُمسح عند تعديل
+  المنتجات/الشحن/الإعدادات؛ يستبعد المخفي وبدون صورة/سعر؛ الشحن للكويت فقط في الملف)، وفي Schema المنتج: shippingDetails (من إعدادات
+  الشحن، المدة تُستخرج من نص eta) + hasMerchantReturnPolicy + StrikethroughPrice للخصم. إعدادات Settings «merchant» (feed_enabled,
+  returns_*, handling_min/max) من صفحة «SEO ومحركات البحث» ← قسم تسوق جوجل (PUT admin/seo/merchant). اختبار MerchantFeedTest.

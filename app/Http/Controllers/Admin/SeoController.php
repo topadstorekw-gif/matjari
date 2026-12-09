@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Merchant;
 use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,55 @@ class SeoController extends Controller
             'store' => ['name' => $this->settings->get('store')['name_ar'] ?? 'متجري', 'logo' => $this->settings->get('store')['logo'] ?? null],
             'urls' => ['home' => url('/'), 'sitemap' => url('/sitemap.xml'), 'robots' => url('/robots.txt')],
             'checks' => $this->checks(),
+            'merchant' => $this->merchant(),
         ]);
+    }
+
+    /** إعدادات Google Merchant Center + رابط ملف المنتجات + ملخص ما يصل لجوجل */
+    private function merchant(): array
+    {
+        $c = Merchant::collect();
+        $kw = Merchant::shippingOptions(0, null, true)[0] ?? null;
+        $ship = $this->settings->get('shipping');
+
+        return [
+            'settings' => Merchant::settings(),
+            'feed_url' => url('/feeds/google.xml'),
+            'stats' => ['total' => $c['total'], 'included' => count($c['items']), 'skipped' => $c['skipped'],
+                'out_of_stock' => count(array_filter($c['items'], fn ($i) => (int) $i['v']->stock_qty <= 0))],
+            'shipping' => $kw ? ['service' => $kw['service'], 'price' => $kw['price'],
+                'free_over' => $ship['kw']['free_over'] ?? null, 'transit' => $kw['transit'],
+                'countries' => array_map(fn ($c) => Settings::COUNTRY_NAMES[$c] ?? $c, Merchant::countries())] : null,
+            'returns_page' => DB::table('pages')->where('slug', 'returns')->where('is_active', true)->exists(),
+        ];
+    }
+
+    /** PUT /api/admin/seo/merchant */
+    public function updateMerchant(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'feed_enabled' => ['required', 'boolean'],
+            'returns_enabled' => ['required', 'boolean'],
+            'return_days' => ['required_if:returns_enabled,true', 'nullable', 'integer', 'min:1', 'max:365'],
+            'return_fees' => ['required', 'in:free,customer'],
+            'return_method' => ['required', 'in:mail,store'],
+            'handling_min' => ['required', 'integer', 'min:0', 'max:30'],
+            'handling_max' => ['required', 'integer', 'min:0', 'max:30', 'gte:handling_min'],
+        ], [
+            'return_days.*' => 'مدة الاسترجاع من 1 إلى 365 يوماً.',
+            'handling_max.gte' => 'أقصى مدة تجهيز يجب أن تكون أكبر من أو تساوي أقل مدة.',
+            'handling_min.*' => 'مدة التجهيز من 0 إلى 30 يوماً.',
+            'handling_max.*' => 'مدة التجهيز من 0 إلى 30 يوماً.',
+        ]);
+        $d['feed_enabled'] = (bool) $d['feed_enabled'];
+        $d['returns_enabled'] = (bool) $d['returns_enabled'];
+        $d['return_days'] = (int) ($d['return_days'] ?? Merchant::settings()['return_days']);
+        $this->settings->set('merchant', $d);
+        Merchant::forget();
+        DB::table('audit_log')->insert(['admin_id' => $request->user('admin')->id, 'action' => 'seo.merchant', 'entity' => 'settings', 'entity_id' => null,
+            'details' => json_encode($d, JSON_UNESCAPED_UNICODE), 'ip' => $request->ip(), 'created_at' => now()]);
+
+        return response()->json(['merchant' => $this->merchant(), 'checks' => $this->checks(), 'message' => 'تم حفظ إعدادات تسوق جوجل.']);
     }
 
     /** PUT /api/admin/seo */
@@ -94,6 +143,8 @@ class SeoController extends Controller
             $c($noImg === 0, 'صور المنتجات', $noImg === 0 ? 'كل المنتجات لها صور.' : "{$noImg} منتج بدون صورة.", 'products'),
             $c($noAlt === 0, 'النص البديل للصور (Alt)', $noAlt === 0 ? 'كل صور المنتجات لها نص بديل.' : "{$noAlt} صورة منتج بدون نص بديل (اكتبه من مكتبة الوسائط).", 'media'),
             $c($catsNoAbout === 0, 'النص التعريفي للأقسام', $catsNoAbout === 0 ? 'كل الأقسام لها نص تعريفي.' : "{$catsNoAbout} من {$cats} قسم بدون نص تعريفي (عدّل القسم ← تحسين الظهور في جوجل).", 'categories'),
+            $c(! empty($this->settings->get('merchant')['feed_enabled']), 'تسوق جوجل (Merchant Center)', ! empty($this->settings->get('merchant')['feed_enabled'])
+                ? 'رابط المنتجات يعمل. سجّله في Merchant Center مرة واحدة (الخطوات بالأعلى).' : 'رابط المنتجات موقوف: منتجاتك لن تظهر في تبويب «التسوق».'),
             $c($brandsNoDesc === 0, 'وصف العلامات التجارية', $brandsNoDesc === 0 ? 'كل العلامات لها وصف.' : "{$brandsNoDesc} علامة بدون وصف قصير.", 'brands'),
         ];
     }

@@ -62,6 +62,16 @@ class Settings
             'ga4_id' => '',                // Google Analytics 4: G-XXXXXXX
             'gtm_id' => '',                // Google Tag Manager: GTM-XXXXXX
         ],
+        // Google Merchant Center: ملف المنتجات، وسياسة الاسترجاع ومدة تجهيز الطلب (لجوجل)
+        'merchant' => [
+            'feed_enabled' => true,        // /feeds/google.xml
+            'returns_enabled' => true,
+            'return_days' => 7,
+            'return_fees' => 'customer',   // free | customer
+            'return_method' => 'mail',     // mail (مندوب يستلم المنتج) | store (في المحل)
+            'handling_min' => 0,           // أيام تجهيز الطلب قبل الشحن
+            'handling_max' => 1,
+        ],
         // أمان لوحة التحكم: الرابط السري لصفحة الدخول (فارغ = /admin)
         'security' => ['admin_path' => ''],
         // تتبع نشاط العملاء: التشغيل ومدة الاحتفاظ بالسجلات (بالأيام) ثم تُحذف تلقائياً

@@ -1308,6 +1308,51 @@
           </div>
         </form>
 
+        <form id="gmcForm" class="card" novalidate>
+          <h3>تسوق جوجل (Google Merchant Center)</h3>
+          <p class="s">تظهر منتجاتك <b>مجاناً</b> بصورها وأسعارها في تبويب «التسوق» وصور جوجل. المتجر يجهّز رابطاً فيه كل المنتجات ويتحدث تلقائياً، وأنت تسجّله في Merchant Center مرة واحدة فقط.</p>
+          <div class="gmc-stats" id="gmcStats"></div>
+          <div class="seo-links" style="margin:10px 0">
+            <input class="fi ltr" id="gmcUrl" dir="ltr" readonly style="flex:1;min-width:220px" aria-label="رابط ملف المنتجات">
+            <button type="button" class="btn o" id="gmcCopy">نسخ الرابط</button>
+            <a class="btn o" id="gmcOpen" target="_blank" rel="noopener">فتح ↗</a>
+          </div>
+          <label class="chk-row" style="margin:6px 0 14px"><input type="checkbox" id="gmcOn"> <span>تشغيل رابط المنتجات لجوجل</span></label>
+
+          <details class="gmc-steps">
+            <summary>خطوات التسجيل في Merchant Center (مرة واحدة)</summary>
+            <ol>
+              <li>ادخل <a href="https://merchants.google.com" target="_blank" rel="noopener">merchants.google.com</a> بحساب جوجل نفسه المستخدم في Search Console، واختر «إنشاء حساب».</li>
+              <li>اكتب اسم المتجر ورابط الموقع، والدولة <b>الكويت</b>. تأكيد ملكية الموقع يتم تلقائياً إذا كان مربوطاً بـ Search Console.</li>
+              <li>من «المنتجات» ← «إضافة منتجات» ← «إضافة منتجات من ملف» ← اختر «إدخال رابط ملف».</li>
+              <li>الصق الرابط بالأعلى، واللغة <b>العربية</b>، والدولة <b>الكويت</b>، ومرة التحديث <b>يومياً</b>، ثم احفظ.</li>
+              <li>من «الشحن والإرجاع»: اختر «استيراد من موقعك» أو أدخل نفس أسعار الشحن ومدة الاسترجاع المكتوبة هنا.</li>
+              <li>خلال يوم إلى 3 أيام يراجع جوجل المنتجات وتبدأ بالظهور. إذا رفض منتجاً يظهر لك السبب في Merchant Center.</li>
+            </ol>
+          </details>
+
+          <h4 class="gmc-h">الشحن</h4>
+          <p class="s" id="gmcShip">—</p>
+          <div class="form-grid">
+            <div class="fld"><label for="gmcHMin">أقل مدة لتجهيز الطلب (أيام)</label><input class="fi" id="gmcHMin" type="number" min="0" max="30" inputmode="numeric"><small class="ferr" data-err="handling_min"></small></div>
+            <div class="fld"><label for="gmcHMax">أقصى مدة لتجهيز الطلب (أيام)</label><input class="fi" id="gmcHMax" type="number" min="0" max="30" inputmode="numeric"><small class="hint">0 = يُشحن في نفس اليوم.</small><small class="ferr" data-err="handling_max"></small></div>
+          </div>
+
+          <h4 class="gmc-h">الاسترجاع</h4>
+          <div class="form-grid">
+            <div class="fld"><label for="gmcRet">سياسة الاسترجاع</label><select class="fi" id="gmcRet"><option value="1">يوجد استرجاع</option><option value="0">لا يوجد استرجاع</option></select></div>
+            <div class="fld gmc-r"><label for="gmcDays">مدة الاسترجاع (أيام)</label><input class="fi" id="gmcDays" type="number" min="1" max="365" inputmode="numeric"><small class="ferr" data-err="return_days"></small></div>
+            <div class="fld gmc-r"><label for="gmcFees">رسوم الاسترجاع</label><select class="fi" id="gmcFees"><option value="customer">على العميل</option><option value="free">مجاناً</option></select></div>
+            <div class="fld gmc-r"><label for="gmcMethod">طريقة الاسترجاع</label><select class="fi" id="gmcMethod"><option value="mail">مندوب يستلم المنتج</option><option value="store">في المحل</option></select></div>
+          </div>
+          <small class="hint" id="gmcRetNote"></small>
+
+          <div class="save-bar">
+            <span class="save-msg" id="gmcMsg" role="status"></span>
+            <button class="btn" type="submit" id="gmcSave">حفظ إعدادات تسوق جوجل</button>
+          </div>
+        </form>
+
         <div class="card">
           <h3>خريطة الموقع وملف الزحف</h3>
           <p class="s">تتحدث تلقائياً مع كل منتج أو قسم أو صفحة جديدة. بعد ربط Search Console افتح «خرائط الموقع» وأرسل رابط خريطة الموقع مرة واحدة.</p>

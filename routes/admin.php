@@ -41,6 +41,7 @@ Route::get('overview', [AdminOverview::class, 'index']);
 Route::get('devices', [AdminAuth::class, 'devices']);
 Route::get('seo', [\App\Http\Controllers\Admin\SeoController::class, 'show']);
 Route::put('seo', [\App\Http\Controllers\Admin\SeoController::class, 'update'])->middleware('admin.role:owner,manager');
+Route::put('seo/merchant', [\App\Http\Controllers\Admin\SeoController::class, 'updateMerchant'])->middleware('admin.role:owner,manager');
 Route::put('account', [AdminAuth::class, 'updateAccount'])->middleware('throttle:10,1');
 Route::get('security', [AdminAuth::class, 'security'])->middleware('admin.role:owner');
 Route::put('security', [AdminAuth::class, 'updateSecurity'])->middleware(['admin.role:owner', 'throttle:10,1']);

@@ -206,6 +206,7 @@ class SettingsController extends Controller
                 throw ValidationException::withMessages(['shipping.kw.standard_enabled' => 'فعّل طريقة توصيل واحدة على الأقل داخل الكويت.']);
             }
             $num = fn ($v) => $v === null || $v === '' ? null : round((float) $v, 3);
+            \App\Services\Merchant::forget();
             $shipping = $this->settings->set('shipping', [
                 'default_weight_kg' => round((float) $sh['default_weight_kg'], 3),
                 'kw' => [

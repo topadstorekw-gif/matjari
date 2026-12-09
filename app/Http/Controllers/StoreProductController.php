@@ -44,6 +44,7 @@ class StoreProductController extends Controller
             'price' => $v ? (float) $v->price : 0,
             'old' => $v && $v->compare_at_price !== null ? (float) $v->compare_at_price : null,
             'sku' => $v->sku ?? null, 'stock' => (int) ($v->stock_qty ?? 0),
+            'weight_grams' => isset($v->weight_grams) ? (int) $v->weight_grams : null,
             'brand' => $brand ? ['name' => $brand->name, 'name_ar' => $brand->name_ar ?? $brand->name, 'logo' => $brand->logo_url, 'slug' => $brand->slug] : null,
             'images' => $images->map(fn ($i) => ['url' => $i->url, 'alt' => $i->alt_ar ?: $p->name_ar])->all(),
             'categories' => $trail,
@@ -96,6 +97,18 @@ class StoreProductController extends Controller
                 'seller' => ['@type' => 'Organization', 'name' => $store],
             ],
         ];
+        // سعر قبل الخصم (يظهر مشطوباً في جوجل)
+        if ($d['old'] !== null && $d['old'] > $d['price']) {
+            $schema['offers']['priceSpecification'] = ['@type' => 'UnitPriceSpecification', 'priceType' => 'https://schema.org/StrikethroughPrice',
+                'price' => number_format($d['old'], 3, '.', ''), 'priceCurrency' => 'KWD'];
+        }
+        // الشحن والاسترجاع («توصيل مجاني» و«استرجاع خلال 7 أيام» في نتائج جوجل)
+        try {
+            $schema['offers']['shippingDetails'] = \App\Services\Merchant::shippingDetails($d['price'], $d['weight_grams']);
+            $schema['offers']['hasMerchantReturnPolicy'] = \App\Services\Merchant::returnPolicy();
+        } catch (\Throwable $e) {
+            report($e);
+        }
         if ($d['brand']) {
             $schema['brand'] = ['@type' => 'Brand', 'name' => $d['brand']['name']];
         }
@@ -195,6 +208,15 @@ class StoreProductController extends Controller
         });
 
         return response($xml)->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    /** GET /feeds/google.xml — ملف المنتجات لـ Google Merchant Center */
+    public function googleFeed(): Response
+    {
+        abort_unless(! empty(\App\Services\Merchant::settings()['feed_enabled']), 404);
+
+        return response(\App\Services\Merchant::feed())->header('Content-Type', 'application/xml; charset=UTF-8')
+            ->header('X-Robots-Tag', 'noindex');
     }
 
     /** GET /robots.txt */

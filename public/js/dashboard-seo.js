@@ -68,15 +68,71 @@ const SeoBox = (function () {
     img = r.seo.og_image || '';
     $('seoSitemap').href = r.urls.sitemap; $('seoRobots').href = r.urls.robots;
     drawImg(); drawChecks(r.checks); box.update();
+    if (r.merchant) drawGmc(r.merchant);
   }
+
+  // ===== تسوق جوجل (Merchant Center) =====
+  const kwd = n => Number(n || 0).toFixed(3) + ' د.ك';
+  const days = ([a, b]) => a === b ? (a === 0 ? 'نفس اليوم' : `${a} يوم`) : `${a}-${b} يوم`;
+  function retToggle() {
+    const on = $('gmcRet').value === '1';
+    document.querySelectorAll('#gmcForm .gmc-r').forEach(el => { el.hidden = !on; });
+  }
+  function drawGmc(m) {
+    const st = m.stats, sk = m.stats.skipped, s = m.settings;
+    $('gmcUrl').value = m.feed_url; $('gmcOpen').href = m.feed_url;
+    $('gmcStats').innerHTML = [
+      `<span>✓ ${st.included} منتج يصل لجوجل</span>`,
+      st.out_of_stock ? `<span>${st.out_of_stock} منها نفد مخزونها (تظهر «غير متوفر»)</span>` : '',
+      sk.no_image ? `<span class="warn">⚠️ ${sk.no_image} منتج بدون صورة (لا يُرسل)</span>` : '',
+      sk.no_price ? `<span class="warn">⚠️ ${sk.no_price} منتج بدون سعر (لا يُرسل)</span>` : ''
+    ].join('');
+    $('gmcOn').checked = !!s.feed_enabled;
+    $('gmcHMin').value = s.handling_min; $('gmcHMax').value = s.handling_max;
+    $('gmcRet').value = s.returns_enabled ? '1' : '0';
+    $('gmcDays').value = s.return_days; $('gmcFees').value = s.return_fees; $('gmcMethod').value = s.return_method;
+    const sh = m.shipping;
+    $('gmcShip').innerHTML = sh
+      ? `يُرسل لجوجل من <a href="#settings">إعدادات الشحن</a> تلقائياً: داخل الكويت ${esc(sh.service)} بسعر <b>${sh.price ? kwd(sh.price) : 'مجاني'}</b>`
+        + (sh.free_over !== null && sh.free_over !== '' && sh.price ? `، ومجاني للطلبات فوق ${kwd(sh.free_over)}` : '')
+        + `، ومدة التوصيل ${days(sh.transit)}. الدول: ${sh.countries.map(esc).join('، ')}.`
+      : 'الشحن داخل الكويت غير مفعّل في إعدادات الشحن.';
+    $('gmcRetNote').textContent = m.returns_page ? 'صفحة «الإرجاع والاستبدال» في متجرك تُرسل لجوجل كرابط للسياسة. تأكد أن المدة المكتوبة فيها نفس المدة هنا.' : '';
+    retToggle();
+  }
+  function gmcMsg(t, type) { $('gmcMsg').textContent = t || ''; $('gmcMsg').className = 'save-msg ' + (type || ''); }
+  $('gmcRet').addEventListener('change', retToggle);
+  $('gmcCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('gmcUrl').value); gmcMsg('✓ نُسخ رابط المنتجات', 'ok'); } catch (e) { $('gmcUrl').select(); }
+  });
+  $('gmcForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('gmcForm').querySelectorAll('[data-err]').forEach(x => { x.textContent = ''; });
+    const body = {
+      feed_enabled: $('gmcOn').checked, returns_enabled: $('gmcRet').value === '1',
+      return_days: $('gmcDays').value === '' ? null : +$('gmcDays').value, return_fees: $('gmcFees').value, return_method: $('gmcMethod').value,
+      handling_min: +$('gmcHMin').value || 0, handling_max: +$('gmcHMax').value || 0
+    };
+    $('gmcSave').disabled = true; gmcMsg('جارٍ الحفظ…');
+    try {
+      const r = await Api.put('admin/seo/merchant', body);
+      data.merchant = r.merchant; data.checks = r.checks;
+      drawGmc(r.merchant); drawChecks(r.checks);
+      gmcMsg('✓ ' + r.message, 'ok');
+    } catch (err) {
+      Object.entries(err.fields || {}).forEach(([k, m]) => { const x = $('gmcForm').querySelector(`[data-err="${k}"]`); if (x) x.textContent = Array.isArray(m) ? m[0] : m; });
+      gmcMsg(err.message, 'err');
+    } finally { $('gmcSave').disabled = false; }
+  });
   async function load() {
     try { fill(await Api.get('admin/seo')); loaded = true; } catch (e) { msg(e.message, 'err'); }
   }
   document.addEventListener('dash:view', e => { if (e.detail === 'seo') load(); });
   document.addEventListener('admin:ready', e => {
     canEdit = e.detail.role !== 'staff';
-    $('seoReadonly').hidden = canEdit; $('seoSave').hidden = !canEdit;
+    $('seoReadonly').hidden = canEdit; $('seoSave').hidden = !canEdit; $('gmcSave').hidden = !canEdit;
     form.querySelectorAll('input, textarea, button').forEach(el => { el.disabled = !canEdit; });
+    $('gmcForm').querySelectorAll('input:not(#gmcUrl), select').forEach(el => { el.disabled = !canEdit; });
     if (location.hash === '#seo' && !loaded) load();
   });
 

@@ -321,6 +321,7 @@ class ProductController extends Controller
         }
         \App\Services\StockAlerts::later([$id]);   // «أعلمني عند التوفر» إذا عاد المخزون
         Cache::forget('sitemap.xml');
+        \App\Services\Merchant::forget();
         Cache::forget(HomeSectionController::CACHE_KEY);
         Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);
     }
@@ -333,6 +334,7 @@ class ProductController extends Controller
         // الطلبات السابقة تحتفظ باسم المنتج وسعره، لذلك الحذف آمن
         DB::table('products')->whereIn('id', $ids)->delete();
         Cache::forget('sitemap.xml');
+        \App\Services\Merchant::forget();
         Cache::forget(HomeSectionController::CACHE_KEY);
         Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);
     }
