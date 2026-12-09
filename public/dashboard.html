@@ -35,6 +35,7 @@
     <div class="sep">التسويق</div>
     <button class="nav" data-v="soon" data-title="الكوبونات والعروض"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
     <button class="nav" data-v="apppush" id="navAppPush" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="17.5" cy="6" r="3" fill="currentColor" stroke="none"/></svg>إشعارات التطبيق</button>
+    <button class="nav" data-v="bio"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>صفحة Bio</button>
     <button class="nav" data-v="storefront" data-go="heroForm"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>البنرات والسلايدر</button>
 
     <div class="sep">المتجر</div>
@@ -1011,6 +1012,171 @@
         </div>
       </section>
 
+      <!-- صفحة Bio (روابط إنستغرام /links) — js/dashboard-bio.js -->
+      <section id="bio" class="view" hidden>
+        <div class="head">
+          <div><h2>صفحة Bio</h2><p>صفحة الروابط التي تضعها في بايو إنستغرام: الشعار والاسم والأزرار وروابط التطبيق</p></div>
+        </div>
+        <p class="readonly-note" id="bioReadonly" hidden>صلاحيتك تسمح بعرض الإعدادات فقط. التعديل للمالك أو المدير.</p>
+
+        <div class="bio-wrap">
+          <form class="bio-form" id="bioForm" novalidate>
+
+            <!-- الحالة والرابط -->
+            <div class="card">
+              <div class="head mb">
+                <div><h3 id="lblBioOn">تشغيل الصفحة</h3><p class="s bio-state" id="bioState">—</p></div>
+                <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblBioOn" id="bioOn"></button>
+              </div>
+              <div class="bio-url">
+                <input class="fi ltr" id="bioUrl" readonly aria-label="رابط الصفحة">
+                <button type="button" class="btn o" id="bioCopy">نسخ الرابط</button>
+                <a class="btn o" id="bioOpen" href="/links" target="_blank" rel="noopener">فتح الصفحة</a>
+              </div>
+              <label class="chk-row"><input type="checkbox" id="bioLang"> <span>إظهار زر اللغة (العربي / English) أعلى الصفحة</span></label>
+            </div>
+
+            <!-- الشعار والاسم -->
+            <div class="card">
+              <h3>الشعار والاسم والوصف</h3>
+              <p class="s">أعلى الصفحة. الحقل الفارغ يأخذ اسم المتجر وشعاره من الإعدادات العامة.</p>
+              <div class="bio-logo">
+                <span class="bio-logo-prev" id="bioLogoPrev"></span>
+                <div class="bio-logo-act">
+                  <button type="button" class="btn o" id="bioLogoPick">اختيار شعار</button>
+                  <button type="button" class="link" id="bioLogoReset" hidden>استخدام شعار المتجر</button>
+                  <small class="hint">صورة مربعة، 512×512 بكسل أو أكبر.</small>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="fld"><label for="bioName">الاسم</label><input class="fi" id="bioName" maxlength="80"><small class="ferr" data-err="name"></small></div>
+                <div class="fld bio-verified"><label class="chk-row"><input type="checkbox" id="bioVerified"> <span>علامة التوثيق بجانب الاسم</span></label></div>
+                <div class="fld full"><label for="bioTagline">الوصف القصير</label><textarea class="fi" id="bioTagline" rows="2" maxlength="200"></textarea><small class="ferr" data-err="tagline"></small></div>
+              </div>
+              <details class="bio-en">
+                <summary>النسخة الإنجليزية <span class="opt">(اختياري)</span></summary>
+                <div class="form-grid">
+                  <div class="fld"><label for="bioNameEn">Name</label><input class="fi ltr" id="bioNameEn" maxlength="80"></div>
+                  <div class="fld full"><label for="bioTaglineEn">Short description</label><textarea class="fi ltr" id="bioTaglineEn" rows="2" maxlength="200"></textarea></div>
+                </div>
+              </details>
+            </div>
+
+            <!-- المزايا -->
+            <div class="card">
+              <div class="head mb">
+                <div><h3>المزايا تحت الوصف</h3><p class="s">عبارات قصيرة مثل «توصيل سريع». حتى 4 مزايا.</p></div>
+                <button type="button" class="btn o" id="bioPerkAdd">+ إضافة ميزة</button>
+              </div>
+              <ol class="bio-perks" id="bioPerks"></ol>
+              <p class="note" id="bioPerksEmpty" hidden>لا توجد مزايا. لن يظهر هذا السطر في الصفحة.</p>
+            </div>
+
+            <!-- تسوق الآن -->
+            <div class="card">
+              <div class="head mb">
+                <div><h3 id="lblBioShop">زر «تسوّق الآن» وصور المنتجات</h3><p class="s">الزر الرئيسي والأبرز في الصفحة، وفوقه صور تختارها.</p></div>
+                <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblBioShop" id="bioShopOn"></button>
+              </div>
+              <div class="bio-body" id="bioShopBody">
+                <div class="form-grid">
+                  <div class="fld"><label for="bioShopLabel">نص الزر</label><input class="fi" id="bioShopLabel" maxlength="40" placeholder="تسوّق الآن"></div>
+                  <div class="fld"><label for="bioShopHint">النص الصغير تحته <span class="opt">(اختياري)</span></label><input class="fi" id="bioShopHint" maxlength="80"></div>
+                  <div class="fld full"><label for="bioShopUrl">رابط الزر</label><input class="fi ltr" id="bioShopUrl" maxlength="300" placeholder="/"><small class="hint">/ = الصفحة الرئيسية، أو مثل /deals أو رابط قسم.</small><small class="ferr" data-err="shop_url"></small></div>
+                </div>
+                <h4 class="bio-sub">صور المنتجات <span class="opt">(حتى 4)</span></h4>
+                <div class="bio-shots" id="bioShots"></div>
+                <small class="ferr" data-err="showcase"></small>
+                <details class="bio-en">
+                  <summary>النسخة الإنجليزية <span class="opt">(اختياري)</span></summary>
+                  <div class="form-grid">
+                    <div class="fld"><label for="bioShopLabelEn">Button text</label><input class="fi ltr" id="bioShopLabelEn" maxlength="40" placeholder="Shop now"></div>
+                    <div class="fld"><label for="bioShopHintEn">Small text</label><input class="fi ltr" id="bioShopHintEn" maxlength="80"></div>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <!-- أزرار التواصل -->
+            <div class="card">
+              <div class="head mb">
+                <div><h3 id="lblBioContact">أزرار التواصل</h3><p class="s">واتساب، الموقع، الاتصال، إنستغرام وغيرها. رتّبها بالأسهم.</p></div>
+                <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblBioContact" id="bioContactOn"></button>
+              </div>
+              <div class="bio-body" id="bioContactBody">
+                <div class="form-grid">
+                  <div class="fld"><label for="bioContactTitle">عنوان القسم</label><input class="fi" id="bioContactTitle" maxlength="40" placeholder="تواصل معنا"></div>
+                  <div class="fld"><label for="bioContactTitleEn">Section title <span class="opt">(English)</span></label><input class="fi ltr" id="bioContactTitleEn" maxlength="40" placeholder="Get in touch"></div>
+                </div>
+                <ol class="bio-links" id="bioLinks"></ol>
+                <small class="ferr" data-err="links"></small>
+                <div class="bio-add">
+                  <select class="fi" id="bioLinkType" aria-label="نوع الزر الجديد"></select>
+                  <button type="button" class="btn o" id="bioLinkAdd">+ إضافة زر</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- تطبيق المتجر -->
+            <div class="card">
+              <div class="head mb">
+                <div><h3 id="lblBioApps">تطبيق المتجر</h3><p class="s">أزرار App Store و Google Play. الزر بدون رابط لا يظهر.</p></div>
+                <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblBioApps" id="bioAppsOn"></button>
+              </div>
+              <div class="bio-body" id="bioAppsBody">
+                <div class="form-grid">
+                  <div class="fld"><label for="bioAppsTitle">العنوان</label><input class="fi" id="bioAppsTitle" maxlength="50"></div>
+                  <div class="fld"><label for="bioAppsText">النص <span class="opt">(اختياري)</span></label><input class="fi" id="bioAppsText" maxlength="150"></div>
+                  <div class="fld"><label for="bioIos">رابط App Store (آيفون)</label><input class="fi ltr" id="bioIos" maxlength="300" placeholder="https://apps.apple.com/..."><small class="ferr" data-err="ios_url"></small></div>
+                  <div class="fld"><label for="bioAndroid">رابط Google Play (أندرويد)</label><input class="fi ltr" id="bioAndroid" maxlength="300" placeholder="https://play.google.com/store/apps/..."><small class="ferr" data-err="android_url"></small></div>
+                </div>
+                <div class="bio-logo bio-appicon">
+                  <span class="bio-logo-prev sq" id="bioAppIconPrev"></span>
+                  <div class="bio-logo-act">
+                    <button type="button" class="btn o" id="bioAppIconPick">أيقونة التطبيق</button>
+                    <button type="button" class="link" id="bioAppIconReset" hidden>استخدام الشعار</button>
+                  </div>
+                </div>
+                <details class="bio-en">
+                  <summary>النسخة الإنجليزية <span class="opt">(اختياري)</span></summary>
+                  <div class="form-grid">
+                    <div class="fld"><label for="bioAppsTitleEn">Title</label><input class="fi ltr" id="bioAppsTitleEn" maxlength="50"></div>
+                    <div class="fld"><label for="bioAppsTextEn">Text</label><input class="fi ltr" id="bioAppsTextEn" maxlength="150"></div>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <!-- التذييل -->
+            <div class="card">
+              <h3>أسفل الصفحة</h3>
+              <p class="s">النص بجانب اسم المتجر. فارغ = «جميع الحقوق محفوظة».</p>
+              <div class="form-grid">
+                <div class="fld"><label for="bioFoot">النص</label><input class="fi" id="bioFoot" maxlength="100" placeholder="جميع الحقوق محفوظة"></div>
+                <div class="fld"><label for="bioFootEn">Text <span class="opt">(English)</span></label><input class="fi ltr" id="bioFootEn" maxlength="100" placeholder="All rights reserved"></div>
+              </div>
+            </div>
+
+            <div class="bio-save">
+              <span class="save-msg" id="bioMsg" role="status"></span>
+              <button type="submit" class="btn" id="bioSave">حفظ</button>
+            </div>
+          </form>
+
+          <!-- معاينة مباشرة -->
+          <aside class="bio-prev" aria-label="معاينة الصفحة">
+            <div class="bio-prev-bar">
+              <b>معاينة مباشرة</b>
+              <div class="bio-prev-lang" role="group" aria-label="لغة المعاينة">
+                <button type="button" data-plang="ar" class="on">ع</button><button type="button" data-plang="en">EN</button>
+              </div>
+            </div>
+            <div class="bio-phone"><iframe id="bioFrame" title="معاينة صفحة Bio" loading="lazy"></iframe></div>
+            <small class="hint">تتحدث المعاينة أثناء الكتابة. التغييرات لا تظهر للعملاء إلا بعد «حفظ».</small>
+          </aside>
+        </div>
+      </section>
+
       <section id="notifications" class="view" hidden>
         <div class="head">
           <div><h2>الإشعارات</h2><p>إشعار فوري بالطلبات الجديدة على جوالك، ورسائل واتساب لك وللعميل</p></div>
@@ -1957,6 +2123,7 @@
 <script src="js/dashboard-apppush.js"></script>
 <script src="js/dashboard-backups.js"></script>
 <script src="js/dashboard-security.js"></script>
+<script src="js/dashboard-bio.js"></script>
 <script src="js/dashboard-settings-tabs.js"></script>
 <script src="js/dashboard-pages.js"></script>
 <script src="vendor/quill/quill.js"></script>

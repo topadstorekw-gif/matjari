@@ -124,6 +124,42 @@ class Settings
             'bundle_id' => 'com.topadstore.admin',
             'key' => '',              // محتوى ملف AuthKey_XXXX.p8 (مشفّر)
         ],
+        // صفحة Bio (روابط إنستغرام) على /links — لوحة التحكم ← الإعدادات ← صفحة Bio (App\Services\BioPage)
+        // النصوص الفارغة تأخذ قيمة افتراضية: الاسم والشعار من إعدادات المتجر، والإنجليزي من العربي
+        'bio' => [
+            'enabled' => true,
+            'lang_switch' => true,          // زر العربي / English أعلى الصفحة
+            'name' => '', 'name_en' => '',  // فارغ = اسم المتجر
+            'tagline' => 'إكسسوارات وأجهزة تقنية أصلية بأفضل الأسعار في الكويت',
+            'tagline_en' => 'Original tech gadgets & accessories at the best prices in Kuwait',
+            'logo' => '',                   // فارغ = شعار المتجر
+            'verified' => true,             // علامة التوثيق بجانب الاسم
+            'perks' => [
+                ['icon' => 'truck', 'text' => 'توصيل سريع', 'text_en' => 'Fast delivery'],
+                ['icon' => 'cash', 'text' => 'الدفع عند الاستلام', 'text_en' => 'Cash on delivery'],
+                ['icon' => 'shield', 'text' => 'منتجات أصلية', 'text_en' => '100% original'],
+            ],
+            'shop_enabled' => true,
+            'shop_label' => 'تسوّق الآن', 'shop_label_en' => 'Shop now',
+            'shop_hint' => 'تصفّح أحدث المنتجات والعروض', 'shop_hint_en' => 'Browse the latest products & deals',
+            'shop_url' => '/',
+            'showcase' => ['images/headset.webp', 'images/earphones.webp', 'images/hub.webp', 'images/fan.webp'],
+            'contact_enabled' => true,
+            'contact_title' => 'تواصل معنا', 'contact_title_en' => 'Get in touch',
+            // value الفارغ: واتساب والاتصال من رقم المتجر، وحسابات التواصل من إعدادات الفوتر
+            'links' => [
+                ['type' => 'whatsapp', 'enabled' => true, 'value' => '', 'label' => 'تواصل عبر واتساب', 'label_en' => 'Chat on WhatsApp', 'sub' => 'نرد عليك بأسرع وقت', 'sub_en' => 'We reply fast'],
+                ['type' => 'location', 'enabled' => true, 'value' => '', 'label' => 'موقع المحل', 'label_en' => 'Store location', 'sub' => 'افتح الموقع في خرائط Google', 'sub_en' => 'Open in Google Maps'],
+                ['type' => 'phone', 'enabled' => true, 'value' => '', 'label' => 'اتصل بنا', 'label_en' => 'Call us', 'sub' => '', 'sub_en' => ''],
+                ['type' => 'instagram', 'enabled' => true, 'value' => '', 'label' => 'تابعنا على إنستغرام', 'label_en' => 'Follow us on Instagram', 'sub' => '', 'sub_en' => ''],
+            ],
+            'apps_enabled' => true,
+            'apps_title' => 'حمّل تطبيق المتجر', 'apps_title_en' => 'Get our app',
+            'apps_text' => 'تسوّق أسرع، وتابع طلباتك، ووصلك العروض أولاً بأول', 'apps_text_en' => 'Shop faster, track orders and get deals first',
+            'apps_icon' => '',              // فارغ = شعار الصفحة
+            'ios_url' => '', 'android_url' => '',
+            'footer_text' => '', 'footer_text_en' => '',  // فارغ = «جميع الحقوق محفوظة»
+        ],
         // إعدادات أخرى
         'features' => [
             'back_in_stock' => true,   // «أعلمني عند التوفر» للمنتجات النافدة في صفحة المنتج

@@ -13,7 +13,7 @@
 </head>
 <body class="bl">
 
-<!-- صفحة الروابط (Bio Link): المحتوى يُبنى من js/links-config.js بواسطة js/links.js -->
+<!-- صفحة Bio: البيانات من لوحة التحكم ← الإعدادات ← صفحة Bio (window.LINKS_CONFIG من الخادم)، ويبنيها js/links.js -->
 <div class="bl-page">
 
   <!-- الجزء العلوي الداكن (نفس لون هيدر المتجر) -->
@@ -40,7 +40,7 @@
   <main class="bl-main">
 
     <!-- الزر الرئيسي: تسوق الآن + صور المنتجات -->
-    <section class="bl-card bl-shop bl-in" style="--d:1" aria-labelledby="blShopLabel">
+    <section class="bl-card bl-shop bl-in" style="--d:1" id="blShopCard" aria-labelledby="blShopLabel">
       <div class="bl-showcase" id="blShowcase" aria-hidden="true"></div>
       <a class="bl-cta" id="blShop" href="/">
         <span class="bl-cta-ico">
@@ -55,13 +55,13 @@
     </section>
 
     <!-- التواصل والخدمات -->
-    <section class="bl-card bl-in" style="--d:2" aria-labelledby="blContactTitle">
+    <section class="bl-card bl-in" style="--d:2" id="blContactCard" aria-labelledby="blContactTitle">
       <h2 class="bl-title" id="blContactTitle"></h2>
       <ul class="bl-links" id="blContact"></ul>
     </section>
 
     <!-- تطبيق المتجر -->
-    <section class="bl-card bl-apps bl-in" style="--d:3" aria-labelledby="blAppsTitle">
+    <section class="bl-card bl-apps bl-in" style="--d:3" id="blAppsCard" aria-labelledby="blAppsTitle">
       <div class="bl-apps-head">
         <img class="bl-app-icon" id="blAppIcon" src="/images/store-logo-192.png" alt="" width="52" height="52">
         <div>
@@ -80,7 +80,6 @@
   </footer>
 </div>
 
-<script src="js/links-config.js"></script>
 <script src="js/links.js"></script>
 </body>
 </html>

@@ -1429,3 +1429,102 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .gmc-steps summary { cursor: pointer; font-weight: 700; }
 .gmc-steps ol { margin: 10px 0 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; }
 .gmc-h { margin: 16px 0 4px; font-size: 15px; }
+
+/* ===== الإعدادات ← صفحة Bio (js/dashboard-bio.js) ===== */
+.bio-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 1180px) { .bio-wrap { grid-template-columns: minmax(0, 1fr) 360px; } }
+.bio-form { display: grid; gap: 12px; min-width: 0; }
+.bio-form .card h3 + .s { margin-bottom: 12px; }
+.bio-form .head.mb .s { margin-bottom: 0; }
+.bio-state .pill { margin-inline-end: 4px; }
+.bio-url { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.bio-url .fi { flex: 1 1 240px; height: 40px; background: var(--soft); font-size: 14px; }
+.bio-url .btn { height: 40px; display: inline-flex; align-items: center; text-decoration: none; }
+.bio-verified { justify-content: flex-end; }
+.bio-body.off { opacity: .45; pointer-events: none; }
+.bio-sub { font-size: 13px; margin: 16px 0 8px; }
+.bio-en { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.bio-en summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--link); padding: 4px 0; list-style-position: inside; }
+.bio-en[open] summary { margin-bottom: 10px; }
+
+/* الشعار وأيقونة التطبيق */
+.bio-logo { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.bio-appicon { margin: 14px 0 0; }
+.bio-logo-prev { width: 72px; height: 72px; border-radius: 50%; flex: none; overflow: hidden; background: #fff; border: 1px solid var(--line); box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--org2); }
+.bio-logo-prev.sq { width: 56px; height: 56px; border-radius: 15px; box-shadow: none; }
+.bio-logo-prev img { width: 100%; height: 100%; object-fit: cover; }
+.bio-logo-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.bio-logo-act .hint { flex-basis: 100%; color: var(--mut); font-size: 12px; }
+
+/* المزايا */
+.bio-perks { list-style: none; display: grid; gap: 8px; }
+.bio-perk { display: grid; grid-template-columns: 36px 150px minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; align-items: start; }
+.bio-perk .fi { height: 40px; width: 100%; font-size: 15px; }
+.bio-perk .fld { gap: 3px; }
+.bio-perk-ico { width: 36px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: var(--navy2); color: var(--org2); }
+.bio-perk-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 700px) {
+  .bio-perk { grid-template-columns: 36px minmax(0, 1fr) 36px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .bio-perk select { grid-column: 2; grid-row: 1; }
+  .bio-perk .fld { grid-column: 1 / -1; }
+  .bio-perk > input[data-k="text_en"] { grid-column: 1 / -1; }
+  .bio-perk .bio-ib { grid-column: 3; grid-row: 1; }
+}
+
+/* أزرار صغيرة */
+.bio-ib { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--mut); flex: none; }
+.bio-ib:hover:not(:disabled) { background: var(--soft); color: var(--fg); }
+.bio-ib.danger:hover:not(:disabled) { color: var(--r); border-color: var(--r); }
+.bio-ib:disabled { opacity: .35; cursor: default; }
+.bio-ib svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bio-ib:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
+
+/* صور المنتجات */
+.bio-shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 480px; }
+.bio-shot { position: relative; aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); background: #f7f8f8; overflow: hidden; }
+.bio-shot img { width: 100%; height: 100%; object-fit: contain; padding: 6px; mix-blend-mode: multiply; }
+.bio-shot-x { position: absolute; top: 4px; inset-inline-end: 4px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(15, 17, 17, .72); color: #fff; border: 0; }
+.bio-shot-x:hover { background: var(--r); }
+.bio-shot-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.bio-shot.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-style: dashed; background: var(--soft); color: var(--link); font-size: 12px; font-weight: 700; cursor: pointer; }
+.bio-shot.add:hover { border-color: var(--link); }
+.bio-shot.add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* أزرار التواصل */
+.bio-links { list-style: none; display: grid; gap: 10px; margin-top: 14px; }
+.bio-link { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--card); transition: opacity .15s; }
+.bio-link.off > .form-grid, .bio-link.off > .bio-en { opacity: .5; }
+.bio-link-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.bio-link-head b { flex: 1; min-width: 0; font-size: 15px; }
+.bio-link-tools { display: flex; align-items: center; gap: 6px; }
+.bio-link-tools .tg { margin-inline-start: 4px; }
+.bio-ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; color: #fff; background: #5a6b7d; }
+.bio-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bio-ico.t-whatsapp { background: #25b85c; }
+.bio-ico.t-location { background: #e53e30; }
+.bio-ico.t-phone { background: #232f3e; color: #febd69; }
+.bio-ico.t-instagram { background: radial-gradient(circle at 30% 110%, #ffdb73, #fd7c2f 28%, #e1306c 55%, #b02fbf 78%, #5b51d8); }
+.bio-ico.t-snapchat { background: #fffc00; color: #111; }
+.bio-ico.t-tiktok, .bio-ico.t-x { background: #111; }
+.bio-ico.t-youtube { background: #e60000; }
+.bio-ico.t-facebook { background: #1877f2; }
+.bio-ico.t-email { background: #ff9900; color: #131921; }
+.bio-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.bio-add .fi { height: 38px; flex: 0 1 220px; }
+@media (max-width: 520px) { .bio-link-tools .bio-ib { width: 32px; height: 32px; } .bio-link-head b { font-size: 14px; } }
+
+/* شريط الحفظ */
+.bio-save { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 -6px 18px rgba(15, 17, 17, .08); }
+.bio-save .save-msg { margin-inline-end: auto; }
+.bio-save .btn { min-width: 110px; height: 42px; }
+
+/* المعاينة */
+.bio-prev { position: sticky; top: 76px; display: grid; gap: 10px; justify-items: center; }
+.bio-prev-bar { width: 100%; max-width: 340px; display: flex; align-items: center; justify-content: space-between; }
+.bio-prev-lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.bio-prev-lang button { height: 30px; min-width: 40px; padding: 0 10px; border: 0; background: var(--card); color: var(--mut); font-weight: 700; font-size: 12px; cursor: pointer; }
+.bio-prev-lang button.on { background: var(--navy2); color: #fff; }
+.bio-phone { width: 340px; max-width: 100%; height: min(720px, calc(100vh - 170px)); min-height: 520px; border-radius: 40px; padding: 10px; background: #0b0f14; box-shadow: 0 0 0 2px #2b3644, 0 20px 50px rgba(0, 0, 0, .25); }
+.bio-phone iframe { width: 100%; height: 100%; border: 0; border-radius: 31px; background: #eaeded; display: block; }
+.bio-prev .hint { max-width: 320px; text-align: center; color: var(--mut); font-size: 12px; }
+@media (max-width: 1179px) { .bio-prev { position: static; } .bio-phone { height: 640px; } }

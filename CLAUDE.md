@@ -58,3 +58,12 @@
   المنتجات/الشحن/الإعدادات؛ يستبعد المخفي وبدون صورة/سعر؛ الشحن للكويت فقط في الملف)، وفي Schema المنتج: shippingDetails (من إعدادات
   الشحن، المدة تُستخرج من نص eta) + hasMerchantReturnPolicy + StrikethroughPrice للخصم. إعدادات Settings «merchant» (feed_enabled,
   returns_*, handling_min/max) من صفحة «SEO ومحركات البحث» ← قسم تسوق جوجل (PUT admin/seo/merchant). اختبار MerchantFeedTest.
+- صفحة Bio (روابط بايو إنستغرام) على /links — مربوطة بلوحة التحكم ← الإعدادات ← تبويب «صفحة Bio» (وفي القائمة الجانبية تحت التسويق).
+  الإعدادات في Settings «bio» (الاسم/الشعار/الوصف/علامة التوثيق/زر اللغة، المزايا حتى 4، زر تسوّق الآن + رابطه + صور المنتجات حتى 4،
+  أزرار التواصل حتى 12 بأنواع: whatsapp phone location instagram snapchat tiktok x youtube facebook email link — مع الترتيب والإيقاف،
+  تطبيق المتجر: روابط App Store/Google Play + أيقونة، نص التذييل؛ وكل نص له نسخة _en). الحقول الفارغة: الاسم والشعار من إعدادات المتجر،
+  واتساب/الاتصال من رقم المتجر، والحسابات من الفوتر؛ الزر بدون قيمة صالحة لا يظهر. App\Services\BioPage (الأنواع، الروابط، config للصفحة)،
+  App\Http\Controllers\BioController (يحقن window.LINKS_CONFIG في resources/pages/links.html؛ الصفحة المتوقفة تحوّل للرئيسية، و?preview=1
+  للمدير)، Admin\BioController: GET/PUT admin/bio (الحفظ للمالك والمدير) + POST admin/bio/preview (معاينة مباشرة بدون حفظ عبر postMessage).
+  الواجهة: public/js/links.js + public/css/links.css، واللوحة: public/js/dashboard-bio.js (+ قسم #bio في dashboard.html). «links» محجوز في
+  AdminGate. اختبار BioPageTest. لم تُضف migrations (الإعدادات في جدول settings).

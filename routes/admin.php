@@ -89,6 +89,10 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::put('footer', [AdminPages::class, 'footer']);
     Route::put('hero', [AdminPages::class, 'saveHero']);
 });
+// صفحة Bio (/links)
+Route::get('bio', [\App\Http\Controllers\Admin\BioController::class, 'show']);
+Route::put('bio', [\App\Http\Controllers\Admin\BioController::class, 'update'])->middleware('admin.role:owner,manager');
+Route::post('bio/preview', [\App\Http\Controllers\Admin\BioController::class, 'preview'])->middleware('throttle:120,1,bio');
 Route::get('payments', [AdminPayments::class, 'show']);
 Route::put('payments', [AdminPayments::class, 'update'])->middleware('admin.role:owner,manager');
 Route::get('settings', [AdminSettings::class, 'show']);

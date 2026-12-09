@@ -45,6 +45,7 @@ a { color: inherit; text-decoration: none; }
 ul { list-style: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 img { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
 svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 svg .fill { fill: currentColor; }
 /* الأسهم تشير لاتجاه القراءة: لليسار في العربية ولليمين في الإنجليزية */
@@ -205,6 +206,14 @@ body.bl-ready .bl-cta::after { animation: bl-shine 4.5s 1.2s ease-in-out infinit
 .bl-link--location .bl-link-ico { background: linear-gradient(160deg, #ff6a5c, #e0352a); }
 .bl-link--phone .bl-link-ico { background: linear-gradient(160deg, var(--nav-bg), var(--header-bg)); color: var(--accent); }
 .bl-link--instagram .bl-link-ico { background: radial-gradient(circle at 30% 110%, #ffdb73 0%, #fd7c2f 28%, #e1306c 55%, #b02fbf 78%, #5b51d8 100%); }
+.bl-link--snapchat .bl-link-ico { background: linear-gradient(160deg, #fffc00, #f2e600); color: #111; }
+.bl-link--tiktok .bl-link-ico { background: linear-gradient(160deg, #1d1d1f, #000); box-shadow: inset 2px 0 0 #25f4ee, inset -2px 0 0 #fe2c55; }
+.bl-link--x .bl-link-ico { background: linear-gradient(160deg, #2a2a2a, #000); }
+.bl-link--x .bl-link-ico svg { width: 20px; height: 20px; }
+.bl-link--youtube .bl-link-ico { background: linear-gradient(160deg, #ff3b30, #d90000); }
+.bl-link--facebook .bl-link-ico { background: linear-gradient(160deg, #3b8bff, #1463e0); }
+.bl-link--email .bl-link-ico { background: linear-gradient(160deg, #febd69, var(--orange)); color: var(--header-bg); }
+.bl-link--link .bl-link-ico { background: linear-gradient(160deg, #5a6b7d, var(--nav-bg)); }
 .bl-link-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .bl-link-txt strong { font-size: 15.5px; font-weight: 700; line-height: 1.35; }
 .bl-link-txt small { font-size: 12.5px; color: var(--muted); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -234,6 +243,7 @@ body.bl-ready .bl-cta::after { animation: bl-shine 4.5s 1.2s ease-in-out infinit
 }
 .bl-apps-text { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
 .bl-stores { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bl-stores.one { grid-template-columns: minmax(0, 1fr); }
 .bl-store {
   display: flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 58px; padding: 8px 12px; border-radius: var(--btn-radius);

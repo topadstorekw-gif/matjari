@@ -1,5 +1,5 @@
-// لوحة التحكم ← الإعدادات: شريط تبويبات (عام، حسابات العملاء، الشحن، الدفع، البريد، الإشعارات، الأمان)
-// تبويبات «الدفع» و«الإشعارات» صفحات مستقلة في اللوحة، والشريط يظهر أعلاها أيضاً لتبدو كلها صفحة إعدادات واحدة
+// لوحة التحكم ← الإعدادات: شريط تبويبات (عام، حسابات العملاء، الشحن، الدفع، البريد، صفحة Bio، الإشعارات، الأمان)
+// تبويبات «الدفع» و«صفحة Bio» و«الإشعارات» صفحات مستقلة في اللوحة، والشريط يظهر أعلاها أيضاً لتبدو كلها صفحة إعدادات واحدة
 (function () {
   const $ = id => document.getElementById(id);
   if (!$('settings')) return;
@@ -9,6 +9,7 @@
     ['shipping', 'الشحن', '<path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>'],
     ['payments', 'الدفع', '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/>', 'payments'],
     ['mail', 'البريد', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'],
+    ['bio', 'صفحة Bio', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'bio'],
     ['notifications', 'الإشعارات', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', 'notifications'],
     ['security', 'الأمان', '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>']
   ];
@@ -17,7 +18,7 @@
   // الشريط نفسه في الإعدادات والدفع والإشعارات
   const bar = active => `<nav class="set-tabs" role="tablist" aria-label="أقسام الإعدادات">${TABS.map(([k, t, ico, v]) =>
     `<button type="button" role="tab" data-stab="${k}"${v ? ` data-sview="${v}"` : ''} aria-selected="${k === active}" class="${k === active ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg>${t}</button>`).join('')}</nav>`;
-  [['settings', 'general'], ['payments', 'payments'], ['notifications', 'notifications']].forEach(([id, k]) => {
+  [['settings', 'general'], ['payments', 'payments'], ['bio', 'bio'], ['notifications', 'notifications']].forEach(([id, k]) => {
     $(id)?.querySelector('.head')?.insertAdjacentHTML('afterend', bar(k));
   });
   // في الجوال: الشريط يتمرر، فنُظهر التبويب المفتوح
