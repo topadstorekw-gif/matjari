@@ -150,13 +150,20 @@ class StoreProductController extends Controller
             '<meta property="og:url" content="'.e($url).'">',
             '<meta property="og:locale" content="ar_KW">',
             $images ? '<meta property="og:image" content="'.e($images[0]).'">' : null,
-            $images && $d['images'][0]['alt'] ? '<meta property="og:image:alt" content="'.e($d['images'][0]['alt']).'">' : null,
+            $images ? '<meta property="og:image:alt" content="'.e($d['name']).'">' : null,
+            // الصورة الرئيسية تُحمَّل أولاً (وتساعد جوجل على اختيار صورة المنتج نفسه)
+            $images ? '<link rel="preload" as="image" href="'.e($images[0]).'" fetchpriority="high">' : null,
             '<meta property="product:price:amount" content="'.number_format($d['price'], 3, '.', '').'">',
             '<meta property="product:price:currency" content="KWD">',
             '<meta name="twitter:card" content="summary_large_image">',
             '<script type="application/ld+json">'.$json($schema).'</script>',
             '<script type="application/ld+json">'.$json(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $crumbs]).'</script>',
         ]));
+
+        // صورة المنتج الرئيسية موجودة في HTML من الخادم (لا تنتظر الجافاسكربت) — جوجل يعتمدها صورةً للنتيجة
+        if ($images) {
+            $html = str_replace('<img id="pdImg" alt="">', '<img id="pdImg" src="'.e($images[0]).'" alt="'.e($d['name']).'" fetchpriority="high">', $html);
+        }
 
         return response($this->inject($html, $head, '<script>window.__PRODUCT__='.$json($d).';</script>'))
             ->header('Content-Type', 'text/html; charset=UTF-8');
