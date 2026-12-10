@@ -10,8 +10,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** لوحة التحكم ← الصفحات والفوتر: صفحات المتجر، إعدادات الفوتر، والبنر الرئيسي */
 class PageController extends Controller
@@ -151,7 +151,7 @@ class PageController extends Controller
     {
         $rules = [
             'col1_title' => ['nullable', 'string', 'max:40'], 'col2_title' => ['nullable', 'string', 'max:40'], 'quick_title' => ['nullable', 'string', 'max:40'],
-            'show_quick' => ['required', 'boolean'], 'show_payments' => ['required', 'boolean'],
+            'show_quick' => ['required', 'boolean'], 'show_track' => ['sometimes', 'boolean'], 'show_payments' => ['required', 'boolean'],
             'about' => ['nullable', 'string', 'max:300'], 'copyright' => ['nullable', 'string', 'max:150'],
         ];
         foreach (array_keys(Site::SOCIAL) as $k) {
@@ -161,10 +161,10 @@ class PageController extends Controller
         foreach (array_keys(Site::SOCIAL) as $k) {
             $v = trim((string) ($d[$k] ?? ''));
             if ($v !== '' && ! Site::socialUrl($k, $v)) {
-                throw \Illuminate\Validation\ValidationException::withMessages([$k => 'رقم واتساب غير صحيح. اكتبه مع رمز الدولة، مثل 96551234567']);
+                throw ValidationException::withMessages([$k => 'رقم واتساب غير صحيح. اكتبه مع رمز الدولة، مثل 96551234567']);
             }
             if ($v !== '' && preg_match('#^https?://#i', $v) && ! filter_var($v, FILTER_VALIDATE_URL)) {
-                throw \Illuminate\Validation\ValidationException::withMessages([$k => 'الرابط غير صحيح.']);
+                throw ValidationException::withMessages([$k => 'الرابط غير صحيح.']);
             }
             $d[$k] = $v;
         }
@@ -199,7 +199,7 @@ class PageController extends Controller
             'button_link.regex' => 'الرابط يبدأ بـ / (مثل /deals) أو https://',
         ]);
         if ($d['enabled'] && trim((string) ($d['title'] ?? '')) === '') {
-            throw \Illuminate\Validation\ValidationException::withMessages(['title' => 'اكتب عنوان البنر أو أوقفه.']);
+            throw ValidationException::withMessages(['title' => 'اكتب عنوان البنر أو أوقفه.']);
         }
         $hero = $this->settings->set('hero', array_map(fn ($v) => is_string($v) ? trim($v) : $v, $d + ['image' => '', 'button_link' => '']));
 

@@ -14,7 +14,7 @@ class AdminGate
     public const DEFAULT = 'admin';
 
     /** مسارات المتجر التي لا يجوز استخدامها كرابط سري */
-    public const RESERVED = ['admin', 'api', 'account', 'cart', 'checkout', 'dashboard', 'order', 'search', 'brands', 'deals',
+    public const RESERVED = ['admin', 'api', 'account', 'cart', 'checkout', 'dashboard', 'order', 'track', 'search', 'brands', 'deals',
         'p', 'c', 'b', 'h', 'page', 'item', 'css', 'js', 'images', 'uploads', 'vendor', 'storage', 'install', 'index', 'sitemap', 'robots', 'up', 'links'];
 
     public static function path(): string

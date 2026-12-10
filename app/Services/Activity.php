@@ -42,6 +42,7 @@ class Activity
         'checkout' => ['انتقل لإتمام الطلب', 'order'],
         'order_placed' => ['أتم عملية الشراء', 'order'],
         'view_order' => ['فتح صفحة الطلب', 'order'],
+        'order_track' => ['تتبع طلباته', 'order'],
         'register' => ['أنشأ حساباً جديداً', 'account'],
         'email_verified' => ['فعّل بريده', 'account'],
         'login' => ['سجّل الدخول', 'auth'],

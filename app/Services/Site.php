@@ -68,6 +68,9 @@ class Site
             $columns = [];
             foreach ([1 => $f['col1_title'], 2 => $f['col2_title']] as $col => $title) {
                 $links = $pages->where('footer_column', $col)->map($link)->values()->all();
+                if ($col === 2 && ! empty($f['show_track'])) {
+                    array_unshift($links, ['label' => 'تتبع طلبك', 'url' => '/track']);
+                }
                 if ($links) {
                     $columns[] = ['title' => $title ?: '—', 'links' => $links];
                 }

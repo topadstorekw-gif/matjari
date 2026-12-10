@@ -35,9 +35,11 @@
 
   function draw(o) {
     const a = o.address || {}, dl = o.delivery || {};
-    document.title = `تم الطلب ${o.number} | ${o.store.name}`;
+    const fresh = Date.now() - new Date(o.created_at).getTime() < 864e5;
+    document.title = `${fresh ? 'تم الطلب' : 'الطلب'} ${o.number} | ${o.store.name}`;
+    if (!fresh) $('odTitle').textContent = 'تفاصيل طلبك';
     const first = (o.customer.name || '').trim().split(/\s+/)[0];
-    $('odThanks').textContent = `شكراً${first ? ' ' + first : ''}! استلمنا طلبك وسنتواصل معك على رقمك لتأكيد التوصيل.`;
+    $('odThanks').textContent = fresh ? `شكراً${first ? ' ' + first : ''}! استلمنا طلبك وسنتواصل معك على رقمك لتأكيد التوصيل.` : `مرحباً${first ? ' ' + first : ''}، هذه حالة طلبك وتفاصيله وفاتورته.`;
     $('odNumber').textContent = '#' + o.number;
 
     // حالة الطلب
@@ -114,7 +116,47 @@
   $('odPdf').href = $('invPdf').href = pdf + '&download=1';
   $('invPdfView').href = pdf;
   const minWait = new Promise(r => setTimeout(r, 700));
-  Api.get(`orders/view?n=${encodeURIComponent(n)}&k=${encodeURIComponent(k)}`)
-    .then(async r => { await minWait; draw(r.order); })
-    .catch(async e => { await minWait; fail(e.status === 404 ? 'الطلب غير موجود أو الرابط غير صحيح.' : 'تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.'); });
+  let gateNumber = '';
+  function load() {
+    return Api.get(`orders/view?n=${encodeURIComponent(n)}&k=${encodeURIComponent(k)}`)
+      .then(async r => { await minWait; $('odGate').hidden = true; draw(r.order); })
+      .catch(async e => {
+        await minWait;
+        if (e.status === 403 && e.code === 'order_link_expired') return gate();
+        fail(e.status === 404 ? 'الطلب غير موجود أو الرابط غير صحيح.' : 'تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.');
+      });
+  }
+
+  // بعد 24 ساعة من الطلب: لا يفتح الرابط إلا بتسجيل الدخول أو التحقق بالجوال/البريد المستخدم في الطلب
+  function gate() {
+    gateNumber = n;
+    $('odLoading').hidden = true;
+    $('odGate').hidden = false;
+    $('odGateNum').textContent = '#' + n;
+    $('odGateTrack').href = '/track?n=' + encodeURIComponent(n);
+    if (window.Customer) $('odGateLogin').hidden = true;   // مسجّل لكن الطلب ليس من حسابه
+    setTimeout(() => $('odGateContact').focus(), 50);
+  }
+  $('odGateForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget, msg = f.querySelector('.form-msg'), btn = f.querySelector('button');
+    const contact = $('odGateContact').value.trim();
+    const say = (t, type) => { msg.textContent = t || ''; msg.className = 'form-msg' + (t ? ' show ' + (type || 'bad') : ''); };
+    if (!contact) { say('اكتب رقم الجوال أو البريد المستخدم في الطلب.'); return; }
+    btn.disabled = true; say('');
+    try {
+      await Api.post('track-order/lookup', { order: gateNumber, contact });
+      say('تم التحقق ✓', 'ok');
+      await load();
+    } catch (err) { say(err.message); }
+    btn.disabled = false;
+  });
+  // سجّل دخوله من النافذة المنبثقة: نحاول مرة أخرى (يفتح إذا كان الطلب من حسابه)
+  document.addEventListener('customer:login', () => {
+    if ($('odGate').hidden) return;
+    load().then(() => {
+      if (!$('odGate').hidden) { const m = $('odGateForm').querySelector('.form-msg'); m.textContent = 'هذا الطلب ليس مرتبطاً بحسابك. أدخل الجوال أو البريد المستخدم في الطلب.'; m.className = 'form-msg show bad'; $('odGateLogin').hidden = true; }
+    });
+  });
+  load();
 })();

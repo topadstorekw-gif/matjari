@@ -202,6 +202,26 @@
       <div class="od-actions"><a href="/" class="btn-yellow">الصفحة الرئيسية</a><a href="/account" class="od-btn">طلباتي</a></div>
     </section>
 
+    <!-- رابط قديم (بعد 24 ساعة): تسجيل الدخول أو التحقق بالجوال/البريد -->
+    <section class="cbox od-gate" id="odGate" hidden>
+      <span class="od-gate-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/></svg></span>
+      <h1>تأكيد هويتك لعرض الطلب <bdi dir="ltr" id="odGateNum"></bdi></h1>
+      <p>لحماية بياناتك، رابط الطلب يعمل 24 ساعة فقط. أدخل رقم الجوال أو البريد الإلكتروني المستخدم في الطلب، أو سجّل دخولك.</p>
+      <form id="odGateForm" novalidate>
+        <div class="field">
+          <label for="odGateContact">رقم الجوال أو البريد المستخدم في الطلب</label>
+          <input type="text" id="odGateContact" dir="ltr" class="tk-ltr" autocomplete="email" maxlength="150" placeholder="مثال: 51234567 أو name@example.com">
+        </div>
+        <button type="submit" class="btn-yellow">عرض الطلب</button>
+        <p class="form-msg" role="status"></p>
+      </form>
+      <div class="od-gate-or">أو</div>
+      <div class="od-actions" style="margin-top:0">
+        <a href="/account" class="od-btn" data-open-auth="login" id="odGateLogin">تسجيل الدخول</a>
+        <a href="/track" class="od-btn" id="odGateTrack">تتبع طلبك</a>
+      </div>
+    </section>
+
     <div id="odBody" hidden>
       <!-- تم الطلب بنجاح -->
       <section class="cbox od-hero">

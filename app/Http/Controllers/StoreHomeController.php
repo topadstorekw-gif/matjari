@@ -6,6 +6,7 @@ use App\Services\Seo;
 use App\Services\Settings;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * الصفحة الرئيسية وصفحات المتجر العامة مع وسوم SEO من الخادم:
@@ -17,7 +18,7 @@ class StoreHomeController extends Controller
     /** صفحات لا تظهر في جوجل */
     private const PRIVATE = [
         'account' => 'حسابي', 'cart' => 'سلة المشتريات', 'checkout' => 'إتمام الطلب',
-        'order' => 'تفاصيل الطلب', 'search' => 'نتائج البحث',
+        'order' => 'تفاصيل الطلب', 'search' => 'نتائج البحث', 'track' => 'تتبع طلبك',
     ];
 
     public function __construct(private Settings $settings) {}
@@ -64,7 +65,7 @@ class StoreHomeController extends Controller
         $list = $brands->pluck('name')->take(8)->implode('، ');
         $desc = "تسوّق من أشهر العلامات التجارية الأصلية في {$name}".($list ? ": {$list}" : '').'. توصيل سريع والدفع عند الاستلام.';
         $url = url('/brands');
-        $head = Seo::head("العلامات التجارية | {$name}", \Illuminate\Support\Str::limit($desc, 160, '…'), $url, true, [
+        $head = Seo::head("العلامات التجارية | {$name}", Str::limit($desc, 160, '…'), $url, true, [
             '<script type="application/ld+json">'.Seo::json(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
                 ['@type' => 'ListItem', 'position' => 1, 'name' => 'الرئيسية', 'item' => url('/')],
                 ['@type' => 'ListItem', 'position' => 2, 'name' => 'العلامات التجارية', 'item' => $url],

@@ -47,6 +47,17 @@ class WhatsApp
         return $c['provider'] !== 'meta' || trim((string) ($c['meta_tpl_otp'] ?? '')) !== '';
     }
 
+    /** إرسال رمز تحقق عام (تتبع الطلبات): واتساب مضبوط، و Meta يحتاج قالب الرمز */
+    public function codeReady(): bool
+    {
+        if (! $this->configured()) {
+            return false;
+        }
+        $c = $this->cfg();
+
+        return $c['provider'] !== 'meta' || trim((string) ($c['meta_tpl_otp'] ?? '')) !== '';
+    }
+
     // ===== Evolution API =====
 
     /** طلب إلى Evolution API (المفتاح العام في رأس apikey) */

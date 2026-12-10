@@ -2,6 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Activity;
+use App\Services\InvoicePdf;
+use App\Services\OrderAccess;
+use App\Services\OrderNotifier;
+use App\Services\OrderNumber;
 use App\Services\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -223,7 +228,7 @@ class OrderController extends Controller
                     'paid_at' => $status === 'completed' ? $now : null,
                     'created_at' => $now, 'updated_at' => $now,
                 ]);
-                \App\Services\OrderNumber::assign($orderId);
+                OrderNumber::assign($orderId);
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $orderId], $items));
                 DB::table('order_status_history')->insert(['order_id' => $orderId, 'from_status' => null, 'to_status' => $status, 'note' => 'طلب جديد من المتجر', 'created_at' => $now]);
                 // خصم الكمية من المخزون (الطلب الملغي لا يحجز المخزون)
@@ -258,11 +263,11 @@ class OrderController extends Controller
         }
         Cache::put($tokenKey, $result['order_id'], now()->addHour());
         // بريد تأكيد الطلب والفاتورة للعميل، ونسخة للمتجر (بعد إرسال الرد)
-        $notifier = app(\App\Services\OrderNotifier::class);
+        $notifier = app(OrderNotifier::class);
         $notifier->later($result['order_id'], 'placed');
         $notifier->later($result['order_id'], 'admin_new');
         $o = DB::table('orders')->find($result['order_id']);
-        \App\Services\Activity::log('order_placed', 'طلب #'.\App\Services\OrderNumber::of($o).' · '.number_format((float) $o->total, 3).' د.ك', 'order', (int) $o->id,
+        Activity::log('order_placed', 'طلب #'.OrderNumber::of($o).' · '.number_format((float) $o->total, 3).' د.ك', 'order', (int) $o->id,
             ['items' => (int) DB::table('order_items')->where('order_id', $o->id)->sum('qty'), 'payment' => $o->payment_method], $o->customer_id ? (int) $o->customer_id : null);
 
         return response()->json(['order' => $this->present($o), 'view_url' => $this->viewUrl($o)], 201);
@@ -272,9 +277,13 @@ class OrderController extends Controller
     public function view(Request $request): JsonResponse
     {
         $n = (string) $request->query('n', '');
-        $o = \App\Services\OrderNumber::find($n);
+        $o = OrderNumber::find($n);
         if (! $o || ! hash_equals(self::key($o), (string) $request->query('k', ''))) {
             return response()->json(['error' => ['message' => 'الطلب غير موجود أو الرابط غير صحيح.']], 404);
+        }
+        if (! OrderAccess::allowed($o)) {
+            return response()->json(['error' => ['code' => 'order_link_expired', 'number' => OrderNumber::of($o),
+                'message' => 'لحماية بياناتك، رابط الطلب يعمل 24 ساعة فقط. سجّل دخولك أو أدخل الجوال أو البريد المستخدم في الطلب.']], 403);
         }
 
         return response()->json(['order' => $this->present($o)]);
@@ -284,9 +293,13 @@ class OrderController extends Controller
     /** GET /api/orders/invoice.pdf?n=482915&k=...[&download=1] — فاتورة PDF بنفس رابط الطلب الخاص */
     public function invoicePdf(Request $request)
     {
-        $o = \App\Services\OrderNumber::find((string) $request->query('n', ''));
+        $o = OrderNumber::find((string) $request->query('n', ''));
         if (! $o || ! hash_equals(self::key($o), (string) $request->query('k', ''))) {
             abort(404, 'الطلب غير موجود أو الرابط غير صحيح.');
+        }
+        if (! OrderAccess::allowed($o)) {
+            // رابط قديم: صفحة الطلب تعرض خيارات الدخول أو التحقق
+            return redirect($this->viewUrl($o));
         }
 
         return self::pdfResponse($this->present($o), $request->boolean('download'));
@@ -295,13 +308,13 @@ class OrderController extends Controller
     /** رد PDF (عرض في المتصفح أو تحميل) */
     public static function pdfResponse(array $order, bool $download = false, bool $admin = false)
     {
-        $name = \App\Services\InvoicePdf::filename($order);
+        $name = InvoicePdf::filename($order);
         try {
-            $pdf = \App\Services\InvoicePdf::render($order);
+            $pdf = InvoicePdf::render($order);
         } catch (\Throwable $e) {
             report($e);
             // للمدير: سبب المشكلة وطريقة حلها. للعميل: رسالة عامة
-            $why = $admin ? array_merge(\App\Services\InvoicePdf::problems(), ['التفاصيل التقنية: '.class_basename($e).': '.$e->getMessage()]) : [];
+            $why = $admin ? array_merge(InvoicePdf::problems(), ['التفاصيل التقنية: '.class_basename($e).': '.$e->getMessage()]) : [];
 
             return response()->view('invoice-error', ['admin' => $admin, 'why' => $why], 500);
         }
@@ -316,12 +329,12 @@ class OrderController extends Controller
 
     public function pdfUrl(object $o): string
     {
-        return '/api/orders/invoice.pdf?n='.rawurlencode(\App\Services\OrderNumber::of($o)).'&k='.self::key($o);
+        return '/api/orders/invoice.pdf?n='.rawurlencode(OrderNumber::of($o)).'&k='.self::key($o);
     }
 
     public function viewUrl(object $o): string
     {
-        return '/order?n='.rawurlencode(\App\Services\OrderNumber::of($o)).'&k='.self::key($o);
+        return '/order?n='.rawurlencode(OrderNumber::of($o)).'&k='.self::key($o);
     }
 
     public static function key(object $o): string
@@ -336,7 +349,7 @@ class OrderController extends Controller
         $history = DB::table('order_status_history')->where('order_id', $o->id)->orderBy('created_at')->orderBy('id')->get(['to_status', 'created_at']);
 
         return [
-            'number' => \App\Services\OrderNumber::of($o),
+            'number' => OrderNumber::of($o),
             'status' => $o->status, 'status_ar' => CustomerAccountController::STATUS[$o->status] ?? $o->status,
             'payment_method' => $o->payment_method, 'payment_label' => self::PAYMENT_LABELS[$o->payment_method] ?? $o->payment_method,
             'payment_status' => $o->payment_status, 'payment_status_ar' => self::PAYMENT_STATUS[$o->payment_status] ?? $o->payment_status,
