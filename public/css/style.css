@@ -2380,3 +2380,4 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .od-gate-or { display: flex; align-items: center; gap: 10px; max-width: 380px; margin: 16px auto; color: #8d9696; font-size: 13px; }
 .od-gate-or::before, .od-gate-or::after { content: ""; flex: 1; height: 1px; background: #e3e6e6; }
 .tk-ltr:placeholder-shown { direction: rtl; text-align: right; }
+.cc-list li[hidden] { display: none; }

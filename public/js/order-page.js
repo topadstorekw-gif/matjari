@@ -127,6 +127,20 @@
       });
   }
 
+  // الجوال (مع رمز الدولة) أو البريد المستخدم في الطلب
+  function gateContact(form) {
+    const pf = form.querySelector('[data-method-field="phone"]');
+    if (!pf.hidden) {
+      const w = pf.querySelector('.phone-field'), c = w.country(), input = w.querySelector('input');
+      if (!input.value.trim()) return { error: 'اكتب رقم الجوال المستخدم في الطلب.', el: input };
+      if (!w.isValid()) return { error: `رقم الجوال في ${c.name} يتكون من ${c.len} أرقام ويبدأ بـ ${c.starts}.`, el: input };
+      return { value: w.fullNumber() };
+    }
+    const input = form.querySelector('[data-method-field="email"] input'), v = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return { error: v ? 'البريد الإلكتروني غير صحيح.' : 'اكتب البريد الإلكتروني المستخدم في الطلب.', el: input };
+    return { value: v };
+  }
+
   // بعد 24 ساعة من الطلب: لا يفتح الرابط إلا بتسجيل الدخول أو التحقق بالجوال/البريد المستخدم في الطلب
   function gate() {
     gateNumber = n;
@@ -135,14 +149,15 @@
     $('odGateNum').textContent = '#' + n;
     $('odGateTrack').href = '/track?n=' + encodeURIComponent(n);
     if (window.Customer) $('odGateLogin').hidden = true;   // مسجّل لكن الطلب ليس من حسابه
-    setTimeout(() => $('odGateContact').focus(), 50);
+    setTimeout(() => $('odGatePhone').focus(), 50);
   }
   $('odGateForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const f = e.currentTarget, msg = f.querySelector('.form-msg'), btn = f.querySelector('button');
-    const contact = $('odGateContact').value.trim();
+    const f = e.currentTarget, msg = f.querySelector('.form-msg'), btn = f.querySelector('button[type=submit]');
     const say = (t, type) => { msg.textContent = t || ''; msg.className = 'form-msg' + (t ? ' show ' + (type || 'bad') : ''); };
-    if (!contact) { say('اكتب رقم الجوال أو البريد المستخدم في الطلب.'); return; }
+    const ct = gateContact(f);
+    if (ct.error) { say(ct.error); ct.el.focus(); return; }
+    const contact = ct.value;
     btn.disabled = true; say('');
     try {
       await Api.post('track-order/lookup', { order: gateNumber, contact });

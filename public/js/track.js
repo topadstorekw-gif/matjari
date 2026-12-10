@@ -8,6 +8,20 @@
   const busy = (form, on) => { const b = form.querySelector('button[type=submit]'); b.disabled = on; };
   if (typeof Api === 'undefined') return;
 
+  // الجوال (مع رمز الدولة) أو البريد، حسب الخيار الظاهر في النموذج
+  function contactOf(form) {
+    const phoneField = form.querySelector('[data-method-field="phone"]');
+    if (phoneField && !phoneField.hidden) {
+      const w = phoneField.querySelector('.phone-field'), c = w.country(), v = w.querySelector('input').value.trim();
+      if (!v) return { error: 'اكتب رقم الجوال.', el: w.querySelector('input') };
+      if (!w.isValid()) return { error: `رقم الجوال في ${c.name} يتكون من ${c.len} أرقام ويبدأ بـ ${c.starts}.`, el: w.querySelector('input') };
+      return { value: w.fullNumber() };
+    }
+    const input = form.querySelector('[data-method-field="email"] input'), v = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return { error: v ? 'البريد الإلكتروني غير صحيح.' : 'اكتب البريد الإلكتروني.', el: input };
+    return { value: v };
+  }
+
   // التبويبات
   function show(name) {
     document.querySelectorAll('.tk-tab').forEach(t => { const on = t.dataset.tk === (name === 'code' ? 'contact' : name); t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
@@ -32,9 +46,10 @@
   // 1) رقم الطلب + الجوال أو البريد ← نفتح صفحة الطلب مباشرة
   $('tkOrderForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const f = e.currentTarget, order = $('tkOrder').value.trim(), contact = $('tkOrderContact').value.trim();
+    const f = e.currentTarget, order = $('tkOrder').value.trim(), ct = contactOf(f);
     if (!order) { say(f, 'اكتب رقم الطلب.'); $('tkOrder').focus(); return; }
-    if (!contact) { say(f, 'اكتب رقم الجوال أو البريد المستخدم في الطلب.'); $('tkOrderContact').focus(); return; }
+    if (ct.error) { say(f, ct.error); ct.el.focus(); return; }
+    const contact = ct.value;
     say(f, ''); busy(f, true);
     try {
       const r = await Api.post('track-order/lookup', { order, contact });
@@ -56,8 +71,12 @@
     tick(); timer = setInterval(tick, 1000);
   }
   async function send(form) {
-    const contact = sentTo || $('tkContact').value.trim();
-    if (!contact) { say(form, 'اكتب رقم الجوال أو البريد الإلكتروني.'); $('tkContact').focus(); return; }
+    let contact = sentTo;
+    if (!contact) {
+      const ct = contactOf(form);
+      if (ct.error) { say(form, ct.error); ct.el.focus(); return; }
+      contact = ct.value;
+    }
     say(form, ''); busy(form, true);
     try {
       const r = await Api.post('track-order/send', { contact });
@@ -73,7 +92,11 @@
   }
   $('tkSendForm').addEventListener('submit', e => { e.preventDefault(); sentTo = ''; send(e.currentTarget); });
   $('tkResend').addEventListener('click', () => send($('tkCodeForm')));
-  $('tkChange').addEventListener('click', () => { sentTo = ''; clearInterval(timer); show('contact'); $('tkContact').focus(); });
+  $('tkChange').addEventListener('click', () => { sentTo = ''; clearInterval(timer); show('contact'); $('tkSendForm').querySelector('.field:not([hidden]) input').focus(); });
+  // نص التلميح حسب الخيار (واتساب للجوال، البريد للبريد)
+  $('tkSendForm').querySelectorAll('.method-link').forEach(l => l.addEventListener('click', () => {
+    $('tkHint').textContent = l.dataset.methodTo === 'email' ? 'سنرسل لك رمز تحقق من 6 أرقام على بريدك الإلكتروني.' : 'سنرسل لك رمز تحقق من 6 أرقام على واتساب.';
+  }));
   $('tkCode').addEventListener('input', e => {
     e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 6);
     if (e.target.value.length === 6) $('tkCodeForm').requestSubmit();

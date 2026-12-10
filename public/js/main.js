@@ -226,7 +226,7 @@ function initPhoneField(wrap) {
   function toggle(open) {
     wrap.classList.toggle('cc-open', open);
     btn.setAttribute('aria-expanded', open);
-    if (open) (list.querySelector('[aria-selected="true"]') || list.firstElementChild).focus();
+    if (open) (list.querySelector('[aria-selected="true"]') || list.querySelector('li:not([hidden])')).focus();
   }
 
   btn.addEventListener('click', e => { e.stopPropagation(); toggle(!wrap.classList.contains('cc-open')); });
@@ -239,7 +239,7 @@ function initPhoneField(wrap) {
     input.focus();
   });
   list.addEventListener('keydown', e => {
-    const items = [...list.children];
+    const items = [...list.children].filter(li => !li.hidden);
     const i = items.indexOf(document.activeElement);
     if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
@@ -257,6 +257,13 @@ function initPhoneField(wrap) {
   wrap.country = () => current;
   wrap.fullNumber = () => '+' + current.dial + input.value;
   wrap.setCountry = code => { const c = COUNTRIES.find(x => x.code === code); if (c) setCountry(c); };
+  // إظهار دول محددة فقط (مثل دول الشحن المفعّلة في لوحة التحكم)
+  wrap.limitTo = codes => {
+    if (!Array.isArray(codes) || !codes.length) return;
+    list.querySelectorAll('li').forEach(li => { li.hidden = !codes.includes(li.dataset.code); });
+    if (!codes.includes(current.code)) setCountry(COUNTRIES.find(c => codes.includes(c.code)) || current);
+    cc.classList.toggle('cc-single', codes.filter(c => COUNTRIES.some(x => x.code === c)).length === 1);
+  };
   setCountry(current);
 }
 document.querySelectorAll('.phone-field').forEach(initPhoneField);
@@ -780,7 +787,11 @@ function applyStoreStatus(s) {
 const purchaseOff = () => document.body.classList.contains('purchase-off');
 
 // في المعاينة بدون خادم يفشل الطلب، فيبقى كل شيء مفعّلاً
-if (typeof Api !== 'undefined') Api.get('settings/public').then(s => { applyStoreStatus(s); applyAccountSettings(s); }).catch(() => {});
+if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {
+  applyStoreStatus(s); applyAccountSettings(s);
+  // حقول الجوال في تتبع الطلب: دول الشحن المفعّلة فقط
+  document.querySelectorAll('.phone-field[data-ship-only]').forEach(w => w.limitTo?.(s.shipping_countries));
+}).catch(() => {});
 
 // ===== «تسوق حسب العلامة التجارية» في الصفحة الرئيسية من قاعدة البيانات =====
 (function () {

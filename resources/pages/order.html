@@ -208,10 +208,18 @@
       <h1>تأكيد هويتك لعرض الطلب <bdi dir="ltr" id="odGateNum"></bdi></h1>
       <p>لحماية بياناتك، رابط الطلب يعمل 24 ساعة فقط. أدخل رقم الجوال أو البريد الإلكتروني المستخدم في الطلب، أو سجّل دخولك.</p>
       <form id="odGateForm" novalidate>
-        <div class="field">
-          <label for="odGateContact">رقم الجوال أو البريد المستخدم في الطلب</label>
-          <input type="text" id="odGateContact" dir="ltr" class="tk-ltr" autocomplete="email" maxlength="150" placeholder="مثال: 51234567 أو name@example.com">
+        <div class="field" data-method-field="phone">
+          <label for="odGatePhone">رقم الجوال المستخدم في الطلب</label>
+          <div class="phone-field" data-default="KW" data-ship-only>
+            <input type="tel" id="odGatePhone" inputmode="numeric" autocomplete="tel-national">
+          </div>
         </div>
+        <div class="field" data-method-field="email" hidden>
+          <label for="odGateEmail">البريد الإلكتروني المستخدم في الطلب</label>
+          <input type="email" id="odGateEmail" dir="ltr" class="tk-ltr" autocomplete="email" maxlength="150" placeholder="name@example.com">
+        </div>
+        <button type="button" class="method-link" data-method-to="email"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></svg><span>استخدم البريد الإلكتروني بدلاً من الجوال</span></button>
+        <button type="button" class="method-link" data-method-to="phone" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>استخدم رقم الجوال بدلاً من البريد</span></button>
         <button type="submit" class="btn-yellow">عرض الطلب</button>
         <p class="form-msg" role="status"></p>
       </form>

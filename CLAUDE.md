@@ -75,7 +75,7 @@
   واتساب: بعد رسالة تأكيد الطلب يُرسل الملف (WhatsApp::sendDocument — Evolution message/sendMedia أو UltraMsg messages/document؛ Meta لا)، خيار
   notifications.customer_invoice. صور webp تُحوّل PNG مصغّرة (GD أو Imagick)؛ InvoicePdf::problems() يظهر كتحذير في صفحة الطلب باللوحة. اختبار InvoicePdfTest.
 - تتبع الطلب + انتهاء رابط الطلب: صفحة /track (resources/pages/track.html + public/js/track.js، رابط «تتبع طلبك» أول عمود «دعنا نساعدك» في الفوتر،
-  إيقافه من الفوتر footer.show_track). App\Http\Controllers\OrderTrackController: POST api/track-order/lookup {order, contact} (رقم الطلب + الجوال
+  إيقافه من الفوتر footer.show_track؛ حقل الجوال برمز الدولة .phone-field[data-ship-only] يعرض دول الشحن المفعّلة فقط عبر limitTo في main.js، أو «البريد بدلاً من الجوال»). App\Http\Controllers\OrderTrackController: POST api/track-order/lookup {order, contact} (رقم الطلب + الجوال
   بآخر الأرقام أو البريد/بريد حساب صاحبه، الخاطئة 10/15 دقيقة لكل IP)، send {contact} (رمز 6 أرقام: واتساب لرقم الطلب نفسه tpl_track — Meta يستخدم
   meta_tpl_otp — أو بريد StoreEmail code؛ مرة/60ث للجهة و5/30د لكل IP؛ رد عام)، verify {contact, code} (5 محاولات) ← قائمة الطلبات.
   App\Services\OrderAccess: رابط /order?n=&k= وفاتورته يعملان 24 ساعة فقط، بعدها: صاحب الطلب المسجّل، أو المدير، أو إذن جلسة 12 ساعة بعد التتبع؛
