@@ -124,7 +124,7 @@ class InvoicePdfTest extends TestCase
         $doc = $sent[1][1];
         $this->assertSame(['96551234567', 'document', 'application/pdf', 'invoice-482915.pdf'], [$doc['number'], $doc['mediatype'], $doc['mimetype'], $doc['fileName']]);
         $this->assertStringStartsWith('%PDF', base64_decode($doc['media']));
-        $this->assertTrue(DB::table('audit_log')->where('action', 'order.whatsapp')->where('details', 'like', '%"kind":"invoice"%"ok":true%')->exists());
+        $this->assertTrue(DB::table('audit_log')->where('action', 'order.whatsapp')->where('details', 'like', '%"kind":%"invoice"%')->where('details', 'like', '%"ok":%true%')->exists());   // MySQL يرتّب مفاتيح JSON
 
         // إيقاف خيار الفاتورة: رسالة نصية فقط
         app(\App\Services\Settings::class)->set('notifications', ['customer_invoice' => false]);
