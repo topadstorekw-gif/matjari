@@ -148,6 +148,17 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::delete('products/{id}', [AdminProducts::class, 'destroy'])->whereNumber('id');
 });
 
+// الكوبونات والعروض
+Route::get('coupons', [\App\Http\Controllers\Admin\CouponController::class, 'index']);
+Route::get('coupons/products', [\App\Http\Controllers\Admin\CouponController::class, 'products']);
+Route::middleware('admin.role:owner,manager')->group(function () {
+    Route::post('coupons', [\App\Http\Controllers\Admin\CouponController::class, 'store']);
+    Route::put('coupons/settings', [\App\Http\Controllers\Admin\CouponController::class, 'settings']);
+    Route::put('coupons/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'update'])->whereNumber('id');
+    Route::patch('coupons/{id}/active', [\App\Http\Controllers\Admin\CouponController::class, 'toggle'])->whereNumber('id');
+    Route::delete('coupons/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'destroy'])->whereNumber('id');
+});
+
 // العلامات التجارية
 Route::get('brands', [AdminBrands::class, 'index']);
 Route::middleware('admin.role:owner,manager')->group(function () {

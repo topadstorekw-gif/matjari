@@ -11,12 +11,8 @@
     standard: { id: 'standard', price: 2, label: 'توصيل عادي', eta: 'خلال 24 ساعة' }
   };
   let options = [DELIVERY.express, DELIVERY.standard], shipOk = true, shipMsg = '';
-  // نفس الكوبونات التجريبية في صفحة السلة
-  const COUPONS = {
-    SALE10: { type: 'percent', value: 10, max: 20 },
-    WELCOME5: { type: 'fixed', value: 5, min: 20 },
-    FREESHIP: { type: 'free_shipping' }
-  };
+  // الكوبون والعرض التلقائي: يحسبهما الخادم (POST /api/cart/discount) حسب الدولة وبيانات العميل
+  let disc = { coupon: null, offer: null, error: null }, discReady = Promise.resolve(), discToken = 0;
   const session = {
     get: k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } },
     del: k => { try { sessionStorage.removeItem(k); } catch (e) { /* */ } }
@@ -89,8 +85,25 @@
     </label>`).join('') || `<p class="co-ship-off">${shipMsg}</p>`;
   }
   let qToken = 0;
+  // الجوال والبريد (إن كانا مكتملين) لشرط «الطلب الأول» والحد لكل عميل
+  function refreshDiscount() {
+    if (typeof Api === 'undefined') return discReady;
+    const my = ++discToken;
+    const phoneWrap = document.querySelector('#coPhone').closest('.phone-field');
+    const phone = phoneWrap && phoneWrap.isValid && phoneWrap.isValid() ? phoneWrap.fullNumber() : null;
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('coEmail').value.trim()) ? $('coEmail').value.trim() : null;
+    discReady = Api.post('cart/discount', {
+      items: Cart.items().filter(i => String(i.id).startsWith('db-')).map(i => ({ id: String(i.id), qty: i.qty })),
+      code: coupon || null, country: country.value, phone, email
+    }).then(r => { if (my === discToken) { disc = r; render(); } }).catch(() => {});
+    return discReady;
+  }
+  $('coPhone').addEventListener('change', refreshDiscount);
+  $('coEmail').addEventListener('change', refreshDiscount);
+
   async function quote() {
     if (typeof Api === 'undefined') return;
+    refreshDiscount();
     const my = ++qToken;
     const items = Cart.items();
     $('coShipNote').hidden = false;
@@ -155,14 +168,10 @@
     const count = items.reduce((a, i) => a + i.qty, 0);
     const picked = document.querySelector('input[name=delivery]:checked')?.value;
     const delivery = options.find(o => o.id === picked) || options[0] || { id: '', price: 0, label: '—', eta: '' };
-    let discount = 0, freeShip = false;
-    const c = COUPONS[coupon];
-    if (c?.type === 'percent') discount = Math.min(subtotal * c.value / 100, c.max);
-    if (c?.type === 'fixed' && subtotal >= c.min) discount = Math.min(c.value, subtotal);
-    if (c?.type === 'free_shipping') freeShip = true;
-    discount = Math.round(discount * 1000) / 1000;
-    const fee = freeShip ? 0 : delivery.price;
-    return { items, count, subtotal, discount, delivery, fee, total: subtotal - discount + fee };
+    const applied = disc.coupon || disc.offer;
+    const discount = applied ? Math.min(Math.round(applied.discount * 1000) / 1000, subtotal) : 0;
+    const fee = applied && applied.free_shipping ? 0 : delivery.price;
+    return { items, count, subtotal, discount, applied, delivery, fee, total: Math.round((subtotal - discount + fee) * 1000) / 1000 };
   }
 
   function render() {
@@ -175,7 +184,10 @@
     $('coCount').textContent = `(${t.count})`;
     $('coSubtotal').textContent = kwd(t.subtotal);
     $('coDiscountRow').hidden = !t.discount;
-    $('coCoupon').textContent = coupon ? `(${coupon})` : '';
+    $('coCoupon').textContent = t.applied ? `(${t.applied.code || t.applied.title})` : '';
+    $('coDiscountRow').querySelector('dt').firstChild.textContent = t.applied && t.applied.auto ? 'العرض ' : 'الخصم ';
+    $('coCouponErr').hidden = !(coupon && disc.error);
+    $('coCouponErr').textContent = coupon && disc.error ? `كود الخصم ${coupon}: ${disc.error}` : '';
     $('coDiscount').textContent = `− ${kwd(t.discount)}`;
     $('coDeliveryLbl').textContent = t.delivery.eta ? `(${t.delivery.eta})` : '';
     $('coDelivery').innerHTML = !shipOk ? '<span class="later">غير متاح</span>' : t.fee ? kwd(t.fee) : '<span class="free">مجاني</span>';
@@ -282,7 +294,16 @@
   async function placeOrder() {
     if (busy) return;
     busy = true;
+    // آخر تحقق من الخصم ببيانات العميل: إن تغيّر الإجمالي نعرضه قبل الطلب
+    const before = totals().total;
+    await refreshDiscount();
     const t = totals();
+    if (Math.abs(t.total - before) > 0.0005) {
+      busy = false;
+      $('coFormErr').textContent = (coupon && disc.error ? `كود الخصم ${coupon}: ${disc.error} ` : 'تغيّر الخصم حسب بياناتك. ') + `الإجمالي الآن ${kwd(t.total)}. راجع الملخص ثم اضغط «تأكيد الطلب».`;
+      document.querySelector('.cart-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     const kw = country.value === 'KW';
     const phoneWrap = document.querySelector('#coPhone').closest('.phone-field');
     const payload = {

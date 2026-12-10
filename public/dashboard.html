@@ -33,7 +33,7 @@
     <button class="nav" data-v="tracking" id="navTracking" hidden><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>تتبع النشاط<span class="n trk-n" id="trkBadge" hidden></span></button>
 
     <div class="sep">التسويق</div>
-    <button class="nav" data-v="soon" data-title="الكوبونات والعروض"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
+    <button class="nav" data-v="coupons"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
     <button class="nav" data-v="apppush" id="navAppPush" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="17.5" cy="6" r="3" fill="currentColor" stroke="none"/></svg>إشعارات التطبيق</button>
     <button class="nav" data-v="bio"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>صفحة Bio</button>
     <button class="nav" data-v="storefront" data-go="heroForm"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>البنرات والسلايدر</button>
@@ -2009,6 +2009,205 @@
         </div>
       </dialog>
 
+      <!-- الكوبونات والعروض -->
+      <section id="coupons" class="view" hidden>
+        <div class="head mb">
+          <div><h2>الكوبونات والعروض</h2><p>أكواد خصم يكتبها العميل في السلة، وعروض تُطبّق تلقائياً بدون كود — خصم واحد لكل طلب</p></div>
+          <div class="tools"><button class="btn" type="button" id="cpAdd">+ كوبون جديد</button><button class="btn o" type="button" id="cpAddOffer">+ عرض تلقائي</button></div>
+        </div>
+        <p class="readonly-note" id="cpReadonly" hidden>صلاحيتك تسمح بعرض الكوبونات فقط. التعديل للمالك أو المدير.</p>
+        <div class="card mb">
+          <div class="sw-row"><div><b id="cpCodesLbl">خانة «كود الخصم» في السلة</b><p>عند الإيقاف تختفي الخانة من السلة وصفحة الدفع ولا يُقبل أي كود (العروض التلقائية تبقى حسب الخيار التالي).</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="cpCodesLbl" id="cpCodesOn"></button></div>
+          <div class="sw-row"><div><b id="cpOffersLbl">العروض التلقائية</b><p>تُطبّق على السلة تلقائياً عند تحقق شروطها (يُختار أفضل عرض للعميل) إذا لم يستخدم كوداً.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="cpOffersLbl" id="cpOffersOn"></button></div>
+          <p class="save-msg" id="cpSetMsg" role="status"></p>
+        </div>
+        <div class="kpis mb">
+          <div class="card kpi"><span>فعّالة الآن</span><b id="cpK1">—</b></div>
+          <div class="card kpi"><span>طلبات بخصم</span><b id="cpK2">—</b></div>
+          <div class="card kpi"><span>مجموع الخصومات</span><b id="cpK3">—</b></div>
+          <div class="card kpi"><span>مبيعات بالكوبونات</span><b id="cpK4">—</b></div>
+        </div>
+        <div class="card">
+          <div class="cu-tabs" id="cpTabs" role="tablist">
+            <button type="button" class="on" data-f="all">الكل <b></b></button>
+            <button type="button" data-f="active">فعّالة <b></b></button>
+            <button type="button" data-f="scheduled">مجدولة <b></b></button>
+            <button type="button" data-f="ended">منتهية / مستنفدة <b></b></button>
+            <button type="button" data-f="off">متوقفة <b></b></button>
+          </div>
+          <div class="tools mb">
+            <input class="fi grow" id="cpQ" type="search" placeholder="ابحث بالكود أو اسم العرض" aria-label="بحث في الكوبونات">
+            <select class="fi" id="cpKind" aria-label="النوع"><option value="">الكوبونات والعروض</option><option value="code">أكواد الخصم</option><option value="auto">العروض التلقائية</option></select>
+          </div>
+          <ul class="cp-list" id="cpList"></ul>
+          <div class="cat-empty" id="cpEmpty" hidden><b>لا توجد كوبونات</b><p>اضغط «كوبون جديد» لإنشاء كود خصم، أو «عرض تلقائي» لخصم يُطبّق بدون كود.</p></div>
+          <p class="save-msg" id="cpMsg" role="status"></p>
+        </div>
+      </section>
+
+      <dialog class="dlg dlg-md" id="cpDlg" aria-labelledby="cpDlgTitle">
+        <form id="cpForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="cpDlgTitle">كوبون جديد</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="cp-kind" role="radiogroup" aria-label="طريقة التطبيق">
+              <label><input type="radio" name="cp_kind" value="code" checked><span><b>كود خصم</b><small>يكتبه العميل في السلة</small></span></label>
+              <label><input type="radio" name="cp_kind" value="auto"><span><b>عرض تلقائي</b><small>يُطبّق بدون كود عند تحقق الشروط</small></span></label>
+            </div>
+
+            <h4 class="cp-h">الكود والاسم</h4>
+            <div class="form-grid">
+              <div class="fld" id="cpCodeFld">
+                <label for="cpCode">كود الخصم</label>
+                <div class="cp-code-row"><input class="fi ltr" id="cpCode" name="code" maxlength="40" dir="ltr" placeholder="SUMMER25" autocomplete="off"><button type="button" class="btn o" id="cpGen">توليد</button></div>
+                <small class="hint">حروف إنجليزية أو عربية وأرقام بدون مسافات — لا يهم حجم الحروف.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="cpTitle">اسم العرض <span class="opt" id="cpTitleOpt">(اختياري)</span></label>
+                <input class="fi" id="cpTitle" name="title" maxlength="120" placeholder="مثال: عرض الشتاء">
+                <small class="hint" id="cpTitleHint">للتنظيم في اللوحة.</small>
+                <small class="ferr"></small>
+              </div>
+            </div>
+
+            <h4 class="cp-h">الخصم</h4>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="cpType">نوع الخصم</label>
+                <select class="fi" id="cpType" name="type">
+                  <option value="percent">نسبة مئوية %</option>
+                  <option value="fixed">مبلغ ثابت (د.ك)</option>
+                  <option value="free_shipping">شحن مجاني فقط</option>
+                </select>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld" id="cpValueFld">
+                <label for="cpValue" id="cpValueLbl">النسبة %</label>
+                <input class="fi ltr" id="cpValue" name="value" type="number" min="0" step="0.001" inputmode="decimal" placeholder="10">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld" id="cpMaxFld">
+                <label for="cpMax">أقصى خصم (د.ك) <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="cpMax" name="max_discount" type="number" min="0" step="0.001" inputmode="decimal" placeholder="بدون حد">
+                <small class="hint">مثال: 20% بحد أقصى 10 د.ك.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld" id="cpFreeFld">
+                <label class="chk-row"><input type="checkbox" id="cpFree"> مع شحن مجاني أيضاً</label>
+              </div>
+            </div>
+
+            <h4 class="cp-h">على ماذا يُطبّق؟</h4>
+            <div class="fld">
+              <select class="fi" id="cpApplies" name="applies_to" aria-label="يُطبّق على">
+                <option value="all">كل منتجات المتجر</option>
+                <option value="products">منتجات محددة</option>
+                <option value="categories">أقسام محددة (تشمل الأقسام الفرعية)</option>
+                <option value="brands">علامات تجارية محددة</option>
+              </select>
+              <small class="hint">يُحسب الخصم على مجموع المنتجات المشمولة فقط في السلة.</small>
+            </div>
+            <div class="cp-target" id="cpTgtProducts" hidden>
+              <div class="cp-psearch"><input class="fi" type="search" id="cpPQ" placeholder="ابحث باسم المنتج أو SKU ثم اضغط عليه" aria-label="بحث عن منتج" autocomplete="off"><ul class="cp-presults" id="cpPRes" hidden></ul></div>
+              <ul class="cp-chips" id="cpPChips"></ul>
+            </div>
+            <div class="cp-target" id="cpTgtCategories" hidden><div class="cp-checks" id="cpCats"></div></div>
+            <div class="cp-target" id="cpTgtBrands" hidden><div class="cp-checks" id="cpBrands"></div></div>
+            <small class="ferr cp-tgt-err" id="cpTgtErr"></small>
+            <details class="cp-more" id="cpExBox">
+              <summary>استثناءات <span class="opt">(اختياري)</span></summary>
+              <label class="chk-row"><input type="checkbox" id="cpExSale"> لا يشمل المنتجات المخفّضة (التي عليها سعر قبل الخصم)</label>
+              <p class="hint">منتجات مستثناة من الخصم:</p>
+              <div class="cp-psearch"><input class="fi" type="search" id="cpXQ" placeholder="ابحث عن منتج لاستثنائه" aria-label="بحث عن منتج لاستثنائه" autocomplete="off"><ul class="cp-presults" id="cpXRes" hidden></ul></div>
+              <ul class="cp-chips" id="cpXChips"></ul>
+            </details>
+
+            <h4 class="cp-h">الشروط</h4>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="cpMinOrder">أقل مبلغ للسلة (د.ك) <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="cpMinOrder" name="min_order" type="number" min="0" step="0.001" inputmode="decimal" placeholder="بدون حد">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="cpMinItems">أقل عدد قطع <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="cpMinItems" name="min_items" type="number" min="0" step="1" inputmode="numeric" placeholder="بدون حد">
+                <small class="hint">مثال: اشترِ 3 قطع واحصل على الخصم.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="cpScope">العملاء</label>
+                <select class="fi" id="cpScope" name="customer_scope">
+                  <option value="all">كل العملاء</option>
+                  <option value="registered">العملاء المسجّلون فقط</option>
+                  <option value="new">العملاء الجدد (أول طلب فقط)</option>
+                </select>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld span2">
+                <label>الدول <span class="opt">(اتركها كلها بدون تحديد = كل دول الشحن)</span></label>
+                <div class="cp-checks cp-ctys" id="cpCountries"></div>
+                <small class="ferr" data-err="countries"></small>
+              </div>
+            </div>
+
+            <h4 class="cp-h">الاستخدام والمدة</h4>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="cpLimit">عدد مرات الاستخدام الكلي <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="cpLimit" name="usage_limit" type="number" min="1" step="1" inputmode="numeric" placeholder="بدون حد">
+                <small class="hint" id="cpUsed"></small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="cpPer">لكل عميل <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="cpPer" name="per_customer_limit" type="number" min="0" step="1" inputmode="numeric" placeholder="بدون حد">
+                <small class="hint">يُعرف العميل بحسابه أو رقم جواله أو بريده.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="cpStart">يبدأ <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="cpStart" name="starts_at" type="datetime-local">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="cpEnd">ينتهي <span class="opt">(اختياري)</span></label>
+                <input class="fi ltr" id="cpEnd" name="ends_at" type="datetime-local">
+                <small class="hint">بتوقيت الكويت.</small>
+                <small class="ferr"></small>
+              </div>
+              <div class="fld span2">
+                <label for="cpNote">ملاحظة داخلية <span class="opt">(لا يراها العميل)</span></label>
+                <input class="fi" id="cpNote" name="note" maxlength="300" placeholder="مثال: كوبون حملة المؤثرة سارة">
+                <small class="ferr"></small>
+              </div>
+            </div>
+            <div class="sw-row">
+              <div><b id="cpActiveLbl">مفعّل</b><p>الكوبون المتوقف لا يُقبل في السلة ولا الطلب.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="cpActiveLbl" id="cpActive"></button>
+            </div>
+            <p class="cp-sum" id="cpSummary"></p>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="cpFormMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="cpSave">حفظ</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog class="dlg dlg-sm" id="cpDel" aria-labelledby="cpDelTitle">
+        <div class="dlg-head"><h3 id="cpDelTitle">حذف الكوبون</h3></div>
+        <div class="dlg-body"><p id="cpDelText"></p></div>
+        <div class="dlg-foot">
+          <button type="button" class="btn o" data-close>إلغاء</button>
+          <button type="button" class="btn danger" id="cpDelOk">نعم، احذف</button>
+        </div>
+      </dialog>
+
       <!-- مكتبة الوسائط -->
       <section id="media" class="view" hidden>
         <div class="head mb">
@@ -2128,6 +2327,7 @@
 <script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
 <script src="js/dashboard-reviews.js"></script>
+<script src="js/dashboard-coupons.js"></script>
 <script src="js/dashboard-activity.js"></script>
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>

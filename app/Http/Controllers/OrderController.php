@@ -161,32 +161,28 @@ class OrderController extends Controller
                 }
                 $subtotal = round($subtotal, 3);
 
-                // الكوبون
+                // الكوبون أو العرض التلقائي (App\Services\Coupons — نفس حساب السلة)
                 $coupon = null;
                 $discount = 0.0;
                 $freeShip = false;
+                $cart = \App\Services\Coupons::lines(array_values(array_map(fn ($l) => ['id' => $l['id'], 'qty' => $l['qty']], $lines)));
+                $who = ['customer_id' => $customer?->id, 'phone' => $d['phone'], 'email' => trim((string) ($d['email'] ?? '')) ?: ($customer->email ?? '')];
                 if (! empty($d['coupon'])) {
-                    $coupon = DB::table('coupons')->where('code', strtoupper(trim($d['coupon'])))->lockForUpdate()->first();
-                    $now = now();
-                    $bad = ! $coupon || ! $coupon->is_active || ($coupon->starts_at && $now->lt($coupon->starts_at)) || ($coupon->ends_at && $now->gt($coupon->ends_at))
-                        || ($coupon->usage_limit !== null && $coupon->used_count >= $coupon->usage_limit);
-                    if ($bad) {
-                        return ['fail' => ['coupon', 'كود الخصم «'.$d['coupon'].'» غير صالح أو انتهى. أزله من السلة ثم أعد المحاولة.']];
+                    if (! \App\Services\Coupons::codesEnabled()) {
+                        return ['fail' => ['coupon', 'أكواد الخصم متوقفة حالياً. أزل الكود من السلة ثم أعد المحاولة.']];
                     }
-                    if ($subtotal < (float) $coupon->min_order) {
-                        return ['fail' => ['coupon', 'كود الخصم يتطلب طلباً بقيمة '.number_format((float) $coupon->min_order, 3).' د.ك أو أكثر.']];
+                    $coupon = \App\Services\Coupons::find($d['coupon'], true);
+                    $r = $coupon ? \App\Services\Coupons::evaluate($coupon, $cart, $country, $who) : ['ok' => false, 'error' => 'هذا الكود غير صحيح أو منتهي.'];
+                    if (! $r['ok']) {
+                        return ['fail' => ['coupon', 'كود الخصم «'.$d['coupon'].'»: '.$r['error']]];
                     }
-                    if ($coupon->type === 'percent') {
-                        $discount = $subtotal * (float) $coupon->value / 100;
-                        if ($coupon->max_discount !== null) {
-                            $discount = min($discount, (float) $coupon->max_discount);
-                        }
-                    } elseif ($coupon->type === 'fixed') {
-                        $discount = min((float) $coupon->value, $subtotal);
-                    } else {
-                        $freeShip = true;
-                    }
-                    $discount = round($discount, 3);
+                } elseif ($best = \App\Services\Coupons::bestAuto($cart, $country, $who)) {
+                    $coupon = DB::table('coupons')->where('id', $best['coupon']->id)->lockForUpdate()->first();
+                    $r = $best['result'];
+                }
+                if ($coupon) {
+                    $discount = min($r['discount'], $subtotal);
+                    $freeShip = $r['free_shipping'];
                 }
 
                 // التوصيل: يُحسب من جديد في الخادم
@@ -197,7 +193,10 @@ class OrderController extends Controller
                 }
                 $fee = $freeShip ? 0.0 : round((float) $opt['price'], 3);
                 $total = round($subtotal - $discount + $fee, 3);
-                if (abs($total - (float) $d['expected_total']) > 0.0015) {
+                // واجهة لا تعرف العروض التلقائية (مثل نسخة قديمة من التطبيق) ترسل الإجمالي بدون العرض:
+                // نقبل الطلب ونطبّق العرض — العميل يدفع أقل مما رآه، ولا يدفع أكثر أبداً
+                $withoutOffer = $coupon && $coupon->is_auto ? round($subtotal + round((float) $opt['price'], 3), 3) : null;
+                if (abs($total - (float) $d['expected_total']) > 0.0015 && ($withoutOffer === null || abs($withoutOffer - (float) $d['expected_total']) > 0.0015)) {
                     return ['fail' => ['total_changed', 'تغيّر إجمالي الطلب إلى '.number_format($total, 3).' د.ك. راجع الملخص ثم أكّد الطلب مرة أخرى.']];
                 }
 
@@ -218,7 +217,7 @@ class OrderController extends Controller
                     'payment_method' => 'cod',
                     'currency_code' => 'KWD', 'exchange_rate' => 1,
                     'subtotal' => $subtotal, 'discount' => $discount, 'shipping_fee' => $fee, 'total' => $total,
-                    'coupon_id' => $coupon?->id, 'coupon_code' => $coupon?->code,
+                    'coupon_id' => $coupon?->id, 'coupon_code' => $coupon ? \App\Services\Coupons::orderLabel($coupon) : null,
                     'customer_name' => trim($d['name']),
                     'customer_email' => trim((string) ($d['email'] ?? '')) ?: ($customer->email ?? ''),
                     'customer_phone' => $d['phone'],

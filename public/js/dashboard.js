@@ -12,7 +12,7 @@
   }).catch(() => {});
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', reviews: 'التقييمات', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', reviews: 'التقييمات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); document.documentElement.classList.remove('side-open'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });

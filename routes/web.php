@@ -128,6 +128,8 @@ Route::prefix('api')->group(function () {
     Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:10,1');
     Route::get('orders/view', [OrderController::class, 'view'])->middleware('throttle:60,1,orderview');
     Route::get('orders/invoice.pdf', [OrderController::class, 'invoicePdf'])->middleware('throttle:20,1,invoice');
+    // الكوبونات والعروض: حساب الخصم في السلة وصفحة الدفع
+    Route::post('cart/discount', [\App\Http\Controllers\CartDiscountController::class, 'check'])->middleware('throttle:60,1,discount');
     // تتبع الطلب (/track): رقم الطلب + الجوال/البريد، أو رمز تحقق على الجوال (واتساب) أو البريد
     Route::prefix('track-order')->middleware('throttle:20,1,trackorder')->group(function () {
         Route::post('lookup', [OrderTrackController::class, 'lookup']);

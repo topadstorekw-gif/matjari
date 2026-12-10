@@ -21,6 +21,11 @@ class Settings
             'logo' => 'images/store-logo.png',
             'logo_small' => 'images/store-logo-192.png',
         ],
+        // الكوبونات والعروض (لوحة التحكم ← الكوبونات والعروض)
+        'coupons' => [
+            'codes_enabled' => true,    // خانة «كود الخصم» في السلة والدفع
+            'offers_enabled' => true,   // العروض التلقائية (بدون كود)
+        ],
         'customer_accounts' => [
             'login_enabled' => true,      // السماح للعملاء بتسجيل الدخول
             'register_enabled' => true,   // السماح بفتح حسابات جديدة
@@ -253,6 +258,7 @@ class Settings
             'login_enabled' => (bool) $accounts['login_enabled'],
             'register_enabled' => (bool) $accounts['register_enabled'],
             'reset_whatsapp' => app(WhatsApp::class)->otpReady(),
+            'coupons_enabled' => (bool) ($this->get('coupons')['codes_enabled'] ?? true),
         ];
     }
 

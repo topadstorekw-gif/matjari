@@ -81,3 +81,12 @@
   App\Services\OrderAccess: رابط /order?n=&k= وفاتورته يعملان 24 ساعة فقط، بعدها: صاحب الطلب المسجّل، أو المدير، أو إذن جلسة 12 ساعة بعد التتبع؛
   وإلا orders/view ← 403 error.code=order_link_expired (صفحة الطلب تعرض بوابة: الجوال/البريد أو تسجيل الدخول أو /track)، وinvoice.pdf يحوّل لصفحة الطلب.
   اختبار OrderTrackTest. بدون migrations.
+- الكوبونات والعروض: migration extend_coupons (title, note, is_auto, free_shipping, applies_to all|products|categories|brands، target_ids/exclude_ids json،
+  exclude_sale, countries json, customer_scope all|registered|new, min_items؛ وأوقف الكوبونات التجريبية SALE10/WELCOME5/FREESHIP). App\Services\Coupons
+  (lines/evaluate/bestAuto/label/present — نفس الحساب في السلة والطلب؛ الأقسام تشمل الفروع؛ النسبة على مجموع المنتجات المشمولة مع max_discount؛
+  «عميل جديد» و per_customer_limit بالحساب أو الجوال أو البريد؛ الدولة تُفحص فقط عند معرفتها). خصم واحد لكل طلب: الكود المكتوب أولاً وإلا أفضل عرض تلقائي.
+  Settings «coupons» (codes_enabled = خانة الكود في السلة، offers_enabled) و settings/public.coupons_enabled. الواجهة: POST /api/cart/discount
+  (CartDiscountController؛ throttle discount، الأكواد الخاطئة 15/10د لكل IP) من cart-page.js و checkout.js (لا أكواد مكتوبة في الجافاسكربت).
+  OrderController::store يعيد التحقق داخل المعاملة مع قفل الكوبون؛ orders.coupon_code = الكود أو اسم العرض التلقائي. اللوحة: Admin\CouponController
+  (admin/coupons + products picker + settings؛ التعديل للمالك والمدير؛ التواريخ بتوقيت الكويت تُحفظ UTC) + public/js/dashboard-coupons.js
+  (قسم #coupons: تبويبات الحالة، إحصاءات الاستخدام من الطلبات، نسخة مكررة). اختبار CouponsTest.

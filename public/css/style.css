@@ -2387,3 +2387,6 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .brand-tile:hover { border-color: #c4c8c8; box-shadow: 0 6px 18px rgba(15,17,17,.1); transform: translateY(-2px); }
 }
 .pc a, .pc button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* العرض التلقائي في السلة وصفحة الدفع */
+.offer-msg { margin: 10px 0 0; padding: 9px 12px; border-radius: 8px; background: #fff7e6; border: 1px dashed #f0b44c; color: #7a4a00; font-size: 13px; line-height: 1.6; }
+.offer-msg b { color: #b25e00; }

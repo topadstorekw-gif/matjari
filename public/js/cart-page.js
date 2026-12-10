@@ -6,12 +6,9 @@
   const kwd = n => `${fmt(n)} د.ك`;
 
 
-  // كوبونات تجريبية للتصميم (تُدار لاحقاً من لوحة التحكم)
-  const COUPONS = {
-    SALE10: { type: 'percent', value: 10, max: 20, label: 'خصم 10%' },
-    WELCOME5: { type: 'fixed', value: 5, min: 20, label: 'خصم 5 د.ك' },
-    FREESHIP: { type: 'free_shipping', label: 'شحن مجاني' }
-  };
+  // الكوبونات والعروض من لوحة التحكم: الخصم يحسبه الخادم (POST /api/cart/discount)
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let disc = { coupon: null, error: null, offer: null, codes_enabled: true }, discKey = null, discTimer = null;
 
   const store = {
     get: (k, d) => { try { return sessionStorage.getItem(k) || d; } catch (e) { return d; } },
@@ -25,19 +22,10 @@
     const items = Cart.items();
     const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0);
     const count = items.reduce((a, i) => a + i.qty, 0);
-    let discount = 0, freeShipCoupon = false, couponError = '';
-    const c = COUPONS[coupon];
-    if (c && count) {
-      if (c.type === 'percent') discount = Math.min(subtotal * c.value / 100, c.max || Infinity);
-      if (c.type === 'fixed') {
-        if (subtotal >= c.min) discount = Math.min(c.value, subtotal);
-        else couponError = `هذا الكود يتطلب طلباً بقيمة ${kwd(c.min)} أو أكثر.`;
-      }
-      if (c.type === 'free_shipping') freeShipCoupon = true;
-    }
-    discount = Math.round(discount * 1000) / 1000;
+    const applied = count ? (disc.coupon || disc.offer) : null;
+    const discount = applied ? Math.min(Math.round(applied.discount * 1000) / 1000, subtotal) : 0;
     // التوصيل يُختار ويُحسب في صفحة الدفع
-    return { items, count, subtotal, discount, freeShip: freeShipCoupon, total: subtotal - discount, couponError };
+    return { items, count, subtotal, discount, applied, freeShip: !!(applied && applied.free_shipping), total: subtotal - discount };
   }
 
   // ===== عرض المنتجات =====
@@ -104,21 +92,31 @@
     $('sumCount').textContent = `(${t.count})`;
     $('sumSubtotal').textContent = kwd(t.subtotal);
     $('sumDiscountRow').hidden = !t.discount;
-    $('sumCoupon').textContent = coupon ? `(${coupon})` : '';
+    $('sumDiscountRow').querySelector('dt').firstChild.textContent = t.applied && t.applied.auto ? 'العرض ' : 'الخصم ';
+    $('sumCoupon').textContent = t.applied ? `(${t.applied.code || t.applied.title})` : '';
     $('sumDiscount').textContent = `− ${kwd(t.discount)}`;
     $('sumShipping').innerHTML = empty ? '—' : t.freeShip ? '<span class="free">مجاني</span>' : '<span class="later">يُحدد عند الدفع</span>';
     $('sumTotal').textContent = kwd(t.total);
+    const vat = document.querySelector('.sum-vat'); if (vat) vat.hidden = !!t.freeShip;
     $('stickyTotal').textContent = kwd(t.total);
     $('cartSticky').hidden = empty;
     $('checkoutBtn').classList.toggle('disabled', empty);
 
-    // رسالة الكوبون
+    // رسالة الكوبون والعرض التلقائي
+    $('couponForm').hidden = disc.codes_enabled === false;
     const msg = $('couponMsg');
-    if (t.couponError) { msg.textContent = t.couponError; msg.className = 'coupon-msg err'; }
-    else if (coupon && COUPONS[coupon]) {
-      msg.innerHTML = `✓ تم تطبيق ${COUPONS[coupon].label} <button type="button" class="link-btn" id="removeCoupon">إزالة</button>`;
+    if (coupon && disc.error) {
+      msg.innerHTML = `${esc(disc.error)} <button type="button" class="link-btn" id="removeCoupon">إزالة الكود</button>`;
+      msg.className = 'coupon-msg err';
+    } else if (coupon && disc.coupon) {
+      msg.innerHTML = `✓ تم تطبيق <b dir="ltr">${esc(disc.coupon.code)}</b>: ${esc(disc.coupon.title)}${disc.coupon.title !== disc.coupon.label ? ` (${esc(disc.coupon.label)})` : ''} <button type="button" class="link-btn" id="removeCoupon">إزالة</button>`;
       msg.className = 'coupon-msg ok';
-    }
+    } else { msg.textContent = ''; msg.className = 'coupon-msg'; }
+    const offer = !empty && disc.offer;
+    $('offerMsg').hidden = !offer;
+    if (offer) $('offerMsg').innerHTML = `🎁 <b>${esc(offer.title)}</b> — ${esc(offer.label)} طُبّق تلقائياً`;
+
+    refreshDiscount(t.items);
 
     renderRecommend(t.items);
   }
@@ -175,17 +173,43 @@
     setTimeout(() => { delete $('clearCart').dataset.confirm; $('clearCart').textContent = 'حذف كل المنتجات'; }, 3000);
   });
 
+  // الخصم من الخادم: يُعاد حسابه عند تغيّر السلة أو الكود
+  const payload = (items, code) => ({ items: items.filter(i => String(i.id).startsWith('db-')).map(i => ({ id: String(i.id), qty: i.qty })), code: code || null });
+  function refreshDiscount(items) {
+    const key = JSON.stringify(payload(items, coupon));
+    if (key === discKey || typeof Api === 'undefined') return;
+    discKey = key;
+    clearTimeout(discTimer);
+    discTimer = setTimeout(async () => {
+      if (!items.length) { disc = { ...disc, coupon: null, error: null, offer: null }; render(); return; }
+      try {
+        const r = await Api.post('cart/discount', JSON.parse(key));
+        if (key !== discKey) return;
+        disc = r;
+        render();
+      } catch (e) { /* الخصم يُحسب نهائياً عند الطلب */ }
+    }, 200);
+  }
+
   // الكوبون
-  $('couponForm').addEventListener('submit', e => {
+  $('couponForm').addEventListener('submit', async e => {
     e.preventDefault();
     const code = $('couponInput').value.trim().toUpperCase();
-    const msg = $('couponMsg');
+    const msg = $('couponMsg'), btn = $('couponForm').querySelector('button');
     if (!code) { msg.textContent = 'اكتب كود الخصم.'; msg.className = 'coupon-msg err'; return; }
-    if (!COUPONS[code]) { msg.textContent = 'هذا الكود غير صحيح أو منتهي.'; msg.className = 'coupon-msg err'; return; }
-    coupon = code;
-    store.set('cart-coupon', coupon);
-    $('couponInput').value = '';
-    render();
+    if (!Cart.items().length) { msg.textContent = 'أضف منتجات إلى السلة أولاً.'; msg.className = 'coupon-msg err'; return; }
+    btn.disabled = true;
+    try {
+      const r = await Api.post('cart/discount', payload(Cart.items(), code));
+      if (r.coupon) {
+        coupon = code; store.set('cart-coupon', coupon);
+        $('couponInput').value = '';
+        disc = r; discKey = JSON.stringify(payload(Cart.items(), coupon));
+      }
+      render();
+      if (!r.coupon) { msg.textContent = r.error || 'هذا الكود غير صحيح أو منتهي.'; msg.className = 'coupon-msg err'; }
+    } catch (err) { msg.textContent = err.message; msg.className = 'coupon-msg err'; }
+    btn.disabled = false;
   });
   $('couponMsg').addEventListener('click', e => {
     if (e.target.id !== 'removeCoupon') return;
