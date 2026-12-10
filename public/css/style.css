@@ -210,7 +210,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
   min-width: 0;
   transition: box-shadow .2s, transform .2s;
 }
-.cat-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.12); transform: translateY(-2px); }
 .cat-card:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .cat-img {
   position: relative;
@@ -389,13 +388,11 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
   border: 1px solid #e3e6e6; border-radius: 8px; padding: 6px; background: #fff;
   transition: border-color .15s, box-shadow .15s;
 }
-.pc:hover { border-color: #c4c8c8; box-shadow: 0 4px 14px rgba(15,17,17,.08); }
 .pc-img {
   position: relative; display: block; aspect-ratio: 1; max-width: 100%;
   background: #f7f8f8; border-radius: 6px; overflow: hidden;
 }
 .pc-img img { width: 100%; height: 100%; object-fit: contain; padding: 4px; mix-blend-mode: multiply; transition: transform .25s; }
-.pc-img:hover img { transform: scale(1.04); }
 .pc-badge {
   position: absolute; top: 8px; right: 8px; z-index: 1;
   background: #cc0c39; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 3px;
@@ -406,7 +403,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
   font-size: 14px; line-height: 1.45; color: #0f1111;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em;
 }
-.pc-name:hover { color: #c7511f; }
 .pc-prices { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .pc-off { color: #cc0c39; font-size: 18px; font-weight: 400; direction: ltr; unicode-bidi: isolate; }
 .pc-price { display: inline-flex; align-items: flex-start; direction: ltr; color: #0f1111; font-variant-numeric: tabular-nums; }
@@ -1421,7 +1417,6 @@ body.cart-open { overflow: hidden; }
   padding: 14px 10px 12px; border: 1px solid #e3e6e6; border-radius: 12px; background: #fff;
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.brand-tile:hover { border-color: #c4c8c8; box-shadow: 0 6px 18px rgba(15,17,17,.1); transform: translateY(-2px); }
 .brand-tile:focus-visible { outline: 3px solid #e77600; outline-offset: 2px; }
 .brand-logo {
   width: 100%; max-width: 150px; aspect-ratio: 1; border-radius: 16px; overflow: hidden;
@@ -2381,3 +2376,14 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .od-gate-or::before, .od-gate-or::after { content: ""; flex: 1; height: 1px; background: #e3e6e6; }
 .tk-ltr:placeholder-shown { direction: rtl; text-align: right; }
 .cc-list li[hidden] { display: none; }
+
+/* تأثيرات المرور على بطاقات المنتجات للكمبيوتر (الماوس) فقط:
+   في الآيفون أي تأثير :hover يجعل أول لمسة «مرور» فقط، فيحتاج العميل ضغطتين لفتح المنتج */
+@media (hover: hover) and (pointer: fine) {
+  .pc:hover { border-color: #c4c8c8; box-shadow: 0 4px 14px rgba(15,17,17,.08); }
+  .pc-img:hover img { transform: scale(1.04); }
+  .pc-name:hover { color: #c7511f; }
+  .cat-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.12); transform: translateY(-2px); }
+  .brand-tile:hover { border-color: #c4c8c8; box-shadow: 0 6px 18px rgba(15,17,17,.1); transform: translateY(-2px); }
+}
+.pc a, .pc button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
