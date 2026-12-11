@@ -36,7 +36,7 @@
     <button class="nav" data-v="coupons"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
     <button class="nav" data-v="apppush" id="navAppPush" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="17.5" cy="6" r="3" fill="currentColor" stroke="none"/></svg>إشعارات التطبيق</button>
     <button class="nav" data-v="bio"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>صفحة Bio</button>
-    <button class="nav" data-v="storefront" data-go="heroForm"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>البنرات والسلايدر</button>
+    <button class="nav" data-v="storefront" data-go="slForm"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>البنرات والسلايدر</button>
 
     <div class="sep">المتجر</div>
     <button class="nav" data-v="settings" data-go="shippingCard"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الشحن والدول</button>
@@ -854,6 +854,89 @@
           <div class="tools"><a class="btn o" href="/" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
         </div>
         <p class="readonly-note" id="hsReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
+        <!-- سلايدر الصفحة الرئيسية -->
+        <section class="card sl-card" id="slForm" aria-labelledby="slTitle">
+          <div class="head mb">
+            <div><h3 id="slTitle">سلايدر الصفحة الرئيسية</h3><p class="s">صور متحركة أعلى الصفحة الرئيسية، كل صورة تفتح قسماً أو منتجاً أو رابطاً. يُحفظ أي تغيير مباشرة.</p></div>
+            <button type="button" class="tg on" role="switch" aria-checked="true" aria-label="إظهار السلايدر في المتجر" id="slOn"></button>
+          </div>
+          <div class="sl-sizes" role="note">
+            <b>📐 المقاسات المقترحة</b>
+            <span>🖥️ كمبيوتر <bdi dir="ltr">1600 × 500</bdi></span>
+            <span>📱 تابلت <bdi dir="ltr">1200 × 500</bdi></span>
+            <span>📱 جوال <bdi dir="ltr">800 × 600</bdi></span>
+            <small>بكسل · JPG أو PNG أو WebP وتُضغط تلقائياً عند الرفع · ضع الكلام والمنتج في وسط الصورة · صورة التابلت والجوال اختيارية (تُستخدم صورة الكمبيوتر بدلها).</small>
+          </div>
+          <div class="sl-opts">
+            <label class="chk-row"><input type="checkbox" id="slAuto" checked> تشغيل تلقائي</label>
+            <label class="sl-int">كل <select class="fi" id="slInt" aria-label="مدة كل شريحة"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="15">15</option></select> ثوانٍ</label>
+            <button type="button" class="btn" id="slAdd">+ إضافة شريحة</button>
+          </div>
+          <ol class="sl-list" id="slList"></ol>
+          <div class="cat-empty" id="slEmpty" hidden><b>لا توجد شرائح</b><p>اضغط «إضافة شريحة» واختر الصورة ورابطها.</p></div>
+          <p class="save-msg" id="slMsg" role="status"></p>
+        </section>
+
+        <dialog class="dlg dlg-md" id="slDlg" aria-labelledby="slDlgT">
+          <form id="slDlgForm" novalidate>
+            <div class="dlg-head">
+              <h3 id="slDlgT">شريحة جديدة</h3>
+              <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="dlg-body">
+              <div class="sl-imgs" id="slImgs"></div>
+              <div class="fld">
+                <label for="slAlt">وصف الصورة <span class="opt">(لمحركات البحث وقارئ الشاشة)</span></label>
+                <input class="fi" id="slAlt" maxlength="160" placeholder="مثال: خصم 20% على سماعات الألعاب">
+                <small class="ferr" data-err="alt"></small>
+              </div>
+              <div class="form-grid">
+                <div class="fld">
+                  <label for="slLinkType">عند الضغط على الصورة</label>
+                  <select class="fi" id="slLinkType">
+                    <option value="category">فتح قسم</option>
+                    <option value="product">فتح منتج</option>
+                    <option value="brand">فتح علامة تجارية</option>
+                    <option value="url">فتح رابط</option>
+                    <option value="none">بدون رابط</option>
+                  </select>
+                </div>
+                <div class="fld" data-lt="category">
+                  <label for="slCat">القسم</label>
+                  <select class="fi" id="slCat"></select>
+                  <small class="ferr" data-err="link_id"></small>
+                </div>
+                <div class="fld" data-lt="brand">
+                  <label for="slBrand">العلامة التجارية</label>
+                  <select class="fi" id="slBrand"></select>
+                  <small class="ferr" data-err="link_id"></small>
+                </div>
+                <div class="fld" data-lt="product">
+                  <label for="slPQ">المنتج</label>
+                  <div class="cp-psearch"><input class="fi" type="search" id="slPQ" placeholder="ابحث باسم المنتج أو SKU" autocomplete="off"><ul class="cp-presults" id="slPRes" hidden></ul></div>
+                  <p class="sl-picked" id="slPicked"></p>
+                  <small class="ferr" data-err="link_id"></small>
+                </div>
+                <div class="fld" data-lt="url">
+                  <label for="slUrl">الرابط</label>
+                  <input class="fi ltr" id="slUrl" dir="ltr" maxlength="500" placeholder="/deals أو https://…">
+                  <label class="chk-row"><input type="checkbox" id="slNewTab"> فتح في نافذة جديدة</label>
+                  <small class="ferr" data-err="link_url"></small>
+                </div>
+              </div>
+              <div class="sw-row">
+                <div><b id="slActLbl">ظاهرة في المتجر</b><p>أوقفها مؤقتاً بدون حذف.</p></div>
+                <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="slActLbl" id="slActive"></button>
+              </div>
+            </div>
+            <div class="dlg-foot">
+              <span class="save-msg" id="slDlgMsg" role="status"></span>
+              <button type="button" class="btn o" data-close>إلغاء</button>
+              <button type="submit" class="btn" id="slDlgSave">حفظ الشريحة</button>
+            </div>
+          </form>
+        </dialog>
+
         <div class="card">
           <p class="cat-sum">الترتيب هنا هو ترتيب الصفحة الرئيسية من الأعلى إلى الأسفل. الأقسام التي لا تحتوي منتجات ظاهرة لا تظهر للعملاء.</p>
           <ol class="hslist" id="hsList"></ol>
@@ -2371,6 +2454,7 @@
 <script src="js/dashboard-customers.js"></script>
 <script src="js/dashboard-reviews.js"></script>
 <script src="js/dashboard-coupons.js"></script>
+<script src="js/dashboard-slider.js"></script>
 <script src="js/dashboard-activity.js"></script>
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>

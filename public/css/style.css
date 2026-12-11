@@ -2395,3 +2395,72 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .dh-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5c26b; color: #7a4a00; font-size: 14px; font-weight: 600; line-height: 1.6; }
 .dh-notice[hidden] { display: none; }
 .dh-notice svg { width: 20px; height: 20px; flex: none; margin-top: 1px; fill: none; stroke: #c77700; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== سلايدر الصفحة الرئيسية (واجهة المتجر ← السلايدر) =====
+   التمرير بـ scroll-snap الأصلي في المتصفح: سلس باللمس والماوس بدون مكتبات */
+.hs { max-width: 1500px; margin: 14px auto; padding: 0 max(16px, 2vw); }
+.hs-frame {
+  position: relative; overflow: hidden; border-radius: 10px;
+  aspect-ratio: 1600 / 500; background: #dfe3e3;
+  box-shadow: 0 1px 3px rgba(15, 17, 17, .12);
+}
+.hs-track {
+  display: flex; height: 100%;
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
+}
+.hs-track::-webkit-scrollbar { display: none; }
+.hs-track:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+.hs-track.dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; }
+.hs-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: block; }
+.hs-slide picture, .hs-slide img { display: block; width: 100%; height: 100%; }
+.hs-slide img { object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.hs-slide:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+
+.hs-arrow {
+  position: absolute; top: 50%; z-index: 2; transform: translateY(-50%);
+  width: 46px; height: 46px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(255, 255, 255, .92); color: var(--text);
+  box-shadow: 0 2px 10px rgba(15, 17, 17, .25);
+  opacity: 0; transition: opacity .2s, transform .2s, background .15s;
+}
+.hs-prev { inset-inline-start: 14px; }
+.hs-next { inset-inline-end: 14px; }
+.hs-arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hs-arrow:hover { background: #fff; transform: translateY(-50%) scale(1.06); }
+.hs-arrow:focus-visible { opacity: 1; outline: 3px solid var(--orange); outline-offset: 2px; }
+.hs-frame:hover .hs-arrow, .hs-frame:focus-within .hs-arrow { opacity: 1; }
+
+.hs-dots {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 2;
+  display: flex; gap: 2px; padding: 2px 6px; border-radius: 20px; background: rgba(15, 17, 17, .28);
+}
+.hs-dots button { width: 22px; height: 22px; border: 0; padding: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.hs-dots button::before {
+  content: ""; width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .7);
+  transition: width .25s, background .25s;
+}
+.hs-dots button[aria-current="true"]::before { width: 20px; background: var(--accent); }
+.hs-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+
+@media (max-width: 1023px) {
+  .hs-frame { aspect-ratio: 1200 / 500; }
+  .hs-arrow { width: 40px; height: 40px; }
+  /* شريحة بدون صورة تابلت: صورة الكمبيوتر كاملة بدون قص */
+  .hs-slide[data-fit-t] { background: linear-gradient(135deg, #232f3e, #37475a); }
+  .hs-slide[data-fit-t] img { object-fit: contain; }
+}
+@media (max-width: 599px) {
+  .hs { margin: 10px auto; padding: 0 10px; }
+  .hs-frame { aspect-ratio: 800 / 600; border-radius: 8px; }
+  .hs-dots { bottom: 8px; }
+  .hs-slide[data-fit-m] { background: linear-gradient(135deg, #232f3e, #37475a); }
+  .hs-slide[data-fit-m] img { object-fit: contain; }
+}
+@media (min-width: 600px) { .hs-slide[data-fit-m]:not([data-fit-t]) { background: none; } }
+/* اللمس: السحب بالإصبع بدل الأسهم */
+@media (hover: none) { .hs-arrow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hs-track { scroll-behavior: auto; } .hs-arrow, .hs-dots button::before { transition: none; } }

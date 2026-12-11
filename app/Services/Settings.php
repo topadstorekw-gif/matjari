@@ -92,6 +92,8 @@ class Settings
         'security' => ['admin_path' => ''],
         // تتبع نشاط العملاء: التشغيل ومدة الاحتفاظ بالسجلات (بالأيام) ثم تُحذف تلقائياً
         'tracking' => ['enabled' => true, 'retention_days' => 90],
+        // سلايدر الصفحة الرئيسية (واجهة المتجر ← السلايدر): الشرائح بصورها وروابطها
+        'slider' => ['enabled' => true, 'autoplay' => true, 'interval' => 5, 'slides' => []],
         // البنر الرئيسي في الصفحة الرئيسية
         'hero' => [
             'enabled' => true,

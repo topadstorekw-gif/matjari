@@ -81,6 +81,8 @@ Route::middleware('admin.role:owner')->group(function () {
 // الصفحات والفوتر والبنر الرئيسي
 Route::get('pages', [AdminPages::class, 'index']);
 Route::get('hero', [AdminPages::class, 'hero']);
+Route::get('slider', [\App\Http\Controllers\Admin\SliderController::class, 'show']);
+Route::get('slider/products', [\App\Http\Controllers\Admin\CouponController::class, 'products']);
 Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('pages', [AdminPages::class, 'store']);
     Route::post('pages/reorder', [AdminPages::class, 'reorder']);
@@ -89,6 +91,7 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::delete('pages/{id}', [AdminPages::class, 'destroy'])->whereNumber('id');
     Route::put('footer', [AdminPages::class, 'footer']);
     Route::put('hero', [AdminPages::class, 'saveHero']);
+    Route::put('slider', [\App\Http\Controllers\Admin\SliderController::class, 'save']);
 });
 // صفحة Bio (/links)
 Route::get('bio', [\App\Http\Controllers\Admin\BioController::class, 'show']);

@@ -141,7 +141,7 @@ Route::prefix('api')->group(function () {
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
 
     // الصفحة الرئيسية للمتجر: الأقسام بالترتيب ومنتجاتها
-    Route::get('home', fn () => AdminHome::publicData() + ['hero' => app(Settings::class)->get('hero')]);
+    Route::get('home', fn () => AdminHome::publicData() + ['hero' => app(Settings::class)->get('hero'), 'slider' => app(\App\Services\HomeSlider::class)->publicData()]);
     // اسم المتجر وشعاره والفوتر لكل الصفحات
     Route::get('site', fn () => response()->json(Site::data())->header('Cache-Control', 'public, max-age=60'));
 

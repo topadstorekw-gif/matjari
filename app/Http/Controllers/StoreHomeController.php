@@ -49,12 +49,21 @@ class StoreHomeController extends Controller
             // مربع البحث في نتائج جوجل
             'potentialAction' => ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => url('/search').'?q={search_term_string}'], 'query-input' => 'required name=search_term_string'],
         ];
-        $head = Seo::head($title, $desc, $url, true, [
+        // سلايدر الصفحة الرئيسية: يُرسم من الخادم وأول صورة تبدأ التحميل مع الصفحة
+        $slider = app(\App\Services\HomeSlider::class);
+        $slides = $slider->slides();
+        $head = Seo::head($title, $desc, $url, true, array_filter([
             '<script type="application/ld+json">'.Seo::json($org).'</script>',
             '<script type="application/ld+json">'.Seo::json($site).'</script>',
-        ]);
+        ]));
+        $tpl = Seo::template('index');
+        if ($slides) {
+            $tpl = str_replace('<main class="home">', '<main class="home">'."\n  ".$slider->html($slides), $tpl);
+            // بعد وسم viewport حتى يختار الجوال صورته هو (قبله يُحسب عرض الصفحة 980px فيحمّل صورة التابلت)
+            $tpl = preg_replace('#(<meta name="viewport"[^>]*>)#', '$1'."\n".str_replace(['\\', '$'], ['\\\\', '\\$'], $slider->preloads($slides)), $tpl, 1);
+        }
 
-        return $this->html(Seo::inject(Seo::template('index'), $head));
+        return $this->html(Seo::inject($tpl, $head));
     }
 
     /** GET /brands */

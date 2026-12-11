@@ -95,3 +95,10 @@
   StoreHomeController::private يحقن div#dhNotice بعد .crumbs في cart/checkout (من الخادم بدون وميض؛ data-active/data-flip/data-countries)،
   و main.js يطبّق الدولة (sessionStorage cart-country أو window.DeliveryNotice.setCountry من checkout.js) ويقلب الظهور عند انتهاء الفترة.
   اللوحة: الإعدادات ← الشحن ← بطاقة #dhCard (ضمن حفظ الإعدادات العام، PUT admin/settings delivery_hours اختياري). اختبار DeliveryHoursTest. بدون migrations.
+- سلايدر الصفحة الرئيسية: Settings «slider» {enabled, autoplay, interval 3-15, slides حتى 10: [{id, active, alt, image:{desktop مطلوبة, tablet?, mobile?: {url,w,h}},
+  link_type none|category|product|brand|url, link_id, link_url, new_tab}]}. المقاسات المقترحة HomeSlider::SIZES: كمبيوتر 1600×500، تابلت 1200×500، جوال 800×600
+  (نفس نسب الإطار في CSS). App\Services\HomeSlider (slides/href/html/preloads/publicData): StoreHomeController::home يرسم السلايدر من الخادم أول main.home
+  (<picture> لكل شاشة، أول صورة fetchpriority=high + preload لكل شاشة بعد وسم viewport، الباقي lazy؛ الشريحة بدون صورة جوال/تابلت data-fit-* تُعرض كاملة بلا قص؛
+  الصورة المحذوفة أو الرابط المخفي يُتجاهل). public/js/slider.js (scroll-snap أصلي + أسهم/نقاط/لوحة مفاتيح/سحب بالماوس/تشغيل تلقائي يتوقف عند المرور/اللمس/الخروج من الشاشة)
+  + CSS .hs* في style.css. /api/home فيه slider للتطبيق. اللوحة: واجهة المتجر ← بطاقة #slForm أعلاها (+ «البنرات والسلايدر» في القائمة) public/js/dashboard-slider.js،
+  Admin\SliderController GET/PUT admin/slider (الحفظ للمالك والمدير، كل تغيير يُحفظ فوراً) + GET admin/slider/products. الصور من مكتبة الوسائط. اختبار HomeSliderTest. بدون migrations.
