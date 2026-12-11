@@ -97,7 +97,7 @@
   اللوحة: الإعدادات ← الشحن ← بطاقة #dhCard (ضمن حفظ الإعدادات العام، PUT admin/settings delivery_hours اختياري). اختبار DeliveryHoursTest. بدون migrations.
 - سلايدر الصفحة الرئيسية: Settings «slider» {enabled, autoplay, interval 3-15, slides حتى 10: [{id, active, alt, image:{desktop مطلوبة, tablet?, mobile?: {url,w,h}},
   link_type none|category|product|brand|url, link_id, link_url, new_tab}]}. المقاسات المقترحة HomeSlider::SIZES: كمبيوتر 1600×500، تابلت 1200×450، جوال 800×400
-  (نفس نسب الإطار في CSS؛ الجوال/التابلت: الشريحة 88-90% وتظهر أطراف المجاورة، ظل، النقاط تحت الصور). App\Services\HomeSlider (slides/href/html/preloads/publicData): StoreHomeController::home يرسم السلايدر من الخادم أول main.home
+  (نفس نسب الإطار في CSS؛ الجوال/التابلت: بعرض الشاشة كاملاً بلا حواف، ملاصق للناف بار وللقسم تحته، النقاط فوق الصورة). App\Services\HomeSlider (slides/href/html/preloads/publicData): StoreHomeController::home يرسم السلايدر من الخادم أول main.home
   (<picture> لكل شاشة، أول صورة fetchpriority=high + preload لكل شاشة بعد وسم viewport، الباقي lazy؛ الشريحة بدون صورة جوال/تابلت data-fit-* تُعرض كاملة بلا قص؛
   الصورة المحذوفة أو الرابط المخفي يُتجاهل). public/js/slider.js (scroll-snap أصلي + أسهم/نقاط/لوحة مفاتيح/سحب بالماوس/تشغيل تلقائي يتوقف عند المرور/اللمس/الخروج من الشاشة)
   + CSS .hs* في style.css. /api/home فيه slider للتطبيق. اللوحة: واجهة المتجر ← بطاقة #slForm أعلاها (+ «البنرات والسلايدر» في القائمة) public/js/dashboard-slider.js،
