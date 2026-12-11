@@ -1692,3 +1692,21 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .ap-cart[hidden] { display: none; }
 .ap-cart .ap-cart-body { grid-column: 1 / -1; }
 @media (max-width: 560px) { .ap-cart { grid-template-columns: 1fr; } }
+
+/* سجل التحديثات */
+.cl-list { display: grid; gap: 14px; }
+.cl-card header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cl-card time { color: var(--mut); font-size: 13px; }
+.cl-card h3 { margin: 10px 0 6px; }
+.cl-card ul { margin: 0; padding-inline-start: 20px; line-height: 1.9; }
+.cl-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill.cl-store { background: var(--bbg); color: var(--b); }
+.pill.cl-app { background: var(--ybg); color: var(--y); }
+.pill.cl-mig { background: var(--rbg); color: var(--r); }
+.pill.cl-wait { background: var(--soft); color: var(--fg); border: 1px dashed var(--line); }
+.pill.cl-in { background: var(--gbg); color: var(--g); }
+.cl-needs { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--ybg); font-size: 13.5px; }
+.cl-ask { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.cl-ask span { color: var(--mut); font-size: 13px; }
+.cl-ask .cl-q { flex: 1; min-width: 200px; font-weight: 700; }
+.cl-ref { display: block; margin-top: 10px; color: var(--mut); font-size: 11.5px; text-align: left; }

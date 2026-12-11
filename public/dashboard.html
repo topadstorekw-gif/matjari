@@ -45,6 +45,7 @@
     <button class="nav" data-v="seo"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M8 11l1.8 1.8L13 9"/></svg>SEO ومحركات البحث</button>
     <button class="nav" data-v="notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>الإشعارات</button>
     <button class="nav" data-v="backups" id="navBackups" hidden><svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>النسخ الاحتياطي</button>
+    <button class="nav" data-v="changelog"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/></svg>سجل التحديثات</button>
     <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 
     <div class="me">
@@ -2469,6 +2470,19 @@
       </dialog>
 
       <!-- صفحات قادمة -->
+      <!-- سجل التحديثات (المتجر + تطبيق الجوال) — js/dashboard-changelog.js، البيانات من resources/changelog.json -->
+      <section id="changelog" class="view" hidden>
+        <div class="head">
+          <div><h2>سجل التحديثات</h2><p>كل ما أُضيف للمتجر وتطبيق الجوال، الأحدث أولاً. لطلب نسخة التطبيق انسخ الطلب الجاهز وأرسله في محادثة Claude.</p></div>
+          <div class="seg" id="clFilter" role="tablist" aria-label="نوع التحديث">
+            <button type="button" class="on" data-cl="all">الكل</button>
+            <button type="button" data-cl="store">المتجر</button>
+            <button type="button" data-cl="app">التطبيق</button>
+          </div>
+        </div>
+        <div id="clList" class="cl-list" aria-live="polite"><p class="mut">جارٍ التحميل…</p></div>
+      </section>
+
       <section id="soon" class="view" hidden>
         <div class="card empty">
           <h3 id="soonTitle">قريباً</h3>
@@ -2503,6 +2517,7 @@
 <script src="js/dashboard-backups.js"></script>
 <script src="js/dashboard-security.js"></script>
 <script src="js/dashboard-bio.js"></script>
+<script src="js/dashboard-changelog.js"></script>
 <script src="js/dashboard-settings-tabs.js"></script>
 <script src="js/dashboard-pages.js"></script>
 <script src="vendor/quill/quill.js"></script>

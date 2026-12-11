@@ -118,3 +118,7 @@
   تتبع /track ‏summary.shipment، حسابي account/orders و orders/{n}). اللوحة: بطاقة #orShipForm في صفحة الطلب (PUT admin/orders/{id}/shipment {shipment|null, notify})،
   و POST admin/orders/{id}/status يقبل shipment عند shipped. واتساب: متغير {tracking} ويُضاف تلقائياً قبل {note} في رسالة حالة «تم الشحن»؛ إشعار التطبيق يذكر الشركة ورقم التتبع.
   اختبار ShipmentTest. يحتاج «تحديث الآن».
+- **سجل التحديثات (مهم لكل محادثة):** لوحة التحكم ← «سجل التحديثات» (#changelog، public/js/dashboard-changelog.js، Admin\ChangelogController ← GET admin/changelog)
+  يقرأ resources/changelog.json. **مع كل تحديث للمتجر أو للتطبيق أضف مدخلاً في أول entries**: {id, date YYYY-MM-DD, type store|app, version (للتطبيق),
+  title, items[] (بلغة بسيطة للمالك), migration (true إذا يحتاج «تحديث الآن»), needs?, built (للتطبيق: false حتى تُبنى النسخة ثم true), ask (للتطبيق: نص الطلب
+  الجاهز لبناء النسخة)، commit}. الأحدث أولاً (اختبار ChangelogTest يتحقق). تحديثات التطبيق تُكتب هنا أيضاً (في مستودع المتجر) لأن المالك يراها في اللوحة.
