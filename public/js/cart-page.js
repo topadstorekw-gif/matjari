@@ -8,7 +8,7 @@
 
   // الكوبونات والعروض من لوحة التحكم: الخصم يحسبه الخادم (POST /api/cart/discount)
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let disc = { coupon: null, error: null, offer: null, codes_enabled: true }, discKey = null, discTimer = null;
+  let disc = { coupon: null, error: null, offer: null, codes_enabled: !document.getElementById('couponForm')?.hidden }, discKey = null, discTimer = null;
 
   const store = {
     get: (k, d) => { try { return sessionStorage.getItem(k) || d; } catch (e) { return d; } },

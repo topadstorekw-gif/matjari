@@ -147,8 +147,10 @@ class CouponsTest extends TestCase
         app(Settings::class)->set('coupons', ['codes_enabled' => false, 'offers_enabled' => true]);
         $this->check([$p => 1], ['code' => 'SAVE10'])->assertJsonPath('codes_enabled', false)->assertJsonPath('coupon', null);
         $this->getJson('/api/settings/public')->assertJsonPath('coupons_enabled', false);
+        $this->assertStringContainsString('id="couponForm" novalidate hidden', $this->get('/cart')->getContent());   // مخفية من الخادم بدون وميض
 
         app(Settings::class)->set('coupons', ['codes_enabled' => true, 'offers_enabled' => false]);
+        $this->assertStringNotContainsString('id="couponForm" novalidate hidden', $this->get('/cart')->getContent());
         $this->check([$p => 2])->assertJsonPath('offer', null);
     }
 

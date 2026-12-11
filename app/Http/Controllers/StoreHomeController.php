@@ -86,7 +86,13 @@ class StoreHomeController extends Controller
             $title = mb_substr($q, 0, 60).' | نتائج البحث | '.Seo::storeName();
         }
 
-        return $this->html(Seo::inject(Seo::template($page), Seo::head($title, null, null, false)))->header('Cache-Control', 'no-cache');
+        $tpl = Seo::template($page);
+        // خانة كود الخصم المتوقفة لا تظهر أبداً (ولا لحظة قبل تحميل الجافاسكربت)
+        if ($page === 'cart' && ! \App\Services\Coupons::codesEnabled()) {
+            $tpl = str_replace('<form class="coupon" id="couponForm" novalidate>', '<form class="coupon" id="couponForm" novalidate hidden>', $tpl);
+        }
+
+        return $this->html(Seo::inject($tpl, Seo::head($title, null, null, false)))->header('Cache-Control', 'no-cache');
     }
 
     private function html(string $html): Response
