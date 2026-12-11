@@ -111,11 +111,12 @@ class OrderController extends Controller
         $source = in_array($platform, ['android', 'ios'], true) ? $platform : 'web';
         $deviceId = $source !== 'web' && ! empty($d['device_token']) && \Illuminate\Support\Facades\Schema::hasTable('app_devices')
             ? DB::table('app_devices')->where('token', $d['device_token'])->value('id') : null;
+        $origin = \App\Services\OrderOrigin::capture($request, $source, $deviceId);   // IP والجهاز ومن أين جاء العميل (للمدير فقط)
         $minOrder = $this->settings->minOrder($country);
         $cod = ($this->settings->get('payments')['cod'] ?? []) + Settings::DEFAULTS['payments']['cod'];
 
         try {
-            $result = DB::transaction(function () use ($lines, $d, $country, $kw, $shipping, $customer, $cod, $pickup, $source, $deviceId, $minOrder) {
+            $result = DB::transaction(function () use ($lines, $d, $country, $kw, $shipping, $customer, $cod, $pickup, $source, $deviceId, $minOrder, $origin) {
                 $issues = [];
                 $ids = [];
                 foreach ($lines as $l) {
@@ -249,7 +250,7 @@ class OrderController extends Controller
                     'customer_notes' => trim((string) ($d['notes'] ?? '')) ?: null,
                     'paid_at' => $status === 'completed' ? $now : null,
                     'created_at' => $now, 'updated_at' => $now,
-                ] + (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []));
+                ] + (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []) + $origin);
                 OrderNumber::assign($orderId);
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $orderId], $items));
                 DB::table('order_status_history')->insert(['order_id' => $orderId, 'from_status' => null, 'to_status' => $status, 'note' => 'طلب جديد من المتجر', 'created_at' => $now]);

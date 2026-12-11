@@ -32,6 +32,8 @@ class OrderController extends Controller
         $q = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', '');
         $country = strtoupper((string) $request->query('country', ''));
+        $channel = (string) $request->query('channel', '');
+        $hasOrigin = \App\Services\OrderOrigin::available();
         $per = 25;
         $digits = preg_replace('/\D/', '', $q);
         $like = '%'.addcslashes($q, '%_\\').'%';
@@ -39,9 +41,13 @@ class OrderController extends Controller
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('o.order_number', 'like', $like)->orWhere('o.customer_name', 'like', $like)
                 ->orWhere('o.customer_email', 'like', $like)
                 ->when(strlen($digits) >= 3, fn ($y) => $y->orWhere('o.customer_phone', 'like', "%$digits%"))
+                ->when($hasOrigin && filter_var($q, FILTER_VALIDATE_IP), fn ($y) => $y->orWhere('o.client_ip', $q))
                 ->when((bool) preg_match('/^M-?\d{4,}$/i', $q), fn ($y) => $y->orWhere('o.id', (int) $digits - 1000))))
             ->when(in_array($status, self::STATUSES, true), fn ($w) => $w->where('o.status', $status))
-            ->when(strlen($country) === 2, fn ($w) => $w->where('o.shipping_country', $country));
+            ->when(strlen($country) === 2, fn ($w) => $w->where('o.shipping_country', $country))
+            // مصدر الطلب: android / ios / web أو قناة (google, tiktok, whatsapp …)
+            ->when($hasOrigin && in_array($channel, ['android', 'ios'], true), fn ($w) => $w->where('o.source', $channel))
+            ->when($hasOrigin && isset(\App\Services\TrafficSource::CHANNELS[$channel]) && ! in_array($channel, ['app', 'admin'], true), fn ($w) => $w->where('o.channel', $channel));
         $total = (clone $base)->count();
         $pages = max(1, (int) ceil($total / $per));
         $page = max(1, min($request->integer('page', 1), $pages));
@@ -60,9 +66,15 @@ class OrderController extends Controller
                     'payment_method' => $o->payment_method, 'payment_status' => $o->payment_status,
                     'total' => (float) $o->total, 'created_at' => $o->created_at,
                     'count' => (int) $its->sum('qty'), 'first' => $its->first()->name_ar ?? '', 'image' => $its->first()->image_url ?? null, 'more' => max(0, $its->count() - 1),
+                    'source' => $o->source ?? null, 'channel' => $o->channel ?? null,
+                    'channel_label' => ! empty($o->channel) && ! in_array($o->channel, ['app', 'direct'], true) ? \App\Services\TrafficSource::label($o->channel) : null,
                 ];
             }),
             'total' => $total, 'page' => $page, 'pages' => $pages,
+            // مصادر الطلبات آخر 30 يوماً (للفلتر)
+            'channels' => $hasOrigin ? DB::table('orders')->where('created_at', '>=', now()->subDays(30))->whereNotNull('channel')
+                ->groupBy('channel')->orderByRaw('COUNT(*) DESC')->pluck(DB::raw('COUNT(*)'), 'channel')
+                ->map(fn ($n, $k) => ['code' => $k, 'label' => \App\Services\TrafficSource::label($k), 'count' => (int) $n])->values() : [],
             'counts' => ['all' => (int) $counts->sum()] + collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => (int) ($counts[$s] ?? 0)])->all(),
             'statuses' => CustomerAccountController::STATUS,
         ]);
@@ -105,6 +117,9 @@ class OrderController extends Controller
                 'note' => $h->note, 'admin' => $h->admin, 'at' => $h->created_at]),
             'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at, 'channel' => substr($e->action, 6)]),
             'carriers' => \App\Services\Shipment::options(),
+            // IP والجهاز وسجل الزيارات للمالك والمدير فقط (مثل صفحة تتبع النشاط)؛ الموظف يرى المنصة والقناة فقط
+            'origin' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) ? \App\Services\OrderOrigin::present($o)
+                : array_intersect_key(\App\Services\OrderOrigin::present($o), array_flip(['platform', 'platform_label', 'channel', 'channel_label'])),
             'channels' => ['email' => app(\App\Services\StoreMailer::class)->configured(), 'whatsapp' => app(\App\Services\WhatsApp::class)->configured()],
         ]]);
     }

@@ -56,6 +56,15 @@ class ClientIp
         return $ip;
     }
 
+    /** دولة الزائر من Cloudflare (CF-IPCountry) — فقط إذا كان الاتصال فعلاً من شبكة Cloudflare */
+    public static function country(Request $request): ?string
+    {
+        $remote = (string) $request->server('REMOTE_ADDR', '');
+        $c = strtoupper(trim((string) $request->header('CF-IPCountry')));
+
+        return $remote !== '' && IpUtils::checkIp($remote, self::CLOUDFLARE) && preg_match('/^[A-Z]{2}$/', $c) && ! in_array($c, ['XX', 'T1'], true) ? $c : null;
+    }
+
     private static function trustedProxies(): array
     {
         $list = (string) config('app.trusted_proxies', '');

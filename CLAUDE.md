@@ -135,3 +135,10 @@
   (نزول ≥1%، 10ص–10م، app_push.price_drop)، Settings app_control (min/latest_version, maintenance) و app_popup ← settings/public.app و app_popup،
   Admin\AppManageController (admin/app-manage + control/popup/stats) + dashboard-appmanage.js (#appmanage). اختبار OrderRequestsTest.
   مراقبة الموقع: .github/workflows/uptime.yml في مستودع التطبيق العام (كل 10 دقائق على /api/health، الفشل = بريد GitHub، ntfy اختياري بسر NTFY_TOPIC).
+- مصدر الطلب وتفاصيل العميل (migration add_origin_to_orders: orders.channel, client_ip, client_meta json): App\Services\TrafficSource (القنوات google google_ads bing
+  tiktok instagram facebook snapchat whatsapp x youtube telegram email bio app referral direct… من utm_* / gclid / ttclid / fbclid / ScCid / Referer / المتصفح الداخلي)،
+  Middleware CaptureSource (مجموعة web، صفحات HTML فقط) يحفظ كوكي mj_src 30 يوماً مع first (أول قناة)؛ App\Services\UserAgent (الجهاز/النظام/المتصفح/المتصفح الداخلي)،
+  ClientIp::country (CF-IPCountry من Cloudflare فقط). App\Services\OrderOrigin::capture في OrderController::store (التطبيق: channel=app + رؤوس X-App-Version
+  X-Device-Model X-OS-Version) و present() ← admin orders/{id} ‏order.origin (كامل للمالك والمدير؛ الموظف: platform/channel فقط). قائمة الطلبات: channel_label، فلتر
+  ?channel= (android|ios|قناة)، channels (آخر 30 يوماً)، q=IP. اللوحة: بطاقة #orOrigin + #orChannel في dashboard-orders.js. واتساب غالباً بدون Referer ← «مباشر»
+  إلا مع ?utm_source=whatsapp. اختبار OrderOriginTest.

@@ -35,18 +35,24 @@
     if (state.status) qs.set('status', state.status);
     const q = $('orQ').value.trim(); if (q) qs.set('q', q);
     if ($('orCountry').value) qs.set('country', $('orCountry').value);
+    if ($('orChannel').value) qs.set('channel', $('orChannel').value);
     if (!quiet) msg($('orMsg'), 'جارٍ التحميل…');
     try {
       const r = await Api.get('admin/orders?' + qs);
       if (my !== token) return;
       STATUS = r.statuses || STATUS;
       if (!quiet) msg($('orMsg'), '');
+      // قنوات آخر 30 يوماً في فلتر «المصدر»
+      const chSel = $('orChannel'), chVal = chSel.value;
+      chSel.innerHTML = '<option value="">كل المصادر</option><option value="android">📱 تطبيق أندرويد</option><option value="ios">📱 تطبيق آيفون</option>' +
+        (r.channels || []).filter(c => c.code !== 'app').map(c => `<option value="${esc(c.code)}">${esc(c.label)} (${c.count})</option>`).join('');
+      chSel.value = chVal;
       $('orTabs').innerHTML = [['', 'الكل', r.counts.all], ...ORDER.map(s => [s, STATUS[s], r.counts[s]])]
         .map(([k, t, n]) => `<button type="button" role="tab" data-st="${k}" class="${state.status === k ? 'on' : ''}" aria-selected="${state.status === k}">${t}<b>${n}</b></button>`).join('');
       $('orRows').innerHTML = r.orders.map(o => `
         <button type="button" class="or-row${o.status === 'new' ? ' is-new' : ''}" data-id="${o.id}">
           <span class="or-img">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy">` : ''}</span>
-          <span class="or-main-c"><b dir="ltr">#${esc(o.number)}</b><small>${esc(o.first)}${o.more ? ` + ${o.more}` : ''} · ${o.count} قطعة</small></span>
+          <span class="or-main-c"><b dir="ltr">#${esc(o.number)}</b><small>${esc(o.first)}${o.more ? ` + ${o.more}` : ''} · ${o.count} قطعة</small>${o.source === 'android' || o.source === 'ios' ? `<small class="or-src">📱 ${o.source === 'ios' ? 'آيفون' : 'أندرويد'}</small>` : o.channel_label ? `<small class="or-src">🧭 ${esc(o.channel_label)}</small>` : ''}</span>
           <span class="or-cust"><b>${esc(o.customer)}</b><small dir="ltr">${esc(o.phone)}</small></span>
           <span class="or-cty">${flag(o.country)}</span>
           <span class="pill ${PILL[o.status] || ''}">${esc(o.status_ar)}</span>
@@ -65,6 +71,7 @@
   $('orPager').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (!b || b.disabled) return; state.page = +b.dataset.page; load(); });
   $('orQ').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { state.page = 1; load(); }, 300); });
   $('orCountry').addEventListener('change', () => { state.page = 1; load(); });
+  $('orChannel').addEventListener('change', () => { state.page = 1; load(); });
   $('orRefresh').addEventListener('click', () => load());
   $('orRows').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) open(+b.dataset.id); });
   document.addEventListener('orders:search', e => { $('orQ').value = e.detail; state.page = 1; state.status = ''; show('list'); load(); });
@@ -126,6 +133,7 @@
     $('orNotifyHint').textContent = via.length ? `يصل الإشعار عبر: ${via.join(' و')}` : 'لا يمكن الإرسال: الطلب بدون بريد. أضف البريد من «تعديل الطلب» أو فعّل واتساب من «الإشعارات».';
     stockHint();
     drawShip();
+    drawOrigin();
     // السجل
     $('orTimeline').innerHTML = o.timeline.slice().reverse().map(h => `<li>
       <span class="pill ${PILL[h.to] || ''}">${esc(h.to_ar)}</span>
@@ -148,6 +156,43 @@
     el.textContent = to === from ? '' : !inactive(from) && inactive(to) ? 'ستُرجع كميات المنتجات إلى المخزون.' : inactive(from) && !inactive(to) ? 'ستُخصم كميات المنتجات من المخزون من جديد.' : to === 'completed' && current.payment_status === 'pending' ? 'سيُسجّل الطلب «مدفوع» (تم استلام المبلغ).' : '';
   }
   $('orStatus').addEventListener('change', stockHint);
+
+  // مصدر الطلب وجهاز العميل (IP، الجهاز، المتصفح، من أين جاء)
+  function drawOrigin() {
+    const g = current.origin;
+    $('orOrigin').hidden = !g;
+    if (!g) return;
+    const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+    const when = s => new Date(s).toLocaleString('ar-KW', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const PIC = { web: '🌐', android: '🤖', ios: '🍏', admin: '🛠️' };
+    const utm = g.utm ? [g.utm.source && 'المصدر: ' + g.utm.source, g.utm.medium && 'النوع: ' + g.utm.medium, g.utm.campaign && 'الحملة: ' + g.utm.campaign, g.utm.content && 'الإعلان: ' + g.utm.content].filter(Boolean).map(esc).join(' · ') : '';
+    const ip = g.ip ? `<span dir="ltr" class="oo-ip">${esc(g.ip)}</span>${g.ip_country ? ` ${flag(g.ip_country)}` : ''}` +
+      (g.ip_blocked ? ' <span class="pill p-x">محظور</span>' : '') +
+      `<span class="oo-acts"><button type="button" class="link" data-copy="${esc(g.ip)}">نسخ</button>` +
+      `<a class="link" href="#tracking/ip-${encodeURIComponent(g.ip)}">نشاطه</a>` +
+      (g.other_orders_same_ip ? `<button type="button" class="link" data-ip-orders="${esc(g.ip)}">طلبات أخرى من نفس IP (${g.other_orders_same_ip})</button>` : '') + '</span>' : '';
+    const app = g.app ? [g.app.version && 'إصدار التطبيق ' + g.app.version, g.app.model, g.app.os_version && (g.platform === 'ios' ? 'iOS ' : 'Android ') + g.app.os_version].filter(Boolean).map(esc).join(' · ') : '';
+    const v = g.visits;
+    $('orOriginList').innerHTML =
+      row('جاء الطلب من', `${PIC[g.platform] || ''} <b>${esc(g.platform_label)}</b>`) +
+      (g.platform === 'web' ? row('دخل المتجر من', `<b>${esc(g.channel_label || 'دخول مباشر')}</b>${g.click ? ` <small class="mut">(${esc(g.click)})</small>` : ''}${g.referrer ? ` <small class="mut" dir="ltr">${esc(g.referrer)}</small>` : ''}${g.first_channel_label ? `<br><small class="mut">أول مرة دخل من: ${esc(g.first_channel_label)}</small>` : ''}${g.channel === 'direct' || !g.channel ? '<br><small class="mut">كتب الرابط بنفسه أو فتحه من تطبيق لا يرسل المصدر (مثل واتساب أحياناً)</small>' : ''}`) : '') +
+      row('الحملة الإعلانية', utm) +
+      row('أول صفحة فتحها', g.landing ? `<span dir="ltr">${esc(g.landing)}</span>${g.source_at ? ` <small class="mut">${when(g.source_at)}</small>` : ''}` : '') +
+      row('الزيارات قبل الطلب', v ? `${v.count === 1 ? 'أول زيارة' : v.count + ' زيارات'}${v.count > 1 ? ` · أول زيارة ${when(v.first_at)}` : ''}<br><small class="mut">في زيارة الطلب: ${v.pages} صفحة خلال ${v.minutes < 1 ? 'أقل من دقيقة' : v.minutes + ' دقيقة'}</small> <a class="link" href="#tracking/v-${encodeURIComponent(v.visitor)}">رحلة العميل</a>` : '') +
+      row('عنوان IP', ip) +
+      row('الجهاز', g.device ? esc(g.device) + (g.model && g.model !== 'iPhone' ? ` <small class="mut">(${esc(g.model)})</small>` : '') + (g.bot ? ' <span class="pill p-x">متصفح آلي</span>' : '') : '') +
+      row('التطبيق', app) +
+      row('لغة المتصفح', g.lang ? `<span dir="ltr">${esc(g.lang.split(',')[0])}</span>` : '');
+    $('orOriginUa').textContent = g.ua || '';
+    $('orOrigin').querySelector('.oo-ua').hidden = !g.ua;
+    if (!$('orOriginList').innerHTML.trim()) $('orOrigin').hidden = true;
+  }
+  $('orOriginList').addEventListener('click', async e => {
+    const c = e.target.closest('[data-copy]');
+    if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = '✓ نُسخ'; setTimeout(() => { c.textContent = 'نسخ'; }, 1500); } catch (err) { /* */ } return; }
+    const o = e.target.closest('[data-ip-orders]');
+    if (o) { current = null; show('list'); setHash('orders'); $('orQ').value = o.dataset.ipOrders; state.page = 1; state.status = ''; load(); }
+  });
 
   // الشحن ورقم التتبع
   const shipInfo = () => (current.carriers || []).find(c => c.code === $('osCarrier').value);

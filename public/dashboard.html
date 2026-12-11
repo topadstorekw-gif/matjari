@@ -163,6 +163,7 @@
             <div class="pfilters">
               <input class="fi grow" id="orQ" type="search" placeholder="ابحث برقم الطلب أو اسم العميل أو الجوال أو البريد" aria-label="بحث في الطلبات">
               <select class="fi" id="orCountry" aria-label="الدولة"><option value="">كل الدول</option></select>
+              <select class="fi" id="orChannel" aria-label="مصدر الطلب"><option value="">كل المصادر</option><option value="android">📱 تطبيق أندرويد</option><option value="ios">📱 تطبيق آيفون</option></select>
             </div>
             <p class="save-msg" id="orMsg" role="status"></p>
             <div class="or-rows" id="orRows"></div>
@@ -203,6 +204,11 @@
                 <div><h3>عنوان الشحن</h3><address id="orAddress"></address></div>
                 <div><h3>التوصيل والدفع</h3><div id="orDelivery"></div></div>
                 <div id="orNotesBox"><h3>الملاحظات</h3><div id="orNotes"></div></div>
+              </div>
+              <div class="card or-origin" id="orOrigin" hidden>
+                <h3>🧭 مصدر الطلب وجهاز العميل</h3>
+                <dl class="oo-grid" id="orOriginList"></dl>
+                <details class="oo-ua"><summary>معلومات تقنية</summary><code dir="ltr" id="orOriginUa"></code></details>
               </div>
             </div>
             <div class="or-side">
