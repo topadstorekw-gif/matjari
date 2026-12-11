@@ -62,7 +62,9 @@
         if (s.type === 'categories') {
           if (!blocks.categories || !Array.isArray(s.cards) || !s.cards.length) return;
           const el = blocks.categories.cloneNode(true);
-          el.querySelector('.acr').innerHTML = cardsHtml(s.cards);
+          const acr = el.querySelector('.acr');
+          acr.innerHTML = cardsHtml(s.cards);
+          acr.dataset.n = String(Math.min(s.cards.length, 4));   // عدد الأعمدة حسب عدد البطاقات (CSS)
           el.dataset.block = 'categories';
           frag.appendChild(el);
           return;

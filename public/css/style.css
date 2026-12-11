@@ -333,8 +333,14 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ag small { display: block; margin-top: 4px; line-height: 1.35; overflow-wrap: anywhere; }
 .lk { color: #007185; font-size: 14px; margin-top: 12px; display: inline-block; align-self: flex-start; }
 .lk:hover { color: #c7511f; text-decoration: underline; }
+/* الأعمدة حسب عدد البطاقات: 3 بطاقات = 3 بجانب بعض على الكمبيوتر والتابلت (لا تنزل الثالثة لسطر جديد) */
+.acr[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1024px) {
   .acr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: -90px; }
+  .acr[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .acr[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
   .acr-wrap { padding: 0 10px; }
