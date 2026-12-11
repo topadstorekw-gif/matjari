@@ -215,6 +215,7 @@ class OrderTrackController extends Controller
             'items' => (int) DB::table('order_items')->where('order_id', $o->id)->sum('qty'),
             'created_at' => CarbonImmutable::parse($o->created_at)->toIso8601String(),
             'url' => app(OrderController::class)->viewUrl($o),
+            'shipment' => in_array($o->status, ['cancelled', 'refunded'], true) ? null : \App\Services\Shipment::present($o),
         ];
     }
 

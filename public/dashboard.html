@@ -202,9 +202,19 @@
               </div>
             </div>
             <div class="or-side">
+              <form class="card or-ship" id="orShipForm" novalidate>
+                <h3>🚚 الشحن ورقم التتبع</h3>
+                <div class="fld"><label for="osCarrier">طريقة الشحن</label><select class="fi" id="osCarrier"></select><small class="ferr" data-err="shipment.carrier"></small></div>
+                <div class="fld" id="osNameF" hidden><label for="osName">اسم شركة الشحن</label><input class="fi" id="osName" maxlength="60"><small class="ferr" data-err="shipment.name"></small></div>
+                <div class="fld" id="osNumF"><label for="osNum">رقم التتبع <span class="opt" id="osNumOpt"></span></label><input class="fi" id="osNum" dir="ltr" maxlength="80" autocomplete="off" spellcheck="false"><small class="ferr" data-err="shipment.number"></small></div>
+                <div class="fld" id="osUrlF"><label for="osUrl">رابط التتبع <span class="opt" id="osUrlOpt">(اختياري)</span></label><input class="fi" id="osUrl" dir="ltr" maxlength="500" placeholder="https://" inputmode="url"><small class="hint" id="osUrlHint"></small><small class="ferr" data-err="shipment.url"></small></div>
+                <label class="chk-row" id="osNotifyRow"><input type="checkbox" id="osNotify"> <span>إرسال رقم التتبع للعميل الآن</span></label>
+                <div class="or-ship-acts"><button type="submit" class="btn" id="osSave">حفظ معلومات الشحن</button><button type="button" class="link danger" id="osClear" hidden>حذف</button></div>
+              </form>
               <form class="card or-status" id="orStatusForm" novalidate>
                 <h3>تحديث حالة الطلب</h3>
                 <div class="fld"><label for="orStatus">الحالة الجديدة</label><select class="fi" id="orStatus"></select><small class="ferr" data-err="status"></small></div>
+                <p class="hint or-ship-note" id="orShipNote" hidden>🚚 تُرسل معلومات الشحن ورقم التتبع (من بطاقة «الشحن ورقم التتبع» أعلاه) مع الحالة.</p>
                 <div class="fld"><label for="orNote">رسالة للعميل <span class="opt">(اختياري)</span></label><textarea class="fi" id="orNote" rows="3" maxlength="1000" placeholder="مثال: سيصلك المندوب اليوم بين 4 و 6 مساءً"></textarea></div>
                 <label class="chk-row"><input type="checkbox" id="orNotify" checked> <span>إرسال إشعار إلى بريد العميل</span></label>
                 <small class="hint" id="orNotifyHint"></small>

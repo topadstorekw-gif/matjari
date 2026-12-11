@@ -123,7 +123,12 @@ class OrderNotifier
             'link' => url($orders->viewUrl($o)), 'admin_link' => url('/dashboard#orders/'.$o->id),
             'eta' => (new OrderEmail($data, 'placed', ''))->deliveryText() ?: '—',
             'items' => collect($data['items'])->take(15)->map(fn ($i) => '• '.$i['name'].' × '.$i['qty'])->implode("\n"),
+            'tracking' => ($t = Shipment::text($data['shipment'] ?? null)) ? $t."\n" : '',
         ];
+        // عند الشحن: شركة الشحن ورقم التتبع ورابطه داخل رسالة تحديث الحالة (تعمل مع القوالب المحفوظة بدون {tracking})
+        if ($kind === 'status' && $o->status === 'shipped' && $vars['tracking'] !== '') {
+            $vars['note'] = $vars['tracking'].$vars['note'];
+        }
         $log = function (string $action, array $d) use ($o, $adminId) {
             DB::table('audit_log')->insert(['admin_id' => $adminId, 'action' => $action, 'entity' => 'order', 'entity_id' => $o->id,
                 'details' => json_encode($d + ['status' => $o->status], JSON_UNESCAPED_UNICODE), 'ip' => request()?->ip(), 'created_at' => now()]);
@@ -154,7 +159,9 @@ class OrderNotifier
         if ($kind === 'status' && $o->customer_id && ! empty(app(AppPush::class)->cfg()['order_status'])) {
             $n = app(AppPush::class)->toCustomer((int) $o->customer_id,
                 "طلبك {$data['number']}: {$data['status_ar']}",
-                ($first ? "مرحباً {$first}، " : '').'تم تحديث حالة طلبك إلى «'.$data['status_ar'].'».'.($note ? " {$note}" : ''),
+                ($first ? "مرحباً {$first}، " : '').'تم تحديث حالة طلبك إلى «'.$data['status_ar'].'».'
+                    .($o->status === 'shipped' && ! empty($data['shipment']) ? ' '.($data['shipment']['is_courier'] ? 'مع مندوب المتجر.' : 'عبر '.$data['shipment']['carrier_name'].($data['shipment']['tracking_number'] ? ' — رقم التتبع '.$data['shipment']['tracking_number'] : '').'.') : '')
+                    .($note ? " {$note}" : ''),
                 '/account/orders/'.$data['number']);
             if ($n) {
                 $log('order.app_push', ['kind' => $kind, 'ok' => true, 'devices' => $n]);

@@ -57,6 +57,22 @@
     $('odStatusNote').textContent = stopped || '';
     $('odStatusNote').className = 'od-note st-' + o.status;
 
+    // الشحن ورقم التتبع
+    const sh = o.shipment;
+    $('odShip').hidden = !sh || o.status === 'cancelled' || o.status === 'refunded';
+    if (sh) {
+      $('odShip').innerHTML = `<span class="od-ship-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></span>
+        <div class="od-ship-b">
+          <small>${sh.is_courier ? 'الشحن' : 'شركة الشحن'}</small>
+          <b>${sh.is_courier ? 'مع مندوب المتجر' : esc(sh.carrier_name)}</b>
+          ${sh.tracking_number ? `<span class="od-ship-n">رقم التتبع: <bdi dir="ltr">${esc(sh.tracking_number)}</bdi>
+            <button type="button" class="od-copy" data-copy="${esc(sh.tracking_number)}" aria-label="نسخ رقم التتبع"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></span>` : ''}
+        </div>
+        ${sh.tracking_url ? `<a class="btn-yellow od-ship-go" href="${esc(sh.tracking_url)}" target="_blank" rel="noopener">تتبع الشحنة ↗</a>` : ''}`;
+    }
+    $('invShipViaBox').hidden = !sh;
+    $('invShipVia').innerHTML = sh ? `<b>${sh.is_courier ? 'مندوب المتجر' : esc(sh.carrier_name)}</b>${sh.tracking_number ? `<br>رقم التتبع: <bdi dir="ltr">${esc(sh.tracking_number)}</bdi>` : ''}` : '';
+
     // التوصيل والعنوان
     $('odDate').textContent = deliveryText(dl, o.status);
     $('odMethod').textContent = [dl.label, dl.eta].filter(Boolean).join(' · ');
@@ -103,6 +119,10 @@
   }
 
   $('odPrint').addEventListener('click', () => window.print());
+  $('odShip').addEventListener('click', async e => {
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); } catch (err) { /* */ }
+  });
   $('odCopy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('odNumber').textContent.replace('#', '')); $('odCopy').classList.add('ok'); setTimeout(() => $('odCopy').classList.remove('ok'), 1500); } catch (e) { /* */ }
   });

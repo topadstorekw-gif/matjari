@@ -935,6 +935,11 @@ tr.click:hover td { background: var(--soft); }
 .or-admin-note { background: var(--soft); border-radius: 6px; padding: 6px 8px; }
 .or-warn { color: var(--r); }
 .mut { color: var(--mut); }
+.or-ship .fld { margin-bottom: 10px; }
+.or-ship .chk-row { height: auto; margin: 4px 0 10px; }
+.or-ship-acts { display: flex; align-items: center; gap: 12px; }
+.or-ship-acts .danger { color: #b12704; }
+.or-ship-note { background: #eef6fb; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
 .or-status .fld { margin-bottom: 10px; }
 .or-status textarea { resize: vertical; }
 .or-status .chk-row { height: auto; margin: 4px 0; }

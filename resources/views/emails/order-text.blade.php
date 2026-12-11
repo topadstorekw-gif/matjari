@@ -8,6 +8,9 @@
 @if($note)
 رسالة من المتجر: {{ $note }}
 @endif
+@if(!empty($order['shipment']) && !in_array($order['status'], ['cancelled', 'refunded'], true))
+{{ \App\Services\Shipment::text($order['shipment']) }}
+@endif
 @if($d)
 التوصيل المتوقع: {{ $d }}
 @endif

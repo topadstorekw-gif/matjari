@@ -37,6 +37,7 @@
     $('tkList').innerHTML = list.map(o => `<li class="tk-item">
       <div class="tk-item-h"><b dir="ltr">#${esc(o.number)}</b><span class="od-pill st-${esc(o.status)}">${esc(o.status_ar)}</span></div>
       <div class="tk-item-m"><span>${date(o.created_at)}</span><span>${o.items} ${o.items === 1 ? 'منتج' : o.items === 2 ? 'منتجان' : o.items <= 10 ? 'منتجات' : 'منتجاً'}</span><b>${money(o.total, o.currency)}</b></div>
+      ${o.shipment ? `<div class="tk-ship">🚚 <span>${o.shipment.is_courier ? 'مع مندوب المتجر' : esc(o.shipment.carrier_name)}${o.shipment.tracking_number ? ` · رقم التتبع <bdi dir="ltr">${esc(o.shipment.tracking_number)}</bdi>` : ''}</span>${o.shipment.tracking_url ? `<a href="${esc(o.shipment.tracking_url)}" target="_blank" rel="noopener">تتبع الشحنة ↗</a>` : ''}</div>` : ''}
       <a class="btn-yellow tk-open" href="${esc(o.url)}">عرض الطلب والفاتورة</a>
     </li>`).join('');
     $('tkResults').hidden = false;

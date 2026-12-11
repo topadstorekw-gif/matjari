@@ -120,6 +120,7 @@
     $('orNotify').disabled = !via.length;
     $('orNotifyHint').textContent = via.length ? `يصل الإشعار عبر: ${via.join(' و')}` : 'لا يمكن الإرسال: الطلب بدون بريد. أضف البريد من «تعديل الطلب» أو فعّل واتساب من «الإشعارات».';
     stockHint();
+    drawShip();
     // السجل
     $('orTimeline').innerHTML = o.timeline.slice().reverse().map(h => `<li>
       <span class="pill ${PILL[h.to] || ''}">${esc(h.to_ar)}</span>
@@ -142,6 +143,65 @@
     el.textContent = to === from ? '' : !inactive(from) && inactive(to) ? 'ستُرجع كميات المنتجات إلى المخزون.' : inactive(from) && !inactive(to) ? 'ستُخصم كميات المنتجات من المخزون من جديد.' : to === 'completed' && current.payment_status === 'pending' ? 'سيُسجّل الطلب «مدفوع» (تم استلام المبلغ).' : '';
   }
   $('orStatus').addEventListener('change', stockHint);
+
+  // الشحن ورقم التتبع
+  const shipInfo = () => (current.carriers || []).find(c => c.code === $('osCarrier').value);
+  function drawShip() {
+    const s = current.shipment, f = $('orShipForm');
+    f.querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
+    $('osCarrier').innerHTML = '<option value="">— لم يُشحن بعد —</option>' + (current.carriers || []).map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+    $('osCarrier').value = s ? s.carrier : '';
+    $('osName').value = s && s.carrier === 'other' ? s.carrier_name : '';
+    $('osNum').value = s ? (s.tracking_number || '') : '';
+    $('osUrl').value = s ? (s.tracking_url_manual || '') : '';
+    $('osClear').hidden = !s || !canEdit;
+    [...f.elements].forEach(x => { if (x.id !== 'osClear') x.disabled = !canEdit && x.type !== 'button'; });
+    shipFields();
+  }
+  function shipFields() {
+    const c = shipInfo(), code = c ? c.code : '';
+    $('osNameF').hidden = code !== 'other';
+    $('osNumF').hidden = $('osUrlF').hidden = !code;
+    $('osNumOpt').textContent = code === 'courier' ? '(اختياري)' : '';
+    $('osUrlOpt').textContent = c && c.auto_url ? '(اختياري — يُنشأ تلقائياً)' : '(اختياري)';
+    const n = $('osNum').value.trim();
+    $('osUrlHint').innerHTML = c && c.url && n && !$('osUrl').value.trim()
+      ? `الرابط التلقائي: <a href="${esc(c.url.replace('{n}', encodeURIComponent(n)))}" target="_blank" rel="noopener" dir="ltr">تجربة الرابط ↗</a>`
+      : c && !c.url && code !== 'courier' ? 'الصق رابط صفحة التتبع من موقع شركة الشحن ليظهر زر «تتبع الشحنة» للعميل.' : '';
+    const via = (current.customer.email || (current.channels && current.channels.whatsapp));
+    $('osNotifyRow').hidden = !code;
+    $('osNotify').disabled = !via;
+    $('orShipNote').hidden = !(code && $('orStatus').value === 'shipped' && current.status !== 'shipped');
+  }
+  function shipPayload() {
+    const code = $('osCarrier').value;
+    return code ? { carrier: code, name: $('osName').value.trim() || null, number: $('osNum').value.trim() || null, url: $('osUrl').value.trim() || null } : null;
+  }
+  function shipErrors(err) {
+    const f = $('orShipForm'); let shown = false;
+    f.querySelectorAll('.ferr').forEach(x => { const m = err.fields && err.fields[x.dataset.err]; x.textContent = m ? [].concat(m)[0] : ''; if (m) shown = true; });
+    return shown;
+  }
+  ['osCarrier', 'osNum', 'osUrl'].forEach(id => $(id).addEventListener('input', shipFields));
+  $('osCarrier').addEventListener('change', () => { shipFields(); if ($('osCarrier').value && $('osCarrier').value !== 'courier') $('osNum').focus(); });
+  $('orStatus').addEventListener('change', shipFields);
+  $('orShipForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!canEdit) return;
+    const shipment = shipPayload(), btn = $('osSave');
+    btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
+    try {
+      const r = await Api.put(`admin/orders/${current.id}/shipment`, { shipment, notify: !!shipment && $('osNotify').checked && !$('osNotify').disabled });
+      current = r.order; draw();
+      msg($('orVMsg'), (/لم يُرسل/.test(r.message) ? '⚠ ' : '✓ ') + r.message, /لم يُرسل/.test(r.message) ? 'err' : 'ok');
+    } catch (err) { if (!shipErrors(err)) msg($('orVMsg'), err.message, 'err'); }
+    finally { btn.disabled = false; btn.textContent = 'حفظ معلومات الشحن'; }
+  });
+  $('osClear').addEventListener('click', async () => {
+    if (!confirm('حذف معلومات الشحن ورقم التتبع من هذا الطلب؟')) return;
+    try { const r = await Api.put(`admin/orders/${current.id}/shipment`, { shipment: null }); current = r.order; draw(); msg($('orVMsg'), '✓ ' + r.message, 'ok'); }
+    catch (err) { msg($('orVMsg'), err.message, 'err'); }
+  });
   $('orBack').addEventListener('click', () => { current = null; show('list'); setHash('orders'); load(true); });
   $('orCustomer').addEventListener('click', e => { const b = e.target.closest('[data-customer]'); if (b) location.hash = 'customers/' + b.dataset.customer; });
 
@@ -152,11 +212,16 @@
     if ((to === 'cancelled' || to === 'refunded') && !confirm(`تغيير حالة الطلب ${current.number} إلى «${STATUS[to]}»؟`)) return;
     const btn = $('orStatusSave'); btn.disabled = true; btn.textContent = 'جارٍ التحديث…';
     try {
-      const r = await Api.post(`admin/orders/${current.id}/status`, { status: to, note: $('orNote').value.trim() || null, notify: $('orNotify').checked && !$('orNotify').disabled });
+      const body = { status: to, note: $('orNote').value.trim() || null, notify: $('orNotify').checked && !$('orNotify').disabled };
+      if (to === 'shipped' && shipPayload()) body.shipment = shipPayload();
+      const r = await Api.post(`admin/orders/${current.id}/status`, body);
       current = r.order; draw();
       msg($('orVMsg'), (/لم يُرسل/.test(r.message) ? '⚠ ' : '✓ ') + r.message, /لم يُرسل/.test(r.message) ? 'err' : 'ok');
       load(true);
-    } catch (err) { el.className = 'ferr'; el.textContent = err.fields?.status ? [].concat(err.fields.status)[0] : err.message; }
+    } catch (err) {
+      if (shipErrors(err)) { el.className = 'ferr'; el.textContent = 'راجع معلومات الشحن في البطاقة أعلاه.'; }
+      else { el.className = 'ferr'; el.textContent = err.fields?.status ? [].concat(err.fields.status)[0] : err.message; }
+    }
     finally { btn.disabled = false; btn.textContent = 'تحديث الحالة'; }
   });
 

@@ -2082,6 +2082,19 @@ body.site-closed { overflow: hidden; }
 .od-track li:not(.done):not(.now) b { color: #8a8f8f; font-weight: 600; }
 .od-track small { display: block; color: #565959; font-size: 12.5px; margin-top: 2px; }
 .od-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 14px; background: #f1ecfb; color: #5b3aa8; }
+/* الشحن ورقم التتبع (صفحة الطلب) */
+.od-ship { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #eef6fb; border: 1px solid #d6e9f3; }
+.od-ship-ic { width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; color: #007185; }
+.od-ship-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.od-ship-b { display: grid; gap: 2px; flex: 1; min-width: 160px; }
+.od-ship-b small { color: #565959; font-size: 12px; }
+.od-ship-b b { font-size: 15px; }
+.od-ship-n { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #333; flex-wrap: wrap; }
+.od-ship-n bdi { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .5px; }
+.od-ship-n .od-copy { width: 28px; height: 28px; }
+.od-ship-go { text-decoration: none; padding: 9px 18px; border-radius: 20px; font-size: 14px; white-space: nowrap; }
+@media (max-width: 600px) { .od-ship-go { width: 100%; text-align: center; } }
+@media print { .od-ship-go, .od-ship .od-copy { display: none; } }
 .od-note.st-cancelled, .od-note.st-refunded { background: #fde8e2; color: #b12704; }
 .od-date { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 10px; background: #f0f8f5; }
 .od-cal { width: 42px; height: 42px; flex: none; border-radius: 10px; background: #fff; display: grid; place-items: center; }
@@ -2103,7 +2116,7 @@ body.site-closed { overflow: hidden; }
 .inv-meta dl div { display: flex; gap: 8px; justify-content: flex-end; }
 .inv-meta dt { color: #c9d1d9; }
 .inv-meta dd { margin: 0; font-weight: 700; }
-.inv-parties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 20px 24px; border-bottom: 1px solid #eaeded; }
+.inv-parties { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; padding: 20px 24px; border-bottom: 1px solid #eaeded; }
 .inv-parties h3 { margin: 0 0 6px; font-size: 12px; color: #8a8f8f; text-transform: uppercase; letter-spacing: .5px; }
 .inv-parties p { margin: 0; font-size: 13.5px; line-height: 1.75; color: #333; }
 .inv-paystate { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 10px; background: #fff1db; color: #b25e00; font-size: 12px; font-weight: 700; }
@@ -2366,6 +2379,10 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .tk-item { border: 1px solid #e3e6e6; border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
 .tk-item-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .tk-item-h b { font-size: 16px; }
+.tk-ship { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #eef6fb; font-size: 13.5px; color: #0f1111; }
+.tk-ship bdi { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; }
+.tk-ship a { margin-inline-start: auto; color: #007185; font-weight: 700; text-decoration: none; }
+.tk-ship a:hover { text-decoration: underline; }
 .tk-item-m { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #565959; }
 .tk-item-m b { color: #0f1111; margin-inline-start: auto; }
 .tk-open { display: flex; align-items: center; justify-content: center; text-decoration: none; }

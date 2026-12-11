@@ -248,6 +248,7 @@ class CustomerAccountController extends Controller
             'total' => (float) $o->total, 'created_at' => $o->created_at,
             'count' => (int) ($items[$o->id] ?? collect())->sum('qty'),
             'images' => ($items[$o->id] ?? collect())->pluck('image_url')->filter()->take(4)->values(),
+            'shipment' => in_array($o->status, ['cancelled', 'refunded'], true) ? null : \App\Services\Shipment::present($o),
         ])]);
     }
 
@@ -267,6 +268,7 @@ class CustomerAccountController extends Controller
             'subtotal' => (float) $o->subtotal, 'discount' => (float) $o->discount, 'shipping_fee' => (float) $o->shipping_fee, 'total' => (float) $o->total,
             'address' => json_decode($o->shipping_address, true), 'country' => $o->shipping_country,
             'notes' => $o->customer_notes, 'created_at' => $o->created_at, 'shipped_at' => $o->shipped_at,
+            'shipment' => \App\Services\Shipment::present($o),
             'invoice_url' => app(OrderController::class)->viewUrl($o),
             'invoice_pdf_url' => app(OrderController::class)->pdfUrl($o),
             'items' => $this->itemsWithReviews($o),

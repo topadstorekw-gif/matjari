@@ -356,6 +356,7 @@ class OrderController extends Controller
             'coupon' => $o->coupon_code, 'currency' => $o->currency_code,
             'customer' => ['name' => $o->customer_name, 'phone' => $o->customer_phone, 'email' => $o->customer_email],
             'address' => $addr, 'delivery' => $addr['delivery'] ?? null, 'notes' => $o->customer_notes,
+            'shipment' => \App\Services\Shipment::present($o),
             'created_at' => CarbonImmutable::parse($o->created_at)->toIso8601String(),
             'items' => DB::table('order_items as i')->leftJoin('products as p', 'p.id', '=', 'i.product_id')->where('i.order_id', $o->id)->orderBy('i.id')
                 ->get(['i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'p.slug'])

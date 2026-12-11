@@ -75,6 +75,10 @@
       @if (! empty($o['address']['recipient']) && $o['address']['recipient'] !== $o['customer']['name'])<b>{{ $o['address']['recipient'] }}</b><br>@endif
       @forelse ($ship as $line){{ $line }}@if (! $loop->last)<br>@endif @empty — @endforelse
       @if (! empty($o['delivery']['label']))<br><span class="mut">{{ $o['delivery']['label'] }}</span>@endif
+      @if (! empty($o['shipment']))
+        <br><span class="mut">الشحن عبر:</span> <b>{{ $o['shipment']['is_courier'] ? 'مندوب المتجر' : $o['shipment']['carrier_name'] }}</b>
+        @if (! empty($o['shipment']['tracking_number']))<br><span class="mut">رقم التتبع:</span> <bdo dir="ltr">{{ $o['shipment']['tracking_number'] }}</bdo>@endif
+      @endif
     </td>
     <td>
       <h3>الدفع</h3>

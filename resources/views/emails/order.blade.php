@@ -86,6 +86,21 @@
   </td></tr>
   @endif
 
+  @if(!empty($o['shipment']) && !in_array($o['status'], ['cancelled', 'refunded'], true))
+  @php $sh = $o['shipment']; @endphp
+  <!-- معلومات الشحن ورقم التتبع -->
+  <tr><td style="background:#ffffff;padding:16px 26px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef6fb;border-radius:10px;">
+      <tr><td style="padding:12px 14px;text-align:right;font-size:14px;line-height:1.8;color:#0f1111;">
+        <span style="font-size:12px;color:#6b7280;">{{ $sh['is_courier'] ? 'الشحن' : 'شركة الشحن' }}</span><br>
+        <b style="font-size:16px;">🚚 {{ $sh['is_courier'] ? 'مع مندوب المتجر' : $sh['carrier_name'] }}</b>
+        @if($sh['tracking_number'])<br><span style="color:#6b7280;">رقم التتبع:</span> <b dir="ltr" style="font-family:monospace;font-size:15px;">{{ $sh['tracking_number'] }}</b>@endif
+        @if($sh['tracking_url'])<br><a href="{{ $sh['tracking_url'] }}" style="display:inline-block;margin-top:8px;padding:8px 18px;border-radius:18px;background:#232f3e;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;">تتبع الشحنة ←</a>@endif
+      </td></tr>
+    </table>
+  </td></tr>
+  @endif
+
   @if($delivery)
   <!-- التوصيل المتوقع -->
   <tr><td style="background:#ffffff;padding:16px 26px 0;">

@@ -104,6 +104,7 @@ class OrderController extends Controller
             'timeline' => $history->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'to_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,
                 'note' => $h->note, 'admin' => $h->admin, 'at' => $h->created_at]),
             'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at, 'channel' => substr($e->action, 6)]),
+            'carriers' => \App\Services\Shipment::options(),
             'channels' => ['email' => app(\App\Services\StoreMailer::class)->configured(), 'whatsapp' => app(\App\Services\WhatsApp::class)->configured()],
         ]]);
     }
@@ -148,10 +149,11 @@ class OrderController extends Controller
             'status' => ['required', Rule::in(self::STATUSES)],
             'note' => ['nullable', 'string', 'max:1000'],
             'notify' => ['boolean'],
-        ], ['status.*' => 'اختر حالة صحيحة.', 'note.max' => 'الرسالة طويلة جداً.']);
+        ] + $this->shipmentRules(), ['status.*' => 'اختر حالة صحيحة.', 'note.max' => 'الرسالة طويلة جداً.'] + $this->shipmentMessages());
+        $ship = isset($d['shipment']) && $d['status'] === 'shipped' ? $this->shipmentRow($d['shipment']) : null;
         $adminId = $request->user('admin')->id;
         try {
-            DB::transaction(function () use ($id, $d, $adminId) {
+            DB::transaction(function () use ($id, $d, $adminId, $ship) {
                 $o = DB::table('orders')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الطلب غير موجود.');
                 if ($o->status === $d['status']) {
                     throw ValidationException::withMessages(['status' => 'الطلب بهذه الحالة بالفعل. اختر حالة أخرى.']);
@@ -166,6 +168,9 @@ class OrderController extends Controller
                 $upd = ['status' => $d['status'], 'updated_at' => now()];
                 if ($d['status'] === 'shipped' && ! $o->shipped_at) {
                     $upd['shipped_at'] = now();
+                }
+                if ($ship) {
+                    $upd += $ship;
                 }
                 // الدفع عند الاستلام: اكتمال الطلب يعني أن المبلغ استُلم
                 if ($d['status'] === 'completed' && $o->payment_method === 'cod' && $o->payment_status === 'pending') {
@@ -194,6 +199,64 @@ class OrderController extends Controller
         }
 
         return response()->json($this->show($id)->getData(true) + ['message' => $msg]);
+    }
+
+    /** PUT /api/admin/orders/{id}/shipment  {shipment: {carrier, name?, number?, url?} | null, notify} — معلومات الشحن ورقم التتبع */
+    public function shipment(Request $request, int $id): JsonResponse
+    {
+        $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
+        $d = $request->validate(['notify' => ['boolean']] + $this->shipmentRules(), $this->shipmentMessages());
+        $row = isset($d['shipment']) ? $this->shipmentRow($d['shipment'])
+            : ['shipping_carrier' => null, 'shipping_carrier_name' => null, 'tracking_number' => null, 'tracking_url' => null];
+        DB::table('orders')->where('id', $id)->update($row + ['updated_at' => now()]);
+        $this->log($request, 'order.shipment', $id, ['carrier' => $row['shipping_carrier'], 'number' => $row['tracking_number']]);
+        $msg = $row['shipping_carrier'] ? 'تم حفظ معلومات الشحن.' : 'تم حذف معلومات الشحن.';
+        if (! empty($d['notify']) && $row['shipping_carrier']) {
+            $err = $this->notifier->send($id, 'status', null, $request->user('admin')->id);
+            $msg .= $err ? ' لم يُرسل البريد: '.$err : ' وأُرسلت معلومات التتبع إلى العميل.';
+            $msg .= $this->waNote();
+        }
+
+        return response()->json($this->show($id)->getData(true) + ['message' => $msg]);
+    }
+
+    private function shipmentRules(): array
+    {
+        return [
+            'shipment' => ['nullable', 'array'],
+            'shipment.carrier' => ['required_with:shipment', Rule::in(array_keys(\App\Services\Shipment::CARRIERS))],
+            'shipment.name' => ['nullable', 'string', 'max:60', 'required_if:shipment.carrier,other'],
+            'shipment.number' => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9][A-Za-z0-9 .\/_-]*$/'],
+            'shipment.url' => ['nullable', 'string', 'max:500', 'regex:#^https?://[^\s<>"]+$#i'],
+        ];
+    }
+
+    private function shipmentMessages(): array
+    {
+        return [
+            'shipment.carrier.*' => 'اختر طريقة الشحن.',
+            'shipment.name.required_if' => 'اكتب اسم شركة الشحن.',
+            'shipment.name.*' => 'اسم شركة الشحن طويل جداً.',
+            'shipment.number.regex' => 'رقم التتبع: أحرف إنجليزية وأرقام فقط.',
+            'shipment.number.*' => 'رقم التتبع طويل جداً.',
+            'shipment.url.*' => 'رابط التتبع يجب أن يبدأ بـ https://',
+        ];
+    }
+
+    private function shipmentRow(array $s): array
+    {
+        $carrier = $s['carrier'];
+        $number = trim((string) ($s['number'] ?? '')) ?: null;
+        if ($carrier !== 'courier' && ! $number && empty($s['url'])) {
+            throw ValidationException::withMessages(['shipment.number' => 'اكتب رقم التتبع (أو رابط التتبع).']);
+        }
+
+        return [
+            'shipping_carrier' => $carrier,
+            'shipping_carrier_name' => $carrier === 'other' ? trim((string) $s['name']) : null,
+            'tracking_number' => $number,
+            'tracking_url' => trim((string) ($s['url'] ?? '')) ?: null,
+        ];
     }
 
     /** POST /api/admin/orders/{id}/email  {kind: placed|status} — إعادة إرسال البريد للعميل */

@@ -104,3 +104,10 @@
   Admin\SliderController GET/PUT admin/slider (الحفظ للمالك والمدير، كل تغيير يُحفظ فوراً) + GET admin/slider/products. الصور من مكتبة الوسائط. الحركة effect: slide|fade|zoom|parallax|cube|cards (HomeSlider::EFFECTS؛ data-effect على .hs، slider.js يضع --p/--a/--o لكل شريحة
   والحركة في CSS على <picture>؛ reduced-motion = slide) + ظل أسفل السلايدر للجوال/التابلت shadow {enabled, strength 0-100, color #hex} → HomeSlider::shadowCss
   في --hs-sh (نفس الحساب في dashboard-slider.js للمعاينة الحية .sl-demo). الحقلان اختياريان في PUT (يبقيان إن لم يُرسلا). /api/home slider.effect. اختبار HomeSliderTest. بدون migrations.
+- بطاقات الأقسام في الرئيسية: home.js يضع data-n (عدد البطاقات حتى 4) على .acr، و3 بطاقات = 3 أعمدة على الكمبيوتر والتابلت (عمودان على الجوال).
+- الشحن ورقم التتبع: migration add_shipment_to_orders (orders.shipping_carrier courier|dhl|aramex|arabex|fedex|other، shipping_carrier_name لـ other،
+  tracking_number، tracking_url يدوي). App\Services\Shipment (CARRIERS بروابط تتبع {n} — ارابكس وother بدون رابط تلقائي فيُلصق الرابط يدوياً؛ present/text/options).
+  OrderController::present → shipment (صفحة الطلب «تم الطلب بنجاح» #odShip + الفاتورة على الصفحة invShipViaBox، الفاتورة PDF، البريد order.blade/order-text،
+  تتبع /track ‏summary.shipment، حسابي account/orders و orders/{n}). اللوحة: بطاقة #orShipForm في صفحة الطلب (PUT admin/orders/{id}/shipment {shipment|null, notify})،
+  و POST admin/orders/{id}/status يقبل shipment عند shipped. واتساب: متغير {tracking} ويُضاف تلقائياً قبل {note} في رسالة حالة «تم الشحن»؛ إشعار التطبيق يذكر الشركة ورقم التتبع.
+  اختبار ShipmentTest. يحتاج «تحديث الآن».
