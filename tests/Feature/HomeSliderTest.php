@@ -18,7 +18,7 @@ class HomeSliderTest extends TestCase
     {
         parent::setUp();
         @mkdir(public_path('uploads/media/test'), 0777, true);
-        foreach (['d' => [1600, 500], 't' => [1200, 500], 'm' => [800, 600], 'x' => [1600, 500]] as $k => [$w, $h]) {
+        foreach (['d' => [1600, 500], 't' => [1200, 450], 'm' => [800, 400], 'x' => [1600, 500]] as $k => [$w, $h]) {
             $path = "uploads/media/test/slide-$k.webp";
             $im = imagecreatetruecolor($w, $h);
             imagewebp($im, public_path($path), 50);
@@ -52,7 +52,7 @@ class HomeSliderTest extends TestCase
         $cat = DB::table('categories')->insertGetId(['slug' => 'gaming', 'name_ar' => 'ألعاب', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $hidden = DB::table('categories')->insertGetId(['slug' => 'old', 'name_ar' => 'قديم', 'is_active' => false, 'created_at' => now(), 'updated_at' => now()]);
         $this->actingAs($this->admin(), 'admin');
-        $this->getJson('/api/admin/slider')->assertOk()->assertJsonPath('sizes.desktop.w', 1600)->assertJsonPath('sizes.mobile.h', 600);
+        $this->getJson('/api/admin/slider')->assertOk()->assertJsonPath('sizes.desktop.w', 1600)->assertJsonPath('sizes.mobile.h', 400);
 
         $body = fn (array $slides, array $over = []) => $over + ['enabled' => true, 'autoplay' => true, 'interval' => 5, 'slides' => $slides];
         $s1 = ['active' => true, 'alt' => 'عرض الألعاب', 'image' => ['desktop' => $this->img('d'), 'tablet' => $this->img('t'), 'mobile' => $this->img('m')], 'link_type' => 'category', 'link_id' => $cat];

@@ -14,7 +14,9 @@
   // الانتقال لشريحة: الفرق بين موضعها وموضع الإطار يعمل في الاتجاهين (RTL و LTR)
   function go(i, smooth = true) {
     index = (i + n) % n;
-    const d = slides[index].getBoundingClientRect().left - track.getBoundingClientRect().left;
+    // وسط الشريحة إلى وسط الإطار (على الجوال تظهر أطراف الشرائح المجاورة)
+    const r = slides[index].getBoundingClientRect(), t = track.getBoundingClientRect();
+    const d = (r.left + r.width / 2) - (t.left + t.width / 2);
     track.scrollBy({ left: d, behavior: smooth && !reduce ? 'smooth' : 'auto' });
     mark(index);
   }

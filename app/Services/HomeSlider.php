@@ -15,8 +15,8 @@ class HomeSlider
     /** المقاسات المقترحة (العرض × الارتفاع) — نفس نسب الإطار في CSS حتى لا تُقص الصورة */
     public const SIZES = [
         'desktop' => ['w' => 1600, 'h' => 500, 'label' => 'كمبيوتر', 'media' => '(min-width: 1024px)'],
-        'tablet' => ['w' => 1200, 'h' => 500, 'label' => 'تابلت', 'media' => '(min-width: 600px) and (max-width: 1023px)'],
-        'mobile' => ['w' => 800, 'h' => 600, 'label' => 'جوال', 'media' => '(max-width: 599px)'],
+        'tablet' => ['w' => 1200, 'h' => 450, 'label' => 'تابلت', 'media' => '(min-width: 600px) and (max-width: 1023px)'],
+        'mobile' => ['w' => 800, 'h' => 400, 'label' => 'جوال', 'media' => '(max-width: 599px)'],
     ];
 
     public const LINKS = ['none', 'category', 'product', 'brand', 'url'];
