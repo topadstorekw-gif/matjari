@@ -50,6 +50,11 @@ class DeliveryHoursTest extends TestCase
         // تطبيق الجوال يقرأ الحالة من settings/public
         $this->getJson('/api/settings/public')->assertOk()->assertJsonPath('delivery_notice.active', true)
             ->assertJsonPath('delivery_notice.countries', ['KW'])->assertJsonPath('delivery_notice.flip_in', 14 * 3600 + 30 * 60);
+        app(\App\Services\Settings::class)->set('footer', ['whatsapp' => '']);
+        app(\App\Services\Settings::class)->set('store', ['phone' => '+965 5123 4567']);
+        $this->getJson('/api/settings/public')->assertJsonPath('whatsapp', '96551234567');
+        app(\App\Services\Settings::class)->set('footer', ['whatsapp' => 'https://wa.me/966500000000']);
+        $this->getJson('/api/settings/public')->assertJsonPath('whatsapp', '966500000000');
 
         Carbon::setTestNow($this->at('16:00'));
         CarbonImmutable::setTestNow($this->at('16:00'));

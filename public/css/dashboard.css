@@ -1686,3 +1686,9 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .sl-warn { color: var(--y); font-size: 12px; }
 .sl-picked { font-size: 13px; margin-top: 6px; }
 @media (max-width: 700px) { .sl-imgs { grid-template-columns: 1fr; } }
+
+/* إشعارات التطبيق: تذكير السلة المتروكة */
+.ap-cart { display: grid; grid-template-columns: 120px 1fr; gap: 10px 12px; padding: 0 0 12px; }
+.ap-cart[hidden] { display: none; }
+.ap-cart .ap-cart-body { grid-column: 1 / -1; }
+@media (max-width: 560px) { .ap-cart { grid-template-columns: 1fr; } }

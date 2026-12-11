@@ -185,4 +185,60 @@ class AppPushTest extends TestCase
         $s = Admin::create(['name' => 'S', 'email' => 's@x.com', 'password' => bcrypt('x12345678'), 'role' => 'staff', 'is_active' => true]);
         $this->actingAs($s, 'admin')->getJson('/api/admin/app-push')->assertForbidden();
     }
+
+    public function test_abandoned_cart_reminder_once_in_daytime(): void
+    {
+        $this->configure();
+        $t = str_repeat('k', 40);
+        $this->device($t);
+        $this->postJson('/api/app/cart', ['token' => $t, 'count' => 3, 'total' => 25.5, 'names' => ['سماعة', 'شاحن', 'كيبل']])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('app_devices', ['token' => $t, 'cart_count' => 3, 'cart_names' => 'سماعة، شاحن…']);
+        $this->fakeFcm();
+        $push = app(AppPush::class);
+        $noon = \Carbon\CarbonImmutable::parse('today 12:00', 'Asia/Kuwait');
+
+        $this->assertSame(0, $push->runCartReminders(now()->toImmutable()->addHour()));        // قبل 3 ساعات
+        $this->assertSame(0, $push->runCartReminders(\Carbon\CarbonImmutable::parse('tomorrow 23:30', 'Asia/Kuwait')));   // ليلاً
+        DB::table('app_devices')->where('token', $t)->update(['cart_updated_at' => $noon->subHours(4)->utc()]);
+        $this->assertSame(1, $push->runCartReminders($noon));
+        $this->assertSame(0, $push->runCartReminders($noon->addHour()));                       // مرة واحدة لكل سلة
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm') && $r['message']['notification']['body'] === 'عندك 3 منتجات بانتظارك في السلة (سماعة، شاحن…). أكمل طلبك قبل ما تنفد الكمية!'
+            && $r['message']['data']['link'] === '/cart');
+
+        // سلة فارغة (طلب أو حذف) لا تُذكَّر
+        $this->postJson('/api/app/cart', ['token' => $t, 'count' => 0])->assertOk();
+        $this->assertDatabaseHas('app_devices', ['token' => $t, 'cart_count' => 0, 'cart_updated_at' => null]);
+    }
+
+    public function test_admin_cart_reminder_settings(): void
+    {
+        $a = $this->configure();
+        $this->actingAs($a, 'admin')->getJson('/api/admin/app-push')->assertJsonPath('settings.cart_reminder', true)->assertJsonPath('settings.cart_hours', 3);
+        $this->actingAs($a, 'admin')->putJson('/api/admin/app-push/settings', ['enabled' => true, 'order_status' => true, 'cart_hours' => 99])->assertStatus(422);
+        $this->actingAs($a, 'admin')->putJson('/api/admin/app-push/settings', ['enabled' => true, 'order_status' => true, 'cart_reminder' => false, 'cart_hours' => 6, 'stock_push' => false])->assertOk();
+        $this->actingAs($a, 'admin')->getJson('/api/admin/app-push')->assertJsonPath('settings.cart_reminder', false)->assertJsonPath('settings.cart_hours', 6)
+            ->assertJsonPath('settings.stock_push', false)->assertJsonPath('settings.project_id', 'topad-test');
+    }
+
+    public function test_back_in_stock_push(): void
+    {
+        $this->configure();
+        $t = str_repeat('s', 40);
+        $id = DB::table('products')->insertGetId(['slug' => 'mouse', 'name_ar' => 'ماوس', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('product_variants')->insert(['product_id' => $id, 'sku' => 'M1', 'price' => 5, 'stock_qty' => 0, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->postJson('/api/app/stock-alert', ['token' => $t, 'product_id' => $id])->assertStatus(422)->assertJsonPath('error.code', 'no_device');
+        $this->device($t);
+        $this->postJson('/api/app/stock-alert', ['token' => $t, 'product_id' => $id])->assertOk();
+        $this->postJson('/api/app/stock-alert', ['token' => $t, 'product_id' => $id])->assertOk();   // مرة واحدة
+        $this->assertSame(1, DB::table('app_stock_alerts')->count());
+
+        $this->fakeFcm();
+        $this->assertSame(0, app(AppPush::class)->stockAlerts([$id]));   // لا يزال نافداً
+        DB::table('product_variants')->where('product_id', $id)->update(['stock_qty' => 4]);
+        $this->assertSame(1, app(AppPush::class)->stockAlerts([$id]));
+        $this->assertSame(0, DB::table('app_stock_alerts')->count());
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm') && $r['message']['data']['link'] === '/p/mouse');
+        $this->postJson('/api/app/stock-alert', ['token' => $t, 'product_id' => $id])->assertOk()->assertJsonPath('available', true);
+    }
 }

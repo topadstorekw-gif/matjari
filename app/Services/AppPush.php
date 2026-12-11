@@ -285,8 +285,74 @@ class AppPush
         foreach ($ids as $id) {
             $this->deliver((int) $id);
         }
+        try {
+            $this->runCartReminders();
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return $ids->count();
+    }
+
+    /**
+     * تذكير السلة المتروكة: الأجهزة التي فيها سلة لم تتغير منذ cart_hours ساعات (وأقل من 3 أيام)،
+     * ولم تُذكَّر منذ آخر تعديل. إشعار واحد لكل سلة، فقط من 10 ص إلى 10 م بتوقيت الكويت.
+     */
+    public function runCartReminders(?\Carbon\CarbonImmutable $now = null): int
+    {
+        $c = $this->cfg();
+        if (empty($c['cart_reminder']) || ! $this->ready() || ! \Illuminate\Support\Facades\Schema::hasColumn('app_devices', 'cart_count')) {
+            return 0;
+        }
+        $now = $now ?? \Carbon\CarbonImmutable::now();
+        $hour = (int) $now->setTimezone('Asia/Kuwait')->format('G');
+        if ($hour < 10 || $hour >= 22) {
+            return 0;
+        }
+        $hours = max(1, min(48, (int) ($c['cart_hours'] ?? 3)));
+        $rows = DB::table('app_devices')->where('cart_count', '>', 0)
+            ->where('cart_updated_at', '<=', $now->subHours($hours))
+            ->where('cart_updated_at', '>=', $now->subDays(3))
+            ->where(fn ($q) => $q->whereNull('cart_reminded_at')->orWhereColumn('cart_reminded_at', '<', 'cart_updated_at'))
+            ->orderBy('cart_updated_at')->limit(100)->get(['id', 'token', 'cart_count', 'cart_names']);
+        foreach ($rows as $r) {
+            DB::table('app_devices')->where('id', $r->id)->update(['cart_reminded_at' => $now]);
+            $count = (int) $r->cart_count;
+            $vars = ['{count}' => $count === 1 ? 'منتج واحد' : ($count === 2 ? 'منتجان' : $count.' منتجات'), '{items}' => (string) $r->cart_names];
+            $body = trim(str_replace(' ()', '', strtr((string) ($c['cart_body'] ?? ''), $vars)));
+            $this->sendTo([$r->token], ['title' => strtr((string) ($c['cart_title'] ?? ''), $vars), 'body' => $body, 'link' => '/cart']);
+        }
+
+        return $rows->count();
+    }
+
+    /** «أعلمني عند التوفر» في التطبيق: إشعار واحد لكل جهاز ثم يُحذف التسجيل */
+    public function stockAlerts(array $productIds): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('app_stock_alerts') || ! $this->ready() || empty($this->cfg()['stock_push'])) {
+            return 0;
+        }
+        $products = DB::table('products as p')
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->whereIn('p.id', $productIds)->where('p.is_visible', true)->where('v.stock_qty', '>', 0)
+            ->get(['p.id', 'p.slug', 'p.name_ar']);
+        $sent = 0;
+        foreach ($products as $p) {
+            $alerts = DB::table('app_stock_alerts as s')->join('app_devices as d', 'd.id', '=', 's.device_id')
+                ->where('s.product_id', $p->id)->limit(500)->get(['s.id', 'd.token']);
+            if ($alerts->isEmpty()) {
+                continue;
+            }
+            $img = DB::table('product_images')->where('product_id', $p->id)->orderBy('sort_order')->orderBy('id')->value('url');
+            [$ok] = $this->sendTo($alerts->pluck('token')->all(), [
+                'title' => 'رجع متوفر! 🎉', 'body' => $p->name_ar.' متوفر الآن. اطلبه قبل ما ينفد.',
+                'link' => '/p/'.rawurlencode($p->slug), 'image' => $img ? $this->absolute($img) : null,
+            ]);
+            DB::table('app_stock_alerts')->whereIn('id', $alerts->pluck('id'))->delete();
+            $sent += $ok;
+        }
+
+        return $sent;
     }
 
     /** يفحص المجدولة مرة كل دقيقة على الأكثر، بعد إرسال الرد (لا يؤخر من فتح التطبيق) */

@@ -15,7 +15,10 @@
     form.querySelectorAll('[data-err]').forEach(e => { const v = f && f[e.dataset.err]; e.textContent = v ? (Array.isArray(v) ? v[0] : v) : ''; });
   }
   const setTg = (el, on) => { el.classList.toggle('on', on); el.setAttribute('aria-checked', on); };
-  [$('apEnabled'), $('apOrderStatus')].forEach(el => el.addEventListener('click', () => setTg(el, !el.classList.contains('on'))));
+  [$('apEnabled'), $('apOrderStatus'), $('apCart'), $('apStock')].forEach(el => el.addEventListener('click', () => {
+    setTg(el, !el.classList.contains('on'));
+    $('apCartBox').hidden = !$('apCart').classList.contains('on');
+  }));
 
   // ===== المعاينة =====
   function preview() {
@@ -172,6 +175,9 @@
       $('apState').textContent = r.ready ? '✓ جاهز للإرسال' : s.enabled ? 'ينقص ملف حساب الخدمة' : 'غير مفعّل';
       $('apState').className = r.ready ? 'ok' : 'warn';
       setTg($('apEnabled'), s.enabled); setTg($('apOrderStatus'), s.order_status);
+      setTg($('apCart'), s.cart_reminder); setTg($('apStock'), s.stock_push);
+      $('apCartBox').hidden = !s.cart_reminder;
+      $('apCartHours').value = s.cart_hours; $('apCartTitle').value = s.cart_title; $('apCartBody').value = s.cart_body;
       fileState('apStSa', !!s.project_id, `مشروع ${s.project_id || ''} · ${s.service_account_email || ''}`);
       fileState('apStAndroid', !!s.android, s.android ? `مشروع ${s.android.project_id} · ${s.android.package}` : '');
       fileState('apStIos', !!s.ios, s.ios ? `مشروع ${s.ios.project_id} · ${s.ios.bundle}` : '');
@@ -222,7 +228,10 @@
     $('apSave').disabled = true;
     try {
       const r = await Api.put('admin/app-push/settings', {
-        enabled: $('apEnabled').classList.contains('on'), order_status: $('apOrderStatus').classList.contains('on'), ...files, remove
+        enabled: $('apEnabled').classList.contains('on'), order_status: $('apOrderStatus').classList.contains('on'),
+        cart_reminder: $('apCart').classList.contains('on'), cart_hours: Number($('apCartHours').value) || 0,
+        cart_title: $('apCartTitle').value.trim(), cart_body: $('apCartBody').value.trim(),
+        stock_push: $('apStock').classList.contains('on'), ...files, remove
       });
       files = {}; remove = null;
       msg('apSetupMsg', '✓ ' + r.message, 'ok'); load(true);

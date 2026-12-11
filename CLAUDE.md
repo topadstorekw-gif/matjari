@@ -32,6 +32,12 @@
   التطبيق: GET /api/app/config و POST /api/app/devices (AppDeviceController). اللوحة: Admin\AppPushController +
   public/js/dashboard-apppush.js (صفحة «إشعارات التطبيق» للمالك والمدير). إشعار حالة الطلب في OrderNotifier (عند «إشعار العميل»).
   اختبارات: tests/Feature/AppPushTest.php (تحتاج MySQL: DB_CONNECTION=mysql …).
+- تطبيق الجوال — تذكير السلة المتروكة و«أعلمني عند التوفر» بالإشعار: migration app_cart_and_stock_alerts (app_devices.cart_count/cart_total/
+  cart_names/cart_updated_at/cart_reminded_at + جدول app_stock_alerts device_id/product_id). POST api/app/cart {token, count, total, names[]} (التطبيق
+  يرسلها عند تغيّر السلة؛ count=0 يمسح)، AppPush::runCartReminders (من runDue كل دقيقة: سلة لم تتغير منذ cart_hours ولم يمر عليها 3 أيام، إشعار
+  واحد لكل سلة، 10ص–10م بتوقيت الكويت فقط، الرابط /cart). POST api/app/stock-alert {token, product_id} ← AppPush::stockAlerts من StockAlerts::later
+  (إشعار واحد ثم يُحذف). إعدادات app_push: cart_reminder, cart_hours, cart_title, cart_body ({count} {items}), stock_push — في صفحة «إشعارات التطبيق».
+  settings/public.whatsapp = رقم واتساب المتجر (أرقام بمفتاح الدولة) لزر واتساب في التطبيق. اختبارات في AppPushTest.
 - تطبيق الجوال (Flutter، أندرويد وآيفون) في مستودع منفصل `topadstorekw-gif/AndroidApp` وله ملف CLAUDE.md فيه حالته.
   يستخدم نفس الـ API. أي تغيير في استجابات /api/* (المنتجات، الحساب، الطلبات، التقييمات، app/*) يؤثر على التطبيق.
 - حالة الإشعارات (ديسمبر 2026): الكود جاهز ومختبَر بـ Firebase وهمي، ولم يُفعَّل على السيرفر بعد. المطلوب من المالك:

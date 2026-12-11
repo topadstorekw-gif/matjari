@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AppPush;
+use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Schema;
  * تطبيق الجوال:
  * GET  /api/app/config    إعدادات Firebase للتطبيق (يقرأها عند كل فتح)
  * POST /api/app/devices   تسجيل جهاز للإشعارات (ويربطه بالعميل إن كان مسجّلاً دخوله)
+ * POST /api/app/cart      ملخص سلة الجهاز (لتذكير السلة المتروكة)
+ * POST /api/app/stock-alert  «أعلمني عند التوفر» بإشعار على الجوال
  */
 class AppDeviceController extends Controller
 {
@@ -42,5 +45,53 @@ class AppDeviceController extends Controller
         $push->runDueLater();
 
         return response()->json(['ok' => true]);
+    }
+
+    public function cart(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'token' => ['required', 'string', 'min:20', 'max:255'],
+            'count' => ['required', 'integer', 'min:0', 'max:999'],
+            'total' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'names' => ['nullable', 'array', 'max:20'],
+            'names.*' => ['string', 'max:200'],
+        ]);
+        if (! Schema::hasColumn('app_devices', 'cart_count')) {
+            return response()->json(['ok' => false]);
+        }
+        $names = collect($d['names'] ?? [])->map(fn ($n) => trim(mb_substr($n, 0, 40)))->filter()->take(2)->implode('، ');
+        if (count($d['names'] ?? []) > 2) {
+            $names .= '…';
+        }
+        $updated = DB::table('app_devices')->where('token', $d['token'])->update($d['count'] > 0
+            ? ['cart_count' => $d['count'], 'cart_total' => $d['total'] ?? null, 'cart_names' => mb_substr($names, 0, 300), 'cart_updated_at' => now()]
+            : ['cart_count' => 0, 'cart_total' => null, 'cart_names' => null, 'cart_updated_at' => null]);
+
+        return response()->json(['ok' => $updated > 0]);
+    }
+
+    public function stockAlert(Request $request, Settings $settings): JsonResponse
+    {
+        $d = $request->validate([
+            'token' => ['required', 'string', 'min:20', 'max:255'],
+            'product_id' => ['required', 'integer'],
+        ]);
+        if (empty($settings->get('features')['back_in_stock']) || ! Schema::hasTable('app_stock_alerts') || empty($settings->get('app_push')['stock_push'])) {
+            return response()->json(['error' => ['message' => 'التنبيه على الجوال غير متاح حالياً.', 'code' => 'unavailable']], 403);
+        }
+        $device = DB::table('app_devices')->where('token', $d['token'])->value('id');
+        if (! $device) {
+            return response()->json(['error' => ['message' => 'فعّل الإشعارات في التطبيق أولاً.', 'code' => 'no_device']], 422);
+        }
+        $p = DB::table('products as p')
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->where('p.id', $d['product_id'])->where('p.is_visible', true)->first(['p.id', 'p.name_ar', 'v.stock_qty']) ?? abort(404, 'المنتج غير موجود.');
+        if ($p->stock_qty > 0) {
+            return response()->json(['message' => 'المنتج متوفر الآن! تستطيع طلبه مباشرة.', 'available' => true]);
+        }
+        DB::table('app_stock_alerts')->insertOrIgnore(['device_id' => $device, 'product_id' => $p->id, 'created_at' => now()]);
+        \App\Services\Activity::log('stock_alert', $p->name_ar, 'product', $p->id);
+
+        return response()->json(['message' => 'تم! سيصلك إشعار على جوالك أول ما يتوفر المنتج.']);
     }
 }

@@ -20,6 +20,16 @@ class StockAlerts
         if ($ids && DB::table('stock_alerts')->whereIn('product_id', $ids)->exists()) {
             dispatch(fn () => app(self::class)->send($ids))->afterResponse();
         }
+        // نفس الشيء لتطبيق الجوال (إشعار على الجهاز)
+        if ($ids && \Illuminate\Support\Facades\Schema::hasTable('app_stock_alerts') && DB::table('app_stock_alerts')->whereIn('product_id', $ids)->exists()) {
+            dispatch(function () use ($ids) {
+                try {
+                    app(AppPush::class)->stockAlerts($ids);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            })->afterResponse();
+        }
     }
 
     /** يرسل إشعارات المنتجات المتوفرة الآن، ويرجع عدد الرسائل المرسلة */

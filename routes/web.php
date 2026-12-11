@@ -158,6 +158,8 @@ Route::prefix('api')->group(function () {
     // تطبيق الجوال: إعدادات الإشعارات وتسجيل الجهاز
     Route::get('app/config', [AppDeviceController::class, 'config'])->middleware('throttle:60,1,appcfg');
     Route::post('app/devices', [AppDeviceController::class, 'register'])->middleware('throttle:30,1,appdev');
+    Route::post('app/cart', [AppDeviceController::class, 'cart'])->middleware('throttle:60,1,appcart');
+    Route::post('app/stock-alert', [AppDeviceController::class, 'stockAlert'])->middleware('throttle:20,1,appstock');
     Route::get('products/{id}/reviews', [StoreReviewController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1,reviews');
     Route::middleware(['auth:customer', 'customer.active', 'throttle:10,1'])->group(function () {
         Route::post('products/{id}/reviews', [StoreReviewController::class, 'store'])->whereNumber('id');

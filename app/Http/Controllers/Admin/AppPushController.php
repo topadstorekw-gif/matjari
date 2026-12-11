@@ -35,6 +35,11 @@ class AppPushController extends Controller
             'settings' => [
                 'enabled' => (bool) $c['enabled'],
                 'order_status' => (bool) $c['order_status'],
+                'cart_reminder' => (bool) ($c['cart_reminder'] ?? true),
+                'cart_hours' => (int) ($c['cart_hours'] ?? 3),
+                'cart_title' => (string) ($c['cart_title'] ?? ''),
+                'cart_body' => (string) ($c['cart_body'] ?? ''),
+                'stock_push' => (bool) ($c['stock_push'] ?? true),
                 'project_id' => $sa['project_id'] ?? null,
                 'service_account_email' => $sa['client_email'] ?? null,
                 'android' => ! empty($c['android']['appId']) ? ['project_id' => $c['android']['projectId'], 'package' => $c['android']['package'] ?? ''] : null,
@@ -61,9 +66,16 @@ class AppPushController extends Controller
             'google_services' => ['nullable', 'string', 'max:50000'],
             'ios_plist' => ['nullable', 'string', 'max:50000'],
             'remove' => ['nullable', Rule::in(['service_account', 'android', 'ios'])],
-        ]);
+            // تذكير السلة المتروكة و«أعلمني عند التوفر» (اختيارية: تبقى كما هي إن لم تُرسل)
+            'cart_reminder' => ['sometimes', 'boolean'],
+            'cart_hours' => ['sometimes', 'integer', 'min:1', 'max:48'],
+            'cart_title' => ['sometimes', 'string', 'max:80'],
+            'cart_body' => ['sometimes', 'string', 'max:250'],
+            'stock_push' => ['sometimes', 'boolean'],
+        ], ['cart_hours.*' => 'مدة التذكير من 1 إلى 48 ساعة.', 'cart_title.*' => 'عنوان التذكير مطلوب (80 حرفاً على الأكثر).', 'cart_body.*' => 'نص التذكير مطلوب (250 حرفاً على الأكثر).']);
         $c = $this->push->cfg();
-        $new = ['enabled' => $d['enabled'], 'order_status' => $d['order_status']];
+        $new = ['enabled' => $d['enabled'], 'order_status' => $d['order_status']]
+            + array_intersect_key($d, array_flip(['cart_reminder', 'cart_hours', 'cart_title', 'cart_body', 'stock_push']));
         try {
             if (! empty($d['service_account'])) {
                 $sa = AppPush::parseServiceAccount($d['service_account']);

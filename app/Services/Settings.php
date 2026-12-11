@@ -136,6 +136,12 @@ class Settings
             'android' => [],           // من google-services.json
             'ios' => [],               // من GoogleService-Info.plist
             'order_status' => true,    // إشعار العميل في التطبيق عند تغيير حالة طلبه
+            // تذكير السلة المتروكة: إشعار واحد بعد عدة ساعات من آخر تعديل للسلة (من 10 ص إلى 10 م بتوقيت الكويت فقط)
+            'cart_reminder' => true,
+            'cart_hours' => 3,
+            'cart_title' => 'نسيت شي في سلتك؟ 🛒',
+            'cart_body' => 'عندك {count} بانتظارك في السلة ({items}). أكمل طلبك قبل ما تنفد الكمية!',
+            'stock_push' => true,      // «أعلمني عند التوفر» بإشعار على الجوال
         ],
         // إشعارات تطبيق الإدارة على الآيفون عبر Apple Push Notification Service (مفتاح .p8 من حساب Apple Developer)
         'apns' => [
@@ -274,7 +280,24 @@ class Settings
             'coupons_enabled' => (bool) ($this->get('coupons')['codes_enabled'] ?? true),
             // تنبيه خارج أوقات التوصيل (لتطبيق الجوال؛ الموقع يرسمه من الخادم في السلة/الدفع)
             'delivery_notice' => app(DeliveryHours::class)->state(),
+            // رقم واتساب المتجر لتطبيق الجوال (رقم واتساب الفوتر، وإلا رقم المتجر؛ 8 أرقام = الكويت)
+            'whatsapp' => $this->whatsappNumber(),
         ];
+    }
+
+    /** أرقام فقط بمفتاح الدولة، أو null */
+    public function whatsappNumber(): ?string
+    {
+        $raw = (string) (($this->get('footer')['whatsapp'] ?? '') ?: ($this->get('store')['phone'] ?? ''));
+        if (preg_match('#wa\.me/(\d+)#', $raw, $m)) {
+            $raw = $m[1];
+        }
+        $n = ltrim(preg_replace('/\D/', '', $raw), '0');
+        if (strlen($n) === 8) {
+            $n = '965'.$n;
+        }
+
+        return strlen($n) >= 10 && strlen($n) <= 15 ? $n : null;
     }
 
     /** طرق الدفع المفعّلة، ومع كل طريقة الدول التي تعمل بها */

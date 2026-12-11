@@ -2035,6 +2035,19 @@
             <div><b id="lblApOrder">إشعار العميل عند تغيير حالة طلبه</b><p>عندما تغيّر حالة الطلب وتختار «إشعار العميل»، يصله أيضاً إشعار في التطبيق (إن كان مسجّلاً دخوله فيه).</p></div>
             <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblApOrder" id="apOrderStatus"></button>
           </div>
+          <div class="sw-row">
+            <div><b id="lblApCart">تذكير السلة المتروكة 🛒</b><p>إذا ترك العميل منتجات في سلة التطبيق ولم يطلب، يصله إشعار واحد بعد المدة التي تحددها (يُرسل من 10 ص إلى 10 م فقط).</p></div>
+            <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblApCart" id="apCart"></button>
+          </div>
+          <div class="ap-cart" id="apCartBox">
+            <div class="fld"><label for="apCartHours">بعد كم ساعة؟</label><input class="fi ltr" id="apCartHours" type="number" min="1" max="48" value="3" inputmode="numeric"><small class="ferr" data-err="cart_hours"></small></div>
+            <div class="fld"><label for="apCartTitle">عنوان التذكير</label><input class="fi" id="apCartTitle" maxlength="80"><small class="ferr" data-err="cart_title"></small></div>
+            <div class="fld ap-cart-body"><label for="apCartBody">نص التذكير</label><input class="fi" id="apCartBody" maxlength="250"><small class="hint">{count} عدد المنتجات (مثل «3 منتجات») · {items} أسماء أول منتجين</small><small class="ferr" data-err="cart_body"></small></div>
+          </div>
+          <div class="sw-row">
+            <div><b id="lblApStock">«أعلمني عند التوفر» بإشعار على الجوال</b><p>في التطبيق يضغط العميل «أعلمني عند التوفر» على المنتج النافد، فيصله إشعار أول ما ترجع الكمية (مرة واحدة).</p></div>
+            <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblApStock" id="apStock"></button>
+          </div>
 
           <div class="ap-files">
             <div class="ap-file" data-file="service_account">
