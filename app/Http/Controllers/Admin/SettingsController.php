@@ -31,6 +31,7 @@ class SettingsController extends Controller
             'features' => $this->settings->get('features') + ['waiting_alerts' => Schema::hasTable('stock_alerts') ? DB::table('stock_alerts')->count() : 0],
             'shipping' => $this->settings->get('shipping'),
             'delivery_hours' => $this->settings->get('delivery_hours'),
+            'pickup' => $this->settings->get('pickup'),
             'country_names' => Settings::COUNTRY_NAMES,
             'mail' => $this->mailPublic(),
         ]);
@@ -159,6 +160,18 @@ class SettingsController extends Controller
             'features.back_in_stock' => ['sometimes', 'boolean'],
             'features.reviews' => ['sometimes', 'boolean'],
             'features.low_stock' => ['sometimes', 'boolean'],
+            'features.questions' => ['sometimes', 'boolean'],
+            'shipping.kw.min_order' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'shipping.countries.*.min_order' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'pickup' => ['sometimes', 'array'],
+            'pickup.enabled' => ['required_with:pickup', 'boolean'],
+            'pickup.title' => ['nullable', 'string', 'max:60'],
+            'pickup.address' => ['required_if:pickup.enabled,true', 'nullable', 'string', 'max:200'],
+            'pickup.hours' => ['nullable', 'string', 'max:100'],
+            'pickup.map_url' => ['nullable', 'url:https,http', 'max:500'],
+            'pickup.note' => ['nullable', 'string', 'max:300'],
+            'pickup.countries' => ['nullable', 'array'],
+            'pickup.countries.*' => ['string', Rule::in(array_keys(Settings::COUNTRY_NAMES))],
             // الشحن
             'shipping' => ['sometimes', 'array'],
             'shipping.default_weight_kg' => ['required_with:shipping', 'numeric', 'min:0', 'max:100'],
@@ -190,6 +203,8 @@ class SettingsController extends Controller
             'delivery_hours.from.*' => 'اختر وقت البداية.',
             'delivery_hours.to.date_format' => 'اختر وقت النهاية.',
             'delivery_hours.to.required_with' => 'اختر وقت النهاية.',
+            'pickup.address.required_if' => 'اكتب عنوان المحل.',
+            'pickup.map_url.url' => 'رابط الخريطة غير صحيح.',
             'delivery_hours.to.different' => 'وقت النهاية يجب أن يختلف عن وقت البداية.',
             'delivery_hours.message.required_if' => 'اكتب نص التنبيه.',
             'delivery_hours.message.max' => 'النص طويل جداً (300 حرف كحد أقصى).',
@@ -232,10 +247,12 @@ class SettingsController extends Controller
                     'express_enabled' => (bool) $sh['kw']['express_enabled'], 'express_price' => $num($sh['kw']['express_price']), 'express_eta' => trim((string) ($sh['kw']['express_eta'] ?? '')),
                     'standard_enabled' => (bool) $sh['kw']['standard_enabled'], 'standard_price' => $num($sh['kw']['standard_price']), 'standard_eta' => trim((string) ($sh['kw']['standard_eta'] ?? '')),
                     'free_over' => $num($sh['kw']['free_over'] ?? null),
+                    'min_order' => $num($sh['kw']['min_order'] ?? null) ?: null,
                 ],
                 'countries' => array_map(fn ($c) => [
                     'enabled' => (bool) $c['enabled'], 'first_kg' => $num($c['first_kg']), 'per_kg' => $num($c['per_kg']),
                     'eta' => trim((string) ($c['eta'] ?? '')), 'free_over' => $num($c['free_over'] ?? null),
+                    'min_order' => $num($c['min_order'] ?? null) ?: null,
                 ], $countries),
             ]);
         }
@@ -261,6 +278,7 @@ class SettingsController extends Controller
                 'back_in_stock' => (bool) ($data['features']['back_in_stock'] ?? true),
                 'reviews' => (bool) ($data['features']['reviews'] ?? $this->settings->get('features')['reviews'] ?? true),
                 'low_stock' => (bool) ($data['features']['low_stock'] ?? $this->settings->get('features')['low_stock'] ?? true),
+                'questions' => (bool) ($data['features']['questions'] ?? $this->settings->get('features')['questions'] ?? true),
             ]);
         }
         if (isset($data['mail'])) {
@@ -291,6 +309,17 @@ class SettingsController extends Controller
             ]);
         }
 
+        if (isset($data['pickup'])) {
+            $pk = $data['pickup'];
+            $this->settings->set('pickup', [
+                'enabled' => (bool) $pk['enabled'],
+                'title' => trim((string) ($pk['title'] ?? '')) ?: Settings::DEFAULTS['pickup']['title'],
+                'address' => trim((string) ($pk['address'] ?? '')), 'hours' => trim((string) ($pk['hours'] ?? '')),
+                'map_url' => trim((string) ($pk['map_url'] ?? '')), 'note' => trim((string) ($pk['note'] ?? '')),
+                'countries' => array_values(array_unique($pk['countries'] ?? ['KW'])) ?: ['KW'],
+            ]);
+        }
+
         Site::flush();
         // سجل العمليات: من غيّر الإعدادات ومتى
         DB::table('audit_log')->insert([
@@ -308,6 +337,7 @@ class SettingsController extends Controller
             'features' => $this->settings->get('features') + ['waiting_alerts' => DB::table('stock_alerts')->count()],
             'shipping' => $shipping ?? $this->settings->get('shipping'),
             'delivery_hours' => $this->settings->get('delivery_hours'),
+            'pickup' => $this->settings->get('pickup'),
             'country_names' => Settings::COUNTRY_NAMES,
             'mail' => $this->mailPublic(),
             'message' => 'تم حفظ الإعدادات.',

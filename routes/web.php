@@ -8,7 +8,9 @@ use App\Http\Controllers\AppDeviceController;
 use App\Http\Controllers\BioController;
 use App\Http\Controllers\CustomerAccountController as Account;
 use App\Http\Controllers\CustomerAuthController as CustomerAuth;
+use App\Http\Controllers\OrderActionsController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductQuestionController;
 use App\Http\Controllers\OrderTrackController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\StockAlertController;
@@ -128,6 +130,10 @@ Route::prefix('api')->group(function () {
     Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:10,1');
     Route::get('orders/view', [OrderController::class, 'view'])->middleware('throttle:60,1,orderview');
     Route::get('orders/invoice.pdf', [OrderController::class, 'invoicePdf'])->middleware('throttle:20,1,invoice');
+    // إلغاء الطلب وطلب الإرجاع/الاستبدال من العميل (بمفتاح رابط الطلب)
+    Route::get('orders/reasons', [OrderActionsController::class, 'reasons'])->middleware('throttle:60,1,orderreasons');
+    Route::post('orders/cancel', [OrderActionsController::class, 'cancel'])->middleware('throttle:10,1,ordercancel');
+    Route::post('orders/return', [OrderActionsController::class, 'return'])->middleware('throttle:10,1,orderreturn');
     // الكوبونات والعروض: حساب الخصم في السلة وصفحة الدفع
     Route::post('cart/discount', [\App\Http\Controllers\CartDiscountController::class, 'check'])->middleware('throttle:60,1,discount');
     // تتبع الطلب (/track): رقم الطلب + الجوال/البريد، أو رمز تحقق على الجوال (واتساب) أو البريد
@@ -160,6 +166,10 @@ Route::prefix('api')->group(function () {
     Route::post('app/devices', [AppDeviceController::class, 'register'])->middleware('throttle:30,1,appdev');
     Route::post('app/cart', [AppDeviceController::class, 'cart'])->middleware('throttle:60,1,appcart');
     Route::post('app/stock-alert', [AppDeviceController::class, 'stockAlert'])->middleware('throttle:20,1,appstock');
+    Route::post('app/favorites', [AppDeviceController::class, 'favorites'])->middleware('throttle:30,1,appfav');
+    Route::get('products/{id}/questions', [ProductQuestionController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1,questions');
+    Route::post('products/{id}/questions', [ProductQuestionController::class, 'store'])->whereNumber('id')
+        ->middleware(['auth:customer', 'customer.active', 'throttle:10,1,askq']);
     Route::get('products/{id}/reviews', [StoreReviewController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1,reviews');
     Route::middleware(['auth:customer', 'customer.active', 'throttle:10,1'])->group(function () {
         Route::post('products/{id}/reviews', [StoreReviewController::class, 'store'])->whereNumber('id');

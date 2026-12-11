@@ -30,10 +30,28 @@ class ShippingController extends Controller
     }
 
     /**
-     * طرق التوصيل وسعرها لدولة وسلة معيّنة (تُستخدم في عرض السعر وعند حفظ الطلب)
+     * طرق التوصيل + الاستلام من المحل (إن كان مفعّلاً لهذه الدولة) + الحد الأدنى للطلب
      * @param  array<int, array{id: string, qty: int}>  $items
      */
     public function calculate(string $code, array $items, float $subtotal): array
+    {
+        $r = $this->delivery($code, $items, $subtotal);
+        $pickup = $this->settings->pickup();
+        if ($pickup && in_array($code, $pickup['countries'], true)) {
+            $r['options'][] = ['id' => 'pickup', 'label' => $pickup['title'], 'eta' => $pickup['hours'], 'price' => 0.0,
+                'detail' => $pickup['address'], 'pickup' => true, 'map_url' => $pickup['map_url'], 'note' => $pickup['note']];
+            // الاستلام متاح حتى لو كان التوصيل لهذه الدولة متوقفاً
+            if (empty($r['available'])) {
+                $r = ['country' => $code, 'available' => true, 'options' => $r['options'], 'free_over' => null];
+            }
+        }
+        $r['min_order'] = $this->settings->minOrder($code);
+
+        return $r;
+    }
+
+    /** طرق التوصيل وسعرها لدولة وسلة معيّنة (تُستخدم في عرض السعر وعند حفظ الطلب) */
+    private function delivery(string $code, array $items, float $subtotal): array
     {
         $ship = $this->settings->get('shipping');
 

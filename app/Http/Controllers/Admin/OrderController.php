@@ -159,7 +159,7 @@ class OrderController extends Controller
                     throw ValidationException::withMessages(['status' => 'الطلب بهذه الحالة بالفعل. اختر حالة أخرى.']);
                 }
                 // المخزون: الإلغاء/الاسترجاع يُرجع الكمية، وإعادة تفعيل طلب ملغي يخصمها من جديد
-                $items = OrderStock::qtyByVariant(DB::table('order_items')->where('order_id', $id)->get(['variant_id', 'qty']));
+                $items = OrderStock::ofOrder($id);
                 $was = OrderStock::holds($o->status);
                 $will = OrderStock::holds($d['status']);
                 if ($was !== $will) {
@@ -276,7 +276,7 @@ class OrderController extends Controller
         $number = DB::transaction(function () use ($id, $restock) {
             $o = DB::table('orders')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الطلب غير موجود.');
             if ($restock && OrderStock::holds($o->status)) {
-                OrderStock::apply(OrderStock::qtyByVariant(DB::table('order_items')->where('order_id', $id)->get(['variant_id', 'qty'])), []);
+                OrderStock::apply(OrderStock::ofOrder($id), []);
             }
             DB::table('orders')->where('id', $id)->delete();   // المنتجات والسجل تُحذف معه
 
@@ -374,6 +374,7 @@ class OrderController extends Controller
                     ->get(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar'])->keyBy('id');
                 $images = DB::table('product_images')->whereIn('product_id', $variants->pluck('product_id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
                 $oldItems = $id ? DB::table('order_items')->where('order_id', $id)->get()->keyBy('variant_id') : collect();
+                $hasPre = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder');
                 $items = [];
                 foreach ($d['items'] as $i) {
                     $v = ! empty($i['variant_id']) ? ($variants[(int) $i['variant_id']] ?? null) : null;
@@ -385,7 +386,7 @@ class OrderController extends Controller
                         'sku' => $v->sku ?? ($prev->sku ?? 'MANUAL'),
                         'image_url' => $v ? (($images[$v->product_id] ?? collect())->first()->url ?? ($prev->image_url ?? null)) : null,
                         'unit_price' => $price, 'qty' => (int) $i['qty'], 'line_total' => round($price * (int) $i['qty'], 3),
-                    ];
+                    ] + ($hasPre ? ['preorder' => ! empty($prev->preorder)] : []);   // منتج حجز مسبق يبقى كما هو (لا يُخصم من المخزون)
                 }
                 $subtotal = round(array_sum(array_column($items, 'line_total')), 3);
                 $discount = min(round((float) ($d['discount'] ?? 0), 3), $subtotal);
@@ -394,7 +395,7 @@ class OrderController extends Controller
                 $status = $id ? $old->status : $d['status'];
 
                 // المخزون: الفرق بين الكميات القديمة والجديدة (فقط إذا كان الطلب يحجز مخزوناً)
-                $before = $old && OrderStock::holds($old->status) ? OrderStock::qtyByVariant(DB::table('order_items')->where('order_id', $id)->get(['variant_id', 'qty'])) : [];
+                $before = $old && OrderStock::holds($old->status) ? OrderStock::ofOrder($id) : [];
                 $after = OrderStock::holds($status) ? OrderStock::qtyByVariant($items) : [];
                 OrderStock::apply($before, $after);
 

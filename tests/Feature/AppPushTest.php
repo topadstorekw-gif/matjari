@@ -241,4 +241,26 @@ class AppPushTest extends TestCase
         Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm') && $r['message']['data']['link'] === '/p/mouse');
         $this->postJson('/api/app/stock-alert', ['token' => $t, 'product_id' => $id])->assertOk()->assertJsonPath('available', true);
     }
+
+    public function test_price_drop_for_app_favorites(): void
+    {
+        $this->configure();
+        $this->fakeFcm();
+        $pid = DB::table('products')->insertGetId(['slug' => 'pd1', 'name_ar' => 'شاحن سريع', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('product_variants')->insert(['product_id' => $pid, 'sku' => 'PD1', 'price' => 10, 'stock_qty' => 5, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->device(str_repeat('f', 40));
+        $this->postJson('/api/app/favorites', ['token' => str_repeat('f', 40), 'ids' => [$pid]])->assertOk();
+        $push = app(AppPush::class);
+        $noon = \Carbon\CarbonImmutable::parse('tomorrow 12:00', 'Asia/Kuwait');
+
+        $this->assertSame(0, $push->runPriceDrops($noon));   // لم يتغير
+        DB::table('product_variants')->where('product_id', $pid)->update(['price' => 12]);
+        $this->assertSame(0, $push->runPriceDrops($noon));   // ارتفع: يُحفظ 12
+        $this->assertEquals(12, (float) DB::table('app_favorites')->value('price_seen'));
+        DB::table('product_variants')->where('product_id', $pid)->update(['price' => 9]);
+        $this->assertSame(0, $push->runPriceDrops(\Carbon\CarbonImmutable::parse('tomorrow 23:00', 'Asia/Kuwait')));   // ليلاً
+        $this->assertSame(1, $push->runPriceDrops($noon));
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm.googleapis.com') && str_contains($r->data()['message']['notification']['title'] ?? '', '25%'));
+        $this->assertSame(0, $push->runPriceDrops($noon));   // مرة واحدة
+    }
 }

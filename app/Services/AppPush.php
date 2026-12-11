@@ -290,6 +290,11 @@ class AppPush
         } catch (Throwable $e) {
             report($e);
         }
+        try {
+            $this->runPriceDrops();
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return $ids->count();
     }
@@ -324,6 +329,56 @@ class AppPush
         }
 
         return $rows->count();
+    }
+
+    /**
+     * تنبيه نزول السعر لمنتجات المفضلة: إذا صار سعر المنتج أقل بـ 1% أو أكثر من آخر سعر رآه العميل.
+     * إشعار واحد لكل نزول (ثم يُحفظ السعر الجديد)، وارتفاع السعر يحدّث السعر المحفوظ فقط. 10 ص – 10 م بتوقيت الكويت.
+     */
+    public function runPriceDrops(?\Carbon\CarbonImmutable $now = null): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('app_favorites')) {
+            return 0;
+        }
+        $cur = fn ($q) => $q->join('products as p', 'p.id', '=', 'f.product_id')
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'));
+        // ارتفع السعر: نحدّث المحفوظ حتى يُقاس النزول القادم من السعر الجديد
+        $up = $cur(DB::table('app_favorites as f'))->whereColumn('v.price', '>', 'f.price_seen')->pluck('f.id', 'f.id');
+        foreach (array_chunk($up->keys()->all(), 500) as $chunk) {
+            DB::table('app_favorites as f')->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'f.product_id')->whereRaw('v.id = (select min(id) from product_variants where product_id = f.product_id)'))
+                ->whereIn('f.id', $chunk)->update(['f.price_seen' => DB::raw('v.price')]);
+        }
+        $c = $this->cfg();
+        if (empty($c['price_drop'] ?? true) || ! $this->ready()) {
+            return 0;
+        }
+        $now = $now ?? \Carbon\CarbonImmutable::now();
+        $hour = (int) $now->setTimezone('Asia/Kuwait')->format('G');
+        if ($hour < 10 || $hour >= 22) {
+            return 0;
+        }
+        $rows = $cur(DB::table('app_favorites as f'))->join('app_devices as d', 'd.id', '=', 'f.device_id')
+            ->where('p.is_visible', true)->where('v.stock_qty', '>', 0)
+            ->whereRaw('v.price <= f.price_seen * 0.99')
+            ->limit(1000)->get(['f.id', 'f.price_seen', 'p.id as pid', 'p.slug', 'p.name_ar', 'v.price', 'd.token']);
+        $sent = 0;
+        foreach ($rows->groupBy('pid') as $list) {
+            $first = $list->first();
+            $img = DB::table('product_images')->where('product_id', $first->pid)->orderBy('sort_order')->orderBy('id')->value('url');
+            // من آخر سعر رآه كل عميل إلى السعر الجديد
+            foreach ($list->groupBy(fn ($r) => number_format((float) $r->price_seen, 3)) as $old => $group) {
+                $pct = (int) round((1 - (float) $first->price / (float) $old) * 100);
+                [$ok] = $this->sendTo($group->pluck('token')->all(), [
+                    'title' => 'نزل السعر! 📉 '.($pct >= 1 ? "خصم {$pct}%" : ''),
+                    'body' => $first->name_ar.' من مفضلتك صار بـ '.number_format((float) $first->price, 3).' د.ك بدل '.$old.' د.ك',
+                    'link' => '/p/'.rawurlencode($first->slug), 'image' => $img ? $this->absolute($img) : null,
+                ]);
+                $sent += $ok;
+            }
+            DB::table('app_favorites')->whereIn('id', $list->pluck('id'))->update(['price_seen' => $first->price]);
+        }
+
+        return $sent;
     }
 
     /** «أعلمني عند التوفر» في التطبيق: إشعار واحد لكل جهاز ثم يُحذف التسجيل */

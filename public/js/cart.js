@@ -90,7 +90,7 @@ const Cart = (function () {
   function add(item) {
     const data = read();
     const cur = data[item.id];
-    data[item.id] = { name: item.name, img: item.img, price: item.price, old: item.old || null, qty: Math.min((cur ? cur.qty : 0) + 1, MAX_QTY) };
+    data[item.id] = { name: item.name, img: item.img, price: item.price, old: item.old || null, qty: Math.min((cur ? cur.qty : 0) + 1, MAX_QTY), ...(item.preorder ? { preorder: true } : {}) };
     write(data);
     Track.add(item.id);
   }

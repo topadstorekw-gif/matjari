@@ -142,6 +142,7 @@ class Settings
             'cart_title' => 'نسيت شي في سلتك؟ 🛒',
             'cart_body' => 'عندك {count} بانتظارك في السلة ({items}). أكمل طلبك قبل ما تنفد الكمية!',
             'stock_push' => true,      // «أعلمني عند التوفر» بإشعار على الجوال
+            'price_drop' => true,          // تنبيه نزول السعر لمنتجات المفضلة في التطبيق
         ],
         // إشعارات تطبيق الإدارة على الآيفون عبر Apple Push Notification Service (مفتاح .p8 من حساب Apple Developer)
         'apns' => [
@@ -187,11 +188,47 @@ class Settings
             'ios_url' => '', 'android_url' => '',
             'footer_text' => '', 'footer_text_en' => '',  // فارغ = «جميع الحقوق محفوظة»
         ],
+        // الاستلام من المحل (طريقة توصيل إضافية بدون رسوم) — الإعدادات ← الشحن
+        'pickup' => [
+            'enabled' => false,
+            'title' => 'استلام من المحل',
+            'address' => '',            // عنوان المحل
+            'hours' => '',              // أوقات الاستلام، مثل: يومياً 10 ص – 10 م
+            'map_url' => '',            // رابط خرائط جوجل
+            'note' => 'نرسل لك رسالة عندما يكون طلبك جاهزاً للاستلام.',
+            'countries' => ['KW'],
+        ],
+        // الطلبات: إلغاء العميل قبل التجهيز، والإرجاع/الاستبدال بعد الاستلام
+        'orders' => [
+            'customer_cancel' => true,
+            'returns_enabled' => true,
+            'returns_days' => 14,       // كم يوماً بعد اكتمال الطلب
+        ],
+        // تطبيق الجوال: التحديث الإجباري ورسالة الصيانة (لوحة التحكم ← إشعارات التطبيق ← إعدادات التطبيق)
+        'app_control' => [
+            'min_version' => '',        // أقل إصدار مسموح (الأقدم منه يُطلب منه التحديث إجبارياً)، مثل 0.11.0
+            'latest_version' => '',     // أحدث إصدار (الأقدم منه يرى تنبيهاً يمكن إغلاقه)
+            'update_message' => 'نسخة جديدة من التطبيق متوفرة فيها مزايا وتحسينات. حدّث الآن.',
+            'maintenance' => false,
+            'maintenance_message' => 'التطبيق تحت الصيانة لفترة قصيرة، وسنعود قريباً.',
+        ],
+        // نافذة إعلانية عند فتح التطبيق
+        'app_popup' => [
+            'enabled' => false,
+            'image' => '',              // من مكتبة الوسائط
+            'link' => '',               // /p/.. /c/.. /b/.. /deals أو رابط كامل
+            'button' => 'تسوّق الآن',
+            'frequency' => 'once',      // once = مرة واحدة لكل إعلان | daily = مرة كل يوم | always = كل فتح
+            'starts_at' => null,        // UTC
+            'ends_at' => null,
+            'version' => 1,             // يزيد مع كل حفظ (حتى يظهر الإعلان الجديد لمن رأى القديم)
+        ],
         // إعدادات أخرى
         'features' => [
             'back_in_stock' => true,   // «أعلمني عند التوفر» للمنتجات النافدة في صفحة المنتج
             'reviews' => true,         // تقييمات ومراجعات المنتجات (للمشترين فقط، وبموافقة الإدارة)
             'low_stock' => true,       // عبارة «آخر قطعة / آخر 3 قطع» تحت المنتج عندما يقل المخزون
+            'questions' => true,       // أسئلة وأجوبة المنتجات (تظهر بعد رد المتجر)
         ],
         // طرق الدفع: الدفع عند الاستلام (تشغيل/إيقاف، وكل الدول أو دول محددة)
         'payments' => [
@@ -212,12 +249,13 @@ class Settings
                 'express_enabled' => true, 'express_price' => 3, 'express_eta' => 'خلال 3-4 ساعات',
                 'standard_enabled' => true, 'standard_price' => 2, 'standard_eta' => 'خلال 24 ساعة',
                 'free_over' => null,
+                'min_order' => null,      // حد أدنى لقيمة المنتجات (د.ك)، null = بدون
             ],
             'countries' => [
-                'SA' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-5 أيام عمل', 'free_over' => null],
-                'AE' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-5 أيام عمل', 'free_over' => null],
-                'QA' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-5 أيام عمل', 'free_over' => null],
-                'OM' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-6 أيام عمل', 'free_over' => null],
+                'SA' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-5 أيام عمل', 'free_over' => null, 'min_order' => null],
+                'AE' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-5 أيام عمل', 'free_over' => null, 'min_order' => null],
+                'QA' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-5 أيام عمل', 'free_over' => null, 'min_order' => null],
+                'OM' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-6 أيام عمل', 'free_over' => null, 'min_order' => null],
             ],
         ],
     ];
@@ -282,7 +320,84 @@ class Settings
             'delivery_notice' => app(DeliveryHours::class)->state(),
             // رقم واتساب المتجر لتطبيق الجوال (رقم واتساب الفوتر، وإلا رقم المتجر؛ 8 أرقام = الكويت)
             'whatsapp' => $this->whatsappNumber(),
+            'questions' => (bool) ($this->get('features')['questions'] ?? true),
+            // الحد الأدنى للطلب لكل دولة (قيمة المنتجات قبل الخصم والتوصيل)، الدول بدون حد لا تظهر
+            'min_order' => $this->minOrders(),
+            'pickup' => $this->pickup(),
+            'orders' => $this->orderOptions(),
+            // تطبيق الجوال: التحديث الإجباري/الصيانة، والنافذة الإعلانية عند الفتح
+            'app' => $this->appControl(),
+            'app_popup' => $this->appPopup(),
         ];
+    }
+
+    /** ['KW' => 5.0, ...] للدول التي لها حد أدنى */
+    public function minOrders(): array
+    {
+        $ship = $this->get('shipping');
+        $out = [];
+        foreach (array_keys(self::COUNTRY_NAMES) as $c) {
+            $v = $c === 'KW' ? ($ship['kw']['min_order'] ?? null) : ($ship['countries'][$c]['min_order'] ?? null);
+            if ($v !== null && $v !== '' && (float) $v > 0) {
+                $out[$c] = round((float) $v, 3);
+            }
+        }
+
+        return $out;
+    }
+
+    public function minOrder(string $country): ?float
+    {
+        return $this->minOrders()[$country] ?? null;
+    }
+
+    /** الاستلام من المحل إن كان مفعّلاً، وإلا null */
+    public function pickup(): ?array
+    {
+        $p = $this->get('pickup');
+        if (empty($p['enabled'])) {
+            return null;
+        }
+        $countries = array_values(array_intersect(array_keys(self::COUNTRY_NAMES), (array) ($p['countries'] ?? ['KW'])));
+
+        return $countries ? ['title' => (string) ($p['title'] ?: 'استلام من المحل'), 'address' => (string) $p['address'], 'hours' => (string) $p['hours'],
+            'map_url' => (string) $p['map_url'], 'note' => (string) $p['note'], 'countries' => $countries] : null;
+    }
+
+    public function orderOptions(): array
+    {
+        $o = $this->get('orders');
+
+        return ['customer_cancel' => (bool) $o['customer_cancel'], 'returns' => (bool) $o['returns_enabled'], 'returns_days' => max(1, (int) $o['returns_days'])];
+    }
+
+    public function appControl(): array
+    {
+        $a = $this->get('app_control');
+        $f = $this->get('footer');
+
+        return [
+            'min_version' => (string) $a['min_version'], 'latest_version' => (string) $a['latest_version'], 'update_message' => (string) $a['update_message'],
+            'maintenance' => (bool) $a['maintenance'], 'maintenance_message' => (string) $a['maintenance_message'],
+            'android_url' => (string) ($f['android_url'] ?? ''), 'ios_url' => (string) ($f['ios_url'] ?? ''),
+        ];
+    }
+
+    /** النافذة الإعلانية إن كانت مفعّلة وضمن مدتها، وإلا null */
+    public function appPopup(): ?array
+    {
+        $p = $this->get('app_popup');
+        if (empty($p['enabled']) || empty($p['image'])) {
+            return null;
+        }
+        $now = now();
+        if ((! empty($p['starts_at']) && $now->lt(\Carbon\Carbon::parse($p['starts_at']))) || (! empty($p['ends_at']) && $now->gte(\Carbon\Carbon::parse($p['ends_at'])))) {
+            return null;
+        }
+        $img = (string) $p['image'];
+
+        return ['id' => (int) ($p['version'] ?? 1), 'image' => str_starts_with($img, 'http') ? $img : url('/'.ltrim($img, '/')),
+            'link' => (string) $p['link'], 'button' => (string) $p['button'], 'frequency' => in_array($p['frequency'], ['once', 'daily', 'always'], true) ? $p['frequency'] : 'once'];
     }
 
     /** أرقام فقط بمفتاح الدولة، أو null */

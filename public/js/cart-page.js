@@ -36,7 +36,7 @@
       <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-img"><img src="${i.img}" alt=""></a>
       <div class="ci-info">
         <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-name">${i.name}</a>
-        <span class="ci-stock">متوفر في المخزون</span>
+        ${i.preorder ? '<span class="ci-stock pre">حجز مسبق — يُشحن عند توفره</span>' : '<span class="ci-stock">متوفر في المخزون</span>'}
         <div class="ci-price">
           <b>${kwd(i.price)}</b>
           ${i.old ? `<s>${kwd(i.old)}</s><span class="ci-save">وفّر <bdi dir="ltr">${off}%</bdi></span>` : ''}
@@ -116,10 +116,23 @@
     $('offerMsg').hidden = !offer;
     if (offer) $('offerMsg').innerHTML = `🎁 <b>${esc(offer.title)}</b> — ${esc(offer.label)} طُبّق تلقائياً`;
 
+    minOrder(t, empty);
     refreshDiscount(t.items);
 
     renderRecommend(t.items);
   }
+
+  // ===== الحد الأدنى للطلب لدولة الشحن (الإعدادات ← الشحن) =====
+  function minOrder(t, empty) {
+    const mins = (window.StoreSettings && window.StoreSettings.min_order) || {};
+    let c = 'KW'; try { c = sessionStorage.getItem('cart-country') || 'KW'; } catch (e) { /* */ }
+    const min = Number(mins[c] || 0), short = min - t.subtotal;
+    const show = !empty && min > 0 && short > 0.0005;
+    $('minOrderMsg').hidden = !show;
+    if (show) $('minOrderMsg').innerHTML = `الحد الأدنى للطلب <b>${kwd(min)}</b> — أضف منتجات بقيمة <b>${kwd(short)}</b> لإتمام الطلب.`;
+    $('checkoutBtn').classList.toggle('disabled', empty || show);
+  }
+  document.addEventListener('store:status', () => render());
 
   // ===== قد يعجبك أيضاً: الأكثر مبيعاً من قاعدة البيانات (بدون منتجات السلة) =====
   let recKey = null;

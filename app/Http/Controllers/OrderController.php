@@ -38,7 +38,10 @@ class OrderController extends Controller
         }
 
         $country = strtoupper((string) $request->input('country'));
-        $kw = $country === 'KW';
+        // الاستلام من المحل: لا حاجة لعنوان التوصيل
+        $pickup = $request->input('delivery') === 'pickup';
+        $kw = $country === 'KW' && ! $pickup;
+        $addr = $pickup ? 'nullable' : 'required';
         $d = $request->validate([
             'token' => ['required', 'string', 'regex:/^[A-Za-z0-9-]{16,64}$/'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
@@ -53,13 +56,14 @@ class OrderController extends Controller
             'name' => ['required', 'string', 'min:3', 'max:80'],
             'phone' => ['required', 'regex:/^\+\d{8,15}$/'],
             'email' => [Auth::guard('customer')->check() ? 'nullable' : 'required', 'email:rfc', 'max:150'],
-            'governorate' => ['required', 'string', 'max:60'],
-            'city' => [$kw ? 'nullable' : 'required', 'string', 'max:60'],
-            'area' => ['required', 'string', 'min:2', 'max:80'],
+            'governorate' => [$addr, 'string', 'max:60'],
+            'city' => [$kw || $pickup ? 'nullable' : 'required', 'string', 'max:60'],
+            'area' => [$addr, 'string', 'min:2', 'max:80'],
             'block' => [$kw ? 'required' : 'nullable', 'string', 'max:20'],
-            'street' => ['required', 'string', 'max:80'],
+            'street' => [$addr, 'string', 'max:80'],
             'avenue' => ['nullable', 'string', 'max:40'],
-            'house' => ['required', 'string', 'max:40'],
+            'house' => [$addr, 'string', 'max:40'],
+            'device_token' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:500'],
         ], [
             'items.required' => 'السلة فارغة.',
@@ -102,10 +106,16 @@ class OrderController extends Controller
         }
 
         $customer = Auth::guard('customer')->user();
+        // مصدر الطلب: التطبيق يرسل X-App-Platform (android | ios) ورمز جهازه (لإحصاءات التطبيق)
+        $platform = strtolower((string) $request->header('X-App-Platform'));
+        $source = in_array($platform, ['android', 'ios'], true) ? $platform : 'web';
+        $deviceId = $source !== 'web' && ! empty($d['device_token']) && \Illuminate\Support\Facades\Schema::hasTable('app_devices')
+            ? DB::table('app_devices')->where('token', $d['device_token'])->value('id') : null;
+        $minOrder = $this->settings->minOrder($country);
         $cod = ($this->settings->get('payments')['cod'] ?? []) + Settings::DEFAULTS['payments']['cod'];
 
         try {
-            $result = DB::transaction(function () use ($lines, $d, $country, $kw, $shipping, $customer, $cod) {
+            $result = DB::transaction(function () use ($lines, $d, $country, $kw, $shipping, $customer, $cod, $pickup, $source, $deviceId, $minOrder) {
                 $issues = [];
                 $ids = [];
                 foreach ($lines as $l) {
@@ -115,7 +125,8 @@ class OrderController extends Controller
                         $issues[] = ['id' => $l['id'], 'type' => 'unavailable', 'message' => 'هذا المنتج لم يعد متوفراً في المتجر.'];
                     }
                 }
-                $products = DB::table('products')->whereIn('id', $ids)->get(['id', 'slug', 'name_ar', 'is_visible'])->keyBy('id');
+                $hasPre = \Illuminate\Support\Facades\Schema::hasColumn('products', 'preorder');
+                $products = DB::table('products')->whereIn('id', $ids)->get(array_merge(['id', 'slug', 'name_ar', 'is_visible'], $hasPre ? ['preorder'] : []))->keyBy('id');
                 // أول نسخة من كل منتج، مع قفلها حتى ينتهي الطلب (لا يشتري عميلان نفس القطعة الأخيرة)
                 $variants = DB::table('product_variants')->whereIn('product_id', $ids)->orderBy('id')->lockForUpdate()->get()
                     ->groupBy('product_id')->map(fn ($v) => $v->first());
@@ -137,12 +148,14 @@ class OrderController extends Controller
                         continue;
                     }
                     $stock = (int) $v->stock_qty;
-                    if ($stock <= 0) {
+                    // الحجز المسبق: المنتج النافد المفعّل له الحجز يُطلب بدون خصم من المخزون
+                    $pre = $stock <= 0 && ! empty($p->preorder);
+                    if ($stock <= 0 && ! $pre) {
                         $issues[] = ['id' => $l['id'], 'name' => $name, 'type' => 'out_of_stock', 'available' => 0, 'message' => 'نفدت الكمية من المخزون.'];
 
                         continue;
                     }
-                    if ($stock < $l['qty']) {
+                    if (! $pre && $stock < $l['qty']) {
                         $issues[] = ['id' => $l['id'], 'name' => $name, 'type' => 'low_stock', 'available' => $stock,
                             'message' => $stock === 1 ? 'متبقي قطعة واحدة فقط.' : "المتوفر {$stock} قطع فقط."];
                     }
@@ -153,13 +166,17 @@ class OrderController extends Controller
                     }
                     $img = ($images[$pid] ?? collect())->first();
                     $items[] = ['product_id' => $pid, 'variant_id' => $v->id, 'name_ar' => $p->name_ar, 'variant_ar' => $v->name_ar, 'sku' => $v->sku,
-                        'image_url' => $img->url ?? null, 'unit_price' => $price, 'qty' => $l['qty'], 'line_total' => round($price * $l['qty'], 3)];
+                        'image_url' => $img->url ?? null, 'unit_price' => $price, 'qty' => $l['qty'], 'line_total' => round($price * $l['qty'], 3)]
+                        + ($hasPre ? ['preorder' => $pre] : []);
                     $subtotal += $price * $l['qty'];
                 }
                 if ($issues) {
                     return ['issues' => $issues];
                 }
                 $subtotal = round($subtotal, 3);
+                if ($minOrder !== null && $subtotal + 0.0005 < $minOrder) {
+                    return ['fail' => ['min_order', 'الحد الأدنى للطلب '.number_format($minOrder, 3).' د.ك. أضف منتجات بقيمة '.number_format($minOrder - $subtotal, 3).' د.ك لإكمال الطلب.']];
+                }
 
                 // الكوبون أو العرض التلقائي (App\Services\Coupons — نفس حساب السلة)
                 $coupon = null;
@@ -203,11 +220,17 @@ class OrderController extends Controller
                 // حالة الطلب حسب إعداد «الدفع عند الاستلام» في لوحة التحكم
                 $status = in_array($cod['order_status'] ?? 'new', Admin\PaymentController::COD_STATUSES, true) ? $cod['order_status'] : 'new';
                 $delivery = ['id' => $opt['id'], 'label' => $opt['label'], 'eta' => $opt['eta'] ?? '', 'detail' => $opt['detail'] ?? null] + self::estimate($opt['eta'] ?? '');
-                $address = array_filter([
+                if ($pickup) {
+                    $delivery += ['pickup' => true, 'address' => $opt['detail'] ?? '', 'map_url' => $opt['map_url'] ?? ''];
+                }
+                $address = array_filter($pickup ? [
                     'recipient' => trim($d['name']), 'phone' => $d['phone'], 'country' => $country, 'country_name' => Settings::COUNTRY_NAMES[$country] ?? $country,
-                    'governorate' => trim($d['governorate']), 'city' => $kw ? null : trim((string) $d['city']), 'area' => trim($d['area']),
-                    'block' => $kw ? trim((string) $d['block']) : null, 'street' => trim($d['street']), 'avenue' => trim((string) ($d['avenue'] ?? '')) ?: null,
-                    'building' => trim($d['house']),
+                    'pickup' => true,
+                ] : [
+                    'recipient' => trim($d['name']), 'phone' => $d['phone'], 'country' => $country, 'country_name' => Settings::COUNTRY_NAMES[$country] ?? $country,
+                    'governorate' => trim((string) $d['governorate']), 'city' => $kw ? null : trim((string) $d['city']), 'area' => trim((string) $d['area']),
+                    'block' => $kw ? trim((string) $d['block']) : null, 'street' => trim((string) $d['street']), 'avenue' => trim((string) ($d['avenue'] ?? '')) ?: null,
+                    'building' => trim((string) $d['house']),
                 ], fn ($v) => $v !== null && $v !== '') + ['delivery' => $delivery];
                 $now = now();
                 $orderId = DB::table('orders')->insertGetId([
@@ -226,13 +249,16 @@ class OrderController extends Controller
                     'customer_notes' => trim((string) ($d['notes'] ?? '')) ?: null,
                     'paid_at' => $status === 'completed' ? $now : null,
                     'created_at' => $now, 'updated_at' => $now,
-                ]);
+                ] + (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []));
                 OrderNumber::assign($orderId);
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $orderId], $items));
                 DB::table('order_status_history')->insert(['order_id' => $orderId, 'from_status' => null, 'to_status' => $status, 'note' => 'طلب جديد من المتجر', 'created_at' => $now]);
                 // خصم الكمية من المخزون (الطلب الملغي لا يحجز المخزون)
                 if ($status !== 'cancelled') {
                     foreach ($items as $i) {
+                        if (! empty($i['preorder'])) {
+                            continue;
+                        }
                         $ok = DB::table('product_variants')->where('id', $i['variant_id'])->where('stock_qty', '>=', $i['qty'])->decrement('stock_qty', $i['qty']);
                         if (! $ok) {
                             throw new \RuntimeException('stock');
@@ -359,11 +385,15 @@ class OrderController extends Controller
             'shipment' => \App\Services\Shipment::present($o),
             'created_at' => CarbonImmutable::parse($o->created_at)->toIso8601String(),
             'items' => DB::table('order_items as i')->leftJoin('products as p', 'p.id', '=', 'i.product_id')->where('i.order_id', $o->id)->orderBy('i.id')
-                ->get(['i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'p.slug'])
-                ->map(fn ($i) => ['name' => $i->name_ar, 'variant' => $i->variant_ar, 'sku' => $i->sku, 'image' => $i->image_url, 'slug' => $i->slug,
-                    'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total]),
+                ->get(array_merge(['i.id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'p.slug'],
+                    \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder') ? ['i.preorder'] : []))
+                ->map(fn ($i) => ['id' => $i->id, 'name' => $i->name_ar, 'variant' => $i->variant_ar, 'sku' => $i->sku, 'image' => $i->image_url, 'slug' => $i->slug,
+                    'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total, 'preorder' => (bool) ($i->preorder ?? false)]),
             'history' => $history->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,
                 'at' => CarbonImmutable::parse($h->created_at)->toIso8601String()]),
+            'source' => $o->source ?? null,
+            'cancel_reason' => $o->cancel_reason ?? null,
+        ] + \App\Services\OrderRequests::forOrder($o) + [
             'store' => ['name' => $store['name_ar'] ?? 'متجري', 'name_en' => $store['name_en'] ?? '', 'email' => $store['email'] ?? '', 'phone' => $store['phone'] ?? '', 'url' => url('/'), 'logo' => $this->settings->logoUrl(false)],
         ];
     }

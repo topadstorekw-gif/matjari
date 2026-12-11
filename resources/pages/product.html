@@ -316,6 +316,18 @@
       </div>
     </section>
 
+    <!-- أسئلة وأجوبة المنتج (js/product-questions.js) -->
+    <section class="pd-card pq" id="questions" aria-labelledby="pqTitle" hidden>
+      <div class="pq-head"><h2 id="pqTitle">أسئلة عن المنتج</h2><button type="button" class="od-btn" id="pqAsk">اسأل سؤالاً</button></div>
+      <form class="pq-form" id="pqForm" hidden novalidate>
+        <textarea id="pqText" rows="2" maxlength="500" placeholder="اكتب سؤالك عن المنتج، وسنجيبك هنا"></textarea>
+        <div class="od-actions" style="margin:0"><button type="submit" class="btn-yellow">إرسال السؤال</button><span class="pq-msg" id="pqMsg" role="status"></span></div>
+      </form>
+      <ul class="pq-list" id="pqList"></ul>
+      <p class="pq-empty" id="pqEmpty" hidden>لا توجد أسئلة بعد. كن أول من يسأل!</p>
+      <div class="od-actions" style="justify-content:center"><button type="button" class="od-btn" id="pqMore" hidden>عرض المزيد</button></div>
+    </section>
+
     <!-- صفوف المنتجات -->
     <div class="pd-rows" id="pdRows"></div>
 
@@ -358,5 +370,6 @@
 <script src="js/add-to-cart.js"></script>
 <script src="js/product-page.js"></script>
 <script src="js/product-reviews.js"></script>
+<script src="js/product-questions.js"></script>
 </body>
 </html>

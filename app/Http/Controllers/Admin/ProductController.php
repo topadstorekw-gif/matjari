@@ -218,6 +218,8 @@ class ProductController extends Controller
             'meta_description' => ['nullable', 'string', 'max:170'],
             'is_visible' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
+            'preorder' => ['nullable', 'boolean'],
+            'preorder_note' => ['nullable', 'string', 'max:150'],
         ], [
             'name_ar.required' => 'اكتب اسم المنتج.',
             'name_ar.max' => 'اسم المنتج طويل جداً (200 حرف كحد أقصى).',
@@ -276,7 +278,11 @@ class ProductController extends Controller
             'is_visible' => (bool) ($d['is_visible'] ?? true),
             'is_featured' => (bool) ($d['is_featured'] ?? false),
             'updated_at' => now(),
-        ];
+        ] + (\App\Services\Catalog::hasPreorder() ? [
+            // الحجز المسبق: يُطلب المنتج وهو نافد ويُشحن عند توفره
+            'preorder' => (bool) ($d['preorder'] ?? false),
+            'preorder_note' => trim((string) ($d['preorder_note'] ?? '')) ?: null,
+        ] : []);
     }
 
     private function saveRelations(int $id, array $d, bool $new): void
@@ -374,6 +380,7 @@ class ProductController extends Controller
             'brand_id' => $p->brand_id,
             'images' => $images->map(fn ($i) => ['url' => $i->url, 'thumb' => $i->thumb_path ?: $i->url, 'media_id' => $i->media_id, 'alt' => $i->alt ?? $i->alt_ar])->all(),
             'is_visible' => (bool) $p->is_visible, 'is_featured' => (bool) $p->is_featured,
+            'preorder' => ! empty($p->preorder), 'preorder_note' => $p->preorder_note ?? null,
             'updated_at' => $p->updated_at,
         ];
     }

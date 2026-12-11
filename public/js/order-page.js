@@ -76,7 +76,9 @@
     // التوصيل والعنوان
     $('odDate').textContent = deliveryText(dl, o.status);
     $('odMethod').textContent = [dl.label, dl.eta].filter(Boolean).join(' · ');
-    $('odAddress').innerHTML = addressLines(a);
+    $('odAddress').innerHTML = a.pickup ? `<b>🏬 ${esc(dl.label || 'استلام من المحل')}</b>${dl.address ? '<br>' + esc(dl.address) : ''}${dl.map_url ? `<br><a href="${esc(dl.map_url)}" target="_blank" rel="noopener">الموقع على الخريطة ›</a>` : ''}` : addressLines(a);
+    $('odAddrTitle').textContent = a.pickup ? 'مكان الاستلام' : 'عنوان الشحن';
+    drawRequests(o);
 
     // الفاتورة
     const s = o.store;
@@ -111,6 +113,70 @@
     $('odBody').hidden = false;
     requestAnimationFrame(() => document.body.classList.add('od-in'));
   }
+
+  // ===== إلغاء الطلب وطلب الإرجاع/الاستبدال =====
+  let reasons = null, cur = null, files = [];
+  const getReasons = () => reasons || (reasons = Api.get('orders/reasons').catch(() => ({ cancel: [], return: [] })));
+  const radios = (list, name) => list.map((r, i) => `<label class="od-reason"><input type="radio" name="${name}" value="${r.code}"${i ? '' : ''}> ${esc(r.label)}</label>`).join('');
+  function drawRequests(o) {
+    cur = o;
+    const rets = o.returns || [];
+    const show = o.can_cancel || o.can_return || rets.length;
+    $('odReq').hidden = !show;
+    if (!show) return;
+    $('odReturns').innerHTML = rets.map(r => `<div class="od-ret st-${r.status}"><b>طلب ${esc(r.type_ar)}</b> · <span>${esc(r.status_ar)}</span><small>${esc(r.reason_ar)} — ${dateTime(r.created_at)}</small>${r.admin_note ? `<p>رد المتجر: ${esc(r.admin_note)}</p>` : ''}</div>`).join('');
+    $('odReqActs').innerHTML = (o.can_cancel ? '<button type="button" class="od-btn od-danger-o" data-open="cancel">إلغاء الطلب</button>' : '') +
+      (o.can_return ? `<button type="button" class="od-btn" data-open="return">طلب إرجاع أو استبدال</button>${o.return_until ? `<small>متاح حتى ${day(o.return_until, { day: 'numeric', month: 'long' })}</small>` : ''}` : '');
+    $('odReqActs').hidden = false;
+    $('odCancelForm').hidden = $('odReturnForm').hidden = true;
+  }
+  $('odReqActs').addEventListener('click', async e => {
+    const b = e.target.closest('[data-open]'); if (!b) return;
+    const r = await getReasons();
+    $('odReqActs').hidden = true;
+    if (b.dataset.open === 'cancel') {
+      $('odCancelReasons').innerHTML = radios(r.cancel, 'creason');
+      $('odCancelForm').hidden = false;
+    } else {
+      $('odRetReasons').innerHTML = radios(r.return, 'rreason');
+      $('odRetItems').innerHTML = cur.items.map(i => `<label class="od-ritem"><input type="checkbox" value="${i.id}" checked> <span>${esc(i.name)}</span>
+        <select aria-label="الكمية">${Array.from({ length: i.qty }, (_, n) => `<option${n + 1 === i.qty ? ' selected' : ''}>${n + 1}</option>`).join('')}</select></label>`).join('');
+      files = []; $('odRetPrev').innerHTML = '';
+      $('odReturnForm').hidden = false;
+    }
+  });
+  $('odReq').addEventListener('click', e => { if (e.target.closest('[data-close]')) drawRequests(cur); });
+  $('odRetImgs').addEventListener('change', () => {
+    files = [...files, ...$('odRetImgs').files].slice(0, 3);
+    $('odRetImgs').value = '';
+    $('odRetPrev').innerHTML = files.map((f, i) => `<span><img src="${URL.createObjectURL(f)}" alt=""><button type="button" data-rm="${i}" aria-label="حذف الصورة">×</button></span>`).join('');
+  });
+  $('odRetPrev').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { files.splice(+b.dataset.rm, 1); $('odRetImgs').dispatchEvent(new Event('change')); } });
+  $('odCancelForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const reason = document.querySelector('input[name=creason]:checked')?.value;
+    if (!reason) { $('odCancelErr').textContent = 'اختر سبب الإلغاء.'; return; }
+    const btn = e.submitter || $('odCancelForm').querySelector('[type=submit]'); btn.disabled = true;
+    try { const r = await Api.post('orders/cancel', { n, k, reason, note: $('odCancelNote').value.trim() || null }); draw(r.order); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch (err) { $('odCancelErr').textContent = err.message; }
+    finally { btn.disabled = false; }
+  });
+  $('odReturnForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const reason = document.querySelector('input[name=rreason]:checked')?.value;
+    const items = [...$('odRetItems').querySelectorAll('.od-ritem')].filter(l => l.querySelector('input').checked).map(l => ({ id: +l.querySelector('input').value, qty: +l.querySelector('select').value }));
+    if (!items.length) { $('odRetErr').textContent = 'اختر المنتج.'; return; }
+    if (!reason) { $('odRetErr').textContent = 'اختر السبب.'; return; }
+    const fd = new FormData();
+    fd.append('n', n); fd.append('k', k); fd.append('type', document.querySelector('input[name=rtype]:checked').value); fd.append('reason', reason);
+    fd.append('note', $('odRetNote').value.trim());
+    items.forEach((it, i) => { fd.append(`items[${i}][id]`, it.id); fd.append(`items[${i}][qty]`, it.qty); });
+    files.forEach(f => fd.append('images[]', f));
+    const btn = $('odReturnForm').querySelector('[type=submit]'); btn.disabled = true; $('odRetErr').textContent = '';
+    try { const r = await Api.upload('orders/return', fd); draw(r.order); $('odReq').scrollIntoView({ behavior: 'smooth' }); }
+    catch (err) { $('odRetErr').textContent = err.fields ? Object.values(err.fields).flat()[0] : err.message; }
+    finally { btn.disabled = false; }
+  });
 
   function fail(msg) {
     $('odLoading').hidden = true;

@@ -2510,3 +2510,54 @@ a.hero-btn { display: inline-flex; align-items: center; }
 /* اللمس: السحب بالإصبع بدل الأسهم */
 @media (hover: none) { .hs-arrow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hs-track { scroll-behavior: auto; } .hs-slide picture { transform: none !important; opacity: 1 !important; filter: none !important; } .hs-arrow, .hs-dots button::before { transition: none; } }
+
+/* الحد الأدنى للطلب + الحجز المسبق + الاستلام من المحل */
+.min-order-msg { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5d38a; color: #7a5300; font-size: 13.5px; line-height: 1.7; }
+.ci-stock.pre { color: #b26a00; }
+.co-pickup-info { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #f3f7ff; border: 1px solid #d6e2ff; font-size: 13.5px; line-height: 1.7; }
+.co-pickup-info a { font-weight: 700; }
+/* صفحة الطلب: الإلغاء والإرجاع */
+.od-req { margin-top: 16px; }
+.od-req-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.od-req-acts small { color: #6b7280; font-size: 12.5px; }
+.od-danger-o { color: #b42318 !important; border-color: #f3c0bb !important; }
+.btn-yellow.od-danger { background: #d92d20; color: #fff; }
+.od-req-form { display: grid; gap: 10px; margin-top: 6px; }
+.od-req-form p { margin: 0; font-weight: 600; font-size: 14px; }
+.od-reasons { display: grid; gap: 6px; }
+.od-reason, .od-ritem { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.od-reason:has(input:checked), .od-ritem:has(input:checked) { border-color: #f5b400; background: #fffbea; }
+.od-ritem span { flex: 1; }
+.od-ritem select { border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px 8px; }
+.od-ta { width: 100%; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font: inherit; resize: vertical; box-sizing: border-box; }
+.od-seg { display: flex; gap: 8px; }
+.od-seg label { flex: 1; text-align: center; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.od-seg label:has(input:checked) { border-color: #f5b400; background: #fffbea; }
+.od-seg input { display: none; }
+.od-imgs-btn { display: inline-flex; width: max-content; padding: 8px 14px; border: 1px dashed #c7cdd6; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.od-imgs { display: flex; gap: 8px; flex-wrap: wrap; }
+.od-imgs span { position: relative; }
+.od-imgs img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.od-imgs button { position: absolute; top: -6px; inset-inline-end: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; }
+.od-req-err { color: #b42318; font-size: 13.5px; font-weight: 400 !important; min-height: 0; }
+.od-req-err:empty { display: none; }
+.od-ret { padding: 10px 12px; border-radius: 10px; background: #f6f7f9; margin-bottom: 10px; font-size: 14px; display: grid; gap: 2px; }
+.od-ret small { color: #6b7280; }
+.od-ret p { margin: 4px 0 0; }
+.od-ret.st-approved, .od-ret.st-completed, .od-ret.st-received { background: #ecfdf3; }
+.od-ret.st-rejected { background: #fef3f2; }
+/* صفحة المنتج: أسئلة وأجوبة */
+.pq { margin-top: 24px; }
+.pq-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pq-head h2 { margin: 0; font-size: 20px; }
+.pq-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.pq-item { padding: 12px 14px; border: 1px solid #eceef1; border-radius: 12px; }
+.pq-q { font-weight: 700; margin: 0; }
+.pq-a { margin: 8px 0 0; padding-inline-start: 12px; border-inline-start: 3px solid #f5b400; color: #374151; }
+.pq-meta { color: #8a919c; font-size: 12px; margin-top: 6px; }
+.pq-pending { opacity: .75; }
+.pq-form { display: grid; gap: 8px; margin-top: 12px; }
+.pq-form textarea { width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font: inherit; resize: vertical; }
+.pq-msg { font-size: 13.5px; }
+.pq-msg.ok { color: #067647; } .pq-msg.bad { color: #b42318; }
+.pq-empty { color: #6b7280; margin: 10px 0 0; }

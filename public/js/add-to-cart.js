@@ -87,10 +87,10 @@
     setTimeout(() => {
       btn.classList.remove('loading');
       btn.disabled = false;
-      Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old });
+      Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old, ...(p.preorder ? { preorder: true } : {}) });
       btn.textContent = '✓ أُضيف';
       btn.classList.add('done');
-      setTimeout(() => { btn.textContent = 'أضف إلى السلة'; btn.classList.remove('done'); }, 1400);
+      setTimeout(() => { btn.textContent = p.preorder ? 'احجز الآن' : 'أضف إلى السلة'; btn.classList.remove('done'); }, 1400);
       showPop(p);
       const cartIcon = document.querySelector('.cart');
       cartIcon?.classList.remove('bump');

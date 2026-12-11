@@ -12,7 +12,7 @@
   }).catch(() => {});
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', reviews: 'التقييمات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', changelog: 'سجل التحديثات', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', reviews: 'التقييمات', questions: 'أسئلة المنتجات', returns: 'الإرجاع والاستبدال', appmanage: 'التطبيق: تحكم وإحصاءات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', changelog: 'سجل التحديثات', settings: 'الإعدادات' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); document.documentElement.classList.remove('side-open'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
@@ -105,6 +105,7 @@
         <div class="fld"><label for="shP${code}">كل كيلو إضافي (د.ك)</label><input class="fi ltr" id="shP${code}" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.countries.${code}.per_kg" value="${fmt3(c.per_kg)}"><small class="ferr"></small></div>
         <div class="fld"><label for="shE${code}">مدة التوصيل</label><input class="fi" id="shE${code}" maxlength="60" name="shipping.countries.${code}.eta" value="${(c.eta || '').replace(/"/g, '&quot;')}" placeholder="خلال 3-5 أيام عمل"><small class="ferr"></small></div>
         <div class="fld"><label for="shR${code}">مجاني فوق (د.ك)</label><input class="fi ltr" id="shR${code}" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.countries.${code}.free_over" value="${fmt3(c.free_over)}" placeholder="بدون"><small class="ferr"></small></div>
+        <div class="fld"><label for="shM${code}">الحد الأدنى للطلب (د.ك)</label><input class="fi ltr" id="shM${code}" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.countries.${code}.min_order" value="${fmt3(c.min_order)}" placeholder="بدون"><small class="ferr"></small></div>
         <p class="sh-example" data-example="${code}"></p>
       </div>
     </div>`;
@@ -127,6 +128,7 @@
     $('shKwExP').value = fmt3(sh.kw.express_price); $('shKwExE').value = sh.kw.express_eta || '';
     $('shKwStP').value = fmt3(sh.kw.standard_price); $('shKwStE').value = sh.kw.standard_eta || '';
     $('shKwFree').value = fmt3(sh.kw.free_over);
+    $('shKwMin').value = fmt3(sh.kw.min_order);
     $('shDefW').value = fmt3(sh.default_weight_kg);
     $('shCountries').innerHTML = Object.keys(countryNames).filter(c => c !== 'KW').map(c => countryRow(c, sh.countries[c] || { enabled: false, first_kg: 4, per_kg: 1, eta: '' })).join('');
     sForm.querySelector('.sh-kw .sh-flag').innerHTML = typeof flagSVG === 'function' ? flagSVG('KW') : '';
@@ -137,7 +139,7 @@
     const countries = {};
     sForm.querySelectorAll('[data-country]').forEach(row => {
       const c = row.dataset.country, v = n => row.querySelector(`[name="shipping.countries.${c}.${n}"]`).value;
-      countries[c] = { enabled: isOn(row.querySelector('[data-shcountry]')), first_kg: num(v('first_kg')), per_kg: num(v('per_kg')), eta: v('eta').trim(), free_over: num(v('free_over')) };
+      countries[c] = { enabled: isOn(row.querySelector('[data-shcountry]')), first_kg: num(v('first_kg')), per_kg: num(v('per_kg')), eta: v('eta').trim(), free_over: num(v('free_over')), min_order: num(v('min_order')) };
     });
     return {
       default_weight_kg: num($('shDefW').value) ?? 0.5,
@@ -145,7 +147,8 @@
         enabled: isOn(sForm.querySelector('[data-sh="kw.enabled"]')),
         express_enabled: sForm.querySelector('[data-shc="kw.express_enabled"]').checked, express_price: num($('shKwExP').value) ?? 0, express_eta: $('shKwExE').value.trim(),
         standard_enabled: sForm.querySelector('[data-shc="kw.standard_enabled"]').checked, standard_price: num($('shKwStP').value) ?? 0, standard_eta: $('shKwStE').value.trim(),
-        free_over: num($('shKwFree').value)
+        free_over: num($('shKwFree').value),
+        min_order: num($('shKwMin').value)
       },
       countries
     };
@@ -198,6 +201,22 @@
     show_cart: $('dhCart').checked, show_checkout: $('dhCheckout').checked
   });
 
+  // ===== الاستلام من المحل =====
+  function fillPickup(p, names) {
+    if (!p) return;
+    setToggle($('pkEnabled'), !!p.enabled);
+    $('pkBody').hidden = !p.enabled;
+    $('pkTitle').value = p.title || ''; $('pkHours').value = p.hours || ''; $('pkAddress').value = p.address || '';
+    $('pkMap').value = p.map_url || ''; $('pkNote').value = p.note || '';
+    const sel = p.countries || ['KW'];
+    $('pkCountries').innerHTML = Object.entries(names || countryNames || {}).map(([c, n]) => `<label class="chk-row"><input type="checkbox" value="${c}"${sel.includes(c) ? ' checked' : ''}> ${n}</label>`).join('');
+  }
+  $('pkEnabled').addEventListener('click', () => { if (!canEdit) return; setToggle($('pkEnabled'), !isOn($('pkEnabled'))); $('pkBody').hidden = !isOn($('pkEnabled')); settingsMsg('لديك تغييرات غير محفوظة.'); });
+  const pkPayload = () => ({
+    enabled: isOn($('pkEnabled')), title: $('pkTitle').value.trim(), hours: $('pkHours').value.trim(), address: $('pkAddress').value.trim(),
+    map_url: $('pkMap').value.trim(), note: $('pkNote').value.trim(), countries: [...$('pkCountries').querySelectorAll(':checked')].map(i => i.value)
+  });
+
   function fillSettings({ store, customer_accounts: acc, store_status: st, shipping, country_names: names }) {
     $('sNameAr').value = store.name_ar || '';
     $('sNameEn').value = store.name_en || '';
@@ -214,6 +233,7 @@
     }
     if (shipping) { countryNames = names || countryNames; fillShipping(shipping); }
     fillDh(arguments[0].delivery_hours, names);
+    fillPickup(arguments[0].pickup, names);
     fillFeatures(arguments[0].features);
     if (arguments[0].mail) fillMail(arguments[0].mail);
     applyReadonly();
@@ -261,6 +281,7 @@
       features: Object.fromEntries(featToggles.map(b => [b.dataset.feat, isOn(b)])),
       shipping: shippingPayload(),
       delivery_hours: dhPayload(),
+      pickup: pkPayload(),
       mail: { host: $('mHost').value.trim(), port: $('mPort').value ? Number($('mPort').value) : null, encryption: $('mEnc').value, username: $('mUser').value.trim(), password: $('mPass').value, from_address: $('mFrom').value.trim(), from_name: $('mFromName').value.trim() }
     };
     $('shErr').hidden = true;

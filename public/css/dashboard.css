@@ -1710,3 +1710,21 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .cl-ask span { color: var(--mut); font-size: 13px; }
 .cl-ask .cl-q { flex: 1; min-width: 200px; font-weight: 700; }
 .cl-ref { display: block; margin-top: 10px; color: var(--mut); font-size: 11.5px; text-align: left; }
+
+/* الإرجاع والاستبدال */
+.rt-items { margin: 6px 0; padding-inline-start: 18px; font-size: 13px; }
+.rt-imgs { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.rt-imgs img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.rt-form { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.rt-form .form-grid { margin-bottom: 6px; }
+/* التطبيق: تحكم وإحصاءات */
+.ap-stat small { color: var(--mut); font-size: 11.5px; }
+#amKpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.am-pop { display: flex; gap: 12px; align-items: center; margin: 8px 0 12px; }
+.am-pop-img { width: 96px; aspect-ratio: 4/5; border-radius: 10px; border: 1px dashed var(--line); display: grid; place-items: center; overflow: hidden; color: var(--mut); font-size: 12px; flex: none; }
+.am-pop-img img { width: 100%; height: 100%; object-fit: cover; }
+.am-pop-f { display: grid; gap: 4px; }
+.am-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.am-list h4 { margin: 0 0 6px; font-size: 14px; }
+.am-list ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 13px; }
+.am-list li b { color: var(--mut); font-weight: 600; margin-inline-start: 4px; }

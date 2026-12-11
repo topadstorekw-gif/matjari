@@ -248,10 +248,11 @@
         </section>
 
         <!-- 3) عنوان الشحن -->
-        <section class="cbox co-step" aria-labelledby="s3">
+        <section class="cbox co-step" aria-labelledby="s3" id="coAddrBox">
           <h2 id="s3"><span class="co-num">3</span>عنوان الشحن</h2>
+          <p class="co-pickup-info" id="coPickupAddr" hidden></p>
           <div class="co-grid">
-            <div class="field">
+            <div class="field" id="coCountryField">
               <label for="coCountry">الدولة</label>
               <select id="coCountry" autocomplete="country"></select>
             </div>
@@ -322,6 +323,8 @@
               <span class="co-opt-price">2.000 د.ك</span>
             </label>
           </div>
+          <div class="co-pickup-info" id="coPickupInfo" hidden></div>
+          <p class="min-order-msg" id="coMinOrder" role="status" hidden></p>
         </section>
 
         <!-- 5) الدفع -->

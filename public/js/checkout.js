@@ -10,7 +10,8 @@
     express: { id: 'express', price: 3, label: 'توصيل سريع', eta: 'خلال 3-4 ساعات' },
     standard: { id: 'standard', price: 2, label: 'توصيل عادي', eta: 'خلال 24 ساعة' }
   };
-  let options = [DELIVERY.express, DELIVERY.standard], shipOk = true, shipMsg = '';
+  let options = [DELIVERY.express, DELIVERY.standard], shipOk = true, shipMsg = '', minOrder = 0;
+  const isPickup = () => document.querySelector('input[name=delivery]:checked')?.value === 'pickup';
   // الكوبون والعرض التلقائي: يحسبهما الخادم (POST /api/cart/discount) حسب الدولة وبيانات العميل
   let disc = { coupon: null, offer: null, error: null }, discReady = Promise.resolve(), discToken = 0;
   const session = {
@@ -119,6 +120,7 @@
       shipOk = r.available;
       shipMsg = r.message || '';
       options = r.options;
+      minOrder = Number(r.min_order || 0);
       $('coShipNote').hidden = !r.available || !r.charged_kg;
       $('coShipNote').textContent = r.charged_kg ? `وزن الطلب التقريبي ${Number(r.weight_kg).toFixed(2)} كجم، يُحسب ${r.charged_kg} كجم.` : '';
       if (!r.available) { $('coShipNote').hidden = false; $('coShipNote').textContent = r.message; }
@@ -194,6 +196,22 @@
     $('coDelivery').innerHTML = !shipOk ? '<span class="later">غير متاح</span>' : t.fee ? kwd(t.fee) : '<span class="free">مجاني</span>';
     $('coTotal').textContent = kwd(t.total);
     $('coStickyTotal').textContent = kwd(t.total);
+    // الاستلام من المحل: بدون عنوان، ونعرض عنوان المحل وأوقاته
+    const pk = t.delivery.pickup ? t.delivery : null;
+    {
+      document.querySelectorAll('#coAddrBox .co-grid > .field').forEach(f => { if (f.id !== 'coCountryField') f.hidden = !!pk; });
+      if (!pk) { $('cityField').hidden = country.value === 'KW'; $('blockField').hidden = country.value !== 'KW'; }
+    }
+    $('s3').lastChild.textContent = pk ? 'الدولة' : 'عنوان الشحن';
+    $('coPickupInfo').hidden = $('coPickupAddr').hidden = !pk;
+    if (pk) {
+      const esc2 = v => String(v || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      $('coPickupInfo').innerHTML = `🏬 <b>${esc2(pk.label)}</b><br>${esc2(pk.detail)}${pk.eta ? `<br>أوقات الاستلام: ${esc2(pk.eta)}` : ''}${pk.note ? `<br>${esc2(pk.note)}` : ''}${pk.map_url ? `<br><a href="${esc2(pk.map_url)}" target="_blank" rel="noopener">الموقع على الخريطة ›</a>` : ''}`;
+      $('coPickupAddr').textContent = 'اخترت الاستلام من المحل، لا نحتاج عنوانك.';
+    }
+    const short = minOrder - t.subtotal;
+    $('coMinOrder').hidden = !(minOrder > 0 && short > 0.0005);
+    if (!$('coMinOrder').hidden) $('coMinOrder').innerHTML = `الحد الأدنى للطلب <b>${kwd(minOrder)}</b> — أضف منتجات بقيمة <b>${kwd(short)}</b> لإتمام الطلب. <a href="/cart">العودة للسلة</a>`;
   }
 
   // ===== التحقق من البيانات =====
@@ -209,7 +227,8 @@
     let first = null;
     const mark = (el, ok) => { setInvalid(el, !ok); if (!ok && !first) first = el; };
 
-    required.forEach(([id, test]) => mark($(id), test($(id).value.trim())));
+    const pickup = isPickup();
+    required.forEach(([id, test]) => { if (!pickup || id === 'coName') mark($(id), test($(id).value.trim())); });
     const phoneWrap = document.querySelector('#coPhone').closest('.phone-field');
     const pOk = phoneWrap.isValid ? phoneWrap.isValid() : $('coPhone').value.trim().length >= 8;
     if (!pOk && phoneWrap.country) {
@@ -221,9 +240,12 @@
     const email = $('coEmail').value.trim();
     $('coEmail').closest('.field').querySelector('.err').textContent = email ? 'البريد الإلكتروني غير صحيح' : 'اكتب بريدك الإلكتروني لنرسل لك تأكيد الطلب';
     mark($('coEmail'), /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email));
-    mark($('coGov'), !!$('coGov').value);
-    if (country.value === 'KW') mark($('coBlock'), $('coBlock').value.trim().length >= 1);
-    else mark($('coCity'), $('coCity').value.trim().length >= 2);
+    if (!pickup) {
+      mark($('coGov'), !!$('coGov').value);
+      if (country.value === 'KW') mark($('coBlock'), $('coBlock').value.trim().length >= 1);
+      else mark($('coCity'), $('coCity').value.trim().length >= 2);
+    }
+    if (minOrder > 0 && totals().subtotal + 0.0005 < minOrder && !first) { $('coMinOrder').scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
 
     if (first) {
       first.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -512,6 +512,9 @@
     $('peMetaDesc').value = p?.meta_description || '';
     tg('peVisible', p ? p.is_visible : true);
     tg('peFeatured', p ? p.is_featured : false);
+    tg('pePreorder', p ? !!p.preorder : false);
+    $('pePreNote').value = p?.preorder_note || '';
+    $('pePreNoteWrap').hidden = !isOn('pePreorder');
     $('peView').hidden = !p;
     if (p) $('peView').href = `/p/${encodeURIComponent(p.slug)}`;
     $('peDup').hidden = !p || !canEdit;
@@ -524,6 +527,8 @@
     try { const r = await Api.post(`admin/products/${editingId}/duplicate`); dirty = false; openEditor(r.product.id, r.product); $('peMsg').textContent = '✓ ' + r.message; $('peMsg').className = 'save-msg ok'; }
     catch (err) { $('peMsg').textContent = err.message; $('peMsg').className = 'save-msg err'; }
   });
+
+  $('pePreorder').addEventListener('click', () => setTimeout(() => { $('pePreNoteWrap').hidden = !isOn('pePreorder'); }));
 
   // ===== الحفظ =====
   function payload() {
@@ -549,7 +554,9 @@
       meta_title: $('peMetaTitle').value.trim(),
       meta_description: $('peMetaDesc').value.trim(),
       is_visible: isOn('peVisible'),
-      is_featured: isOn('peFeatured')
+      is_featured: isOn('peFeatured'),
+      preorder: isOn('pePreorder'),
+      preorder_note: $('pePreNote').value.trim()
     };
   }
   function fieldError(name, text) {

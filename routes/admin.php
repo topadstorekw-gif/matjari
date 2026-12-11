@@ -195,6 +195,11 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('app-push/test', [\App\Http\Controllers\Admin\AppPushController::class, 'test'])->middleware('throttle:20,1,apppush');
     Route::post('app-push/{id}/cancel', [\App\Http\Controllers\Admin\AppPushController::class, 'cancel'])->whereNumber('id');
     Route::delete('app-push/{id}', [\App\Http\Controllers\Admin\AppPushController::class, 'destroy'])->whereNumber('id');
+    // التحكم بالتطبيق (تحديث إجباري/صيانة) + النافذة الإعلانية + الإحصاءات
+    Route::get('app-manage', [\App\Http\Controllers\Admin\AppManageController::class, 'show']);
+    Route::put('app-manage/control', [\App\Http\Controllers\Admin\AppManageController::class, 'control']);
+    Route::put('app-manage/popup', [\App\Http\Controllers\Admin\AppManageController::class, 'popup']);
+    Route::get('app-manage/stats', [\App\Http\Controllers\Admin\AppManageController::class, 'stats'])->middleware('throttle:30,1,appstats');
 });
 
 // تقييمات المنتجات: المراجعة والموافقة والرد والحذف
@@ -225,3 +230,15 @@ Route::middleware('admin.role:owner,manager')->group(function () {
 // تحديث قاعدة البيانات بعد رفع نسخة جديدة (المالك فقط)
 Route::get('system/status', [AdminSystem::class, 'status']);
 Route::post('system/migrate', [AdminSystem::class, 'migrate'])->middleware('admin.role:owner');
+
+// أسئلة المنتجات (الرد والنشر والحذف)
+Route::get('questions', [\App\Http\Controllers\Admin\QuestionController::class, 'index']);
+Route::middleware('admin.role:owner,manager,staff')->group(function () {
+    Route::put('questions/{id}', [\App\Http\Controllers\Admin\QuestionController::class, 'update'])->whereNumber('id');
+    Route::delete('questions/{id}', [\App\Http\Controllers\Admin\QuestionController::class, 'destroy'])->whereNumber('id');
+});
+
+// طلبات الإرجاع والاستبدال + إعدادات الإلغاء والإرجاع
+Route::get('returns', [\App\Http\Controllers\Admin\ReturnController::class, 'index']);
+Route::put('returns/{id}', [\App\Http\Controllers\Admin\ReturnController::class, 'update'])->whereNumber('id');
+Route::put('returns-settings', [\App\Http\Controllers\Admin\ReturnController::class, 'settings'])->middleware('admin.role:owner,manager');

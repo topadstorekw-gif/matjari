@@ -87,7 +87,8 @@
     const o = current, a = o.address || {}, dl = o.delivery || {};
     $('orTitle').textContent = '#' + o.number;
     $('orPill').textContent = o.status_ar; $('orPill').className = 'pill ' + (PILL[o.status] || '');
-    $('orSub').textContent = `${new Date(o.created_at).toLocaleString('ar-KW', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${o.payment_label} · ${o.payment_status_ar}`;
+    const SRC = { android: '📱 من تطبيق أندرويد', ios: '📱 من تطبيق آيفون' };
+    $('orSub').textContent = `${new Date(o.created_at).toLocaleString('ar-KW', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${o.payment_label} · ${o.payment_status_ar}${SRC[o.source] ? ' · ' + SRC[o.source] : ''}`;
     $('orInvoice').href = o.view_url;
     $('orPdf').href = `/api/admin/orders/${o.id}/invoice.pdf?download=1`;
     const iw = o.invoice_warnings || [];
@@ -95,10 +96,11 @@
     $('orInvWarn').textContent = iw.length ? '⚠️ الفاتورة PDF: ' + iw.join(' ') : '';
     $('orEditBtn').hidden = $('orDelete').hidden = !canEdit;
     // المنتجات
+    const pre = new Set((o.items || []).filter(i => i.preorder).map(i => i.id));
     $('orItems').innerHTML = o.edit_items.map(i => `
       <div class="or-item">
         <span class="or-img">${i.image ? `<img src="${esc(i.image)}" alt="">` : ''}</span>
-        <span class="or-iname"><b>${esc(i.name)}</b><small dir="ltr">${esc(i.sku)}</small>${i.stock !== null ? `<small>المخزون الآن: ${i.stock}</small>` : '<small>منتج يدوي</small>'}</span>
+        <span class="or-iname"><b>${esc(i.name)}</b>${pre.has(i.id) ? '<small class="pill p-pr">حجز مسبق — يُشحن عند التوفر</small>' : ''}<small dir="ltr">${esc(i.sku)}</small>${i.stock !== null ? `<small>المخزون الآن: ${i.stock}</small>` : '<small>منتج يدوي</small>'}</span>
         <span class="or-iqty">${i.qty} × ${kwd(i.price)}</span>
         <b class="or-itotal">${kwd(i.total)}</b>
       </div>`).join('');
@@ -107,11 +109,14 @@
     $('orCustomer').innerHTML = `<b>${esc(o.customer.name)}</b><br><a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a>` +
       (o.customer.email ? `<br><a href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a>` : '<br><small class="or-warn">لا يوجد بريد — لن تصل الإشعارات</small>') +
       (o.account ? `<br><button type="button" class="link" data-customer="${o.account.id}">حساب العميل ›</button>` : '<br><small class="mut">طلب زائر (بدون حساب)</small>');
-    $('orAddress').innerHTML = addressHtml(a);
+    $('orAddress').innerHTML = a.pickup ? `<b>🏬 استلام من المحل</b>${dl.address ? `<br>${esc(dl.address)}` : ''}` : addressHtml(a);
     const eta = dl.date_to ? (dl.date_from && dl.date_from !== dl.date_to ? `بين ${new Date(dl.date_from + 'T12:00').toLocaleDateString('ar-KW', { weekday: 'short', day: 'numeric', month: 'short' })} و${new Date(dl.date_to + 'T12:00').toLocaleDateString('ar-KW', { weekday: 'short', day: 'numeric', month: 'short' })}` : new Date(dl.date_to + 'T12:00').toLocaleDateString('ar-KW', { weekday: 'long', day: 'numeric', month: 'long' })) : '';
     $('orDelivery').innerHTML = `<b>${esc(dl.label || 'توصيل')}</b>${dl.eta ? ` · ${esc(dl.eta)}` : ''}${eta ? `<br>المتوقع: ${esc(eta)}` : ''}<br>${esc(o.payment_label)} · <span class="pill ${o.payment_status === 'paid' ? 'p-ok' : 'p-pr'}">${esc(o.payment_status_ar)}</span>`;
-    $('orNotesBox').hidden = !o.notes && !o.admin_notes;
-    $('orNotes').innerHTML = (o.notes ? `<p><b>العميل:</b> ${esc(o.notes)}</p>` : '') + (o.admin_notes ? `<p class="or-admin-note"><b>داخلية:</b> ${esc(o.admin_notes)}</p>` : '');
+    const rets = o.returns || [];
+    $('orNotesBox').hidden = !o.notes && !o.admin_notes && !o.cancel_reason && !rets.length;
+    $('orNotes').innerHTML = (o.notes ? `<p><b>العميل:</b> ${esc(o.notes)}</p>` : '') + (o.admin_notes ? `<p class="or-admin-note"><b>داخلية:</b> ${esc(o.admin_notes)}</p>` : '') +
+      (o.cancel_reason ? `<p class="or-warn"><b>ألغاه العميل:</b> ${esc(o.cancel_reason)}</p>` : '') +
+      rets.map(r => `<p><b>طلب ${esc(r.type_ar)}:</b> ${esc(r.reason_ar)} · <span class="pill">${esc(r.status_ar)}</span> <a href="#returns">مراجعة ›</a></p>`).join('');
     // الحالة
     $('orStatus').innerHTML = ORDER.map(s => `<option value="${s}"${s === o.status ? ' selected' : ''}>${STATUS[s]}${s === o.status ? ' (الحالية)' : ''}</option>`).join('');
     $('orNote').value = '';

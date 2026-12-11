@@ -15,7 +15,7 @@
     form.querySelectorAll('[data-err]').forEach(e => { const v = f && f[e.dataset.err]; e.textContent = v ? (Array.isArray(v) ? v[0] : v) : ''; });
   }
   const setTg = (el, on) => { el.classList.toggle('on', on); el.setAttribute('aria-checked', on); };
-  [$('apEnabled'), $('apOrderStatus'), $('apCart'), $('apStock')].forEach(el => el.addEventListener('click', () => {
+  [$('apEnabled'), $('apOrderStatus'), $('apCart'), $('apStock'), $('apPriceDrop')].forEach(el => el.addEventListener('click', () => {
     setTg(el, !el.classList.contains('on'));
     $('apCartBox').hidden = !$('apCart').classList.contains('on');
   }));
@@ -175,7 +175,7 @@
       $('apState').textContent = r.ready ? '✓ جاهز للإرسال' : s.enabled ? 'ينقص ملف حساب الخدمة' : 'غير مفعّل';
       $('apState').className = r.ready ? 'ok' : 'warn';
       setTg($('apEnabled'), s.enabled); setTg($('apOrderStatus'), s.order_status);
-      setTg($('apCart'), s.cart_reminder); setTg($('apStock'), s.stock_push);
+      setTg($('apCart'), s.cart_reminder); setTg($('apStock'), s.stock_push); setTg($('apPriceDrop'), s.price_drop !== false);
       $('apCartBox').hidden = !s.cart_reminder;
       $('apCartHours').value = s.cart_hours; $('apCartTitle').value = s.cart_title; $('apCartBody').value = s.cart_body;
       fileState('apStSa', !!s.project_id, `مشروع ${s.project_id || ''} · ${s.service_account_email || ''}`);
@@ -231,7 +231,7 @@
         enabled: $('apEnabled').classList.contains('on'), order_status: $('apOrderStatus').classList.contains('on'),
         cart_reminder: $('apCart').classList.contains('on'), cart_hours: Number($('apCartHours').value) || 0,
         cart_title: $('apCartTitle').value.trim(), cart_body: $('apCartBody').value.trim(),
-        stock_push: $('apStock').classList.contains('on'), ...files, remove
+        stock_push: $('apStock').classList.contains('on'), price_drop: $('apPriceDrop').classList.contains('on'), ...files, remove
       });
       files = {}; remove = null;
       msg('apSetupMsg', '✓ ' + r.message, 'ok'); load(true);

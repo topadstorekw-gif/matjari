@@ -18,13 +18,21 @@ class OrderStock
         return ! in_array($status, self::INACTIVE, true);
     }
 
-    /** الكمية لكل نسخة منتج في قائمة منتجات الطلب: [variant_id => qty] */
+    /** كميات طلب محفوظ (بدون منتجات الحجز المسبق التي لم تُخصم من المخزون) */
+    public static function ofOrder(int $orderId): array
+    {
+        $cols = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder') ? ['variant_id', 'qty', 'preorder'] : ['variant_id', 'qty'];
+
+        return self::qtyByVariant(DB::table('order_items')->where('order_id', $orderId)->get($cols));
+    }
+
+    /** الكمية لكل نسخة منتج في قائمة منتجات الطلب: [variant_id => qty] — منتجات الحجز المسبق لا تحجز مخزوناً */
     public static function qtyByVariant(iterable $items): array
     {
         $out = [];
         foreach ($items as $i) {
             $i = (array) $i;
-            if (! empty($i['variant_id'])) {
+            if (! empty($i['variant_id']) && empty($i['preorder'])) {
                 $out[(int) $i['variant_id']] = ($out[(int) $i['variant_id']] ?? 0) + (int) $i['qty'];
             }
         }

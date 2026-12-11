@@ -23,6 +23,7 @@
 
     <button class="nav on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/></svg>الرئيسية</button>
     <button class="nav" data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/><path d="M4 7h16M9 11a3 3 0 0 0 6 0"/></svg>الطلبات<span class="n" id="newCount">0</span></button>
+    <button class="nav" data-v="returns"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>الإرجاع والاستبدال<span class="n" id="rtPending" hidden></span></button>
     <button class="nav" data-v="products"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>المنتجات</button>
     <button class="nav" data-v="categories"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>الأقسام</button>
     <button class="nav" data-v="storefront"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="5" rx="1.2"/></svg>واجهة المتجر</button>
@@ -30,11 +31,13 @@
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء<span class="n" id="custNew" hidden></span></button>
     <button class="nav" data-v="reviews"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>التقييمات<span class="n" id="rvPending" hidden></span></button>
+    <button class="nav" data-v="questions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg>أسئلة المنتجات<span class="n" id="pqPending" hidden></span></button>
     <button class="nav" data-v="tracking" id="navTracking" hidden><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>تتبع النشاط<span class="n trk-n" id="trkBadge" hidden></span></button>
 
     <div class="sep">التسويق</div>
     <button class="nav" data-v="coupons"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>الكوبونات والعروض</button>
     <button class="nav" data-v="apppush" id="navAppPush" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="17.5" cy="6" r="3" fill="currentColor" stroke="none"/></svg>إشعارات التطبيق</button>
+    <button class="nav" data-v="appmanage" id="navAppManage" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 9h5M9.5 12.5h5M9.5 16h3"/></svg>التطبيق: تحكم وإحصاءات</button>
     <button class="nav" data-v="bio"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>صفحة Bio</button>
     <button class="nav" data-v="storefront" data-go="slForm"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>البنرات والسلايدر</button>
 
@@ -434,6 +437,8 @@
                 <h3>الحالة</h3>
                 <div class="sw-row"><div><b id="peVisLbl">ظاهر في المتجر</b><p>المنتج المخفي لا يظهر للعملاء ولا لمحركات البحث.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="peVisLbl" id="peVisible"></button></div>
                 <div class="sw-row"><div><b id="peFeatLbl">منتج مميز</b><p>لعرضه في أقسام مختارة بالصفحة الرئيسية.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peFeatLbl" id="peFeatured"></button></div>
+                <div class="sw-row"><div><b id="pePreLbl">الحجز المسبق</b><p>عند نفاد الكمية يبقى زر «احجز الآن» بدل «نفدت الكمية»، ويُشحن الطلب عند توفر المنتج.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="pePreLbl" id="pePreorder"></button></div>
+                <div class="fld" id="pePreNoteWrap" hidden><label for="pePreNote">ملاحظة الحجز (تظهر للعميل)</label><input class="fi" id="pePreNote" name="preorder_note" maxlength="150" placeholder="مثال: يصل خلال أسبوعين"></div>
               </div>
               <div class="card">
                 <h3>السعر</h3>
@@ -685,6 +690,7 @@
                   <div class="fld"><label for="shKwStE">مدة التوصيل</label><input class="fi" id="shKwStE" maxlength="60" name="shipping.kw.standard_eta" placeholder="خلال 24 ساعة"><small class="ferr"></small></div>
                 </div>
                 <div class="fld sh-free"><label for="shKwFree">توصيل مجاني للطلبات فوق (د.ك) <span class="opt">(اختياري)</span></label><input class="fi ltr" id="shKwFree" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.free_over" placeholder="بدون"><small class="ferr" data-err="shipping.kw.standard_enabled"></small></div>
+                <div class="fld sh-free"><label for="shKwMin">الحد الأدنى للطلب (د.ك) <span class="opt">(اختياري)</span></label><input class="fi ltr" id="shKwMin" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.min_order" placeholder="بدون"><small class="hint">لا يكتمل الطلب إذا كانت قيمة المنتجات أقل منه.</small><small class="ferr"></small></div>
               </div>
             </div>
 
@@ -699,6 +705,25 @@
               <small class="ferr"></small>
             </div>
             <p class="sw-warn" id="shErr" hidden></p>
+          </div>
+
+          <div class="card" data-tab="shipping" id="pkCard">
+            <h3>الاستلام من المحل</h3>
+            <p class="s">خيار «استلام من المحل» في صفحة الدفع والتطبيق بدون رسوم توصيل وبدون عنوان.</p>
+            <div class="sw-row">
+              <div><b id="lblPk">تفعيل الاستلام من المحل</b><p>يظهر بجانب طرق التوصيل للدول المحددة.</p></div>
+              <button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblPk" id="pkEnabled"></button>
+            </div>
+            <div id="pkBody" hidden>
+              <div class="form-grid">
+                <div class="fld"><label for="pkTitle">اسم الخيار</label><input class="fi" id="pkTitle" name="pickup.title" maxlength="60" placeholder="استلام من المحل"><small class="ferr"></small></div>
+                <div class="fld"><label for="pkHours">أوقات الاستلام</label><input class="fi" id="pkHours" name="pickup.hours" maxlength="100" placeholder="يومياً 10 ص - 10 م"><small class="ferr"></small></div>
+                <div class="fld span2"><label for="pkAddress">عنوان المحل</label><input class="fi" id="pkAddress" name="pickup.address" maxlength="200" placeholder="الكويت، الشويخ، شارع …"><small class="ferr"></small></div>
+                <div class="fld span2"><label for="pkMap">رابط الموقع على الخريطة <span class="opt">(اختياري)</span></label><input class="fi ltr" id="pkMap" name="pickup.map_url" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"><small class="ferr"></small></div>
+                <div class="fld span2"><label for="pkNote">ملاحظة للعميل <span class="opt">(اختياري)</span></label><input class="fi" id="pkNote" name="pickup.note" maxlength="300" placeholder="نرسل لك رسالة عندما يكون طلبك جاهزاً للاستلام"><small class="ferr"></small></div>
+                <div class="fld span2"><label>الدول</label><div class="dh-checks" id="pkCountries"></div><small class="ferr" data-err="pickup.countries"></small></div>
+              </div>
+            </div>
           </div>
 
           <div class="card" data-tab="shipping" id="dhCard">
@@ -768,6 +793,13 @@
                 <p>عندما يبقى 5 قطع أو أقل يظهر تحت المنتج «آخر قطعة» أو «آخر 3 قطع» (في بطاقات المنتجات والبحث وصفحة المنتج). عند الإيقاف لا يظهر عدد القطع المتبقية، وتبقى «نفد من المخزون» كما هي.</p>
               </div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblLowStock" data-feat="low_stock"></button>
+            </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblQuestions">أسئلة وأجوبة المنتج</b>
+                <p>قسم «أسئلة عن المنتج» في صفحة المنتج وفي التطبيق: العميل المسجّل يسأل، وتجيب من صفحة «أسئلة المنتجات»، ويظهر السؤال مع الجواب للجميع.</p>
+              </div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblQuestions" data-feat="questions"></button>
             </div>
           </div>
 
@@ -1912,6 +1944,104 @@
         </div>
       </section>
 
+      <!-- طلبات الإرجاع والاستبدال — js/dashboard-returns.js -->
+      <section id="returns" class="view" hidden>
+        <div class="head mb">
+          <div><h2>الإرجاع والاستبدال</h2><p>طلبات العملاء لإرجاع أو استبدال منتجات من طلبات مكتملة، مع الصور والسبب</p></div>
+          <div class="tools"><button class="btn o" type="button" id="rtRefresh">تحديث</button></div>
+        </div>
+        <div class="card">
+          <div class="cu-tabs" id="rtTabs" role="tablist">
+            <button type="button" class="on" data-st="open">مفتوحة <b></b></button>
+            <button type="button" data-st="pending">قيد المراجعة <b></b></button>
+            <button type="button" data-st="completed">مكتملة <b></b></button>
+            <button type="button" data-st="rejected">مرفوضة <b></b></button>
+            <button type="button" data-st="all">الكل <b></b></button>
+          </div>
+          <ul class="rvd-rows" id="rtRows"></ul>
+          <div class="cat-empty" id="rtEmpty" hidden></div>
+          <nav class="pager" id="rtPager" aria-label="الصفحات"></nav>
+          <p class="save-msg" id="rtMsg" role="status"></p>
+        </div>
+        <form class="card" id="rtSettings" hidden novalidate>
+          <h3>إعدادات الإلغاء والإرجاع</h3>
+          <div class="sw-row"><div><b id="lblRtCancel">إلغاء الطلب من العميل</b><p>زر «إلغاء الطلب» في صفحة الطلب والتطبيق ما دام الطلب «تم الطلب» أو «معلّق» (قبل التجهيز والشحن). يرجع المخزون تلقائياً.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblRtCancel" id="rtCancel"></button></div>
+          <div class="sw-row"><div><b id="lblRtRet">طلب إرجاع أو استبدال</b><p>بعد اكتمال الطلب يستطيع العميل طلب إرجاع أو استبدال مع صور، وتراجعه أنت هنا.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblRtRet" id="rtReturns"></button></div>
+          <div class="fld" style="max-width:260px"><label for="rtDays">مدة الإرجاع بعد اكتمال الطلب (أيام)</label><input class="fi ltr" id="rtDays" type="number" min="1" max="365" value="14"></div>
+          <div class="ap-actions"><button type="submit" class="btn">حفظ</button><span class="save-msg" id="rtSetMsg" role="status"></span></div>
+        </form>
+      </section>
+
+      <!-- أسئلة المنتجات — js/dashboard-questions.js -->
+      <section id="questions" class="view" hidden>
+        <div class="head mb">
+          <div><h2>أسئلة المنتجات</h2><p>أسئلة العملاء عن المنتجات — جوابك يُنشر مع السؤال في صفحة المنتج ويصل العميل إشعار</p></div>
+          <div class="tools"><button class="btn o" type="button" id="pqRefresh">تحديث</button></div>
+        </div>
+        <p class="rvd-off" id="pqOff" hidden>⚠️ الأسئلة متوقفة حالياً في المتجر. فعّلها من <button type="button" class="link" data-v="settings">الإعدادات ← إعدادات أخرى</button>.</p>
+        <div class="card">
+          <div class="cu-tabs" id="pqTabs" role="tablist">
+            <button type="button" class="on" data-st="pending">بانتظار الرد <b></b></button>
+            <button type="button" data-st="published">منشورة <b></b></button>
+            <button type="button" data-st="hidden">مخفية <b></b></button>
+            <button type="button" data-st="all">الكل <b></b></button>
+          </div>
+          <div class="tools mb"><input class="fi grow" id="pqQ" type="search" placeholder="ابحث في السؤال أو اسم المنتج" aria-label="بحث في الأسئلة"></div>
+          <ul class="rvd-rows" id="pqRows"></ul>
+          <div class="cat-empty" id="pqEmpty" hidden></div>
+          <nav class="pager" id="pqPager" aria-label="الصفحات"></nav>
+          <p class="save-msg" id="pqMsg" role="status"></p>
+        </div>
+      </section>
+
+      <!-- التطبيق: تحديث إجباري/صيانة + نافذة إعلانية + إحصاءات — js/dashboard-appmanage.js -->
+      <section id="appmanage" class="view" hidden>
+        <div class="head mb">
+          <div><h2>التطبيق: تحكم وإحصاءات</h2><p>تحكم بتطبيق توباد على الجوال: التحديث الإجباري، وضع الصيانة، النافذة الإعلانية، وأرقام الاستخدام</p></div>
+          <div class="tools"><button class="btn o" type="button" id="amRefresh">تحديث</button></div>
+        </div>
+        <div class="ap-stats" id="amKpis"></div>
+        <div class="ap-grid">
+          <form class="card" id="amControl" novalidate>
+            <h3>التحديث الإجباري ووضع الصيانة</h3>
+            <div class="form-grid">
+              <div class="fld"><label for="amMin">أقل إصدار مسموح</label><input class="fi ltr" id="amMin" name="min_version" maxlength="20" placeholder="مثال 0.11.0"><small class="hint">الأقدم منه تظهر له شاشة «حدّث التطبيق» ولا يكمل.</small><small class="ferr"></small></div>
+              <div class="fld"><label for="amLatest">أحدث إصدار</label><input class="fi ltr" id="amLatest" name="latest_version" maxlength="20" placeholder="مثال 0.12.0"><small class="hint">الأقدم منه يظهر له اقتراح تحديث يمكن تخطيه.</small><small class="ferr"></small></div>
+              <div class="fld span2"><label for="amUpdMsg">رسالة التحديث</label><input class="fi" id="amUpdMsg" name="update_message" maxlength="300" placeholder="نسخة جديدة فيها مميزات وتحسينات، حدّث الآن."><small class="ferr"></small></div>
+            </div>
+            <div class="sw-row"><div><b id="lblAmMaint">وضع الصيانة</b><p>يغلق التطبيق مؤقتاً برسالة لكل العملاء (الموقع يبقى يعمل).</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblAmMaint" id="amMaint"></button></div>
+            <div class="fld"><label for="amMaintMsg">رسالة الصيانة</label><input class="fi" id="amMaintMsg" name="maintenance_message" maxlength="300" placeholder="نعمل على تحسين التطبيق، نعود قريباً."><small class="ferr"></small></div>
+            <p class="hint" id="amVersions"></p>
+            <div class="ap-actions"><button type="submit" class="btn">حفظ</button><span class="save-msg" id="amCtlMsg" role="status"></span></div>
+          </form>
+          <form class="card" id="amPopup" novalidate>
+            <h3>النافذة الإعلانية عند فتح التطبيق</h3>
+            <div class="sw-row"><div><b id="lblAmPop">تفعيل النافذة</b><p>صورة عرض تظهر للعميل عند فتح التطبيق، مع زر يفتح الرابط.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblAmPop" id="amPopOn"></button></div>
+            <div class="am-pop">
+              <div class="am-pop-img" id="amPopImg"><span>بدون صورة</span></div>
+              <div class="am-pop-f">
+                <div class="ap-actions"><button type="button" class="btn o" id="amPopPick">اختيار صورة</button><button type="button" class="btn o danger-o" id="amPopClear">إزالة</button></div>
+                <small class="hint">المقاس المقترح 1080×1350 (عمودي 4:5).</small><small class="ferr" data-err="image"></small>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="fld"><label for="amPopLink">الرابط عند الضغط</label><input class="fi ltr" id="amPopLink" name="link" maxlength="300" placeholder="/deals أو /p/اسم-المنتج"><small class="ferr"></small></div>
+              <div class="fld"><label for="amPopBtn">نص الزر</label><input class="fi" id="amPopBtn" name="button" maxlength="30" placeholder="تسوّق الآن"><small class="ferr"></small></div>
+              <div class="fld"><label for="amPopFreq">مرات الظهور</label><select class="fi" id="amPopFreq" name="frequency"><option value="once">مرة واحدة لكل عميل</option><option value="daily">مرة كل يوم</option><option value="always">كل مرة يفتح التطبيق</option></select></div>
+              <div class="fld"></div>
+              <div class="fld"><label for="amPopFrom">يبدأ <span class="opt">(اختياري)</span></label><input class="fi ltr" id="amPopFrom" name="starts_at" type="datetime-local"><small class="ferr"></small></div>
+              <div class="fld"><label for="amPopTo">ينتهي <span class="opt">(اختياري)</span></label><input class="fi ltr" id="amPopTo" name="ends_at" type="datetime-local"><small class="ferr"></small></div>
+            </div>
+            <small class="hint">التواريخ بتوقيت الكويت. تغيير الصورة أو الرابط يُظهر النافذة من جديد حتى لمن شاهدها.</small>
+            <div class="ap-actions"><button type="submit" class="btn">حفظ</button><span class="save-msg" id="amPopMsg" role="status"></span></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>إحصاءات التطبيق</h3>
+          <div class="am-stats" id="amStats"><p class="hint">جارٍ التحميل…</p></div>
+        </div>
+      </section>
+
       <!-- إشعارات تطبيق الجوال -->
       <section id="apppush" class="view" hidden>
         <div class="head mb">
@@ -2048,6 +2178,10 @@
           <div class="sw-row">
             <div><b id="lblApStock">«أعلمني عند التوفر» بإشعار على الجوال</b><p>في التطبيق يضغط العميل «أعلمني عند التوفر» على المنتج النافد، فيصله إشعار أول ما ترجع الكمية (مرة واحدة).</p></div>
             <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblApStock" id="apStock"></button>
+          </div>
+          <div class="sw-row">
+            <div><b id="lblApDrop">تنبيه نزول السعر للمفضلة</b><p>إذا نزل سعر منتج في مفضلة العميل بالتطبيق (1% أو أكثر) يصله إشعار «نزل السعر!» مرة واحدة لكل نزول، من 10 صباحاً إلى 10 مساءً.</p></div>
+            <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblApDrop" id="apPriceDrop"></button>
           </div>
 
           <div class="ap-files">
@@ -2508,12 +2642,15 @@
 <script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
 <script src="js/dashboard-reviews.js"></script>
+<script src="js/dashboard-questions.js"></script>
+<script src="js/dashboard-returns.js"></script>
 <script src="js/dashboard-coupons.js"></script>
 <script src="js/dashboard-slider.js"></script>
 <script src="js/dashboard-activity.js"></script>
 <script src="js/dashboard-product-page.js"></script>
 <script src="js/dashboard-notifications.js"></script>
 <script src="js/dashboard-apppush.js"></script>
+<script src="js/dashboard-appmanage.js"></script>
 <script src="js/dashboard-backups.js"></script>
 <script src="js/dashboard-security.js"></script>
 <script src="js/dashboard-bio.js"></script>

@@ -41,12 +41,14 @@
     $('pdOld').hidden = false; $('pdOld').textContent = kwd(p.old);
     $('pdOff').hidden = false; $('pdOff').innerHTML = `خصم <bdi dir="ltr">${off}%</bdi>`;
   }
+  // الحجز المسبق: المنتج النافد يُطلب الآن ويُشحن عند توفره
+  const pre = p.stock === 0 && !!x.preorder;
   // «آخر قطعة / متبقي 3 قطع» يمكن إيقافه من لوحة التحكم ← الإعدادات
   function drawStock() {
     const low = p.stock > 0 && p.stock <= 5 && !document.documentElement.classList.contains('no-low-stock');
-    const stockText = p.stock === 0 ? 'غير متوفر حالياً' : low ? (p.stock === 1 ? 'آخر قطعة متبقية' : `متبقي ${p.stock} قطع فقط`) : 'متوفر في المخزون';
+    const stockText = p.stock === 0 ? (pre ? 'متاح للحجز المسبق' + (x.preorder_note ? ' — ' + x.preorder_note : '') : 'غير متوفر حالياً') : low ? (p.stock === 1 ? 'آخر قطعة متبقية' : `متبقي ${p.stock} قطع فقط`) : 'متوفر في المخزون';
     $('pdStock').textContent = `● ${stockText}`;
-    $('pdStock').className = `pd-stock ${p.stock === 0 ? 'out' : low ? 'low' : 'in'}`;
+    $('pdStock').className = `pd-stock ${p.stock === 0 ? (pre ? 'low' : 'out') : low ? 'low' : 'in'}`;
   }
   drawStock();
   document.addEventListener('store:status', drawStock);
@@ -59,7 +61,7 @@
   document.querySelector('.pd-tabs [data-tab="specs"]').hidden = !specs.length;
 
   // ===== الكمية والشراء =====
-  const maxQty = Math.max(1, Math.min(p.stock || 1, 10));
+  const maxQty = pre ? 5 : Math.max(1, Math.min(p.stock || 1, 10));
   let qty = 1;
   function setQty(n) {
     qty = Math.max(1, Math.min(n, maxQty));
@@ -72,11 +74,14 @@
   setQty(1);
 
   const addBtn = $('pdAdd'), nowBtn = $('pdNow');
-  if (p.stock === 0) {
+  if (pre) {
+    addBtn.textContent = 'احجز الآن';
+    nowBtn.textContent = 'احجز واطلب الآن';
+  } else if (p.stock === 0) {
     [addBtn, nowBtn, $('pdPlus'), $('pdMinus')].forEach(b => { b.disabled = true; });
     addBtn.textContent = 'غير متوفر';
   }
-  const addAll = () => { for (let i = 0; i < qty; i++) Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old }); };
+  const addAll = () => { for (let i = 0; i < qty; i++) Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old, ...(pre ? { preorder: true } : {}) }); };
   const addLabel = addBtn.innerHTML;
   addBtn.addEventListener('click', () => {
     if (addBtn.classList.contains('loading') || document.body.classList.contains('purchase-off')) return;
@@ -342,7 +347,7 @@
   // ===== «أعلمني عند التوفر»: للمنتج النافد فقط، ويُفعّل من الإعدادات ← إعدادات أخرى =====
   const nf = $('pdNotify');
   function showNotify(st) {
-    if (!st || st.back_in_stock === false || p.stock !== 0) return;
+    if (!st || st.back_in_stock === false || p.stock !== 0 || pre) return;
     nf.hidden = false;
     if (window.Customer && window.Customer.email && !$('pdNotifyEmail').value) $('pdNotifyEmail').value = window.Customer.email;
   }

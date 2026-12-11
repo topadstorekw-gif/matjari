@@ -122,3 +122,16 @@
   يقرأ resources/changelog.json. **مع كل تحديث للمتجر أو للتطبيق أضف مدخلاً في أول entries**: {id, date YYYY-MM-DD, type store|app, version (للتطبيق),
   title, items[] (بلغة بسيطة للمالك), migration (true إذا يحتاج «تحديث الآن»), needs?, built (للتطبيق: false حتى تُبنى النسخة ثم true), ask (للتطبيق: نص الطلب
   الجاهز لبناء النسخة)، commit}. الأحدث أولاً (اختبار ChangelogTest يتحقق). تحديثات التطبيق تُكتب هنا أيضاً (في مستودع المتجر) لأن المالك يراها في اللوحة.
+- دفعة ديسمبر 2026 (migration questions_returns_preorder):
+  أسئلة المنتجات: جدول product_questions، ProductQuestionController (GET/POST api/products/{id}/questions، السؤال للعميل المسجّل، 5 أسئلة معلقة كحد)،
+  Admin\QuestionController + public/js/dashboard-questions.js (#questions)، public/js/product-questions.js في صفحة المنتج، features.questions.
+  الإلغاء والإرجاع: App\Services\OrderRequests (الإلغاء في new|on_hold يرجع المخزون؛ الإرجاع بعد completed خلال orders.returns_days، طلب نشط واحد، 3 صور
+  عبر ImageUploader 'returns')، OrderActionsController (GET orders/reasons، POST orders/cancel و orders/return بمفتاح الطلب n/k)، present() فيه
+  can_cancel/can_return/return_until/returns/cancel_reason/source. اللوحة Admin\ReturnController + dashboard-returns.js (#returns + إعدادات orders).
+  الاستلام من المحل: Settings pickup (ShippingController::calculate يضيف خيار id=pickup بسعر 0؛ الطلب بـ delivery=pickup بدون عنوان، address.pickup=true).
+  الحد الأدنى: shipping.kw.min_order / countries.*.min_order ← Settings::minOrder، الطلب يفشل بـ code=min_order، settings/public.min_order.
+  الحجز المسبق: products.preorder/preorder_note، order_items.preorder (لا يُخصم/يُرجع مخزون: OrderStock::ofOrder)، Catalog::preorderCol() في قوائم المنتجات.
+  التطبيق: orders.source (android|ios من رأس X-App-Platform) و app_device_id (device_token)، app_favorites + POST app/favorites {token, ids} و AppPush::runPriceDrops
+  (نزول ≥1%، 10ص–10م، app_push.price_drop)، Settings app_control (min/latest_version, maintenance) و app_popup ← settings/public.app و app_popup،
+  Admin\AppManageController (admin/app-manage + control/popup/stats) + dashboard-appmanage.js (#appmanage). اختبار OrderRequestsTest.
+  مراقبة الموقع: .github/workflows/uptime.yml في مستودع التطبيق العام (كل 10 دقائق على /api/health، الفشل = بريد GitHub، ntfy اختياري بسر NTFY_TOPIC).

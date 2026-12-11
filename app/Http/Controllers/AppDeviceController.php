@@ -94,4 +94,39 @@ class AppDeviceController extends Controller
 
         return response()->json(['message' => 'تم! سيصلك إشعار على جوالك أول ما يتوفر المنتج.']);
     }
+
+    /**
+     * POST /api/app/favorites {token, ids: [product_id, ...]} — مفضلة الجهاز كاملة (تنبيه نزول السعر + الإحصاءات)
+     * السعر الحالي يُحفظ عند الإضافة، والتنبيه يُرسل إذا نزل عنه
+     */
+    public function favorites(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'token' => ['required', 'string', 'min:20', 'max:255'],
+            'ids' => ['present', 'array', 'max:500'],
+            'ids.*' => ['integer'],
+        ]);
+        if (! Schema::hasTable('app_favorites')) {
+            return response()->json(['ok' => false]);
+        }
+        $device = DB::table('app_devices')->where('token', $d['token'])->value('id');
+        if (! $device) {
+            return response()->json(['error' => ['message' => 'الجهاز غير مسجّل.', 'code' => 'no_device']], 422);
+        }
+        $ids = array_values(array_unique(array_map('intval', $d['ids'])));
+        DB::table('app_favorites')->where('device_id', $device)->when($ids, fn ($q) => $q->whereNotIn('product_id', $ids))->delete();
+        if ($ids) {
+            $have = DB::table('app_favorites')->where('device_id', $device)->pluck('product_id')->all();
+            $new = array_diff($ids, $have);
+            if ($new) {
+                $prices = DB::table('products as p')
+                    ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+                    ->whereIn('p.id', $new)->pluck('v.price', 'p.id');
+                DB::table('app_favorites')->insertOrIgnore(collect($new)->filter(fn ($id) => isset($prices[$id]))
+                    ->map(fn ($id) => ['device_id' => $device, 'product_id' => $id, 'price_seen' => $prices[$id], 'created_at' => now()])->values()->all());
+            }
+        }
+
+        return response()->json(['ok' => true, 'count' => count($ids)]);
+    }
 }
