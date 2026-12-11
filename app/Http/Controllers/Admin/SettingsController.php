@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /** إعدادات المتجر في لوحة التحكم */
@@ -29,6 +30,7 @@ class SettingsController extends Controller
             'store_status' => $this->settings->get('store_status'),
             'features' => $this->settings->get('features') + ['waiting_alerts' => Schema::hasTable('stock_alerts') ? DB::table('stock_alerts')->count() : 0],
             'shipping' => $this->settings->get('shipping'),
+            'delivery_hours' => $this->settings->get('delivery_hours'),
             'country_names' => Settings::COUNTRY_NAMES,
             'mail' => $this->mailPublic(),
         ]);
@@ -174,7 +176,23 @@ class SettingsController extends Controller
             'shipping.countries.*.per_kg' => ['required', 'numeric', 'min:0', 'max:1000'],
             'shipping.countries.*.eta' => ['nullable', 'string', 'max:60'],
             'shipping.countries.*.free_over' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            // تنبيه خارج أوقات عمل التوصيل
+            'delivery_hours' => ['sometimes', 'array'],
+            'delivery_hours.enabled' => ['required_with:delivery_hours', 'boolean'],
+            'delivery_hours.from' => ['required_with:delivery_hours', 'date_format:H:i'],
+            'delivery_hours.to' => ['required_with:delivery_hours', 'date_format:H:i', 'different:delivery_hours.from'],
+            'delivery_hours.message' => ['required_if:delivery_hours.enabled,true', 'nullable', 'string', 'max:300'],
+            'delivery_hours.countries' => ['nullable', 'array'],
+            'delivery_hours.countries.*' => ['string', Rule::in(array_keys(Settings::COUNTRY_NAMES))],
+            'delivery_hours.show_cart' => ['sometimes', 'boolean'],
+            'delivery_hours.show_checkout' => ['sometimes', 'boolean'],
         ], [
+            'delivery_hours.from.*' => 'اختر وقت البداية.',
+            'delivery_hours.to.date_format' => 'اختر وقت النهاية.',
+            'delivery_hours.to.required_with' => 'اختر وقت النهاية.',
+            'delivery_hours.to.different' => 'وقت النهاية يجب أن يختلف عن وقت البداية.',
+            'delivery_hours.message.required_if' => 'اكتب نص التنبيه.',
+            'delivery_hours.message.max' => 'النص طويل جداً (300 حرف كحد أقصى).',
             'store_status.*.max' => 'الرسالة طويلة جداً (300 حرف كحد أقصى).',
             'mail.host.regex' => 'اسم الخادم غير صحيح، مثل: smtp.gmail.com',
             'mail.port.*' => 'رقم المنفذ غير صحيح (مثل 587 أو 465).',
@@ -260,6 +278,19 @@ class SettingsController extends Controller
             ]);
         }
 
+        if (isset($data['delivery_hours'])) {
+            $dh = $data['delivery_hours'];
+            $this->settings->set('delivery_hours', [
+                'enabled' => (bool) $dh['enabled'],
+                'from' => $dh['from'],
+                'to' => $dh['to'],
+                'message' => trim((string) ($dh['message'] ?? '')) ?: Settings::DEFAULTS['delivery_hours']['message'],
+                'countries' => array_values(array_unique($dh['countries'] ?? [])),
+                'show_cart' => (bool) ($dh['show_cart'] ?? true),
+                'show_checkout' => (bool) ($dh['show_checkout'] ?? true),
+            ]);
+        }
+
         Site::flush();
         // سجل العمليات: من غيّر الإعدادات ومتى
         DB::table('audit_log')->insert([
@@ -276,6 +307,7 @@ class SettingsController extends Controller
             'store_status' => $status ?? $this->settings->get('store_status'),
             'features' => $this->settings->get('features') + ['waiting_alerts' => DB::table('stock_alerts')->count()],
             'shipping' => $shipping ?? $this->settings->get('shipping'),
+            'delivery_hours' => $this->settings->get('delivery_hours'),
             'country_names' => Settings::COUNTRY_NAMES,
             'mail' => $this->mailPublic(),
             'message' => 'تم حفظ الإعدادات.',

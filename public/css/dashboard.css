@@ -1602,3 +1602,11 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .cp-more .hint { margin: 6px 0; display: block; }
 .cp-sum { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--bbg); color: var(--b); font-size: 13px; font-weight: 700; }
 @media (max-width: 600px) { .cp-kind { grid-template-columns: 1fr; } }
+
+/* أوقات عمل التوصيل (الإعدادات ← الشحن) */
+.dh-body { padding-top: 14px; border-top: 1px solid var(--line); }
+.dh-checks { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.dh-prev { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5c26b; color: #7a4a00; font-size: 13px; font-weight: 600; }
+.dh-prev:empty { display: none; }
+:root[data-theme="dark"] .dh-prev { background: #3a2a12; border-color: #7a5a20; color: #fbd38d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dh-prev { background: #3a2a12; border-color: #7a5a20; color: #fbd38d; } }

@@ -92,6 +92,11 @@ class StoreHomeController extends Controller
             $tpl = str_replace('<form class="coupon" id="couponForm" novalidate>', '<form class="coupon" id="couponForm" novalidate hidden>', $tpl);
         }
 
+        // تنبيه خارج أوقات عمل التوصيل أعلى السلة والدفع (الإعدادات ← الشحن)
+        if (in_array($page, ['cart', 'checkout'], true) && ($banner = app(\App\Services\DeliveryHours::class)->banner($page)) !== '') {
+            $tpl = preg_replace('~(<nav class="crumbs"[^>]*>.*?</nav>)~s', '$1'."\n    ".str_replace(['\\', '$'], ['\\\\', '\\$'], $banner), $tpl, 1);
+        }
+
         return $this->html(Seo::inject($tpl, Seo::head($title, null, null, false)))->header('Cache-Control', 'no-cache');
     }
 

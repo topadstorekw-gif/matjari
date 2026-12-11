@@ -2390,3 +2390,8 @@ a.hero-btn { display: inline-flex; align-items: center; }
 /* العرض التلقائي في السلة وصفحة الدفع */
 .offer-msg { margin: 10px 0 0; padding: 9px 12px; border-radius: 8px; background: #fff7e6; border: 1px dashed #f0b44c; color: #7a4a00; font-size: 13px; line-height: 1.6; }
 .offer-msg b { color: #b25e00; }
+
+/* تنبيه خارج أوقات عمل التوصيل (السلة والدفع) */
+.dh-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5c26b; color: #7a4a00; font-size: 14px; font-weight: 600; line-height: 1.6; }
+.dh-notice[hidden] { display: none; }
+.dh-notice svg { width: 20px; height: 20px; flex: none; margin-top: 1px; fill: none; stroke: #c77700; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

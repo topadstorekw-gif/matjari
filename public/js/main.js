@@ -809,3 +809,21 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {
   }).catch(() => section?.remove());
 })();
 
+
+// تنبيه «خارج أوقات عمل التوصيل» أعلى السلة والدفع: يرسمه الخادم، وهنا يتبع الدولة المختارة ويتغير عند انتهاء/بدء الفترة والصفحة مفتوحة
+(function () {
+  const el = document.getElementById('dhNotice');
+  if (!el) return;
+  const list = (el.dataset.countries || '').split(',').filter(Boolean);
+  let active = el.dataset.active === '1', country = null;
+  const draw = () => {
+    let c = country;
+    if (!c) { try { c = sessionStorage.getItem('cart-country'); } catch (e) { /* */ } }
+    c = c || 'KW';
+    el.hidden = !(active && (!list.length || list.includes(c)));
+  };
+  window.DeliveryNotice = { setCountry(c) { country = c; draw(); } };
+  draw();
+  const flip = Number(el.dataset.flip) || 0;
+  if (flip > 0 && flip < 86400 * 2) setTimeout(() => { active = !active; draw(); }, flip * 1000 + 500);
+})();

@@ -166,6 +166,38 @@
   });
   $('shCountries').addEventListener('input', updateExamples);
 
+  // ===== أوقات عمل التوصيل =====
+  const dhLabel = hm => { const [h, m] = (hm || '0:0').split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
+  const dhMin = hm => { const [h, m] = (hm || '0:0').split(':').map(Number); return h * 60 + m; };
+  function dhNowKw() { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuwait', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value])); return `${p.hour}:${p.minute}`; }
+  function dhPreview() {
+    const on = isOn($('dhEnabled'));
+    $('dhBody').hidden = !on;
+    const f = $('dhFrom').value, t = $('dhTo').value, now = dhNowKw();
+    const fm = dhMin(f), tm = dhMin(t), n = dhMin(now);
+    const inside = fm !== tm && (fm < tm ? n >= fm && n < tm : n >= fm || n < tm);
+    $('dhNow').textContent = !on ? 'متوقف — لا يظهر أي تنبيه.' : `الآن ${dhLabel(now)} بتوقيت الكويت: التنبيه ${inside ? 'ظاهر للعملاء' : 'مخفي (داخل أوقات العمل)'}. يظهر من ${dhLabel(f)} إلى ${dhLabel(t)}.`;
+    $('dhPrev').textContent = on ? '🕒 ' + $('dhMsg').value.replaceAll('{from}', dhLabel(f)).replaceAll('{to}', dhLabel(t)) : '';
+  }
+  function fillDh(d, names) {
+    if (!d) return;
+    setToggle($('dhEnabled'), !!d.enabled);
+    $('dhFrom').value = d.from || '23:00'; $('dhTo').value = d.to || '14:00';
+    $('dhMsg').value = d.message || '';
+    $('dhCart').checked = d.show_cart !== false; $('dhCheckout').checked = d.show_checkout !== false;
+    const sel = d.countries || [];
+    $('dhCountries').innerHTML = Object.entries(names || countryNames || {}).map(([c, n]) => `<label class="chk-row"><input type="checkbox" value="${c}"${sel.includes(c) ? ' checked' : ''}> ${n}</label>`).join('');
+    applyReadonly();
+    dhPreview();
+  }
+  $('dhEnabled').addEventListener('click', () => { if (!canEdit) return; setToggle($('dhEnabled'), !isOn($('dhEnabled'))); dhPreview(); settingsMsg('لديك تغييرات غير محفوظة.'); });
+  $('dhCard').addEventListener('input', dhPreview);
+  const dhPayload = () => ({
+    enabled: isOn($('dhEnabled')), from: $('dhFrom').value, to: $('dhTo').value, message: $('dhMsg').value.trim(),
+    countries: [...$('dhCountries').querySelectorAll(':checked')].map(i => i.value),
+    show_cart: $('dhCart').checked, show_checkout: $('dhCheckout').checked
+  });
+
   function fillSettings({ store, customer_accounts: acc, store_status: st, shipping, country_names: names }) {
     $('sNameAr').value = store.name_ar || '';
     $('sNameEn').value = store.name_en || '';
@@ -181,6 +213,7 @@
       updateStatus();
     }
     if (shipping) { countryNames = names || countryNames; fillShipping(shipping); }
+    fillDh(arguments[0].delivery_hours, names);
     fillFeatures(arguments[0].features);
     if (arguments[0].mail) fillMail(arguments[0].mail);
     applyReadonly();
@@ -227,6 +260,7 @@
       store_status: { ...Object.fromEntries(stToggles.map(b => [b.dataset.st, isOn(b)])), site_message: $('stSiteMsg').value.trim(), purchase_message: $('stBuyMsg').value.trim() },
       features: Object.fromEntries(featToggles.map(b => [b.dataset.feat, isOn(b)])),
       shipping: shippingPayload(),
+      delivery_hours: dhPayload(),
       mail: { host: $('mHost').value.trim(), port: $('mPort').value ? Number($('mPort').value) : null, encryption: $('mEnc').value, username: $('mUser').value.trim(), password: $('mPass').value, from_address: $('mFrom').value.trim(), from_name: $('mFromName').value.trim() }
     };
     $('shErr').hidden = true;

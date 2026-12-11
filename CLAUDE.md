@@ -90,3 +90,8 @@
   OrderController::store يعيد التحقق داخل المعاملة مع قفل الكوبون؛ orders.coupon_code = الكود أو اسم العرض التلقائي. اللوحة: Admin\CouponController
   (admin/coupons + products picker + settings؛ التعديل للمالك والمدير؛ التواريخ بتوقيت الكويت تُحفظ UTC) + public/js/dashboard-coupons.js
   (قسم #coupons: تبويبات الحالة، إحصاءات الاستخدام من الطلبات، نسخة مكررة). اختبار CouponsTest.
+- تنبيه خارج أوقات عمل التوصيل: Settings «delivery_hours» (enabled, from, to بصيغة H:i بتوقيت الكويت ويمكن أن تعبر منتصف الليل — الافتراضي 23:00←14:00،
+  message مع {from} {to}، countries فارغة = الكل، show_cart, show_checkout). App\Services\DeliveryHours (inWindow/secondsToFlip/state/banner):
+  StoreHomeController::private يحقن div#dhNotice بعد .crumbs في cart/checkout (من الخادم بدون وميض؛ data-active/data-flip/data-countries)،
+  و main.js يطبّق الدولة (sessionStorage cart-country أو window.DeliveryNotice.setCountry من checkout.js) ويقلب الظهور عند انتهاء الفترة.
+  اللوحة: الإعدادات ← الشحن ← بطاقة #dhCard (ضمن حفظ الإعدادات العام، PUT admin/settings delivery_hours اختياري). اختبار DeliveryHoursTest. بدون migrations.

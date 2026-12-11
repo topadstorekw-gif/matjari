@@ -45,6 +45,7 @@
     $('coArea').placeholder = { KW: 'مثال: السالمية', SA: 'مثال: حي العليا', AE: 'مثال: البرشاء', QA: 'مثال: الدفنة', OM: 'مثال: الخوير' }[code];
     $('coCity').placeholder = { SA: 'مثال: الرياض', AE: 'مثال: دبي', QA: 'مثال: الدوحة', OM: 'مثال: مسقط' }[code] || '';
     $('govField').classList.remove('invalid');
+    window.DeliveryNotice?.setCountry(code);
   }
   country.addEventListener('change', () => { applyCountry(); quote(); drawPayments(); });
 

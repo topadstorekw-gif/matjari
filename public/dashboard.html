@@ -690,6 +690,49 @@
             <p class="sw-warn" id="shErr" hidden></p>
           </div>
 
+          <div class="card" data-tab="shipping" id="dhCard">
+            <h3>أوقات عمل التوصيل</h3>
+            <p class="s">تنبيه أعلى صفحة السلة وصفحة الدفع يظهر فقط خارج أوقات عمل التوصيل (بتوقيت الكويت)، ويختفي تلقائياً في أوقات العمل.</p>
+            <div class="sw-row">
+              <div><b id="lblDh">تفعيل التنبيه</b><p id="dhNow"></p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblDh" id="dhEnabled"></button>
+            </div>
+            <div class="dh-body" id="dhBody">
+              <div class="form-grid">
+                <div class="fld">
+                  <label for="dhFrom">يظهر التنبيه من الساعة</label>
+                  <input class="fi ltr" id="dhFrom" type="time" name="delivery_hours.from" value="23:00">
+                  <small class="ferr"></small>
+                </div>
+                <div class="fld">
+                  <label for="dhTo">إلى الساعة</label>
+                  <input class="fi ltr" id="dhTo" type="time" name="delivery_hours.to" value="14:00">
+                  <small class="hint">يمكن أن تعبر منتصف الليل، مثل 11:00 م ← 2:00 م من اليوم التالي.</small>
+                  <small class="ferr"></small>
+                </div>
+                <div class="fld span2">
+                  <label for="dhMsg">نص التنبيه</label>
+                  <textarea class="fi" id="dhMsg" name="delivery_hours.message" rows="2" maxlength="300"></textarea>
+                  <small class="hint">يمكنك كتابة {from} و {to} ليظهر وقت البداية والنهاية، مثل: «التوصيل يبدأ الساعة {to}».</small>
+                  <small class="ferr"></small>
+                </div>
+                <div class="fld span2">
+                  <label>الدول التي يظهر فيها التنبيه <span class="opt">(بدون تحديد = كل الدول)</span></label>
+                  <div class="dh-checks" id="dhCountries"></div>
+                  <small class="ferr" data-err="delivery_hours.countries"></small>
+                </div>
+                <div class="fld span2">
+                  <label>يظهر في</label>
+                  <div class="dh-checks">
+                    <label class="chk-row"><input type="checkbox" id="dhCart" checked> صفحة السلة</label>
+                    <label class="chk-row"><input type="checkbox" id="dhCheckout" checked> صفحة إتمام الطلب</label>
+                  </div>
+                </div>
+              </div>
+              <p class="dh-prev" id="dhPrev" role="note"></p>
+            </div>
+          </div>
+
           <div class="card" data-tab="general">
             <h3>إعدادات أخرى</h3>
             <p class="s">خيارات إضافية للمتجر</p>
