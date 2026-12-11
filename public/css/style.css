@@ -2446,10 +2446,28 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .hs-dots button[aria-current="true"]::before { width: 20px; background: var(--accent); }
 .hs-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
 
+/* حركات الانتقال (لوحة التحكم ← السلايدر): slider.js يضع --p (موضع الشريحة -1..1) و --a (قيمته المطلقة) لكل شريحة */
+.hs-slide { position: relative; }
+.hs-track { isolation: isolate; }
+.hs:not([data-effect="slide"]) .hs-slide picture { will-change: transform, opacity; transform-origin: center; }
+/* تلاشي: الصور ثابتة في مكانها وتتلاشى واحدة في الأخرى */
+.hs[data-effect="fade"] .hs-slide picture { transform: translateX(calc(var(--p, 0) * -100%)); opacity: calc(1 - var(--a, 0)); }
+/* تكبير: الشريحة الخارجة تكبر وتختفي، والداخلة تصغر لمكانها */
+.hs[data-effect="zoom"] .hs-slide { overflow: hidden; }
+.hs[data-effect="zoom"] .hs-slide picture { transform: scale(calc(1 + var(--a, 0) * .3)); opacity: calc(1 - var(--a, 0) * .7); }
+/* عمق: الصورة تتحرك أبطأ من إطارها */
+.hs[data-effect="parallax"] .hs-slide { overflow: hidden; }
+.hs[data-effect="parallax"] .hs-slide picture { transform: translateX(calc(var(--p, 0) * -55%)); }
+/* مكعب ثلاثي الأبعاد: كل شريحة تدور حول حافتها القريبة من الوسط */
+.hs[data-effect="cube"] .hs-slide picture { transform-origin: var(--o, 50%) 50%; transform: perspective(1100px) rotateY(calc(var(--p, 0) * 70deg)); filter: brightness(calc(1 - var(--a, 0) * .45)); }
+/* بطاقات: الشرائح الجانبية تصغر بزوايا دائرية */
+.hs[data-effect="cards"] .hs-slide picture { transform: scale(calc(1 - var(--a, 0) * .22)); border-radius: calc(var(--a, 0) * 28px); overflow: hidden; opacity: calc(1 - var(--a, 0) * .35); }
+
 /* الجوال والتابلت: السلايدر بعرض الشاشة كاملاً (من الحافة للحافة) ملاصقاً للشريط العلوي وللقسم الذي تحته، والنقاط فوق الصورة */
 @media (max-width: 1023px) {
-  .hs { max-width: none; margin: 0; padding: 0; }
-  .hs-frame { aspect-ratio: 1200 / 450; border-radius: 0; box-shadow: none; }
+  /* الظل أسفل السلايدر من لوحة التحكم (--hs-sh)؛ z-index حتى يظهر فوق القسم الذي تحته */
+  .hs { max-width: none; margin: 0; padding: 0; position: relative; z-index: 1; }
+  .hs-frame { aspect-ratio: 1200 / 450; border-radius: 0; box-shadow: var(--hs-sh, none); }
   .hs-arrow { width: 40px; height: 40px; }
   .hs-dots { bottom: 8px; }
   /* شريحة بدون صورة تابلت: صورة الكمبيوتر كاملة بدون قص */
@@ -2468,4 +2486,4 @@ a.hero-btn { display: inline-flex; align-items: center; }
 @media (min-width: 600px) { .hs-slide[data-fit-m]:not([data-fit-t]) { background: #dfe3e3; } }
 /* اللمس: السحب بالإصبع بدل الأسهم */
 @media (hover: none) { .hs-arrow { display: none; } }
-@media (prefers-reduced-motion: reduce) { .hs-track { scroll-behavior: auto; } .hs-arrow, .hs-dots button::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hs-track { scroll-behavior: auto; } .hs-slide picture { transform: none !important; opacity: 1 !important; filter: none !important; } .hs-arrow, .hs-dots button::before { transition: none; } }

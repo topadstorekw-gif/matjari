@@ -23,6 +23,37 @@ class HomeSlider
 
     public const MAX = 10;
 
+    /** حركات الانتقال بين الشرائح (يختارها المدير) */
+    public const EFFECTS = [
+        'slide' => 'انزلاق',
+        'fade' => 'تلاشي',
+        'zoom' => 'تكبير وتصغير',
+        'parallax' => 'عمق (Parallax)',
+        'cube' => 'مكعب ثلاثي الأبعاد',
+        'cards' => 'بطاقات',
+    ];
+
+    /** ظل أسفل السلايدر (الجوال والتابلت): القوة 0-100 واللون → قيمة box-shadow */
+    public static function shadowCss(array $sh): string
+    {
+        if (empty($sh['enabled'])) {
+            return 'none';
+        }
+        $k = max(0, min(100, (int) ($sh['strength'] ?? 40))) / 100;
+        $hex = preg_match('/^#[0-9a-f]{6}$/i', (string) ($sh['color'] ?? '')) ? $sh['color'] : '#0f1111';
+        [$r, $g, $b] = sscanf($hex, '#%02x%02x%02x');
+        $y = round(2 + $k * 14);
+        $blur = round(6 + $k * 30);
+        $a = round(0.08 + $k * 0.55, 2);
+
+        return "0 {$y}px {$blur}px -".round($y / 3)."px rgba($r,$g,$b,$a)";
+    }
+
+    public static function effect(?string $e): string
+    {
+        return isset(self::EFFECTS[$e]) ? $e : 'slide';
+    }
+
     public function __construct(private Settings $settings) {}
 
     public function config(): array
@@ -85,7 +116,7 @@ class HomeSlider
     {
         $c = $this->config();
 
-        return ['autoplay' => (bool) $c['autoplay'], 'interval' => (int) $c['interval'], 'sizes' => array_map(fn ($s) => ['w' => $s['w'], 'h' => $s['h']], self::SIZES),
+        return ['autoplay' => (bool) $c['autoplay'], 'interval' => (int) $c['interval'], 'effect' => self::effect($c['effect'] ?? null), 'sizes' => array_map(fn ($s) => ['w' => $s['w'], 'h' => $s['h']], self::SIZES),
             'slides' => array_map(fn ($s) => ['image' => array_map(fn ($i) => url($i['url']), $s['image']), 'alt' => $s['alt'], 'link' => $s['href']], $this->slides())];
     }
 
@@ -134,7 +165,7 @@ class HomeSlider
               .'<div class="hs-dots" role="group" aria-label="اختيار الشريحة">'.implode('', array_map(fn ($i) => '<button type="button" aria-label="الشريحة '.($i + 1).'"'.($i === 0 ? ' aria-current="true"' : '').'></button>', range(0, $n - 1))).'</div>'
             : '';
 
-        return '<section class="hs" id="homeSlider" aria-roledescription="سلايدر" aria-label="العروض" data-autoplay="'.(! empty($c['autoplay']) && $n > 1 ? max(3, min(15, (int) $c['interval'])) : 0).'">'
+        return '<section class="hs" id="homeSlider" aria-roledescription="سلايدر" aria-label="العروض" data-effect="'.self::effect($c['effect'] ?? null).'" style="--hs-sh: '.self::shadowCss((array) ($c['shadow'] ?? [])).'" data-autoplay="'.(! empty($c['autoplay']) && $n > 1 ? max(3, min(15, (int) $c['interval'])) : 0).'">'
             .'<div class="hs-frame"><div class="hs-track" tabindex="0">'.$items.'</div>'.$nav.'</div></section>';
     }
 }

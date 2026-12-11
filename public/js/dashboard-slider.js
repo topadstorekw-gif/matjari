@@ -42,6 +42,14 @@
     setTg($('slOn'), cfg.enabled);
     $('slAuto').checked = !!cfg.autoplay;
     $('slInt').value = String(cfg.interval || 5);
+    if (!$('slFx').options.length) $('slFx').innerHTML = Object.entries(data.effects || {}).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+    $('slFx').value = cfg.effect || 'slide';
+    const sh = cfg.shadow || { enabled: true, strength: 40, color: '#0f1111' };
+    setTg($('slShOn'), sh.enabled);
+    $('slShK').value = sh.strength; $('slShKv').textContent = sh.strength + '%'; $('slShC').value = sh.color;
+    $('slShK').disabled = $('slShC').disabled = !sh.enabled || !canEdit;
+    [$('slFx'), $('slShOn')].forEach(x => { x.disabled = !canEdit; });
+    demo();
     const list = cfg.slides || [];
     $('slEmpty').hidden = list.length > 0;
     $('slAdd').disabled = !canEdit || list.length >= data.max;
@@ -88,6 +96,52 @@
   $('slOn').addEventListener('click', () => { if (!canEdit || !loaded) return; save({ ...cfg, enabled: !cfg.enabled }).catch(() => {}); });
   $('slAuto').addEventListener('change', () => save({ ...cfg, autoplay: $('slAuto').checked }).catch(() => {}));
   $('slInt').addEventListener('change', () => save({ ...cfg, interval: Number($('slInt').value) }).catch(() => {}));
+  // الحركة والظل: معاينة فورية ثم حفظ
+  const shadowNow = () => ({ enabled: isOn($('slShOn')), strength: Number($('slShK').value), color: $('slShC').value });
+  let shTimer = 0;
+  const saveShadow = () => { clearTimeout(shTimer); demo(); shTimer = setTimeout(() => save({ ...cfg, shadow: shadowNow() }, 'تم حفظ الظل.').catch(() => {}), 450); };
+  $('slFx').addEventListener('change', () => { demo(); save({ ...cfg, effect: $('slFx').value }, 'تم حفظ الحركة.').catch(() => {}); });
+  $('slShOn').addEventListener('click', () => { if (!canEdit || !loaded) return; setTg($('slShOn'), !isOn($('slShOn'))); $('slShK').disabled = $('slShC').disabled = !isOn($('slShOn')); saveShadow(); });
+  $('slShK').addEventListener('input', () => { $('slShKv').textContent = $('slShK').value + '%'; saveShadow(); });
+  $('slShC').addEventListener('input', saveShadow);
+  $('slSw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b || $('slShC').disabled) return; $('slShC').value = b.dataset.c; saveShadow(); });
+
+  // نفس حساب الظل في الخادم (HomeSlider::shadowCss)
+  function shadowCss(sh) {
+    if (!sh.enabled) return 'none';
+    const k = Math.max(0, Math.min(100, sh.strength)) / 100, h = sh.color.replace('#', '');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    const y = Math.round(2 + k * 14), blur = Math.round(6 + k * 30), a = Math.round((0.08 + k * 0.55) * 100) / 100;
+    return `0 ${y}px ${blur}px -${Math.round(y / 3)}px rgba(${r},${g},${b},${a})`;
+  }
+  // المعاينة: 3 شرائح تتحرك بالحركة المختارة كل ثانيتين
+  let demoTimer = 0, demoI = 0;
+  function demo() {
+    const box = $('slDemo'), t = box.querySelector('.sl-demo-t'), ss = [...t.children];
+    box.dataset.effect = $('slFx').value || 'slide';
+    box.style.boxShadow = shadowCss(shadowNow());
+    const paint = () => {
+      const r0 = t.getBoundingClientRect(), cx = r0.left + r0.width / 2;
+      ss.forEach(s => {
+        const r = s.getBoundingClientRect(), p = Math.max(-1, Math.min(1, ((r.left + r.width / 2) - cx) / (r.width || 1)));
+        s.style.setProperty('--p', p.toFixed(4)); s.style.setProperty('--a', Math.abs(p).toFixed(4)); s.style.setProperty('--o', p > 0 ? '0%' : '100%');
+        s.style.zIndex = String(100 - Math.round(Math.abs(p) * 50));
+      });
+    };
+    if (!t.dataset.on) {
+      t.dataset.on = '1';
+      t.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
+    }
+    paint();
+    clearInterval(demoTimer);
+    demoTimer = setInterval(() => {
+      if (!box.offsetParent) return;
+      demoI = (demoI + 1) % ss.length;
+      const r = ss[demoI].getBoundingClientRect(), r0 = t.getBoundingClientRect();
+      t.scrollBy({ left: (r.left + r.width / 2) - (r0.left + r0.width / 2), behavior: 'smooth' });
+    }, 2000);
+  }
+
   $('slList').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || !canEdit) return;
     const i = +b.closest('.sl-row').dataset.i;

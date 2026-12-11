@@ -27,6 +27,7 @@ class SliderController extends Controller
             'slider' => $c,
             'sizes' => HomeSlider::SIZES,
             'max' => HomeSlider::MAX,
+            'effects' => HomeSlider::EFFECTS,
             'categories' => DB::table('categories')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'parent_id', 'is_active']),
             'brands' => DB::table('brands')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name', 'is_active']),
             'products' => DB::table('products')->whereIn('id', $pids)->get(['id', 'name_ar as name', 'is_visible']),
@@ -42,6 +43,11 @@ class SliderController extends Controller
             'enabled' => ['required', 'boolean'],
             'autoplay' => ['required', 'boolean'],
             'interval' => ['required', 'integer', 'min:3', 'max:15'],
+            'effect' => ['sometimes', Rule::in(array_keys(HomeSlider::EFFECTS))],
+            'shadow' => ['sometimes', 'array'],
+            'shadow.enabled' => ['required_with:shadow', 'boolean'],
+            'shadow.strength' => ['required_with:shadow', 'integer', 'min:0', 'max:100'],
+            'shadow.color' => ['required_with:shadow', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'slides' => ['present', 'array', 'max:'.HomeSlider::MAX],
             'slides.*.id' => ['nullable', 'string', 'max:20', 'alpha_dash'],
             'slides.*.active' => ['boolean'],
@@ -103,7 +109,13 @@ class SliderController extends Controller
                 'new_tab' => $type === 'url' && ! empty($s['new_tab']),
             ];
         }
-        $saved = $this->settings->set('slider', ['enabled' => (bool) $d['enabled'], 'autoplay' => (bool) $d['autoplay'], 'interval' => (int) $d['interval'], 'slides' => $slides]);
+        $cur = $this->settings->get('slider');
+        $saved = $this->settings->set('slider', [
+            'enabled' => (bool) $d['enabled'], 'autoplay' => (bool) $d['autoplay'], 'interval' => (int) $d['interval'],
+            'effect' => $d['effect'] ?? HomeSlider::effect($cur['effect'] ?? null),
+            'shadow' => isset($d['shadow']) ? ['enabled' => (bool) $d['shadow']['enabled'], 'strength' => (int) $d['shadow']['strength'], 'color' => strtolower($d['shadow']['color'])] : $cur['shadow'],
+            'slides' => $slides,
+        ]);
         DB::table('audit_log')->insert([
             'admin_id' => $request->user('admin')->id, 'action' => 'slider.update', 'entity' => 'settings',
             'details' => json_encode(['slides' => count($slides), 'enabled' => $saved['enabled']]), 'ip' => $request->ip(), 'created_at' => now(),

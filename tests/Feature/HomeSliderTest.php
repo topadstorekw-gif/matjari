@@ -93,6 +93,21 @@ class HomeSliderTest extends TestCase
         unlink(public_path($this->files['x']));
         $this->assertSame(1, substr_count($this->get('/')->getContent(), 'class="hs-slide"'));
 
+        // الحركة والظل
+        $this->assertStringContainsString('data-effect="slide"', $html);
+        $this->putJson('/api/admin/slider', $body([$s1], ['effect' => 'spin']))->assertStatus(422);
+        $this->putJson('/api/admin/slider', $body([$s1], ['shadow' => ['enabled' => true, 'strength' => 50, 'color' => 'red;x']]))->assertStatus(422);
+        $this->putJson('/api/admin/slider', $body([$s1], ['shadow' => ['enabled' => true, 'strength' => 150, 'color' => '#000000']]))->assertStatus(422);
+        $this->putJson('/api/admin/slider', $body([$s1], ['effect' => 'cube', 'shadow' => ['enabled' => true, 'strength' => 100, 'color' => '#FF9900']]))
+            ->assertOk()->assertJsonPath('slider.effect', 'cube')->assertJsonPath('slider.shadow.color', '#ff9900');
+        $html = $this->get('/')->getContent();
+        $this->assertStringContainsString('data-effect="cube" style="--hs-sh: 0 16px 36px -5px rgba(255,153,0,0.63)"', $html);
+        $this->getJson('/api/home')->assertJsonPath('slider.effect', 'cube');
+        // حفظ بدون الحقلين (نسخة قديمة من اللوحة/التطبيق) يبقي القيم
+        $this->putJson('/api/admin/slider', $body([$s1]))->assertOk()->assertJsonPath('slider.effect', 'cube');
+        $this->putJson('/api/admin/slider', $body([$s1], ['shadow' => ['enabled' => false, 'strength' => 10, 'color' => '#000000']]))->assertOk();
+        $this->assertStringContainsString('style="--hs-sh: none"', $this->get('/')->getContent());
+
         $this->putJson('/api/admin/slider', $body([$s1], ['enabled' => false]))->assertOk();
         $this->assertStringNotContainsString('homeSlider', $this->get('/')->getContent());
     }

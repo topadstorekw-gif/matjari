@@ -101,4 +101,6 @@
   (<picture> لكل شاشة، أول صورة fetchpriority=high + preload لكل شاشة بعد وسم viewport، الباقي lazy؛ الشريحة بدون صورة جوال/تابلت data-fit-* تُعرض كاملة بلا قص؛
   الصورة المحذوفة أو الرابط المخفي يُتجاهل). public/js/slider.js (scroll-snap أصلي + أسهم/نقاط/لوحة مفاتيح/سحب بالماوس/تشغيل تلقائي يتوقف عند المرور/اللمس/الخروج من الشاشة)
   + CSS .hs* في style.css. /api/home فيه slider للتطبيق. اللوحة: واجهة المتجر ← بطاقة #slForm أعلاها (+ «البنرات والسلايدر» في القائمة) public/js/dashboard-slider.js،
-  Admin\SliderController GET/PUT admin/slider (الحفظ للمالك والمدير، كل تغيير يُحفظ فوراً) + GET admin/slider/products. الصور من مكتبة الوسائط. اختبار HomeSliderTest. بدون migrations.
+  Admin\SliderController GET/PUT admin/slider (الحفظ للمالك والمدير، كل تغيير يُحفظ فوراً) + GET admin/slider/products. الصور من مكتبة الوسائط. الحركة effect: slide|fade|zoom|parallax|cube|cards (HomeSlider::EFFECTS؛ data-effect على .hs، slider.js يضع --p/--a/--o لكل شريحة
+  والحركة في CSS على <picture>؛ reduced-motion = slide) + ظل أسفل السلايدر للجوال/التابلت shadow {enabled, strength 0-100, color #hex} → HomeSlider::shadowCss
+  في --hs-sh (نفس الحساب في dashboard-slider.js للمعاينة الحية .sl-demo). الحقلان اختياريان في PUT (يبقيان إن لم يُرسلا). /api/home slider.effect. اختبار HomeSliderTest. بدون migrations.

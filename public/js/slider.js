@@ -90,6 +90,29 @@
   document.addEventListener('visibilitychange', restart);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; restart(); }).observe(root);
 
+  // حركة الانتقال المختارة من لوحة التحكم: نحسب موضع كل شريحة بالنسبة لوسط الإطار (-1..1)
+  // ونمرره كمتغير CSS؛ الحركة نفسها في style.css حسب data-effect (بدون أي مكتبة)
+  const effect = reduce ? 'slide' : (root.dataset.effect || 'slide');
+  root.dataset.effect = effect;
+  if (effect !== 'slide') {
+    let raf = 0;
+    const paint = () => {
+      raf = 0;
+      const t = track.getBoundingClientRect(), cx = t.left + t.width / 2;
+      for (const s of slides) {
+        const r = s.getBoundingClientRect();
+        const p = Math.max(-1, Math.min(1, ((r.left + r.width / 2) - cx) / (r.width || 1)));
+        s.style.setProperty('--p', p.toFixed(4));
+        s.style.setProperty('--a', Math.abs(p).toFixed(4));
+        s.style.setProperty('--o', p > 0 ? '0%' : '100%');
+        s.style.zIndex = String(100 - Math.round(Math.abs(p) * 50));
+      }
+    };
+    track.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
+    addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(paint); });
+    paint();
+  }
+
   // تغيّر عرض الشاشة (تدوير الجوال): نبقى على نفس الشريحة
   let rw = track.clientWidth;
   new ResizeObserver(() => { if (track.clientWidth !== rw) { rw = track.clientWidth; go(index, false); } }).observe(track);
