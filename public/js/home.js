@@ -56,17 +56,22 @@
     root.remove();
     const frag = document.createDocumentFragment();
     let rows = null;   // أقسام المنتجات المتتالية في حاوية واحدة (نفس المسافات)
+    let cats = null;   // بلوكات «بطاقات الأقسام» المتتالية تُدمج في صف واحد (بطاقتان + بطاقة = 3 بجانب بعض)
     r.sections.forEach(s => {
+      if (s.type !== 'categories') cats = null;
       if (s.type !== 'products') {
         rows = null;
         if (s.type === 'categories') {
           if (!blocks.categories || !Array.isArray(s.cards) || !s.cards.length) return;
-          const el = blocks.categories.cloneNode(true);
-          const acr = el.querySelector('.acr');
-          acr.innerHTML = cardsHtml(s.cards);
-          acr.dataset.n = String(Math.min(s.cards.length, 4));   // عدد الأعمدة حسب عدد البطاقات (CSS)
-          el.dataset.block = 'categories';
-          frag.appendChild(el);
+          if (!cats) {
+            const el = blocks.categories.cloneNode(true);
+            el.querySelector('.acr').innerHTML = '';
+            el.dataset.block = 'categories';
+            frag.appendChild(el);
+            cats = el.querySelector('.acr');
+          }
+          cats.insertAdjacentHTML('beforeend', cardsHtml(s.cards));
+          cats.dataset.n = String(Math.min(cats.children.length, 4));   // عدد الأعمدة حسب عدد البطاقات (CSS)
           return;
         }
         if (blocks[s.type]) {
