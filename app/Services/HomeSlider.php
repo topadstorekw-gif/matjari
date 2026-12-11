@@ -117,7 +117,7 @@ class HomeSlider
         $c = $this->config();
 
         return ['autoplay' => (bool) $c['autoplay'], 'interval' => (int) $c['interval'], 'effect' => self::effect($c['effect'] ?? null), 'sizes' => array_map(fn ($s) => ['w' => $s['w'], 'h' => $s['h']], self::SIZES),
-            'slides' => array_map(fn ($s) => ['image' => array_map(fn ($i) => url($i['url']), $s['image']), 'alt' => $s['alt'], 'link' => $s['href']], $this->slides())];
+            'slides' => array_map(fn ($s) => ['image' => array_map(fn ($i) => url($i['url']), $s['image']), 'alt' => $s['alt'], 'link' => $s['href'], 'fit' => $s['fit']], $this->slides())];
     }
 
     /** وسوم preload لأول صورة (كل شاشة تحمّل صورتها فقط) */

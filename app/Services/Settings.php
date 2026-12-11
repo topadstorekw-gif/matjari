@@ -272,6 +272,8 @@ class Settings
             'register_enabled' => (bool) $accounts['register_enabled'],
             'reset_whatsapp' => app(WhatsApp::class)->otpReady(),
             'coupons_enabled' => (bool) ($this->get('coupons')['codes_enabled'] ?? true),
+            // تنبيه خارج أوقات التوصيل (لتطبيق الجوال؛ الموقع يرسمه من الخادم في السلة/الدفع)
+            'delivery_notice' => app(DeliveryHours::class)->state(),
         ];
     }
 

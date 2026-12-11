@@ -47,6 +47,9 @@ class DeliveryHoursTest extends TestCase
         $this->assertStringNotContainsString('data-countries="KW" hidden', $cart);
         $this->assertStringContainsString('خارج أوقات عمل التوصيل', $this->get('/checkout')->getContent());
         $this->assertStringNotContainsString('dhNotice', $this->get('/track')->getContent());
+        // تطبيق الجوال يقرأ الحالة من settings/public
+        $this->getJson('/api/settings/public')->assertOk()->assertJsonPath('delivery_notice.active', true)
+            ->assertJsonPath('delivery_notice.countries', ['KW'])->assertJsonPath('delivery_notice.flip_in', 14 * 3600 + 30 * 60);
 
         Carbon::setTestNow($this->at('16:00'));
         CarbonImmutable::setTestNow($this->at('16:00'));

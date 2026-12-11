@@ -87,7 +87,8 @@ class HomeSliderTest extends TestCase
         $this->assertStringContainsString('data-autoplay="5"', $html);
         $this->assertStringContainsString('data-fit-t data-fit-m', $html);   // بدون صورة جوال: تُعرض كاملة
 
-        $this->getJson('/api/home')->assertOk()->assertJsonPath('slider.slides.0.link', '/c/gaming')->assertJsonCount(3, 'slider.slides');
+        $this->getJson('/api/home')->assertOk()->assertJsonPath('slider.slides.0.link', '/c/gaming')->assertJsonCount(3, 'slider.slides')
+            ->assertJsonPath('slider.slides.0.fit', fn ($f) => is_array($f) && array_key_exists('mobile', $f));
 
         // صورة محذوفة من الوسائط: الشريحة تختفي بدل صورة مكسورة
         unlink(public_path($this->files['x']));
