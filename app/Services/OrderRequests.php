@@ -112,6 +112,7 @@ class OrderRequests
             if (! $o || ! self::canCancel($o)) {
                 throw new \RuntimeException('لا يمكن إلغاء هذا الطلب الآن لأنه دخل مرحلة التجهيز أو الشحن. تواصل معنا إذا احتجت مساعدة.');
             }
+            OrderStock::$orderId = $orderId;
             OrderStock::apply(OrderStock::ofOrder($orderId), []);
             DB::table('orders')->where('id', $orderId)->update(['status' => 'cancelled', 'updated_at' => now()]
                 + (Schema::hasColumn('orders', 'cancel_reason') ? ['cancel_reason' => mb_substr($text, 0, 300)] : []));

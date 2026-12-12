@@ -13,6 +13,9 @@ class OrderStock
 {
     public const INACTIVE = ['cancelled', 'refunded'];
 
+    /** رقم الطلب الجاري تعديله (لسجل حركة المخزون في نقطة البيع)، اختياري */
+    public static ?int $orderId = null;
+
     public static function holds(string $status): bool
     {
         return ! in_array($status, self::INACTIVE, true);
@@ -68,6 +71,7 @@ class OrderStock
                     continue;
                 }
                 DB::table('product_variants')->where('id', $id)->decrement('stock_qty', $delta);
+                \App\Services\Systempos\Inventory::log((int) $id, -$delta, 'order_change', 'order', self::$orderId);
                 // تنبيه المخزون: نزلت الكمية إلى حد التنبيه أو نفدت (مرة واحدة عند عبور الحد)
                 $left = $v->stock_qty - $delta;
                 if ($left <= (int) $v->low_stock_threshold && $v->stock_qty > (int) $v->low_stock_threshold || ($left === 0 && $v->stock_qty > 0)) {
@@ -75,6 +79,7 @@ class OrderStock
                 }
             } elseif ($delta < 0 && isset($variants[$id])) {
                 DB::table('product_variants')->where('id', $id)->increment('stock_qty', -$delta);
+                \App\Services\Systempos\Inventory::log((int) $id, -$delta, 'order_change', 'order', self::$orderId);
                 $restocked[] = $variants[$id]->product_id;
             }
         }

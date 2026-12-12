@@ -45,6 +45,8 @@ foreach (['account', 'cart', 'checkout', 'order', 'search', 'track'] as $page) {
 }
 // صفحة Bio (روابط إنستغرام): بياناتها من لوحة التحكم ← الإعدادات ← صفحة Bio
 Route::get('links', [BioController::class, 'page']);
+// نقطة البيع (SYSTEMPOS): صفحة منفصلة، ملفاتها في public/SYSTEMPOS/ وواجهاتها في routes/systempos.php
+Route::get('systempos', [\App\Http\Controllers\Systempos\PageController::class, 'page']);
 Route::get('dashboard', fn () => response()->file(public_path('dashboard.html'), ['Cache-Control' => 'no-cache', 'X-Robots-Tag' => 'noindex, nofollow']));
 
 // صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث

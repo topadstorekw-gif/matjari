@@ -178,6 +178,7 @@ class OrderController extends Controller
                 $was = OrderStock::holds($o->status);
                 $will = OrderStock::holds($d['status']);
                 if ($was !== $will) {
+                    OrderStock::$orderId = $id;
                     $was ? OrderStock::apply($items, []) : OrderStock::apply([], $items);
                 }
                 $upd = ['status' => $d['status'], 'updated_at' => now()];
@@ -291,6 +292,7 @@ class OrderController extends Controller
         $number = DB::transaction(function () use ($id, $restock) {
             $o = DB::table('orders')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الطلب غير موجود.');
             if ($restock && OrderStock::holds($o->status)) {
+                OrderStock::$orderId = $id;
                 OrderStock::apply(OrderStock::ofOrder($id), []);
             }
             DB::table('orders')->where('id', $id)->delete();   // المنتجات والسجل تُحذف معه
@@ -412,6 +414,7 @@ class OrderController extends Controller
                 // المخزون: الفرق بين الكميات القديمة والجديدة (فقط إذا كان الطلب يحجز مخزوناً)
                 $before = $old && OrderStock::holds($old->status) ? OrderStock::ofOrder($id) : [];
                 $after = OrderStock::holds($status) ? OrderStock::qtyByVariant($items) : [];
+                OrderStock::$orderId = $id ?: null;
                 OrderStock::apply($before, $after);
 
                 $delivery = $oldAddr['delivery'] ?? [];

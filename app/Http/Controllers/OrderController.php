@@ -264,6 +264,7 @@ class OrderController extends Controller
                         if (! $ok) {
                             throw new \RuntimeException('stock');
                         }
+                        \App\Services\Systempos\Inventory::log((int) $i['variant_id'], -(int) $i['qty'], 'online_order', 'order', $orderId);
                     }
                 }
                 if ($coupon) {

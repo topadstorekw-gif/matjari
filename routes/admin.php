@@ -242,3 +242,6 @@ Route::middleware('admin.role:owner,manager,staff')->group(function () {
 Route::get('returns', [\App\Http\Controllers\Admin\ReturnController::class, 'index']);
 Route::put('returns/{id}', [\App\Http\Controllers\Admin\ReturnController::class, 'update'])->whereNumber('id');
 Route::put('returns-settings', [\App\Http\Controllers\Admin\ReturnController::class, 'settings'])->middleware('admin.role:owner,manager');
+
+// نقطة البيع والمخزون والمشتريات (SYSTEMPOS) — /api/admin/systempos/* و /api/mobile/admin/systempos/*
+Route::prefix('systempos')->group(base_path('routes/systempos.php'));

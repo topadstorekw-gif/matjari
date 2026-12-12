@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Admin;
+use App\Services\Systempos\Inventory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/** نقطة البيع (SYSTEMPOS) — المرحلة 1: المنتجات، المشتريات والتكلفة، الموردين، الجرد، حركة المخزون */
+class SystemposTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const API = '/api/admin/systempos';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Inventory::resetReady();
+    }
+
+    private function admin(string $role = 'owner'): Admin
+    {
+        return Admin::create(['name' => 'A '.$role, 'email' => "{$role}@x.com", 'password' => bcrypt('x12345678'), 'role' => $role, 'is_active' => true]);
+    }
+
+    private function product(array $over = []): array
+    {
+        return $this->postJson(self::API.'/products', $over + ['name_ar' => 'شاحن سريع', 'price' => 10, 'cost' => 4, 'stock_qty' => 5, 'is_visible' => false, 'in_dashboard' => false])
+            ->assertCreated()->json('product');
+    }
+
+    public function test_page_requires_admin_and_hides_login_path(): void
+    {
+        $this->get('/systempos')->assertOk()->assertSee('سجّل دخولك')->assertDontSee('systempos.js');
+        $this->actingAs($this->admin(), 'admin');
+        $this->get('/systempos')->assertOk()->assertSee('SYSTEMPOS/pos.js', false)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->getJson(self::API.'/boot')->assertOk()->assertJsonPath('ready', true)->assertJsonPath('can.see_cost', true);
+    }
+
+    public function test_pos_only_product_hidden_from_store_and_dashboard_but_counted(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();
+        $this->assertFalse($p['is_visible']);
+        $this->assertFalse($p['in_dashboard']);
+        $this->assertSame(5, $p['stock']);
+        $this->assertEquals(4.0, $p['cost']);
+
+        // لا يظهر في المتجر
+        $this->get('/p/'.$p['slug'])->assertNotFound();
+        // لا يظهر في قائمة منتجات لوحة التحكم
+        $this->assertSame(0, $this->getJson('/api/admin/products')->assertOk()->json('total'));
+        // لكنه في نقطة البيع وفي قيمة المخزون
+        $this->getJson(self::API.'/products?filter=pos_only')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson(self::API.'/inventory/value')->assertOk()->assertJsonPath('value.cost_value', 20)->assertJsonPath('value.retail_value', 50);
+        // حركة «منتج جديد» مسجلة
+        $this->getJson(self::API.'/movements')->assertOk()->assertJsonPath('movements.0.type', 'new')->assertJsonPath('movements.0.change', 5);
+
+        // تشغيل الظهور في المتجر ولوحة التحكم
+        $this->postJson(self::API."/products/{$p['id']}/flags", ['is_visible' => true, 'in_dashboard' => true])->assertOk();
+        $this->get('/p/'.$p['slug'])->assertOk();
+        $this->assertSame(1, $this->getJson('/api/admin/products')->json('total'));
+    }
+
+    public function test_barcode_lookup_and_unique(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $code = $this->getJson(self::API.'/barcode/new')->assertOk()->json('barcode');
+        $this->assertMatchesRegularExpression('/^200\d{10}$/', $code);
+        $p = $this->product(['barcode' => $code]);
+        $this->getJson(self::API.'/products/lookup?code='.$code)->assertOk()->assertJsonPath('product.id', $p['id']);
+        $this->postJson(self::API.'/products', ['name_ar' => 'آخر', 'price' => 1, 'barcode' => $code])->assertStatus(422)->assertJsonPath('error.fields.barcode.0', 'هذا الباركود مستخدم لمنتج آخر.');
+        $this->postJson(self::API.'/labels', ['items' => [['id' => $p['id'], 'qty' => 3]]])->assertOk()->assertJsonPath('labels.0.barcode', $code);
+    }
+
+    public function test_purchase_landed_cost_average_cost_and_supplier_balance(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();   // 5 قطع بتكلفة 4
+        $s = $this->postJson(self::API.'/suppliers', ['name' => 'مورد الكويت', 'phone' => '+965 5555 1234'])->assertCreated()->json('supplier');
+
+        // فاتورة: 10 قطع × 6 = 60 + شحن 8 + جمارك 2 − خصم 0 ← التكلفة الفعلية 7 للقطعة
+        $pu = $this->postJson(self::API.'/purchases', [
+            'supplier_id' => $s['id'], 'supplier_ref' => 'INV-77', 'due_date' => now()->addDays(10)->toDateString(),
+            'extras' => [['label' => 'شحن', 'amount' => 8], ['label' => 'جمارك', 'amount' => 2]],
+            'items' => [['product_id' => $p['id'], 'qty' => 10, 'unit_cost' => 6, 'price' => 12]],
+        ])->assertCreated()->json('purchase');
+        $this->assertSame('draft', $pu['status']);
+        $this->assertEquals(70.0, $pu['total']);
+        $this->assertSame(5, DB::table('product_variants')->where('id', $p['variant_id'])->value('stock_qty'));   // المسودة لا تغيّر المخزون
+
+        $r = $this->postJson(self::API."/purchases/{$pu['id']}/receive", ['pay_amount' => 30, 'pay_method' => 'knet'])->assertOk()->json('purchase');
+        $this->assertSame('received', $r['status']);
+        $this->assertEquals(7.0, $r['items'][0]['landed_cost']);
+        $v = DB::table('product_variants')->find($p['variant_id']);
+        $this->assertSame(15, (int) $v->stock_qty);
+        // متوسط التكلفة = (5×4 + 10×7) ÷ 15 = 6
+        $this->assertEquals(6.0, (float) $v->cost);
+        $this->assertEquals(12.0, (float) $v->price);   // سعر البيع تحدّث من الفاتورة
+
+        // رصيد المورد = 70 − 30
+        $sup = $this->getJson(self::API."/suppliers/{$s['id']}")->assertOk();
+        $sup->assertJsonPath('supplier.balance', 40)->assertJsonPath('open_purchases.0.remaining', 40);
+        $this->postJson(self::API."/suppliers/{$s['id']}/payments", ['amount' => 40, 'method' => 'cash'])->assertCreated()->assertJsonPath('balance.balance', 0);
+        $this->getJson(self::API.'/suppliers/dues')->assertOk()->assertJsonPath('total', 0);
+
+        // سجل التكلفة والسعر
+        $h = $this->getJson(self::API."/products/{$p['id']}/history")->assertOk();
+        $this->assertTrue(collect($h->json('prices'))->contains(fn ($l) => $l['field'] === 'cost' && $l['new'] == 6));
+        $this->assertTrue(collect($h->json('movements'))->contains(fn ($m) => $m['type'] === 'purchase' && $m['ref'] === $pu['number']));
+
+        // الإلغاء ممنوع مع وجود دفعات
+        $this->postJson(self::API."/purchases/{$pu['id']}/cancel")->assertStatus(422);
+    }
+
+    public function test_cancel_received_purchase_restores_stock_and_cost(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();
+        $pu = $this->postJson(self::API.'/purchases', ['receive' => true, 'items' => [['product_id' => $p['id'], 'qty' => 5, 'unit_cost' => 8]]])->assertCreated()->json('purchase');
+        $this->assertEquals(6.0, (float) DB::table('product_variants')->where('id', $p['variant_id'])->value('cost'));
+        $this->postJson(self::API."/purchases/{$pu['id']}/cancel")->assertOk()->assertJsonPath('purchase.status', 'cancelled');
+        $v = DB::table('product_variants')->find($p['variant_id']);
+        $this->assertSame(5, (int) $v->stock_qty);
+        $this->assertEquals(4.0, (float) $v->cost);
+    }
+
+    public function test_stock_count_apply_with_scan(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $code = '2001234567893';
+        $p = $this->product(['barcode' => $code]);   // في النظام 5
+        $c = $this->postJson(self::API.'/counts', ['kind' => 'partial'])->assertCreated()->json('count');
+        // مسح 3 مرات = 3
+        foreach (range(1, 3) as $i) {
+            $this->postJson(self::API."/counts/{$c['id']}/items", ['code' => $code])->assertOk();
+        }
+        $this->getJson(self::API."/counts/{$c['id']}")->assertJsonPath('count.lines.0.counted', 3)->assertJsonPath('count.lines.0.diff', -2);
+        $this->postJson(self::API."/counts/{$c['id']}/items", ['code' => 'nope'])->assertStatus(422);
+        $this->postJson(self::API."/counts/{$c['id']}/apply", ['backup' => false])->assertOk()->assertJsonPath('stats.down', 1);
+        $this->assertSame(3, (int) DB::table('product_variants')->where('id', $p['variant_id'])->value('stock_qty'));
+        $this->postJson(self::API."/counts/{$c['id']}/items", ['code' => $code])->assertStatus(422);   // معتمد
+        $this->getJson(self::API.'/movements?type=count')->assertJsonPath('movements.0.change', -2);
+    }
+
+    public function test_opening_count_sets_cost(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->postJson(self::API.'/products', ['name_ar' => 'كفر', 'price' => 3])->assertCreated()->json('product');
+        $c = $this->postJson(self::API.'/counts', ['kind' => 'opening'])->json('count');
+        $this->postJson(self::API."/counts/{$c['id']}/items", ['product_id' => $p['id'], 'counted' => 20, 'unit_cost' => 1.25])->assertOk();
+        $this->postJson(self::API."/counts/{$c['id']}/apply", ['backup' => false])->assertOk();
+        $v = DB::table('product_variants')->find($p['variant_id']);
+        $this->assertSame(20, (int) $v->stock_qty);
+        $this->assertEquals(1.25, (float) $v->cost);
+    }
+
+    public function test_staff_cannot_see_cost_or_manage(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();
+        auth('admin')->logout();
+        $this->actingAs($this->admin('staff'), 'admin');
+        $this->getJson(self::API.'/boot')->assertJsonPath('can.see_cost', false);
+        $row = $this->getJson(self::API.'/products')->assertOk()->json('products.0');
+        $this->assertArrayNotHasKey('cost', $row);
+        $this->getJson(self::API."/products/{$p['id']}")->assertOk()->assertJsonMissingPath('product.cost');
+        $this->postJson(self::API.'/products', ['name_ar' => 'x', 'price' => 1])->assertForbidden();
+        $this->getJson(self::API.'/suppliers')->assertForbidden();
+        $this->getJson(self::API.'/inventory/value')->assertForbidden();
+        // الموظف يعدّ لكن لا يعتمد
+        $c = $this->postJson(self::API.'/counts', ['kind' => 'partial'])->assertCreated()->json('count');
+        $this->postJson(self::API."/counts/{$c['id']}/items", ['product_id' => $p['id'], 'counted' => 1])->assertOk();
+        $this->postJson(self::API."/counts/{$c['id']}/apply", ['backup' => false])->assertForbidden();
+    }
+
+    public function test_service_has_no_stock_and_dashboard_edits_are_logged(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $s = $this->postJson(self::API.'/products', ['name_ar' => 'تركيب حماية شاشة', 'price' => 2, 'is_service' => true, 'stock_qty' => 9])->assertCreated()->json('product');
+        $this->assertTrue($s['is_service']);
+        $this->assertSame(0, $s['stock']);
+        $this->getJson(self::API.'/products?filter=service')->assertJsonPath('total', 1);
+
+        // تعديل الكمية يدوياً يحتاج سبباً
+        $p = $this->product(['in_dashboard' => true]);
+        $this->postJson(self::API."/products/{$p['id']}/stock", ['mode' => 'add', 'qty' => 2])->assertStatus(422);
+        $this->postJson(self::API."/products/{$p['id']}/stock", ['mode' => 'add', 'qty' => 2, 'note' => 'وجدنا كرتون'])->assertOk()->assertJsonPath('product.stock', 7);
+        $this->postJson(self::API."/products/{$p['id']}/stock", ['mode' => 'subtract', 'qty' => 50, 'note' => 'x'])->assertStatus(422);
+
+        // تعديل السعر والكمية من لوحة التحكم القديمة يُسجَّل
+        $full = $this->getJson("/api/admin/products/{$p['id']}")->assertOk()->json('product');
+        $this->postJson("/api/admin/products/{$p['id']}", array_merge($full, ['price' => 15, 'stock_qty' => 10, 'sale_price' => null]))->assertOk();
+        $types = collect($this->getJson(self::API."/products/{$p['id']}/history")->json('movements'))->pluck('type')->all();
+        $this->assertContains('dashboard', $types);
+        $this->assertContains('manual', $types);
+        $this->assertTrue(collect($this->getJson(self::API."/products/{$p['id']}/history")->json('prices'))->contains(fn ($l) => $l['field'] === 'price' && $l['new'] == 15));
+    }
+
+    public function test_overview(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $this->product();
+        $this->getJson(self::API.'/overview')->assertOk()->assertJsonPath('ready', true)->assertJsonPath('products', 1)
+            ->assertJsonPath('pos_only', 1)->assertJsonPath('value.cost_value', 20)->assertJsonPath('dues.total', 0);
+    }
+}

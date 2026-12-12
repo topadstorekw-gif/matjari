@@ -44,7 +44,9 @@ class ProductController extends Controller
             ->when($request->query('status') === 'visible', fn ($w) => $w->where('p.is_visible', true))
             ->when($request->query('status') === 'hidden', fn ($w) => $w->where('p.is_visible', false))
             ->when($request->query('stock') === 'out', fn ($w) => $w->where('v.stock_qty', 0))
-            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'));
+            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
+            // منتجات «نقطة البيع فقط» (أُضيفت من /systempos بخيار عدم الظهور في لوحة التحكم) لا تظهر هنا
+            ->when(\App\Services\Systempos\Inventory::ready(), fn ($w) => $w->where('p.in_dashboard', true));
 
         $total = (clone $base)->count();
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
@@ -299,11 +301,14 @@ class ProductController extends Controller
         ];
         $variantId = $new ? null : DB::table('product_variants')->where('product_id', $id)->min('id');
         if ($variantId) {
+            $before = DB::table('product_variants')->find($variantId);
             DB::table('product_variants')->where('id', $variantId)->update($variant + (! empty($d['sku']) ? ['sku' => $d['sku']] : []));
+            \App\Services\Systempos\Inventory::compareVariant($before, (int) $variantId, 'dashboard', 'dashboard');
         } else {
-            DB::table('product_variants')->insert($variant + [
+            $vid = DB::table('product_variants')->insertGetId($variant + [
                 'product_id' => $id, 'sku' => $d['sku'] ?? ('P'.$id.'-'.Str::upper(Str::random(5))), 'created_at' => now(),
             ]);
+            \App\Services\Systempos\Inventory::compareVariant(null, (int) $vid, 'dashboard', 'dashboard');
         }
 
         // الأقسام

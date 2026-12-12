@@ -166,6 +166,7 @@ class AppController extends Controller
             }
             DB::table('product_variants')->where('id', $v->id)->update($upd);
             DB::table('products')->where('id', $id)->update(['updated_at' => now()]);
+            \App\Services\Systempos\Inventory::log((int) $v->id, (int) $upd['stock_qty'] - (int) $v->stock_qty, 'app');
 
             return [(int) $v->stock_qty, (int) $upd['stock_qty'], $v->name_ar];
         });
