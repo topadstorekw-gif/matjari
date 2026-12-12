@@ -73,11 +73,9 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::post('purchases/{id}/receive', [Purchases::class, 'receive'])->whereNumber('id');
         Route::post('purchases/{id}/cancel', [Purchases::class, 'cancel'])->whereNumber('id');
         Route::delete('purchases/{id}', [Purchases::class, 'destroy'])->whereNumber('id');
-        // المرحلة 5: أمر الشراء للمورد، الشحنات القادمة، اقتراح الطلب، شبكة المقاسات
+        // المرحلة 5: أمر الشراء للمورد، شبكة المقاسات
         Route::post('purchases/{id}/order', [Purchases::class, 'order'])->whereNumber('id');
         Route::get('purchases/{id}/pdf', [Purchases::class, 'pdf'])->whereNumber('id');
-        Route::get('incoming', [Purchases::class, 'incoming']);
-        Route::get('reorder', [Stock::class, 'reorder']);
         Route::post('products/{id}/grid', [Stock::class, 'saveGrid'])->whereNumber('id');
         Route::post('products/{id}/grid/cells', [Stock::class, 'saveCells'])->whereNumber('id');
     });

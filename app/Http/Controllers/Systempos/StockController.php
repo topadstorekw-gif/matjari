@@ -10,66 +10,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * المرحلة 5 — مخزون متقدم:
- * اقتراح الطلب حسب سرعة البيع (7)، الأرقام التسلسلية والضمان (20، 21)، تاريخ الانتهاء (22)، شبكة المقاسات والألوان (30)
+ * الأرقام التسلسلية والضمان (20، 21)، تاريخ الانتهاء (22)، شبكة المقاسات والألوان (30)
  */
 class StockController extends Base
 {
-    /**
-     * GET systempos/reorder?days=30&cover=30 — ماذا أطلب من الموردين؟
-     * سرعة البيع = المبيع في المحل + المتجر خلال الفترة ÷ عدد الأيام؛ المقترح يغطي «cover» يوماً بعد خصم المتوفر والقادم
-     */
-    public function reorder(Request $request): JsonResponse
-    {
-        $days = max(7, min(180, $request->integer('days', 30)));
-        $cover = max(7, min(180, $request->integer('cover', 30)));
-        $since = now()->subDays($days);
-        $pos = DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')
-            ->where('s.status', 'completed')->whereNotNull('i.variant_id')
-            ->whereRaw('COALESCE(s.completed_at, s.created_at) >= ?', [$since])
-            ->groupBy('i.variant_id')->selectRaw('i.variant_id, SUM(i.qty - i.returned_qty) as n')->pluck('n', 'variant_id');
-        $web = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
-            ->whereNotIn('o.status', ['cancelled', 'refunded'])->where('o.created_at', '>=', $since)->whereNotNull('i.variant_id')
-            ->groupBy('i.variant_id')->selectRaw('i.variant_id, SUM(i.qty) as n')->pluck('n', 'variant_id');
-        $sold = [];
-        foreach ([$pos, $web] as $src) {
-            foreach ($src as $vid => $q) {
-                $sold[$vid] = ($sold[$vid] ?? 0) + max(0, (int) $q);
-            }
-        }
-        $rows = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->where('p.is_service', false)->where('v.is_active', true)
-            ->where(fn ($w) => $w->whereIn('v.id', array_keys($sold) ?: [0])->orWhereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
-            ->get(['v.id', 'v.product_id', 'p.name_ar', 'v.name_ar as variant', 'v.sku', 'v.barcode', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost']);
-        $incoming = PurchaseController::incomingQty();
-        // آخر مورد وآخر سعر شراء لكل متغير
-        $last = DB::table('pos_purchase_items as i')->join('pos_purchases as pu', 'pu.id', '=', 'i.purchase_id')->leftJoin('pos_suppliers as s', 's.id', '=', 'pu.supplier_id')
-            ->where('pu.status', 'received')->whereIn('i.variant_id', $rows->pluck('id'))->orderByDesc('pu.received_at')->orderByDesc('i.id')
-            ->get(['i.variant_id', 'pu.supplier_id', 's.name as supplier', 'i.unit_cost'])->unique('variant_id')->keyBy('variant_id');
-        $seesCost = $this->seesCost($request);
-        $out = [];
-        foreach ($rows as $r) {
-            $s = $sold[$r->id] ?? 0;
-            $rate = $s / $days;
-            $stock = (int) $r->stock_qty;
-            $inc = $incoming[$r->id] ?? 0;
-            $target = max((int) ceil($rate * $cover), (int) $r->low_stock_threshold + 1);
-            $suggest = $target - $stock - $inc;
-            if ($suggest <= 0) {
-                continue;
-            }
-            $l = $last[$r->id] ?? null;
-            $out[] = [
-                'variant_id' => (int) $r->id, 'product_id' => (int) $r->product_id, 'name' => $r->name_ar.($r->variant ? ' — '.$r->variant : ''),
-                'sku' => $r->sku, 'barcode' => $r->barcode, 'stock' => $stock, 'incoming' => $inc,
-                'sold' => $s, 'per_day' => round($rate, 2), 'days_left' => $rate > 0 ? (int) floor($stock / $rate) : null,
-                'suggest' => $suggest, 'supplier_id' => $l->supplier_id ?? null, 'supplier' => $l->supplier ?? null,
-            ] + ($seesCost ? ['last_cost' => $l ? (float) $l->unit_cost : ($r->cost !== null ? (float) $r->cost : null)] : []);
-        }
-        usort($out, fn ($a, $b) => [$a['days_left'] ?? PHP_INT_MAX, -$a['sold']] <=> [$b['days_left'] ?? PHP_INT_MAX, -$b['sold']]);
-
-        return response()->json(['items' => array_slice($out, 0, 300), 'days' => $days, 'cover' => $cover]);
-    }
-
     /** GET systempos/serials?q= — البحث برقم تسلسلي/IMEI: الحالة، الفاتورة، العميل، الضمان */
     public function serials(Request $request): JsonResponse
     {

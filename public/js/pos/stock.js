@@ -1,74 +1,15 @@
-// نقطة البيع داخل لوحة التحكم — المرحلة 5: اقتراح الطلب (7)، الشحنات القادمة (9)، الأرقام التسلسلية والضمان (20، 21)،
+// نقطة البيع داخل لوحة التحكم — المرحلة 5: الأرقام التسلسلية والضمان (20، 21)،
 // تاريخ الانتهاء (22)، شبكة المقاسات والألوان (30)
-// الواجهات: systempos/reorder, incoming, serials, expiry, products/{id}/grid(+/cells)
+// الواجهات: systempos/serials, expiry, products/{id}/grid(+/cells)
 (function () {
   'use strict';
   const P = window.POS;
   const { $, $$, esc, money, int, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, busy, fl, emptyState, skeleton, go, setTitle, debounce } = P;
   const X = {
-    bulb: icon('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
-    ship: icon('<path d="M3 17h18l-2 4H5zM5 17V9h14v8M9 9V5h6v4"/>'),
     sn: icon('<path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 16l2 2-2 2"/>'),
     clock: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     grid: icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
   };
-
-  // ===== اقتراح الطلب حسب سرعة البيع =====
-  async function Reorder(v, _, __, alive) {
-    setTitle('اقتراح الطلب');
-    let days = 30, cover = 30, rows = [];
-    const pick = new Map();
-    v.innerHTML = `<div class="card"><p class="small muted">حسب مبيعات المحل والمتجر: كم قطعة تحتاج لتغطي الأيام القادمة، بعد خصم المتوفر والقادم في أوامر الشراء.</p>
-        <div class="f2" style="margin-top:8px">${fl('حسب مبيعات آخر', '<select data-days><option value="14">14 يوم</option><option value="30" selected>30 يوم</option><option value="60">60 يوم</option><option value="90">90 يوم</option></select>')}
-        ${fl('تكفي لمدة', '<select data-cover><option value="14">14 يوم</option><option value="30" selected>30 يوم</option><option value="45">45 يوم</option><option value="60">60 يوم</option></select>')}</div></div>
-      <div data-list style="margin-top:12px">${skeleton(5)}</div>
-      <div class="actbar" data-bar hidden><span data-sum class="small"></span><button class="btn g" data-po>📦 إنشاء أمر شراء</button></div>`;
-    const list = $('[data-list]', v);
-    function render() {
-      list.innerHTML = rows.length ? `<div class="list">${rows.map(r => `<div class="li"><label style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
-          <input type="checkbox" data-c="${r.variant_id}" ${pick.has(r.variant_id) ? 'checked' : ''} style="width:20px;height:20px;flex:none">
-          <span class="tx"><b>${esc(r.name)}</b><small><span>المتوفر ${int(r.stock)}</span>${r.incoming ? `<span class="badge b">قادم ${int(r.incoming)}</span>` : ''}
-            <span>يُباع ${r.per_day} يومياً</span>${r.days_left !== null ? `<span class="badge ${r.days_left <= 7 ? 'r' : 'y'}">يكفي ${int(r.days_left)} يوم</span>` : ''}${r.supplier ? `<span>${esc(r.supplier)}</span>` : ''}</small></span></label>
-          <span class="end"><input type="number" min="1" inputmode="numeric" data-q="${r.variant_id}" value="${pick.get(r.variant_id) ?? r.suggest}" style="width:72px;height:38px;border:1px solid var(--line);border-radius:10px;text-align:center;background:var(--card)"><small>اطلب</small></span></div>`).join('')}</div>`
-        : emptyState('لا يوجد ما يحتاج طلباً الآن 👍', X.bulb);
-      $$('[data-c]', list).forEach(c => c.onchange = () => { const id = +c.dataset.c; if (c.checked) pick.set(id, +$(`[data-q="${id}"]`, list).value || 1); else pick.delete(id); bar(); });
-      $$('[data-q]', list).forEach(i => i.oninput = () => { const id = +i.dataset.q; if (pick.has(id)) pick.set(id, +i.value || 1); });
-      bar();
-    }
-    const bar = () => { $('[data-bar]', v).hidden = !pick.size; $('[data-sum]', v).textContent = `${int(pick.size)} منتج محدد`; };
-    async function load() {
-      list.innerHTML = skeleton(5);
-      const d = await Api.get('reorder?' + qs({ days, cover }));
-      if (!alive()) return;
-      rows = d.items; render();
-    }
-    $('[data-days]', v).onchange = e => { days = +e.target.value; load().catch(fail); };
-    $('[data-cover]', v).onchange = e => { cover = +e.target.value; load().catch(fail); };
-    $('[data-po]', v).onclick = e => busy(e.target, async () => {
-      const sel = rows.filter(r => pick.has(r.variant_id));
-      const sups = [...new Set(sel.map(r => r.supplier_id).filter(Boolean))];
-      try {
-        const r = await Api.post('purchases', { supplier_id: sups.length === 1 ? sups[0] : null, notes: 'من اقتراح الطلب',
-          items: sel.map(x => ({ product_id: x.product_id, variant_id: x.variant_id, qty: pick.get(x.variant_id), unit_cost: x.last_cost ?? 0 })) });
-        toast(sups.length > 1 ? 'تم إنشاء المسودة — المنتجات من أكثر من مورد، اختر المورد' : r.message, 'ok');
-        go('purchase/' + r.purchase.id);
-      } catch (er) { fail(er); }
-    });
-    await load();
-  }
-
-  // ===== الشحنات القادمة =====
-  async function Incoming(v, _, __, alive) {
-    setTitle('الشحنات القادمة');
-    v.innerHTML = skeleton(4);
-    const d = await Api.get('incoming');
-    if (!alive()) return;
-    v.innerHTML = `<div class="card"><p class="small muted">أوامر الشراء المرسلة للموردين ولم تُستلم بعد. عند وصولها افتحها واضغط «وصلت البضاعة».</p></div>
-      <div style="margin-top:12px">${d.incoming.length ? `<div class="list">${d.incoming.map(p => `<button class="li" data-go="purchase/${p.id}"><span class="tx"><b><span dir="ltr">${esc(p.number)}</span> · ${esc(p.supplier || 'بدون مورد')}</b>
-        <small>${p.expected_at ? `<span class="badge ${p.late ? 'r' : 'b'}">${p.late ? 'متأخرة · ' : ''}تصل ${dOnly(p.expected_at)}</span>` : '<span class="badge">بدون موعد</span>'}<span>${int(p.units)} قطعة</span>
-        <span>${p.items.slice(0, 3).map(i => esc(i.name) + ' × ' + int(i.qty)).join('، ')}${p.items.length > 3 ? '…' : ''}</span></small></span>
-        <span class="end"><b>${money(p.total)}</b><small>د.ك</small></span></button>`).join('')}</div>` : emptyState('لا توجد شحنات قادمة. من فاتورة شراء مسودة اضغط «أمر شراء للمورد».', X.ship)}</div>`;
-  }
 
   // ===== الأرقام التسلسلية والضمان =====
   async function Serials(v, q0, __, alive) {
@@ -147,12 +88,8 @@
     render();
   }
 
-  P.view('reorder', Reorder); P.view('incoming', Incoming); P.view('serials', Serials); P.view('expiry', Expiry);
+  P.view('serials', Serials); P.view('expiry', Expiry);
   P.view('grid', Grid, { detail: true, top: 'home' });
-  P.nav([
-    { id: 'incoming', label: 'الشحنات القادمة', ic: X.ship, can: 'purchases' },
-    { id: 'reorder', label: 'اقتراح الطلب', ic: X.bulb, can: 'purchases' },
-  ], 'purchases');
   P.nav([
     { id: 'serials', label: 'الأرقام التسلسلية والضمان', ic: X.sn, cashier: true },
     { id: 'expiry', label: 'تاريخ الانتهاء', ic: X.clock },

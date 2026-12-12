@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * فواتير الشراء (2): مسودة ← (أمر شراء للمورد = شحنة قادمة) ← «استلام» يزيد المخزون ويحدّث متوسط التكلفة
  * توزيع الشحن والجمارك والخصم على التكلفة (3) حسب قيمة كل بند
- * المرحلة 5: أمر الشراء PDF وواتساب للمورد (6)، الشحنات القادمة وموعد وصولها (9)، إشعار طلبات الحجز عند الوصول (10)،
+ * المرحلة 5: أمر الشراء PDF وواتساب للمورد (6)، إشعار طلبات الحجز عند الوصول (10)،
  * تاريخ الانتهاء (22) والأرقام التسلسلية (20) عند الاستلام
  */
 class PurchaseController extends Base
@@ -92,7 +92,7 @@ class PurchaseController extends Base
         return response()->json(['purchase' => $this->full($id), 'message' => $request->boolean('receive') ? 'تم استلام الفاتورة وإضافة الكميات للمخزون.' : 'تم الحفظ.']);
     }
 
-    /** POST systempos/purchases/{id}/order {expected_at?} — المسودة تصبح «أمر شراء» أُرسل للمورد وتظهر في الشحنات القادمة */
+    /** POST systempos/purchases/{id}/order {expected_at?} — المسودة تصبح «أمر شراء» أُرسل للمورد */
     public function order(Request $request, int $id): JsonResponse
     {
         $d = $request->validate(['expected_at' => ['nullable', 'date']], ['expected_at.date' => 'تاريخ الوصول غير صحيح.']);
@@ -140,21 +140,6 @@ class PurchaseController extends Base
         return response($mpdf->Output('', 'S'), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$p['number'].'.pdf"', 'Cache-Control' => 'private, no-store',
         ]);
-    }
-
-    /** GET systempos/incoming — الشحنات القادمة (أوامر الشراء غير المستلمة) مرتبة بموعد الوصول */
-    public function incoming(): JsonResponse
-    {
-        $rows = DB::table('pos_purchases as pu')->leftJoin('pos_suppliers as s', 's.id', '=', 'pu.supplier_id')
-            ->where('pu.status', 'ordered')->orderByRaw('pu.expected_at IS NULL')->orderBy('pu.expected_at')->orderBy('pu.id')
-            ->get(['pu.*', 's.name as supplier', 's.phone as supplier_phone']);
-        $items = DB::table('pos_purchase_items')->whereIn('purchase_id', $rows->pluck('id'))->orderBy('id')->get(['purchase_id', 'name', 'qty'])->groupBy('purchase_id');
-        $today = self::today();
-
-        return response()->json(['incoming' => $rows->map(fn ($p) => $this->summary($p, (int) ($items[$p->id] ?? collect())->sum('qty'), 0) + [
-            'late' => $p->expected_at && $p->expected_at < $today,
-            'items' => ($items[$p->id] ?? collect())->map(fn ($i) => ['name' => $i->name, 'qty' => (int) $i->qty])->values(),
-        ])]);
     }
 
     /** الكمية القادمة لكل متغير (أوامر شراء لم تُستلم) */

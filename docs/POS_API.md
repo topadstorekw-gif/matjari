@@ -241,7 +241,7 @@
 إشعارات الآيفون الجديدة (APNs): `pos_sale` (كل بيعة، اختياري) و `pos_alert` (خصم كبير، إلغاء، بيع بخسارة).
 
 ## المرحلة 4 — حُذفت
-كل واجهات الحجز/الاستلام/التوصيل/المناديب/عروض الأسعار/الأسعار بالجملة/ملصقات الرف (`pickups`, `quotes`, `couriers`, `deliveries`, `prices/*`, `labels/shelf`, `sales/{id}/deposit|ready|deliver|out|proof`, `shifts*`, `ledger`, `money`, `reports/day`, `reports/cashflow`, `reports/daily/send`) حُذفت وترجع 404. `POST sales` يقبل البيع العادي فقط.
+كل واجهات الحجز/الاستلام/التوصيل/المناديب/عروض الأسعار/الأسعار بالجملة/ملصقات الرف (`pickups`, `quotes`, `couriers`, `deliveries`, `prices/*`, `labels/shelf`, `sales/{id}/deposit|ready|deliver|out|proof`, `shifts*`, `ledger`, `money`, `reports/day`, `reports/cashflow`, `reports/daily/send`, `incoming`, `reorder`) حُذفت وترجع 404. `POST sales` يقبل البيع العادي فقط.
 
 ## المرحلة 5: الشراء الذكي والأرقام التسلسلية والضمان والمقاسات
 
@@ -250,8 +250,6 @@
 | POST | `purchases/{id}/order` (مالك/مدير) | `{expected_at?}` ← status `ordered` + `share_url` |
 | GET | `purchases/{id}/pdf` · عام `GET /po/{key}` | أمر شراء PDF (بدون التكلفة الإضافية) |
 | POST | `purchases/{id}/receive` | يقبل أيضاً `lines:[{id, expiry_date, serials[]}]`؛ الرد فيه `waiting[]` (الحجز المسبق أونلاين للمنتجات) |
-| GET | `incoming` (مالك/مدير) | الشحنات المطلوبة + بنودها والكمية المتبقية |
-| GET | `reorder?days=30&cover=14` (مالك/مدير) | `items[] {variant_id, name, stock, incoming, sold, rate, suggest, supplier_id, last_cost}` |
 | GET | `serials?q=` | الرقم ← المنتج، الحالة in_stock/sold/returned، الشراء، الفاتورة، `warranty_until`, `in_warranty` |
 | GET | `expiry?days=60` | دفعات قريبة/منتهية |
 | GET | `products/{id}/grid` · POST `products/{id}/grid` `{option1[], option2[]}` · POST `products/{id}/grid/cells` `{cells:[{id, stock, price, barcode, is_active}]}` | شبكة الخيارات |

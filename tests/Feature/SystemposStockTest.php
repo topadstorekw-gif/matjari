@@ -27,7 +27,7 @@ class SystemposStockTest extends TestCase
         return $this->postJson('/api/admin/products', $over + ['name_ar' => 'جوال', 'price' => 100, 'stock_qty' => 0])->assertCreated()->json('product');
     }
 
-    public function test_purchase_order_incoming_receive_with_serials_expiry_and_waiting(): void
+    public function test_purchase_order_receive_with_serials_expiry_and_waiting(): void
     {
         $p = $this->product(['track_serial' => true, 'warranty_months' => 12]);
         $sup = $this->postJson(self::API.'/suppliers', ['name' => 'مورد', 'phone' => '96566600000'])->json('supplier.id') ?? DB::table('pos_suppliers')->value('id');
@@ -35,7 +35,7 @@ class SystemposStockTest extends TestCase
         $po = $this->postJson(self::API.'/purchases/'.$po['id'].'/order', ['expected_at' => now()->addDays(3)->toDateString()])->assertOk()
             ->assertJsonPath('purchase.status', 'ordered')->json('purchase');
         $this->assertNotNull($po['share_url']);
-        $this->getJson(self::API.'/incoming')->assertOk()->assertJsonPath('incoming.0.id', $po['id'])->assertJsonPath('incoming.0.units', 2);
+        $this->getJson(self::API.'/incoming')->assertNotFound();
         $this->getJson('/api/admin/products/'.$p['id'])->assertOk()->assertJsonPath('product.incoming_qty', 2);
         // PDF للمورد: من اللوحة ومن الرابط العام
         $this->get(self::API.'/purchases/'.$po['id'].'/pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
@@ -68,16 +68,9 @@ class SystemposStockTest extends TestCase
         $this->assertSame('in_stock', DB::table('pos_serials')->where('serial', 'IMEI-1')->value('status'));
     }
 
-    public function test_reorder_suggestion_from_sales_speed(): void
+    public function test_reorder_removed(): void
     {
-        $p = $this->product(['name_ar' => 'كيبل', 'price' => 2, 'stock_qty' => 20, 'low_stock_threshold' => 2]);
-        $vid = (int) DB::table('product_variants')->where('product_id', $p['id'])->value('id');
-        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $vid, 'qty' => 15]], 'payments' => [['method' => 'cash', 'amount' => 30]]])->assertCreated();
-        // 15 قطعة في 30 يوماً = 0.5 يومياً، لتغطية 30 يوماً نحتاج 15 والمتوفر 5 → اطلب 10
-        $r = $this->getJson(self::API.'/reorder?days=30&cover=30')->assertOk();
-        $row = collect($r->json('items'))->firstWhere('variant_id', $vid);
-        $this->assertSame(10, $row['suggest']);
-        $this->assertSame(10, $row['days_left']);
+        $this->getJson(self::API.'/reorder')->assertNotFound();
     }
 
     public function test_size_color_grid_and_blind_category_count(): void

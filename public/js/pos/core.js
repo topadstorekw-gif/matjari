@@ -552,7 +552,7 @@
   // أمر الشراء (6، 9): موعد الوصول ثم الإرسال للمورد بالواتساب مع رابط PDF
   function orderForm(p) {
     const s = sheet({ title: 'أمر شراء ' + p.number, body: `<form class="f">
-        <p class="small muted">تظهر في «الشحنات القادمة» حتى تستلمها، وتُحسب كمياتها «قادمة» في اقتراح الطلب.</p>
+        <p class="small muted">تظهر في «فواتير الشراء» بحالة «قادمة» حتى تستلمها.</p>
         ${fl('موعد الوصول المتوقع', `<input name="expected_at" type="date" value="${esc(p.expected_at || '')}">`)}</form>`,
       foot: '<button class="btn full" data-save>حفظ وإرسال للمورد</button>' });
     $('[data-save]', s.el).onclick = () => busy($('[data-save]', s.el), async () => {
