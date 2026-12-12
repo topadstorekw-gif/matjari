@@ -322,7 +322,7 @@ class Sales
             $b = self::build($in, $ctx);
             $cust = self::customer($in['customer']['phone'] ?? null, $in['customer']['name'] ?? null);
             // «غير مدفوع» من شاشة الدفع (unpaid) يسمح بالدين على العميل حتى لو خيار الآجل مخفي
-            $p = self::payments($in['payments'] ?? [], $b['total'], (bool) $cust && ($cfg['sell']['credit'] || ! empty($in['unpaid'])), false, (bool) $cust);
+            $p = self::payments($in['payments'] ?? [], $b['total'], ! empty($in['unpaid']) || ((bool) $cust && $cfg['sell']['credit']), false, (bool) $cust || ! empty($in['unpaid']));
             $now = now();
             $row = [
                 'status' => 'completed', 'kind' => 'sale', 'customer_id' => $cust->id ?? null, 'customer_name' => $cust->name ?? (trim((string) ($in['customer']['name'] ?? '')) ?: null),
@@ -409,6 +409,26 @@ class Sales
         }
         (clone $query)->whereNull('purchase_id')->delete();
         (clone $query)->whereNotNull('purchase_id')->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
+    }
+
+    /**
+     * تنظيف إجباري للأرقام التسلسلية/الضمان: أي رقم فاتورته محذوفة أو ملغاة أو مرتجع
+     * يُحذف (لو سُجّل عند البيع) أو يرجع «في المخزون» (لو مستلم من فاتورة شراء موجودة).
+     */
+    public static function pruneSerials(): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+            return 0;
+        }
+        $bad = fn () => DB::table('pos_serials')->where(fn ($w) => $w->where('status', 'returned')
+            ->orWhere(fn ($x) => $x->where('status', 'sold')->where(fn ($y) => $y->whereNull('sale_id')
+                ->orWhereNotExists(fn ($z) => $z->from('pos_sales as s')->whereColumn('s.id', 'pos_serials.sale_id')->where('s.status', 'completed'))))
+            ->orWhere(fn ($x) => $x->where('status', 'in_stock')->whereNull('purchase_id')));
+        $hasPurchase = fn ($q) => $q->whereNotNull('purchase_id')->whereExists(fn ($z) => $z->from('pos_purchases as pu')->whereColumn('pu.id', 'pos_serials.purchase_id'));
+        $n = $bad()->where(fn ($w) => $w->whereNull('purchase_id')->orWhereNotExists(fn ($z) => $z->from('pos_purchases as pu')->whereColumn('pu.id', 'pos_serials.purchase_id')))->delete();
+        $n += $hasPurchase($bad())->where('status', '!=', 'in_stock')->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
+
+        return $n;
     }
 
     /** تنبيه المالك (132) وإشعار البيعة (144) */
@@ -521,6 +541,7 @@ class Sales
             self::releaseSerials(DB::table('pos_serials')->where('sale_id', $id));
             DB::table('pos_sale_items')->where('sale_id', $id)->delete();
             DB::table('pos_sales')->where('id', $id)->delete();
+            self::pruneSerials();
             self::activity('delete', 'sale', $id, ['number' => $num, 'total' => (float) $s->total, 'status' => $s->status], $ctx, true);
 
             return $num;

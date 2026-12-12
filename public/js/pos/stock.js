@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const P = window.POS;
-  const { $, $$, esc, money, int, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, busy, fl, emptyState, skeleton, go, setTitle, debounce } = P;
+  const { $, $$, esc, money, int, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, busy, fl, emptyState, skeleton, go, setTitle, debounce } = P;
   const X = {
     sn: icon('<path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 16l2 2-2 2"/>'),
     clock: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
@@ -24,9 +24,14 @@
           <span class="badge ${x.status === 'sold' ? 'b' : x.status === 'in_stock' ? 'g' : 'y'}">${esc(x.status_label)}</span>
           ${x.sale_id ? `<a href="#pos/sale/${x.sale_id}" dir="ltr">${esc(x.sale_number)}</a>` : ''}${x.customer ? `<span>${esc(x.customer)}</span>` : ''}${x.sold_at ? `<span>${dOnly(String(x.sold_at).slice(0, 10))}</span>` : ''}
           ${x.warranty_until ? `<span class="badge ${x.in_warranty ? 'g' : 'r'}">${x.in_warranty ? 'في الضمان حتى' : 'انتهى الضمان'} ${dOnly(x.warranty_until)}</span>` : ''}
-          ${x.purchase_id ? `<a href="#pos/purchase/${x.purchase_id}" dir="ltr">${esc(x.purchase_number)}</a>` : ''}</small></span></div>`).join('')}</div>`
+          ${x.purchase_id ? `<a href="#pos/purchase/${x.purchase_id}" dir="ltr">${esc(x.purchase_number)}</a>` : ''}</small></span>${S.boot?.admin?.role === 'owner' ? `<button class="btn d sm" data-delsn="${x.id}" data-sn="${esc(x.serial)}">حذف</button>` : ''}</div>`).join('')}</div>`
         : emptyState(q ? 'لا يوجد رقم مطابق.' : 'لا توجد أرقام تسلسلية بعد. فعّل «يتطلب رقماً تسلسلياً» في المنتج، وأدخل الأرقام عند استلام فاتورة الشراء.', X.sn);
     }
+    list.addEventListener('click', async e => {
+      const b = e.target.closest('[data-delsn]'); if (!b) return;
+      if (!await confirmBox(`حذف الرقم <b dir="ltr">${esc(b.dataset.sn)}</b> وضمانه نهائياً؟`, 'حذف', true)) return;
+      try { const r = await Api.del('serials/' + b.dataset.delsn); toast(r.message, 'ok'); await load($('input', v).value.trim()); } catch (er) { fail(er); }
+    });
     $('input', v).addEventListener('input', debounce(e => load(e.target.value.trim()).catch(fail), 300));
     S.onScan = { fn: async c => { $('input', v).value = c; await load(c); return c; } };
     q0 = q0 ? decodeURIComponent(q0) : '';

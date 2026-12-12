@@ -186,3 +186,4 @@
   **مع كل مرحلة:** حدّث docs/POS_README.md و docs/POS_API.md و changelog.json.
 - ✅ 12 ديسمبر: تصميم فاتورة الشراء الجديد (purchaseEditor بالصور)، العميل يُختار كل مرة في البيع (custCard)، الدفع: مكان (محل/عند الاستلام) + حالة (مدفوع/غير مدفوع: `unpaid`/`cod` في POST sales)، ألوان أزرار شاشة البيع.
 - ✅ نافذة العميل في البيع: بحث مباشر برقم الجوال (customers?q=) + «إضافة العميل» لو غير موجود (POST customers).
+- ✅ الأرقام التسلسلية: تنظيف إجباري Sales::pruneSerials (صفحة serials + بعد حذف الفاتورة + migration 2027_01_06_000001_pos_serials_force_cleanup) + حذف يدوي DELETE serials/{id} (المالك).

@@ -339,5 +339,10 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/sales?pay=cod')->assertJsonPath('total', 1)->assertJsonPath('sales.0.id', $b['id'])->assertJsonPath('sales.0.cod', true);
         $this->getJson(self::API.'/sales?pay=due')->assertJsonPath('total', 1)->assertJsonPath('sales.0.id', $a['id']);
         $this->getJson(self::API.'/sales?pay=paid')->assertJsonPath('total', 1);
+        // غير مدفوع بدون عميل: يُقبل (بدون نافذة العميل)
+        foreach ([['unpaid' => true, 'payments' => [['method' => 'credit']]], ['unpaid' => true, 'cod' => true, 'payments' => [['method' => 'cod']]]] as $body) {
+            $x = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]]] + $body)->assertCreated()->json('sale');
+            $this->assertSame(10, (int) $x['due']);
+        }
     }
 }

@@ -94,6 +94,21 @@ class SystemposStockTest extends TestCase
         $this->assertSame(1, DB::table('pos_serials')->where('serial', '354000000000001')->count());
         $this->postJson(self::API.'/sales/'.$s4['id'].'/void', ['reason' => 'تجربة'])->assertOk();
         $this->assertSame(0, DB::table('pos_serials')->where('serial', '354000000000001')->count());
+
+        // أرقام معلّقة قديمة (فاتورة محذوفة/بدون فاتورة) تنحذف تلقائياً عند فتح الصفحة
+        $s5 = $sell(['354000000000009']);
+        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        DB::table('pos_sales')->where('id', $s5['id'])->delete();
+        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        DB::table('pos_serials')->insert(['product_id' => $p['id'], 'variant_id' => $vid, 'serial' => 'ORPHAN-1', 'status' => 'sold', 'sale_id' => null, 'created_at' => now(), 'updated_at' => now()]);
+        $this->getJson(self::API.'/serials')->assertOk();
+        $this->assertSame(0, DB::table('pos_serials')->whereIn('serial', ['354000000000009', 'ORPHAN-1'])->count());
+        // حذف يدوي (المالك)
+        $s6 = $sell(['354000000000010']);
+        $id = (int) DB::table('pos_serials')->where('serial', '354000000000010')->value('id');
+        $this->deleteJson(self::API.'/serials/'.$id)->assertOk();
+        $this->assertSame(0, DB::table('pos_serials')->where('id', $id)->count());
+        $this->assertNotNull($s6['id']);
     }
 
     public function test_reorder_removed(): void

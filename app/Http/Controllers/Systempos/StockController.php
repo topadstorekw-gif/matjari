@@ -17,6 +17,7 @@ class StockController extends Base
     /** GET systempos/serials?q= — البحث برقم تسلسلي/IMEI: الحالة، الفاتورة، العميل، الضمان */
     public function serials(Request $request): JsonResponse
     {
+        \App\Services\Systempos\Sales::pruneSerials();
         $q = trim((string) $request->query('q', ''));
         $base = DB::table('pos_serials as sn')->leftJoin('products as p', 'p.id', '=', 'sn.product_id')->leftJoin('product_variants as v', 'v.id', '=', 'sn.variant_id')
             ->leftJoin('pos_sales as s', 's.id', '=', 'sn.sale_id')->leftJoin('pos_purchases as pu', 'pu.id', '=', 'sn.purchase_id');
@@ -31,6 +32,14 @@ class StockController extends Base
                 'purchase_id' => $r->purchase_id, 'purchase_number' => $r->purchase_number, 'sold_at' => $r->sold_at,
                 'warranty_until' => $r->warranty_until, 'in_warranty' => $r->warranty_until !== null && $r->warranty_until >= $today,
             ])]);
+    }
+
+    /** DELETE systempos/serials/{id} — حذف رقم تسلسلي وضمانه يدوياً (المالك) */
+    public function destroySerial(int $id): JsonResponse
+    {
+        DB::table('pos_serials')->where('id', $id)->delete() || abort(404, 'الرقم غير موجود.');
+
+        return response()->json(['message' => 'تم حذف الرقم التسلسلي.']);
     }
 
     /** GET systempos/expiry?days=60 — بضاعة تنتهي صلاحيتها قريباً (من تواريخ الانتهاء في فواتير الشراء المستلمة) */

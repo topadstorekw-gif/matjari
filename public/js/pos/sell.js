@@ -477,8 +477,8 @@
       $('[data-split]', f).hidden = !paid || method !== 'split';
       $('[data-unpaid]', f).hidden = paid;
       $('[data-uhint]', f).innerHTML = where === 'cod'
-        ? 'تُحفظ الفاتورة <b>مستحقة</b> على العميل حتى يدفع عند الاستلام، ثم اضغط «تحصيل» في صفحة الفاتورة فتصبح مدفوعة.'
-        : 'يُسجَّل المبلغ <b>مستحقاً</b> على العميل ويُحصَّل لاحقاً من صفحة الفاتورة أو «العملاء».';
+        ? 'تُحفظ الفاتورة <b>مستحقة</b> حتى الدفع عند الاستلام، ثم اضغط «تحصيل» في صفحة الفاتورة فتصبح مدفوعة.' + (t.customer ? '' : '<br><small class="muted">إضافة العميل اختيارية.</small>')
+        : 'تُحفظ الفاتورة <b>مستحقة</b> وتُحصَّل لاحقاً من صفحة الفاتورة.' + (t.customer ? '' : '<br><small class="muted">إضافة العميل اختيارية.</small>');
       $('[data-ok]', s.el).textContent = paid ? (where === 'cod' ? 'إتمام البيع (عند الاستلام — مدفوع)' : 'إتمام البيع') : 'حفظ الفاتورة (غير مدفوعة)';
       calc();
     };
@@ -491,10 +491,9 @@
       if (f.sp_credit) f.sp_credit.value = left > 0 ? money(left) : '';
       $('[data-sleft]', f).innerHTML = left > 0 ? `<span>المتبقي</span><b class="${credit ? '' : 'neg'}">${money(left)}</b>` : left < 0 ? `<span>الباقي للعميل (من الكاش)</span><b>${money(-left)}</b>` : '<span>✓ مكتمل</span>';
     };
-    const needCustomer = () => { if (!paid && !t.customer) customerSheet(() => { s.close(); paySheet(); }); };
     $$('[data-m]', s.el).forEach(b => b.onclick = () => { method = b.dataset.m; show(); });
     $$('[data-w]', s.el).forEach(b => b.onclick = () => { where = b.dataset.w; show(); });
-    $$('[data-p]', s.el).forEach(b => b.onclick = () => { paid = b.dataset.p === '1'; show(); needCustomer(); });
+    $$('[data-p]', s.el).forEach(b => b.onclick = () => { paid = b.dataset.p === '1'; show(); });
     $$('[data-n]', f).forEach(b => b.onclick = () => { f.tendered.value = r3(b.dataset.n); calc(); });
     $$('[data-l]', f).forEach(b => b.onclick = () => { T.prefs.lang = b.dataset.l; $$('[data-l]', f).forEach(x => x.classList.toggle('on', x === b)); });
     f.oninput = calc;
@@ -506,7 +505,6 @@
       // المنتجات التي تتطلب رقماً تسلسلياً لكل قطعة (البيع الفوري)
       const miss = t.lines.find(l => l.track_serial && (l.serials || []).length !== l.qty);
       if (miss) { toast('اكتب الأرقام التسلسلية: ' + miss.name, 'err'); s.close(); lineSheet(miss); return; }
-      if (!paid && !t.customer) return customerSheet(() => { s.close(); paySheet(); });
       let payments;
       if (!paid) payments = [...(+f.advance.value > 0 ? [{ method: 'cash', amount: r3(f.advance.value) }] : []), { method: where === 'cod' ? 'cod' : 'credit' }];
       else if (method === 'cash') payments = [{ method: 'cash', amount: f.tendered.value === '' ? total : r3(f.tendered.value) }];
@@ -551,7 +549,7 @@
     const s = sheet({ title: 'تم البيع ✓', body: `<div class="done-box">
       <div class="done-ic">${X.check}</div><b class="done-n">${esc(sale.number)}</b>
       ${sale.change > 0 ? `<div class="pay-total"><span>الباقي للعميل</span><b>${money(sale.change)}</b><small>د.ك</small></div>` : `<div class="pay-total"><span>الإجمالي</span><b>${money(sale.total)}</b><small>د.ك</small></div>`}
-      ${sale.due > 0 ? `<p class="neg">آجل على العميل: ${money(sale.due)} د.ك</p>` : ''}
+      ${sale.due > 0 ? `<p class="neg">غير مدفوع (مستحق): ${money(sale.due)} د.ك</p>` : ''}
     </div>`, foot: `<button class="btn o" data-print>${I.print} طباعة</button><button class="btn o" data-wa>${X.wa} واتساب</button><button class="btn" data-new>بيع جديد</button>` });
     $('[data-print]', s.el).onclick = () => printReceipt(sale);
     $('[data-wa]', s.el).onclick = e => busy(e.target, () => sendWa(sale.id, sale.customer?.phone || null));

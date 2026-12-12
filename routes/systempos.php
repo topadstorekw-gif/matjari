@@ -81,6 +81,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
 
     // المرحلة 5: الأرقام التسلسلية والضمان، تاريخ الانتهاء، عرض الشبكة (للجميع)
     Route::get('serials', [Stock::class, 'serials']);
+    Route::delete('serials/{id}', [Stock::class, 'destroySerial'])->whereNumber('id')->middleware('admin.role:owner');
     Route::get('expiry', [Stock::class, 'expiry']);
     Route::get('products/{id}/grid', [Stock::class, 'grid'])->whereNumber('id');
 
