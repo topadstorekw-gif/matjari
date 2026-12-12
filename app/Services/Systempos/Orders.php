@@ -160,9 +160,9 @@ class Orders
     /**
      * التسليم = إتمام الفاتورة: يُحصَّل الباقي (أو آجل للعميل)، والطلب الخاص يُخصم من المخزون الآن، وتنتقل للإيراد بتاريخ اليوم
      */
-    public static function deliver(int $id, array $payments, array $ctx, bool $allowCredit = false): void
+    public static function deliver(int $id, array $payments, array $ctx, bool $allowCredit = false, bool $courierCash = false): void
     {
-        DB::transaction(function () use ($id, $payments, $ctx, $allowCredit) {
+        DB::transaction(function () use ($id, $payments, $ctx, $allowCredit, $courierCash) {
             $s = self::open($id);
             $s->kind !== 'quote' || abort(422, 'حوّل عرض السعر لفاتورة أولاً.');
             $left = round((float) $s->total - (float) $s->paid, 3);
@@ -183,6 +183,10 @@ class Orders
                 Sales::moveStock($lines, -1, 'pos_sale', $id, $s->number, $ctx['admin_id'] ?? null);
             } else {
                 self::reserved($lines, -1);
+            }
+            // الكاش الذي حصّله المندوب عند الباب لا يدخل الدرج إلا عند تسوية المندوب (139)
+            if ($courierCash && $s->courier_id) {
+                $p['pays'] = array_map(fn ($x) => $x['method'] === 'cash' ? ['method' => 'courier', 'tendered' => null] + $x : $x, $p['pays']);
             }
             $shift = Sales::shift($ctx);
             Sales::recordPayments($id, $p['pays'], $ctx, $shift, 'payment', $s->number);

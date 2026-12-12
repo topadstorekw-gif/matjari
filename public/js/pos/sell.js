@@ -421,7 +421,8 @@
             <div class="f2">${fl('المندوب', `<select name="courier_id"><option value="">بدون مندوب</option>${couriers.map(c => `<option value="${c.id}" data-fee="${c.fee}">${esc(c.name)}</option>`).join('')}</select>`, couriers.length ? '' : 'أضف المناديب من «المناديب»')}
               ${fl('رسوم التوصيل (د.ك)', `<input name="fee" type="number" step="0.001" min="0" inputmode="decimal" value="${t.fee ?? 0}">`)}</div>
             ${fl('عنوان التوصيل', `<input name="address" maxlength="300" value="${esc(t.address || '')}" placeholder="المنطقة، القطعة، الشارع، المنزل">`)}
-            <div class="f2">${fl('المنطقة', `<input name="area" maxlength="100" value="${esc(t.area || '')}">`)}${fl('موعد التوصيل (اختياري)', '<input name="slot" maxlength="60" placeholder="مثال: اليوم 6–9 مساءً">')}</div>
+            <div class="f2">${fl('المنطقة', `<input name="area" maxlength="100" value="${esc(t.area || '')}" list="pzAreas">`)}${fl('يوم التوصيل', `<input name="ddate" type="date" min="${today}" value="${today}">`)}</div>
+            ${fl('فترة التوصيل', `<select name="slot"><option value="">أي وقت</option>${['صباحاً 9–12', 'ظهراً 12–4', 'مساءً 4–8', 'ليلاً 8–11'].map(x => `<option>${x}</option>`).join('')}</select>`)}
           </div>
           <div data-pick hidden>${fl('موعد الاستلام (اختياري)', `<input name="due" type="date" min="${today}">`)}<p class="hint">تُحجز القطع من المخزون حتى يستلمها العميل، والباقي يُحصَّل عند الاستلام من «الاستلام والتوصيل».</p></div>
           <div data-qt hidden>${fl('صالح حتى', `<input name="valid" type="date" min="${today}">`)}<p class="hint">عرض السعر لا يخصم من المخزون ولا يسجل دفعاً، ويتحول لفاتورة من «عروض الأسعار».</p></div>
@@ -521,7 +522,7 @@
     const body = { ...payload(t), kind, client_ref: t.ref, lang: T.prefs.lang || 'ar', payments: kind !== 'quote' && paid > 0 ? [{ method: dm, amount: paid }] : [] };
     if (kind === 'later' && f.due.value) body.due_date = f.due.value;
     if (kind === 'quote' && f.valid.value) body.due_date = f.valid.value;
-    if (kind === 'delivery') Object.assign(body, { delivery: { address: t.address, area: t.area, slot: f.slot.value.trim() }, courier_id: f.courier_id.value || undefined, delivery_fee: r3(f.fee.value) });
+    if (kind === 'delivery') Object.assign(body, { delivery: { address: t.address, area: t.area, slot: f.slot.value.trim() }, due_date: f.ddate.value || undefined, courier_id: f.courier_id.value || undefined, delivery_fee: r3(f.fee.value) });
     T.prefs.dm = dm; T.prefs.print = f.print.checked; T.prefs.wa = f.wa.checked; savePrefs();
     try {
       const r = await submitSale(body);

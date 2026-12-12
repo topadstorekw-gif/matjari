@@ -560,7 +560,7 @@ class Sales
                 'note' => $i->note, 'image' => $i->image ? ltrim($i->image, '/') : null,
                 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'warranty_until' => $i->warranty_until ?? null,
             ], $seesCost ? ['unit_cost' => $i->unit_cost !== null ? (float) $i->unit_cost : null] : []))->all(),
-            'payments' => $pays->map(fn ($p) => ['id' => (int) $p->id, 'method' => $p->method, 'method_label' => self::METHODS[$p->method] ?? $p->method, 'amount' => (float) $p->amount,
+            'payments' => $pays->map(fn ($p) => ['id' => (int) $p->id, 'method' => $p->method, 'method_label' => self::METHODS[$p->method] ?? ($p->method === 'courier' ? 'كاش مع المندوب' : $p->method), 'amount' => (float) $p->amount,
                 'tendered' => $p->tendered !== null ? (float) $p->tendered : null, 'kind' => $p->kind, 'ref' => $p->ref, 'at' => $p->created_at, 'cashier' => $p->cashier])->all(),
         ];
         if ($seesCost) {
@@ -572,7 +572,8 @@ class Sales
             $meta = json_decode((string) $s->meta, true) ?: [];
             $out += ['pickup_status' => $s->pickup_status, 'pickup_label' => Orders::PICKUP[$s->pickup_status] ?? null, 'due_date' => $s->due_date,
                 'delivery' => json_decode((string) $s->delivery, true), 'delivery_fee' => (float) $s->delivery_fee, 'ready_at' => $s->ready_at,
-                'delivered_at' => $s->delivered_at, 'left' => $s->status === 'open' ? round((float) $s->total - (float) $s->paid, 3) : 0.0,
+                'delivered_at' => $s->delivered_at, 'out_at' => $s->out_at ?? null,
+                'proof' => \App\Http\Controllers\Systempos\DeliveryController::proofUrls(json_decode((string) ($s->proof ?? ''), true) ?: null), 'left' => $s->status === 'open' ? round((float) $s->total - (float) $s->paid, 3) : 0.0,
                 'converted_to' => $meta['converted_to'] ?? null, 'converted_from' => $meta['converted_from'] ?? null,
                 'courier' => $s->courier_id ? DB::table('pos_couriers')->where('id', $s->courier_id)->first(['id', 'name', 'phone']) : null];
         }

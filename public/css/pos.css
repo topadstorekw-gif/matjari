@@ -415,3 +415,9 @@ html.pz-full { overflow: hidden; }
 .pz .grid-t th, .pz .grid-t td { text-align: center; vertical-align: middle; }
 .pz .grid-t td input { width: 64px; height: 38px; border: 1px solid var(--line); border-radius: 10px; text-align: center; background: var(--card); color: var(--fg); font: inherit; }
 .pz .grid-t td small { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; }
+
+/* المرحلة 7: التوقيع وإثبات التسليم */
+.pz canvas.sig, .pz-sheet canvas.sig, canvas.sig { width: 100%; height: 140px; background: #fff; border: 1px dashed var(--line, #ccc); border-radius: 10px; touch-action: none; display: block; margin: 4px 0 6px; }
+.pz .proof { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.pz .proof img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.pz .proof img.sg { object-fit: contain; }

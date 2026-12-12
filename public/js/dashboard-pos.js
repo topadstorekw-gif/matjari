@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   const sec = $('pos'), grp = $('posGrp'), sub = $('posSub');
   if (!sec) return;
-  const FILES = ['barcode', 'scanner', 'core', 'money', 'sell', 'sales', 'orders', 'stock', 'control'];
+  const FILES = ['barcode', 'scanner', 'core', 'money', 'sell', 'sales', 'orders', 'stock', 'control', 'delivery'];
   // نفس رقم الإصدار الذي يضيفه build.sh لهذا الملف (?v=…) حتى يحمّل المتصفح النسخة الجديدة بعد كل تحديث
   const ver = document.currentScript && document.currentScript.src.split('?')[1];
   const V = ver ? '?' + ver : '';

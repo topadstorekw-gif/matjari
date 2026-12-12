@@ -116,3 +116,4 @@
 - ✅ #9 محرر المنتجات + الطلبات الموحدة (8713410, 2894142).
 - ✅ المرحلة 5 (migration 2026_12_30_000001_systempos_phase5، js/pos/stock.js، StockController، اختبار SystemposStockTest). التالي: المراحل 6–8.
 - ✅ المرحلة 6 (reports/control، js/pos/control.js، اختبار SystemposControlTest). التالي: المرحلة 7 (المناديب والصيانة).
+- ✅ المرحلة 7 (migration systempos_phase7، DeliveryController، RepairController، js/pos/delivery.js، اختبار SystemposDeliveryTest). التالي: المرحلة 8.

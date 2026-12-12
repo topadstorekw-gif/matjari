@@ -28,21 +28,70 @@
       try { const r = await Api.post(`sales/${s.id}/deposit`, { payments: [{ method: d.method, amount: +d.amount }] }); toast(r.message, 'ok'); sh.close(); done(); } catch (er) { fieldErrors($('form', sh.el), er); }
     });
   }
+  // التسليم: تحصيل الباقي + إثبات التسليم (142: اسم المستلم، صورة، توقيع) + كاش مع المندوب حتى التسوية (139)
   function deliverForm(s, done) {
     const left = s.left ?? (s.total - s.paid);
+    const dlv = s.kind === 'delivery';
+    const hasCourier = dlv && (s.courier_id || s.courier);
     const sh = sheet({ title: 'تسليم ' + s.number, body: `<form class="f">${left > 0 ? `<div class="pay-total"><span>المتبقي على العميل</span><b>${money(left)}</b><small>د.ك</small></div>
       <div class="f2">${fl('المبلغ المحصّل الآن', `<input name="amount" type="number" step="0.001" min="0" inputmode="decimal" value="${left}">`)}${fl('طريقة الدفع', `<select name="method">${payMethods}</select>`)}</div>
-      <p class="hint">إذا حصّلت أقل من المتبقي يُسجَّل الباقي آجلاً على العميل.</p>` : '<p>المبلغ مدفوع بالكامل. تأكيد تسليم الطلب للعميل؟</p>'}</form>`,
+      ${hasCourier ? P.tgl('courier_cash', 'الكاش مع المندوب', 'لا يدخل الدرج حتى يسلّمه المندوب من صفحته («تسوية»).', true) : ''}
+      <p class="hint">إذا حصّلت أقل من المتبقي يُسجَّل الباقي آجلاً على العميل.</p>` : '<p>المبلغ مدفوع بالكامل. تأكيد تسليم الطلب للعميل؟</p>'}
+      ${dlv ? `<details class="pz-det" ${s.proof ? '' : 'open'}><summary>إثبات التسليم (اختياري)</summary>
+        ${fl('اسم المستلم', `<input name="pname" maxlength="120" value="${esc(s.proof?.name || s.customer?.name || (typeof s.customer === 'string' ? s.customer : '') || '')}">`)}
+        ${fl('صورة التسليم', '<input name="photo" type="file" accept="image/*" capture="environment">')}
+        <div class="fl"><span>توقيع المستلم</span><canvas class="sig" width="600" height="200"></canvas><button type="button" class="btn o sm" data-clr>مسح التوقيع</button></div></details>` : ''}</form>`,
     foot: '<button class="btn g" data-ok>تم التسليم</button>' });
+    const cv = $('canvas.sig', sh.el);
+    let signed = false;
+    if (cv) {
+      const cx = cv.getContext('2d'); cx.lineWidth = 3; cx.lineCap = 'round'; cx.strokeStyle = '#111'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      let down = false;
+      const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+      cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); cx.beginPath(); cx.moveTo(...pt(e)); };
+      cv.onpointermove = e => { if (!down) return; cx.lineTo(...pt(e)); cx.stroke(); signed = true; };
+      cv.onpointerup = cv.onpointercancel = () => { down = false; };
+      $('[data-clr]', sh.el).onclick = () => { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); signed = false; };
+    }
     $('[data-ok]', sh.el).onclick = e => busy(e.target, async () => {
-      const d = formData($('form', sh.el));
+      const f = $('form', sh.el);
+      const d = formData(f);
       const payments = left > 0 && +d.amount > 0 ? [{ method: d.method, amount: +d.amount }] : [];
-      try { const r = await Api.post(`sales/${s.id}/deliver`, { payments }); toast(r.message, 'ok'); sh.close(); done(r.sale); } catch (er) { fieldErrors($('form', sh.el), er); }
+      try {
+        if (dlv && (d.pname || f.photo?.files[0] || signed)) {
+          const fd = new FormData();
+          if (d.pname) fd.append('name', d.pname);
+          if (f.photo?.files[0]) fd.append('photo', f.photo.files[0]);
+          if (signed) fd.append('signature', await new Promise(r => cv.toBlob(r, 'image/png')), 'signature.png');
+          await Api.post(`sales/${s.id}/proof`, fd);
+        }
+        const r = await Api.post(`sales/${s.id}/deliver`, { payments, courier_cash: !!(hasCourier && f.courier_cash?.checked && d.method === 'cash') });
+        toast(r.message, 'ok'); sh.close(); done(r.sale);
+      } catch (er) { fieldErrors(f, er); }
     });
   }
+  P.deliverForm = deliverForm;
   async function markReady(id, online, done) {
     try { const r = await Api.post(online ? `pickups/online/${id}/ready` : `sales/${id}/ready`, { notify: true }); toast(r.message, 'ok'); waOpen(r); done(); } catch (e) { fail(e); }
   }
+  // خرج مع المندوب (141): اختيار المندوب إن لم يُحدد + واتساب «في الطريق» للعميل + تفاصيل الطلب للمندوب
+  async function sendOut(s, done) {
+    const cs = (await Api.get('couriers')).couriers.filter(c => c.is_active);
+    if (!cs.length) return toast('أضف مندوباً أولاً من «المناديب».', 'err');
+    const cur = s.courier_id || s.courier?.id || '';
+    const sh = sheet({ title: 'خرج للتوصيل — ' + s.number, body: `<form class="f">${fl('المندوب', `<select name="courier_id">${cs.map(c => `<option value="${c.id}" ${c.id == cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`)}
+      ${P.tgl('notify', 'رسالة «المندوب في الطريق» للعميل', 'واتساب', true)}${P.tgl('tocourier', 'إرسال تفاصيل الطلب للمندوب', 'يفتح واتساب المندوب', false)}</form>`, foot: '<button class="btn g" data-ok>خرج مع المندوب</button>' });
+    $('[data-ok]', sh.el).onclick = e => busy(e.target, async () => {
+      const f = $('form', sh.el);
+      try {
+        const r = await Api.post(`sales/${s.id}/out`, { courier_id: +f.courier_id.value, notify: f.notify.checked });
+        toast(r.message, 'ok'); sh.close(); waOpen(r);
+        if (f.tocourier.checked && r.courier_link) window.open(r.courier_link, '_blank');
+        done();
+      } catch (er) { fieldErrors(f, er); }
+    });
+  }
+  P.sendOut = sendOut;
   // تحويل عرض السعر لفاتورة: يُفتح في شاشة البيع بنفس الأصناف
   function convertQuote(s) {
     if (!P.repeatSale) return toast('افتح شاشة البيع أولاً', 'err');
@@ -63,16 +112,19 @@
         ${s.converted_to ? `<div><span>تحوّل إلى</span><b><a href="#pos/sale/${s.converted_to.id}">${esc(s.converted_to.number)}</a></b></div>` : ''}
         ${s.converted_from ? `<div><span>من عرض السعر</span><b><a href="#pos/sale/${s.converted_from.id}">${esc(s.converted_from.number)}</a></b></div>` : ''}</div>
       ${s.kind === 'delivery' && d.address ? `<p style="margin-top:10px">${esc(d.address)}${d.area ? ' — ' + esc(d.area) : ''}${d.slot ? ` <span class="badge">${esc(d.slot)}</span>` : ''}${d.phone ? ` <a dir="ltr" href="tel:+${esc(d.phone)}">+${esc(d.phone)}</a>` : ''}</p>` : ''}
+      ${s.out_at ? `<p class="muted small">🚚 خرج مع المندوب ${dt(s.out_at)}</p>` : ''}
+      ${s.proof ? `<div class="proof"><b>إثبات التسليم</b>${s.proof.name ? `<span>المستلم: ${esc(s.proof.name)}</span>` : ''}
+        <div class="row">${s.proof.photo ? `<a href="${esc(s.proof.photo)}" target="_blank"><img src="${esc(s.proof.photo)}" alt="صورة التسليم"></a>` : ''}${s.proof.signature ? `<img class="sg" src="${esc(s.proof.signature)}" alt="التوقيع">` : ''}</div></div>` : ''}
       ${open ? `<div class="row" style="margin-top:12px">
         ${s.kind === 'quote' ? '<button class="btn g sm" data-conv>تحويل لفاتورة</button>' : `
         ${s.left > 0 ? '<button class="btn o sm" data-dep>+ دفعة / عربون</button>' : ''}
-        ${s.pickup_status === 'waiting' ? `<button class="btn o sm" data-ready>${s.kind === 'delivery' ? 'خرج للتوصيل' : 'جاهز للاستلام'} + واتساب</button>` : ''}
+        ${s.pickup_status === 'waiting' || (s.kind === 'delivery' && !s.out_at) ? `<button class="btn o sm" data-ready>${s.kind === 'delivery' ? 'خرج للتوصيل' : 'جاهز للاستلام'} + واتساب</button>` : ''}
         <button class="btn g sm" data-del>تم التسليم</button>`}</div>` : ''}`;
     const bar = $('.actbar', v);
     bar ? bar.before(card) : v.appendChild(card);
     const again = () => go('sale/' + s.id);
     $('[data-dep]', card)?.addEventListener('click', () => depositForm(s, again));
-    $('[data-ready]', card)?.addEventListener('click', e => busy(e.currentTarget, () => markReady(s.id, false, again)));
+    $('[data-ready]', card)?.addEventListener('click', e => s.kind === 'delivery' ? sendOut(s, again) : busy(e.currentTarget, () => markReady(s.id, false, again)));
     $('[data-del]', card)?.addEventListener('click', () => deliverForm(s, again));
     $('[data-conv]', card)?.addEventListener('click', () => convertQuote(s));
   });
@@ -105,7 +157,12 @@
               <button class="btn g sm" data-done="${o.src}:${o.id}">تسليم</button>
               ${o.src === 'pos' ? `<button class="btn o sm" data-go="sale/${o.id}">عرض</button>` : `<a class="btn o sm" href="#orders/${o.id}">عرض</a>`}</span></span></div>`).join('')}</div>`
         : emptyState('لا توجد طلبات مفتوحة هنا.', X.box);
-      $$('[data-ready]', list).forEach(b => b.onclick = () => { const [src, id] = b.dataset.ready.split(':'); busy(b, () => markReady(id, src === 'online', load)); });
+      $$('[data-ready]', list).forEach(b => b.onclick = () => {
+        const [src, id] = b.dataset.ready.split(':');
+        const o = d.orders.find(x => x.src === src && String(x.id) === id);
+        if (o.kind === 'delivery') return sendOut({ ...o, id: +id }, load);
+        busy(b, () => markReady(id, src === 'online', load));
+      });
       $$('[data-done]', list).forEach(b => b.onclick = async () => {
         const [src, id] = b.dataset.done.split(':');
         const o = d.orders.find(x => x.src === src && String(x.id) === id);
@@ -157,7 +214,7 @@
     if (!alive()) return;
     v.innerHTML = d.couriers.length ? `<div class="list">${d.couriers.map(c => `<div class="li"><span class="th">${X.user}</span><span class="tx"><b>${esc(c.name)} ${c.is_active ? '' : '<span class="badge">موقوف</span>'}</b>
       <small>${c.phone ? `<a dir="ltr" href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a>` : ''}<span>رسوم ${money(c.fee)}</span></small></span>
-      <span class="end"><b>${int(c.open)} طلب</b><small>${c.to_collect > 0 ? 'للتحصيل ' + money(c.to_collect) : '—'}</small>${canEdit ? `<button class="btn o sm" data-ed="${c.id}" style="margin-top:6px">تعديل</button>` : ''}</span></div>`).join('')}</div>
+      <span class="end"><b>${int(c.open)} طلب</b><small>${c.to_collect > 0 ? "للتحصيل " + money(c.to_collect) : "—"}${c.cash > 0 ? ` · <span class="neg">معه كاش ${money(c.cash)}</span>` : ""}</small><button class="btn o sm" data-go="courier/${c.id}" style="margin-top:6px">صفحة المندوب</button>${canEdit ? `<button class="btn o sm" data-ed="${c.id}" style="margin-top:6px">تعديل</button>` : ''}</span></div>`).join('')}</div>
       <p class="hint" style="margin-top:10px">الطلبات المفتوحة مع كل مندوب تظهر في «الاستلام والتوصيل».</p>`
       : emptyState('لا يوجد مناديب بعد. أضف المندوب ليظهر في شاشة البيع عند اختيار «توصيل».', X.truck);
     $$('[data-ed]', v).forEach(b => b.onclick = () => courierForm(d.couriers.find(c => c.id == b.dataset.ed), () => go('couriers')));

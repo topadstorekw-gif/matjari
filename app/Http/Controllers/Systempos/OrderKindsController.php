@@ -118,8 +118,8 @@ class OrderKindsController extends Base
     /** POST systempos/sales/{id}/deliver {payments[]} — تسليم وإتمام */
     public function deliver(Request $request, int $id): JsonResponse
     {
-        $request->validate(['payments' => ['nullable', 'array', 'max:6']]);
-        Orders::deliver($id, $request->input('payments', []), $this->ctx($request), true);
+        $request->validate(['payments' => ['nullable', 'array', 'max:6'], 'courier_cash' => ['nullable', 'boolean']]);
+        Orders::deliver($id, $request->input('payments', []), $this->ctx($request), true, $request->boolean('courier_cash'));
 
         return response()->json(['message' => 'تم التسليم وإتمام الفاتورة.', 'sale' => Sales::present($id, $this->seesCost($request))]);
     }
@@ -159,10 +159,13 @@ class OrderKindsController extends Base
     {
         $open = DB::table('pos_sales')->where('status', 'open')->where('kind', 'delivery')->whereNotNull('courier_id')
             ->selectRaw('courier_id, COUNT(*) n, SUM(total - paid) due')->groupBy('courier_id')->get()->keyBy('courier_id');
+        // كاش مع المندوب لم يُسلَّم بعد (139)
+        $cash = DB::table('pos_sale_payments as p')->join('pos_sales as s', 's.id', '=', 'p.sale_id')->where('p.method', 'courier')->whereNull('p.settlement_id')
+            ->groupBy('s.courier_id')->selectRaw('s.courier_id, SUM(p.amount) a')->pluck('a', 'courier_id');
 
         return response()->json(['couriers' => DB::table('pos_couriers')->orderByDesc('is_active')->orderBy('name')->get()->map(fn ($c) => [
             'id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'fee' => (float) $c->fee, 'is_active' => (bool) $c->is_active,
-            'open' => (int) ($open[$c->id]->n ?? 0), 'to_collect' => round((float) ($open[$c->id]->due ?? 0), 3),
+            'open' => (int) ($open[$c->id]->n ?? 0), 'to_collect' => round((float) ($open[$c->id]->due ?? 0), 3), 'cash' => round((float) ($cash[$c->id] ?? 0), 3),
         ])]);
     }
 

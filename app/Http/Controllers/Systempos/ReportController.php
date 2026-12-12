@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ReportController extends Base
 {
-    private const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'credit' => 'آجل', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'balance' => 'رصيد العميل'];
+    private const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'credit' => 'آجل', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'balance' => 'رصيد العميل', 'courier' => 'كاش مع المندوب'];
 
     private function range(Request $request, int $defDays = 0): array
     {
