@@ -414,7 +414,8 @@ class PurchaseController extends Base
         $items = DB::table('pos_purchase_items as i')
             ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->leftJoin('products as pr', 'pr.id', '=', 'i.product_id')
             ->where('i.purchase_id', $id)->orderBy('i.id')
-            ->get(['i.*', 'v.barcode', 'v.sku', 'v.price', 'v.stock_qty', 'pr.track_serial']);
+            ->get(['i.*', 'v.barcode', 'v.sku', 'v.price', 'v.stock_qty', 'pr.track_serial',
+                DB::raw('(SELECT im.url FROM product_images im WHERE im.product_id = i.product_id ORDER BY im.sort_order, im.id LIMIT 1) as image')]);
         $sup = $p->supplier_id ? DB::table('pos_suppliers')->find($p->supplier_id, ['phone']) : null;
         $payments = DB::table('pos_supplier_payments')->where('purchase_id', $id)->orderBy('id')->get();
         $paid = (float) $payments->sum('amount');
@@ -424,7 +425,7 @@ class PurchaseController extends Base
             'share_url' => $p->share_key ? url('/po/'.$p->share_key) : null,
             'extras' => json_decode($p->extras ?? '[]', true) ?: [],
             'items' => $items->map(fn ($i) => [
-                'id' => (int) $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name,
+                'id' => (int) $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name, 'image' => $i->image,
                 'barcode' => $i->barcode, 'sku' => $i->sku, 'qty' => (int) $i->qty, 'unit_cost' => self::money($i->unit_cost),
                 'landed_cost' => self::money($i->landed_cost), 'line_total' => self::money($i->line_total),
                 'price' => $i->price !== null ? (float) $i->price : null, 'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null,

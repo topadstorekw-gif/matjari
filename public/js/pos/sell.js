@@ -23,6 +23,9 @@
   const store = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const custCard = (c, hint) => c
+    ? `<span class="cu-av">${esc((c.name || 'ع').trim().charAt(0))}</span><span class="cu-tx"><b>${esc(c.name || 'عميل')}</b><small dir="ltr">+${esc(c.phone)}</small></span>${c.due > 0 ? `<span class="badge r">عليه ${money(c.due)}</span>` : ''}<span class="cu-go">تغيير</span>`
+    : `<span class="cu-av">${X.user}</span><span class="cu-tx"><b>إضافة عميل</b><small>${hint}</small></span><span class="cu-go">＋ اختيار</span>`;
   const img = p => p && p.image ? `<img src="/${esc(p.image)}" alt="" loading="lazy">` : `<span class="ph">${esc((p?.name || '؟').trim().charAt(0))}</span>`;
 
   // ===== حالة شاشة البيع: عدة فواتير مفتوحة (188) محفوظة على الجهاز =====
@@ -139,6 +142,9 @@
     const big = T.prefs.big ?? T.boot.settings.big_touch;
     document.documentElement.classList.toggle('big-touch', !!big);
     $('[data-heldn]', v).hidden = !T.boot.held; $('[data-heldn]', v).textContent = T.boot.held;
+    // العميل لا يبقى محفوظاً: عند كل دخول لشاشة البيع يختاره الكاشير بنفسه (عدا الفواتير المعلّقة المسترجعة)
+    T.tabs.forEach(x => { if (!x.held_id) x.customer = null; });
+    save();
     // الأقسام
     const cats = T.boot.categories.filter(c => !c.parent_id);
     let cat = '';
@@ -251,7 +257,7 @@
     });
     $('[data-add]', root)?.addEventListener('click', () => { T.tabs.push(newTab()); T.active = T.tabs.length - 1; T.undo = []; save(); renderCart(); });
     const c = t.customer;
-    $('[data-cust]', root).innerHTML = c ? `${X.user}<span><b>${esc(c.name || 'عميل')}</b> <small dir="ltr">+${esc(c.phone)}</small>${c.due > 0 ? ` <span class="badge r">عليه ${money(c.due)}</span>` : ''}</span>` : `${X.user}<span class="muted">إضافة عميل (اختياري) — F9</span>`;
+    const cb = $('[data-cust]', root); cb.classList.toggle('has', !!c); cb.innerHTML = custCard(c, 'اختياري — اضغط F9');
     $('[data-lines]', root).innerHTML = t.lines.length ? t.lines.map(l => {
       const unit = l.unit != null && l.unit !== '' ? Number(l.unit) : l.price;
       const lt = r3(unit * l.qty - (Number(l.discount) || 0));
@@ -417,13 +423,18 @@
 
     const tt = totals(t);
     const credit = T.boot.settings.credit;
-    const methods = [['cash', 'كاش'], ['knet', 'كي نت'], ['card', 'بطاقة'], ['split', 'مقسّم'], ...(credit ? [['credit', 'آجل']] : [])];
-    let method = (T.prefs.method === 'credit' && !credit) || (T.prefs.method === 'cod' && !t.customer) || !T.prefs.method ? 'cash' : T.prefs.method;
+    const methods = [['cash', 'كاش'], ['knet', 'كي نت'], ['card', 'بطاقة'], ['split', 'مقسّم']];
+    // مكان الدفع (المحل / عند الاستلام) + الحالة (مدفوع / غير مدفوع) + طريقة الدفع — تبدأ كل مرة «في المحل + مدفوع»
+    let where = 'shop', paid = true;
+    let method = ['cash', 'knet', 'card', 'split'].includes(T.prefs.method) ? T.prefs.method : 'cash';
     const total = tt.total;
     const notes = [1, 5, 10, 20].map(n => Math.ceil(total / n) * n).filter((v, i, a) => v > total && a.indexOf(v) === i).slice(0, 4);
     const s = sheet({ title: 'الدفع', wide: true, body: `<div class="paybox">
       <div class="pay-total"><span data-tl>المطلوب</span><b data-tb>${money(total)}</b><small>د.ك${tt.saved > 0 ? ` · وفّر العميل ${money(tt.saved)}` : ''}</small></div>
-      <div class="pay-where"><button type="button" data-w="shop"><span class="pw-i">✓</span><span><b>دفع في المحل</b><small>الفاتورة مدفوعة</small></span></button><button type="button" data-w="cod"><span class="pw-i">🚚</span><span><b>الدفع عند الاستلام</b><small>المبلغ مستحق على العميل</small></span></button></div>
+      <div class="pay-opts">
+        <div class="pay-opt"><span class="pay-opt-l">مكان الدفع</span><div class="seg" data-wseg><button type="button" data-w="shop">🏪 في المحل</button><button type="button" data-w="cod">🚚 عند الاستلام</button></div></div>
+        <div class="pay-opt"><span class="pay-opt-l">حالة الدفع</span><div class="seg" data-pseg><button type="button" data-p="1">✓ مدفوع</button><button type="button" data-p="0">⏳ غير مدفوع</button></div></div>
+      </div>
       <div class="seg" data-ms>${methods.map(([k, l]) => `<button type="button" data-m="${k}" class="${k === method ? 'on' : ''}">${l}</button>`).join('')}</div>
       <form class="f" data-f>
         <div data-cash>${fl('المبلغ المستلم', `<input name="tendered" type="number" step="0.001" min="0" inputmode="decimal" placeholder="${money(total)}">`)}
@@ -431,9 +442,8 @@
           <div class="change" data-change></div></div>
         <div data-card hidden>${fl('رقم العملية (اختياري)', '<input name="ref" maxlength="60" inputmode="numeric">')}</div>
         <div data-split hidden><div class="f2">${['cash', 'knet', 'card'].map(m => fl(P.methodName(m), `<input name="sp_${m}" type="number" step="0.001" min="0" inputmode="decimal">`)).join('')}${credit ? fl('آجل (الباقي)', '<input name="sp_credit" disabled>') : ''}</div><div class="change" data-sleft></div></div>
-        <div data-cod hidden><p class="hint">تُحفظ الفاتورة <b>مستحقة</b> على العميل حتى يدفع عند الاستلام، ثم اضغط «تحصيل» في صفحة الفاتورة فتصبح مدفوعة.</p></div>
-        <div data-credit hidden><p class="hint">يُسجَّل المبلغ ديناً على العميل ويُحصَّل لاحقاً من «العملاء». يمكن دفع جزء مقدماً:</p>${fl('دفعة مقدمة كاش (اختياري)', '<input name="advance" type="number" step="0.001" min="0" inputmode="decimal">')}</div>
-        <button type="button" class="cust" data-cust2>${t.customer ? `${X.user}<span><b>${esc(t.customer.name || 'عميل')}</b> <small dir="ltr">+${esc(t.customer.phone)}</small></span>` : `${X.user}<span class="muted">إضافة عميل (لإرسال الفاتورة على واتساب أو للآجل)</span>`}</button>
+        <div data-unpaid hidden><p class="hint" data-uhint></p>${fl('دفعة مقدمة كاش (اختياري)', '<input name="advance" type="number" step="0.001" min="0" inputmode="decimal">')}</div>
+        <button type="button" class="cust ${t.customer ? 'has' : ''}" data-cust2>${custCard(t.customer, 'لإرسال الفاتورة على واتساب أو للبيع غير المدفوع')}</button>
         ${fl('ملاحظة على الفاتورة', `<input name="note" maxlength="500" value="${esc(t.note || '')}">`)}
         <div class="row wrap">${tgl('print', 'طباعة الإيصال', '', T.prefs.print)}${tgl('wa', 'إرسال على واتساب', T.boot.whatsapp ? 'يُرسل تلقائياً' : 'يفتح واتساب', T.prefs.wa)}</div>
         <div class="seg sm" data-lang>${[['ar', 'عربي'], ['en', 'English']].map(([k, l]) => `<button type="button" data-l="${k}" class="${(T.prefs.lang || 'ar') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -441,15 +451,18 @@
     foot: `<button class="btn g full big" data-ok>إتمام البيع</button>` });
     const f = $('[data-f]', s.el);
     const show = () => {
+      $$('[data-w]', s.el).forEach(b => b.classList.toggle('on', b.dataset.w === where));
+      $$('[data-p]', s.el).forEach(b => b.classList.toggle('on', (b.dataset.p === '1') === paid));
       $$('[data-m]', s.el).forEach(b => b.classList.toggle('on', b.dataset.m === method));
-      $$('[data-w]', s.el).forEach(b => b.classList.toggle('on', (b.dataset.w === 'cod') === (method === 'cod')));
-      $('[data-ms]', s.el).hidden = method === 'cod';
-      $('[data-cod]', f).hidden = method !== 'cod';
-      $('[data-ok]', s.el).textContent = method === 'cod' ? 'حفظ الفاتورة (مستحقة على العميل)' : 'إتمام البيع';
-      $('[data-cash]', f).hidden = method !== 'cash';
-      $('[data-card]', f).hidden = !['knet', 'card'].includes(method);
-      $('[data-split]', f).hidden = method !== 'split';
-      $('[data-credit]', f).hidden = method !== 'credit';
+      $('[data-ms]', s.el).hidden = !paid;
+      $('[data-cash]', f).hidden = !paid || method !== 'cash';
+      $('[data-card]', f).hidden = !paid || !['knet', 'card'].includes(method);
+      $('[data-split]', f).hidden = !paid || method !== 'split';
+      $('[data-unpaid]', f).hidden = paid;
+      $('[data-uhint]', f).innerHTML = where === 'cod'
+        ? 'تُحفظ الفاتورة <b>مستحقة</b> على العميل حتى يدفع عند الاستلام، ثم اضغط «تحصيل» في صفحة الفاتورة فتصبح مدفوعة.'
+        : 'يُسجَّل المبلغ <b>مستحقاً</b> على العميل ويُحصَّل لاحقاً من صفحة الفاتورة أو «العملاء».';
+      $('[data-ok]', s.el).textContent = paid ? (where === 'cod' ? 'إتمام البيع (عند الاستلام — مدفوع)' : 'إتمام البيع') : 'حفظ الفاتورة (غير مدفوعة)';
       calc();
     };
     const calc = () => {
@@ -461,9 +474,10 @@
       if (f.sp_credit) f.sp_credit.value = left > 0 ? money(left) : '';
       $('[data-sleft]', f).innerHTML = left > 0 ? `<span>المتبقي</span><b class="${credit ? '' : 'neg'}">${money(left)}</b>` : left < 0 ? `<span>الباقي للعميل (من الكاش)</span><b>${money(-left)}</b>` : '<span>✓ مكتمل</span>';
     };
-    const pick = m => { method = m; show(); if ((m === 'credit' || m === 'cod') && !t.customer) customerSheet(() => { T.prefs.method = m; s.close(); paySheet(); }); };
-    $$('[data-m]', s.el).forEach(b => b.onclick = () => pick(b.dataset.m));
-    $$('[data-w]', s.el).forEach(b => b.onclick = () => pick(b.dataset.w === 'cod' ? 'cod' : (method === 'cod' ? 'cash' : method)));
+    const needCustomer = () => { if (!paid && !t.customer) customerSheet(() => { s.close(); paySheet(); }); };
+    $$('[data-m]', s.el).forEach(b => b.onclick = () => { method = b.dataset.m; show(); });
+    $$('[data-w]', s.el).forEach(b => b.onclick = () => { where = b.dataset.w; show(); });
+    $$('[data-p]', s.el).forEach(b => b.onclick = () => { paid = b.dataset.p === '1'; show(); needCustomer(); });
     $$('[data-n]', f).forEach(b => b.onclick = () => { f.tendered.value = r3(b.dataset.n); calc(); });
     $$('[data-l]', f).forEach(b => b.onclick = () => { T.prefs.lang = b.dataset.l; $$('[data-l]', f).forEach(x => x.classList.toggle('on', x === b)); });
     f.oninput = calc;
@@ -475,18 +489,18 @@
       // المنتجات التي تتطلب رقماً تسلسلياً لكل قطعة (البيع الفوري)
       const miss = t.lines.find(l => l.track_serial && (l.serials || []).length !== l.qty);
       if (miss) { toast('اكتب الأرقام التسلسلية: ' + miss.name, 'err'); s.close(); lineSheet(miss); return; }
+      if (!paid && !t.customer) return customerSheet(() => { s.close(); paySheet(); });
       let payments;
-      if (method === 'cash') payments = [{ method: 'cash', amount: f.tendered.value === '' ? total : r3(f.tendered.value) }];
+      if (!paid) payments = [...(+f.advance.value > 0 ? [{ method: 'cash', amount: r3(f.advance.value) }] : []), { method: where === 'cod' ? 'cod' : 'credit' }];
+      else if (method === 'cash') payments = [{ method: 'cash', amount: f.tendered.value === '' ? total : r3(f.tendered.value) }];
       else if (method === 'knet' || method === 'card') payments = [{ method, amount: total, ref: f.ref.value || undefined }];
-      else if (method === 'split') {
+      else {
         payments = ['cash', 'knet', 'card'].map(m => ({ method: m, amount: r3(f['sp_' + m].value) })).filter(p => p.amount > 0);
         if (credit && payments.reduce((a, p) => a + p.amount, 0) < total - 0.0005) payments.push({ method: 'credit' });
-      } else if (method === 'cod') payments = [{ method: 'cod' }];
-      else payments = [...(+f.advance.value > 0 ? [{ method: 'cash', amount: r3(f.advance.value) }] : []), { method: 'credit' }];
-      if ((method === 'credit' || method === 'cod') && !t.customer) return customerSheet(() => { s.close(); paySheet(); });
+      }
       T.prefs.method = method; T.prefs.print = f.print.checked; T.prefs.wa = f.wa.checked; savePrefs();
       t.note = f.note.value.trim();
-      const body = { ...payload(t), payments, client_ref: t.ref, lang: T.prefs.lang || 'ar' };
+      const body = { ...payload(t), payments, client_ref: t.ref, lang: T.prefs.lang || 'ar', unpaid: !paid || undefined, cod: where === 'cod' || undefined };
       try {
         const r = await submitSale(body);
         if (!r) return;

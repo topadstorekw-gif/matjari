@@ -124,3 +124,4 @@
 - ✅ المرحلة 6 (reports/control، js/pos/control.js، اختبار SystemposControlTest). التالي: المرحلة 7 (المناديب).
 - ✅ المرحلة 7 (migration systempos_phase7، DeliveryController، js/pos/delivery.js، اختبار SystemposDeliveryTest). التالي: المرحلة 8.
 - ✅ المرحلة 8 (SearchController، ImageSearch، Sales::returnItems، js/pos/extras.js، اختبار SystemposExtrasTest). **كل المراحل 1–8 مكتملة.**
+- ✅ 12 ديسمبر: تصميم فاتورة الشراء الجديد (purchaseEditor بالصور)، العميل يُختار كل مرة في البيع (custCard)، الدفع: مكان (محل/عند الاستلام) + حالة (مدفوع/غير مدفوع: `unpaid`/`cod` في POST sales)، ألوان أزرار شاشة البيع.

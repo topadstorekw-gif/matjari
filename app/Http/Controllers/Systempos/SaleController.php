@@ -215,6 +215,7 @@ class SaleController extends Base
         $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty'])->groupBy('sale_id');
         $methods = DB::table('pos_sale_payments')->whereIn('sale_id', $ids)->where('kind', 'payment')->where('amount', '>', 0)
             ->select('sale_id', 'method')->distinct()->get()->groupBy('sale_id');
+        $cods = DB::table('pos_sale_payments')->whereIn('sale_id', $ids)->where('method', 'cod')->distinct()->pluck('sale_id')->flip();
         $costs = $sees ? self::costQuery()->addSelect('i.sale_id')->whereIn('i.sale_id', $ids)->groupBy('i.sale_id')->pluck('c', 'sale_id') : collect();
         return response()->json(['sales' => $rows->map(fn ($s) => ['id' => $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind,
             'kind_label' => Sales::KINDS[$s->kind] ?? $s->kind, 'total' => (float) $s->total, 'paid' => (float) $s->paid, 'refunded' => (float) $s->refunded,
@@ -223,7 +224,7 @@ class SaleController extends Base
             'items' => ($items[$s->id] ?? collect())->take(3)->map(fn ($i) => $i->name)->values(),
             'count' => (int) ($items[$s->id] ?? collect())->sum('qty'), 'lines' => ($items[$s->id] ?? collect())->count(),
             'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values(),
-            'cod' => ($methods[$s->id] ?? collect())->contains('method', 'cod'),
+            'cod' => isset($cods[$s->id]),
             ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) ($costs[$s->id] ?? 0), 3) : 0] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40)), 'summary' => $sum]);
     }

@@ -321,4 +321,23 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/sell/products')->assertOk()->assertJsonPath('total', 2);
         $this->getJson(self::API.'/sell/products?brand='.$b)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.variant_id', $v1);
     }
+
+    public function test_unpaid_in_shop_and_paid_on_delivery(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        \App\Services\Systempos\PosConfig::set(['sell' => ['credit' => false]]);
+        // «في المحل + غير مدفوع» = مستحق على العميل حتى لو الآجل مخفي
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'payments' => [['method' => 'credit']]])->assertStatus(422);
+        $a = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'customer' => ['phone' => '55123456'], 'unpaid' => true,
+            'payments' => [['method' => 'credit']]])->assertCreated()->json('sale');
+        $this->assertSame(10, (int) $a['due']);
+        // «عند الاستلام + مدفوع» = مدفوعة وتظهر في فلتر عند الاستلام
+        $b = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'cod' => true,
+            'payments' => [['method' => 'knet', 'amount' => 10]]])->assertCreated()->json('sale');
+        $this->assertSame(0, (int) $b['due']);
+        $this->getJson(self::API.'/sales?pay=cod')->assertJsonPath('total', 1)->assertJsonPath('sales.0.id', $b['id'])->assertJsonPath('sales.0.cod', true);
+        $this->getJson(self::API.'/sales?pay=due')->assertJsonPath('total', 1)->assertJsonPath('sales.0.id', $a['id']);
+        $this->getJson(self::API.'/sales?pay=paid')->assertJsonPath('total', 1);
+    }
 }

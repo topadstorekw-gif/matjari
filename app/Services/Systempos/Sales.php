@@ -321,7 +321,8 @@ class Sales
         return DB::transaction(function () use ($in, $ctx, $cfg) {
             $b = self::build($in, $ctx);
             $cust = self::customer($in['customer']['phone'] ?? null, $in['customer']['name'] ?? null);
-            $p = self::payments($in['payments'] ?? [], $b['total'], (bool) $cust && $cfg['sell']['credit'], false, (bool) $cust);
+            // «غير مدفوع» من شاشة الدفع (unpaid) يسمح بالدين على العميل حتى لو خيار الآجل مخفي
+            $p = self::payments($in['payments'] ?? [], $b['total'], (bool) $cust && ($cfg['sell']['credit'] || ! empty($in['unpaid'])), false, (bool) $cust);
             $now = now();
             $row = [
                 'status' => 'completed', 'kind' => 'sale', 'customer_id' => $cust->id ?? null, 'customer_name' => $cust->name ?? (trim((string) ($in['customer']['name'] ?? '')) ?: null),
@@ -348,6 +349,10 @@ class Sales
             self::recordPayments($id, $p['pays'], $ctx, 'payment', $num);
             if ($p['due'] > 0) {
                 DB::table('pos_sale_payments')->insert(['sale_id' => $id, 'method' => $p['due_method'], 'amount' => $p['due'], 'fee' => 0,
+                    'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null, 'kind' => 'payment', 'created_at' => now()]);
+            } elseif (! empty($in['cod'])) {
+                // «عند الاستلام + مدفوع»: علامة بمبلغ صفر حتى تظهر في فلتر «عند الاستلام»
+                DB::table('pos_sale_payments')->insert(['sale_id' => $id, 'method' => 'cod', 'amount' => 0, 'fee' => 0,
                     'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null, 'kind' => 'payment', 'created_at' => now()]);
             }
             self::activity('sale', 'sale', $id, ['number' => $num, 'total' => $b['total'], 'discount' => $b['discount'], 'credit' => $p['due']], $ctx);

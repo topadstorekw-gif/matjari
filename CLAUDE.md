@@ -184,3 +184,4 @@
   المرحلة 7: **التوصيل والمناديب والصيانة حُذفت بطلب المالك**. اختبار SystemposDeliveryTest (فصل عملاء المحل فقط).
   المرحلة 8: البحث الشامل + بالصورة (ImageSearch)، المرتجع والتالف (Sales::returnItems)، شاشة العميل #pos/display، ملء الشاشة، الاختصارات — js/pos/extras.js، اختبار SystemposExtrasTest.
   **مع كل مرحلة:** حدّث docs/POS_README.md و docs/POS_API.md و changelog.json.
+- ✅ 12 ديسمبر: تصميم فاتورة الشراء الجديد (purchaseEditor بالصور)، العميل يُختار كل مرة في البيع (custCard)، الدفع: مكان (محل/عند الاستلام) + حالة (مدفوع/غير مدفوع: `unpaid`/`cod` في POST sales)، ألوان أزرار شاشة البيع.

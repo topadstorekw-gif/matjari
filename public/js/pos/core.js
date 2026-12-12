@@ -260,18 +260,16 @@
       <div class="grid">
         ${S.can.edit_products ? `<button class="btn o" data-act="new-product">${I.plus} منتج جديد</button>` : ''}
         ${S.can.purchases ? `<button class="btn o" data-go="purchase/new">${I.cart} فاتورة شراء</button>` : ''}
-        <button class="btn o" data-act="new-count">${I.clip} جرد جديد</button>
         ${S.can.edit_products ? `<button class="btn o" data-go="labels">${I.tag} ملصقات</button>` : ''}
       </div>
-      ${d.dues && d.dues.soon.length ? `<div class="sec-t">مواعيد سداد الموردين <a href="#suppliers">الكل</a></div><div class="list">${d.dues.soon.map(x => `
+      ${d.dues && d.dues.soon.length ? `<div class="sec-t">مواعيد سداد الموردين <a href="#pos/suppliers">الكل</a></div><div class="list">${d.dues.soon.map(x => `
         <button class="li" data-go="supplier/${x.supplier_id}"><div class="tx"><b>${esc(x.supplier)}</b><small>${esc(x.number)} · يستحق ${dOnly(x.due_date)} ${x.due_date < today() ? '<span class="badge r">متأخر</span>' : ''}</small></div><div class="end"><b>${money(x.remaining)}</b><small>د.ك</small></div></button>`).join('')}</div>` : ''}
-      <div class="sec-t">آخر حركات المخزون <a href="#movements">الكل</a></div>
+      <div class="sec-t">آخر حركات المخزون <a href="#pos/movements">الكل</a></div>
       ${d.recent.length ? `<div class="list">${d.recent.map(moveRow).join('')}</div>` : emptyState('لا توجد حركات بعد.', I.move)}
       <div data-home-extra></div>`;
     for (const h of window.POS.hooks.home) h($('[data-home-extra]', v), d);
     $$('[data-filter]', v).forEach(b => b.onclick = e => { e.preventDefault(); openProducts(b.dataset.filter); });
     $('[data-act="new-product"]', v)?.addEventListener('click', () => openProduct());
-    $('[data-act="new-count"]', v)?.addEventListener('click', newCount);
   }
   const moveRow = m => `<${m.product_id ? `button class="li" data-go="product/${m.product_id}"` : 'div class="li"'}>
       <div class="tx"><b>${esc(m.product || 'منتج محذوف')}</b><small><span class="badge">${esc(m.type_label)}</span>${m.ref ? `<span dir="ltr">${esc(m.ref)}</span>` : ''}${m.note && m.note !== m.ref ? `<span>${esc(m.note)}</span>` : ''}<span>${dt(m.at)}</span>${m.admin ? `<span>${esc(m.admin)}</span>` : ''}</small></div>
@@ -450,7 +448,7 @@
       ${d.open_purchases.length ? `<div class="sec-t">فواتير غير مسددة</div><div class="list">${d.open_purchases.map(o => `<button class="li" data-go="purchase/${o.id}"><div class="tx"><b dir="ltr" style="text-align:start">${esc(o.number)}</b><small><span>${dOnly(o.purchase_date)}</span>${o.due_date ? `<span>يستحق ${dOnly(o.due_date)}</span>${o.due_date < today() ? '<span class="badge r">متأخر</span>' : ''}` : ''}</small></div><div class="end"><b>${money(o.remaining)}</b><small>من ${money(o.total)}</small></div></button>`).join('')}</div>` : ''}
       <div class="sec-t">كشف الحساب</div>
       <div class="card">${d.statement.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>التاريخ</th><th>البيان</th><th class="n">عليه</th><th class="n">دفعنا</th><th class="n">الرصيد</th></tr></thead><tbody>
-        ${d.statement.map(l => `<tr><td class="small">${dOnly(l.date)}</td><td>${l.kind === 'purchase' ? `<a href="#purchase/${l.id}">${esc(l.title)}</a>` : esc(l.title)}${l.kind === 'payment' && S.can.delete_payments ? ` <button class="badge r" data-delpay="${l.id}">حذف</button>` : ''}</td><td class="n">${l.debit ? money(l.debit) : ''}</td><td class="n">${l.credit ? money(l.credit) : ''}</td><td class="n"><b>${money(l.balance)}</b></td></tr>`).join('')}
+        ${d.statement.map(l => `<tr><td class="small">${dOnly(l.date)}</td><td>${l.kind === 'purchase' ? `<a href="#pos/purchase/${l.id}">${esc(l.title)}</a>` : esc(l.title)}${l.kind === 'payment' && S.can.delete_payments ? ` <button class="badge r" data-delpay="${l.id}">حذف</button>` : ''}</td><td class="n">${l.debit ? money(l.debit) : ''}</td><td class="n">${l.credit ? money(l.credit) : ''}</td><td class="n"><b>${money(l.balance)}</b></td></tr>`).join('')}
         </tbody></table></div>` : '<p class="muted">لا توجد حركات بعد.</p>'}</div>
       ${x.notes || x.address || x.email ? `<div class="card"><h3>بيانات المورد</h3><p class="small">${[x.contact_name, x.email, x.address, x.notes].filter(Boolean).map(esc).join('<br>')}</p></div>` : ''}`;
     $('[data-act="pay"]', v).onclick = () => payForm(x, d.open_purchases, d.methods);
@@ -511,14 +509,19 @@
     setTitle('فاتورة ' + p.number);
     const remaining = Math.max(0, p.total - p.paid_linked);
     v.innerHTML = `
-      <div class="card"><div class="row"><b style="font-size:17px" dir="ltr">${esc(p.number)}</b>${pBadge(p.status)}<span class="sp"></span><span class="muted small">${dOnly(p.purchase_date)}</span></div>
-        <p style="margin-top:6px">${p.supplier_id ? `<a href="#supplier/${p.supplier_id}"><b>${esc(p.supplier)}</b></a>` : '<span class="muted">بدون مورد</span>'}${p.supplier_ref ? ` · فاتورة المورد <b>${esc(p.supplier_ref)}</b>` : ''}</p>
-        ${p.due_date ? `<p class="small muted">موعد السداد: ${dOnly(p.due_date)}</p>` : ''}${p.status === 'ordered' ? `<p class="small"><b>موعد الوصول: ${p.expected_at ? dOnly(p.expected_at) : 'غير محدد'}</b>${p.expected_at && p.expected_at < today() ? ' <span class="badge r">متأخرة</span>' : ''}</p>` : ''}${p.notes ? `<p class="small" style="margin-top:6px">${esc(p.notes)}</p>` : ''}
-        <p class="small muted" style="margin-top:4px">${p.created_by ? 'أنشأها ' + esc(p.created_by) + ' · ' : ''}${p.received_at ? 'استُلمت ' + dt(p.received_at) : ''}</p></div>
-      <div class="card"><h3>المنتجات (${int(p.units)} قطعة)</h3>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>المنتج</th><th class="n">الكمية</th><th class="n">سعر الشراء</th>${p.status === 'received' ? '<th class="n">التكلفة الفعلية</th>' : ''}<th class="n">الإجمالي</th></tr></thead><tbody>
-        ${p.items.map(i => `<tr><td>${i.product_id ? `<a href="#product/${i.product_id}">${esc(i.name)}</a>` : esc(i.name)}${i.expiry_date ? `<br><small class="muted">ينتهي ${dOnly(i.expiry_date)}</small>` : ''}${i.serials?.length ? `<br><small class="muted" dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</small>` : ''}</td><td class="n">${int(i.qty)}</td><td class="n">${money(i.unit_cost)}</td>${p.status === 'received' ? `<td class="n"><b>${money(i.landed_cost)}</b></td>` : ''}<td class="n">${money(i.line_total)}</td></tr>`).join('')}
-        </tbody></table></div>
+      <div class="po-head">
+        <div><span class="po-tag">${pBadge(p.status)}</span><h2 dir="ltr" style="text-align:right">${esc(p.number)}</h2>
+          <p>${p.supplier_id ? `<a href="#pos/supplier/${p.supplier_id}" style="color:#fff"><b>${esc(p.supplier)}</b></a>` : 'بدون مورد'}${p.supplier_ref ? ` · فاتورة المورد <b>${esc(p.supplier_ref)}</b>` : ''} · ${dOnly(p.purchase_date)}</p></div>
+        <div class="po-head-t"><span>الإجمالي</span><b>${money(p.total)}</b><small>${int(p.units)} قطعة</small></div>
+      </div>
+      ${p.due_date || p.status === 'ordered' || p.notes || p.created_by || p.received_at ? `<div class="card small">
+        ${p.due_date ? `<p>موعد السداد: <b>${dOnly(p.due_date)}</b></p>` : ''}${p.status === 'ordered' ? `<p><b>موعد الوصول: ${p.expected_at ? dOnly(p.expected_at) : 'غير محدد'}</b>${p.expected_at && p.expected_at < today() ? ' <span class="badge r">متأخرة</span>' : ''}</p>` : ''}${p.notes ? `<p style="margin-top:4px">📝 ${esc(p.notes)}</p>` : ''}
+        <p class="muted" style="margin-top:4px">${p.created_by ? 'أنشأها ' + esc(p.created_by) : ''}${p.created_by && p.received_at ? ' · ' : ''}${p.received_at ? 'استُلمت ' + dt(p.received_at) : ''}</p></div>` : ''}
+      <div class="card"><h3>المنتجات <small class="muted">${int(p.units)} قطعة · ${int(p.items.length)} منتج</small></h3>
+        <div class="po-vlines">${p.items.map(i => `<div class="po-vline">${thumb(i.image, i.name)}
+          <span class="tx"><b>${i.product_id ? `<a href="#pos/product/${i.product_id}">${esc(i.name)}</a>` : esc(i.name)}</b>
+            <small><span>${int(i.qty)} × ${money(i.unit_cost)}</span>${p.status === 'received' && i.landed_cost !== i.unit_cost ? `<span>التكلفة الفعلية <b>${money(i.landed_cost)}</b></span>` : ''}${i.price != null ? `<span>سعر البيع ${money(i.price)}</span>` : ''}${i.barcode ? `<span dir="ltr">${esc(i.barcode)}</span>` : ''}${i.expiry_date ? `<span>ينتهي ${dOnly(i.expiry_date)}</span>` : ''}${i.serials?.length ? `<span dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</span>` : ''}</small></span>
+          <b class="po-vt">${money(i.line_total)}</b></div>`).join('')}</div>
         ${p.status === 'received' && p.extras_total - p.discount !== 0 ? '<p class="hint" style="margin-top:6px">التكلفة الفعلية = سعر الشراء + نصيب القطعة من الشحن والجمارك − الخصم.</p>' : ''}
         <div class="tot" style="margin-top:12px"><div><span>المجموع</span><b>${money(p.subtotal)}</b></div>
           ${p.extras.map(e => `<div><span>${esc(e.label)}</span><b>+ ${money(e.amount)}</b></div>`).join('')}
@@ -593,7 +596,8 @@
     });
   }
 
-  // محرر فاتورة الشراء (جديدة أو مسودة)
+  // محرر فاتورة الشراء (جديدة أو مسودة) — بطاقات منتجات بالصور + بحث مباشر + ملخص جانبي
+  const thumb = (img, name) => `<span class="po-th">${img ? `<img src="/${esc(img)}" alt="" loading="lazy">` : `<b>${esc((name || '؟').trim().charAt(0))}</b>`}</span>`;
   async function purchaseEditor(v, p, alive) {
     setTitle(p ? 'تعديل ' + p.number : 'فاتورة شراء جديدة');
     const sup = await Api.get('suppliers');
@@ -601,65 +605,132 @@
     const st = {
       supplier_id: p?.supplier_id || '', supplier_ref: p?.supplier_ref || '', purchase_date: p?.purchase_date || today(), due_date: p?.due_date || '', notes: p?.notes || '',
       discount: p?.discount || '', extras: p?.extras?.length ? p.extras.map(e => ({ ...e })) : [],
-      items: (p?.items || []).map(i => ({ product_id: i.product_id, variant_id: i.variant_id, name: i.name, qty: i.qty, unit_cost: i.unit_cost, price: '', cur_price: i.price, stock: i.stock })),
+      items: (p?.items || []).map(i => ({ product_id: i.product_id, variant_id: i.variant_id, name: i.name, qty: i.qty, unit_cost: i.unit_cost, price: '', cur_price: i.price, stock: i.stock, image: i.image, barcode: i.barcode })),
     };
     let suppliers = sup.suppliers;
     v.innerHTML = `
-      <form class="f" novalidate data-head>
-        <div class="card f">
-          ${fl('المورد', `<div class="in-btn"><select name="supplier_id"><option value="">بدون مورد</option></select><button type="button" class="btn o" data-newsup>${I.plus}</button></div>`)}
-          <div class="f2">${fl('رقم فاتورة المورد', `<input name="supplier_ref" maxlength="60" value="${esc(st.supplier_ref)}">`)}${fl('تاريخ الشراء', `<input name="purchase_date" type="date" value="${esc(st.purchase_date)}">`)}</div>
-          ${fl('موعد السداد (اختياري)', `<input name="due_date" type="date" value="${esc(st.due_date)}">`, 'يظهر في «ديون الموردين» وينبهك عند التأخر')}
+      <div class="po-head">
+        <div><span class="po-tag">${p ? 'مسودة ' + esc(p.number) : 'فاتورة شراء جديدة'}</span><h2>البضاعة الواردة</h2><p class="po-hint">أضف المنتجات وسعر الشراء، وعند الاستلام تدخل المخزون ويتحدث متوسط التكلفة.</p></div>
+        <div class="po-head-t"><span>الإجمالي</span><b data-htot>0.000</b><small data-hunits>0 قطعة</small></div>
+      </div>
+      <div class="po-wrap">
+        <div class="po-main">
+          <div class="card po-add">
+            <div class="po-search"><span class="sico">${I.search}</span><input type="search" placeholder="ابحث عن منتج بالاسم أو الباركود وأضفه…" autocomplete="off" enterkeyhint="search" data-q>
+              <button type="button" class="ib" data-scan title="مسح متتالي بالكاميرا">${I.scan}</button></div>
+            <div class="po-res" data-res hidden></div>
+            <div class="po-add-b"><button type="button" class="btn o sm" data-add>${I.box} تصفّح المنتجات</button>${S.can.edit_products ? `<button type="button" class="btn o sm" data-newp>${I.plus} منتج جديد</button>` : ''}</div>
+          </div>
+          <div class="po-sec"><h3>المنتجات <small data-cnt></small></h3></div>
+          <div data-items class="po-items"></div>
         </div>
-      </form>
-      <div class="card"><h3>المنتجات <span class="sp"></span></h3>
-        <div class="row" style="margin-bottom:6px"><button type="button" class="btn o sm" data-add>${I.search} أضف منتجاً</button><button type="button" class="btn o sm" data-scan>${I.scan} مسح متتالي</button></div>
-        <div data-items></div></div>
-      <div class="card"><h3>مصاريف على الفاتورة <span class="sp"></span><button type="button" class="btn o sm" data-extra>${I.plus} شحن / جمارك</button></h3>
-        <p class="hint">توزَّع على تكلفة المنتجات حسب قيمة كل منتج.</p><div data-extras class="f" style="margin-top:8px"></div>
-        <div class="f2" style="margin-top:10px">${fl('خصم من المورد (د.ك)', `<input data-discount type="number" inputmode="decimal" step="0.001" min="0" value="${st.discount || ''}">`)}</div></div>
-      <div class="card"><div class="tot" data-tot></div>${fl('ملاحظات', `<textarea data-notes maxlength="1000">${esc(st.notes)}</textarea>`)}</div>
-      <div class="actbar"><button class="btn o" data-save="draft">حفظ مسودة</button><button class="btn g" data-save="receive">✓ حفظ واستلام</button></div>`;
+        <aside class="po-side">
+          <form class="card f" novalidate data-head>
+            <h3>${I.truck} المورد</h3>
+            ${fl('اختر المورد', `<div class="in-btn"><select name="supplier_id"><option value="">بدون مورد</option></select><button type="button" class="btn o" data-newsup title="مورد جديد">${I.plus}</button></div>`)}
+            <div class="f2">${fl('رقم فاتورة المورد', `<input name="supplier_ref" maxlength="60" value="${esc(st.supplier_ref)}" placeholder="اختياري">`)}${fl('تاريخ الشراء', `<input name="purchase_date" type="date" value="${esc(st.purchase_date)}">`)}</div>
+            ${fl('موعد السداد (اختياري)', `<input name="due_date" type="date" value="${esc(st.due_date)}">`, 'يظهر في «ديون الموردين» وينبهك عند التأخر')}
+          </form>
+          <div class="card"><h3>مصاريف وخصم <span class="sp"></span><button type="button" class="btn o sm" data-extra>${I.plus} شحن / جمارك</button></h3>
+            <div data-extras class="f"></div>
+            <p class="hint" style="margin:6px 0 10px">المصاريف والخصم توزَّع على تكلفة القطع حسب قيمتها.</p>
+            ${fl('خصم من المورد (د.ك)', `<input data-discount type="number" inputmode="decimal" step="0.001" min="0" value="${st.discount || ''}" placeholder="0.000">`)}</div>
+          <div class="card po-sum"><h3>الملخص</h3><div class="tot" data-tot></div>
+            ${fl('ملاحظات', `<textarea data-notes maxlength="1000" rows="2" placeholder="اختياري">${esc(st.notes)}</textarea>`)}
+            <div class="po-btns"><button class="btn g big" data-save="receive">✓ حفظ واستلام البضاعة</button><button class="btn o" data-save="draft">حفظ كمسودة</button></div></div>
+        </aside>
+      </div>
+      <div class="po-bar"><span><small>الإجمالي</small><b data-btot>0.000</b></span><button class="btn o" data-save="draft">مسودة</button><button class="btn g" data-save="receive">✓ حفظ واستلام</button></div>`;
     const head = $('[data-head]', v);
     const fillSup = () => { head.supplier_id.innerHTML = '<option value="">بدون مورد</option>' + suppliers.map(x => `<option value="${x.id}" ${String(x.id) === String(st.supplier_id) ? 'selected' : ''}>${esc(x.name)}</option>`).join(''); };
     fillSup();
+    head.supplier_id.onchange = () => { st.supplier_id = head.supplier_id.value; };
     $('[data-newsup]', v).onclick = () => supplierForm(null, x => { suppliers.push(x); st.supplier_id = x.id; fillSup(); });
+    const num = x => Number(x) || 0;
     const calc = () => {
-      const sub = st.items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.unit_cost) || 0), 0);
-      const ex = st.extras.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      const disc = Number($('[data-discount]', v).value) || 0;
+      const sub = st.items.reduce((s, i) => s + num(i.qty) * num(i.unit_cost), 0);
+      const ex = st.extras.reduce((s, e) => s + num(e.amount), 0);
+      const disc = num($('[data-discount]', v).value);
       const total = sub + ex - disc;
-      const units = st.items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-      $('[data-tot]', v).innerHTML = `<div><span>المجموع (${int(units)} قطعة)</span><b>${money(sub)}</b></div>${ex ? `<div><span>المصاريف</span><b>+ ${money(ex)}</b></div>` : ''}${disc ? `<div><span>الخصم</span><b>− ${money(disc)}</b></div>` : ''}<div class="big"><span>الإجمالي</span><b>${kwd(total)}</b></div>`;
-      // التكلفة الفعلية المتوقعة لكل قطعة
-      $$('[data-landed]', v).forEach(el => {
-        const i = st.items[+el.dataset.landed];
-        const line = (Number(i.qty) || 0) * (Number(i.unit_cost) || 0);
+      const units = st.items.reduce((s, i) => s + num(i.qty), 0);
+      const sell = st.items.reduce((s, i) => s + num(i.qty) * num(i.price !== '' ? i.price : i.cur_price), 0);
+      $('[data-tot]', v).innerHTML = `<div><span>المنتجات (${int(units)} قطعة)</span><b>${money(sub)}</b></div>${ex ? `<div><span>المصاريف</span><b>+ ${money(ex)}</b></div>` : ''}${disc ? `<div><span>الخصم</span><b class="pos">− ${money(disc)}</b></div>` : ''}<div class="big"><span>الإجمالي</span><b>${kwd(total)}</b></div>
+        ${sell > 0 && sub > 0 ? `<div class="po-exp"><span>الربح المتوقع عند بيعها</span><b class="${sell - total < 0 ? 'neg' : 'pos'}">${money(sell - total)}</b></div>` : ''}`;
+      $('[data-htot]', v).textContent = money(total); $('[data-btot]', v).textContent = money(total);
+      $('[data-hunits]', v).textContent = `${int(units)} قطعة · ${int(st.items.length)} منتج`;
+      $('[data-cnt]', v).textContent = st.items.length ? `${int(st.items.length)} منتج` : '';
+      st.items.forEach((i, n) => {
+        const el = $(`[data-line="${n}"]`, v);
+        if (!el) return;
+        const line = num(i.qty) * num(i.unit_cost);
         const share = sub > 0 ? line / sub * (ex - disc) : 0;
-        el.textContent = i.qty > 0 && (ex || disc) ? 'التكلفة الفعلية ≈ ' + money((Number(i.unit_cost) || 0) + share / i.qty) : '';
+        const landed = num(i.qty) > 0 ? num(i.unit_cost) + share / num(i.qty) : 0;
+        const pr = num(i.price !== '' ? i.price : i.cur_price);
+        const m = pr > 0 && landed > 0 ? Math.round((pr - landed) / pr * 100) : null;
+        $('[data-lt]', el).textContent = money(line);
+        $('[data-meta]', el).innerHTML = `${(ex || disc) && num(i.qty) ? `<span>التكلفة الفعلية ${money(landed)}</span>` : ''}${m !== null ? `<span class="po-m ${m < 0 ? 'neg' : m < 15 ? 'warn' : 'pos'}">هامش ${m}%</span>` : ''}${pr > 0 && landed > 0 ? `<span>ربح القطعة ${money(pr - landed)}</span>` : ''}`;
       });
     };
     const renderItems = () => {
       const box = $('[data-items]', v);
-      box.innerHTML = st.items.length ? st.items.map((i, n) => `<div class="pi"><div class="pi-h"><b>${esc(i.name)}</b><button type="button" class="ib" data-rm="${n}" aria-label="حذف" style="width:36px;height:36px">${I.x}</button></div>
-          <div class="pi-g">${fl('الكمية', `<input type="number" inputmode="numeric" min="1" data-k="qty" data-n="${n}" value="${i.qty}">`)}${fl('سعر الشراء', `<input type="number" inputmode="decimal" step="0.001" min="0" data-k="unit_cost" data-n="${n}" value="${i.unit_cost}">`)}${fl('سعر البيع الجديد', `<input type="number" inputmode="decimal" step="0.001" min="0" data-k="price" data-n="${n}" value="${i.price}" placeholder="${i.cur_price != null ? money(i.cur_price) : ''}">`)}</div>
-          <small class="hint" data-landed="${n}"></small></div>`).join('') : emptyState('أضف المنتجات بالبحث أو بمسح الباركود.', I.box);
+      box.innerHTML = st.items.length ? st.items.map((i, n) => `<div class="po-line" data-line="${n}">
+          ${thumb(i.image, i.name)}
+          <div class="po-l-main">
+            <div class="po-l-top"><b>${esc(i.name)}</b><button type="button" class="ib po-rm" data-rm="${n}" aria-label="حذف">${I.x}</button></div>
+            <div class="po-l-info">${i.barcode ? `<span dir="ltr">${esc(i.barcode)}</span>` : ''}${i.stock != null ? `<span>في المخزون ${int(i.stock)}</span>` : ''}${i.cur_price != null ? `<span>سعر البيع الحالي ${money(i.cur_price)}</span>` : ''}</div>
+            <div class="po-l-in">
+              <label class="po-f"><span>الكمية</span><span class="po-step"><button type="button" data-st="-1" data-n="${n}">−</button><input type="number" inputmode="numeric" min="1" data-k="qty" data-n="${n}" value="${i.qty}"><button type="button" data-st="1" data-n="${n}">+</button></span></label>
+              <label class="po-f"><span>سعر الشراء للقطعة</span><input type="number" inputmode="decimal" step="0.001" min="0" data-k="unit_cost" data-n="${n}" value="${i.unit_cost}" placeholder="0.000"></label>
+              <label class="po-f"><span>سعر البيع الجديد</span><input type="number" inputmode="decimal" step="0.001" min="0" data-k="price" data-n="${n}" value="${i.price}" placeholder="${i.cur_price != null ? money(i.cur_price) : 'بدون تغيير'}"></label>
+              <div class="po-f po-lt"><span>الإجمالي</span><b data-lt>0.000</b></div>
+            </div>
+            <div class="po-l-meta" data-meta></div>
+          </div></div>`).join('') : `<div class="po-empty">${I.cart}<b>لا توجد منتجات بعد</b><span>ابحث بالأعلى أو امسح الباركود لإضافة البضاعة</span></div>`;
       $$('[data-k]', box).forEach(inp => inp.oninput = () => { st.items[+inp.dataset.n][inp.dataset.k] = inp.value; calc(); });
+      $$('[data-st]', box).forEach(b => b.onclick = () => { const i = st.items[+b.dataset.n]; i.qty = Math.max(1, num(i.qty) + +b.dataset.st); $(`[data-line="${b.dataset.n}"] [data-k="qty"]`, v).value = i.qty; calc(); });
       $$('[data-rm]', box).forEach(b => b.onclick = () => { st.items.splice(+b.dataset.rm, 1); renderItems(); });
       calc();
     };
     const addItem = (prod, focus = true) => {
       const pid = prod.product_id || prod.id, vid = prod.variant_id || null;
       const ex = st.items.find(i => String(i.product_id) === String(pid) && (!vid || !i.variant_id || String(i.variant_id) === String(vid)));
-      if (ex) ex.qty = (Number(ex.qty) || 0) + 1;
-      else st.items.push({ product_id: pid, variant_id: vid, name: (prod.name || prod.name_ar) + (prod.variant ? ' — ' + prod.variant : ''), qty: 1, unit_cost: prod.cost ?? '', price: '', cur_price: prod.price ?? prod.selling_price, stock: prod.stock });
+      if (ex) ex.qty = num(ex.qty) + 1;
+      else st.items.push({ product_id: pid, variant_id: vid, name: (prod.name || prod.name_ar) + (prod.variant ? ' — ' + prod.variant : ''), qty: 1, unit_cost: prod.cost ?? '', price: '', cur_price: prod.price ?? prod.selling_price, stock: prod.stock, image: prod.image, barcode: prod.barcode });
       renderItems();
-      if (focus && !ex) setTimeout(() => $$('[data-k="unit_cost"]', v).pop()?.focus(), 50);
+      const n = ex ? st.items.indexOf(ex) : st.items.length - 1;
+      const el = $(`[data-line="${n}"]`, v);
+      if (el) { el.classList.add('po-new'); if (focus) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (!ex) setTimeout(() => $('[data-k="unit_cost"]', el)?.focus(), 60); } }
       return ex ? `${prod.name || prod.name_ar} × ${ex.qty}` : (prod.name || prod.name_ar);
     };
+    // بحث مباشر بالصور
+    const q = $('[data-q]', v), res = $('[data-res]', v);
+    let found = [], seq = 0;
+    const search = debounce(async () => {
+      const t = q.value.trim(), my = ++seq;
+      if (!t) { res.hidden = true; return; }
+      const d = await Api.get('products?' + qs({ q: t, per: 8 }));
+      if (my !== seq || !alive()) return;
+      found = d.products;
+      res.hidden = false;
+      res.innerHTML = found.length ? found.map((x, k) => `<button type="button" class="po-hit" data-h="${k}">${thumb(x.image, x.name)}<span class="tx"><b>${esc(x.name)}</b><small>${x.barcode ? `<span dir="ltr">${esc(x.barcode)}</span>` : ''}<span>المخزون ${int(x.stock ?? 0)}</span>${x.cost != null ? `<span>آخر تكلفة ${money(x.cost)}</span>` : ''}</small></span><span class="po-plus">${I.plus}</span></button>`).join('') : `<p class="muted small" style="padding:10px">لا توجد نتائج لـ «${esc(t)}»</p>`;
+      $$('[data-h]', res).forEach(b => b.onclick = () => { addItem(found[+b.dataset.h]); q.value = ''; res.hidden = true; });
+    }, 250);
+    q.oninput = () => search();
+    q.onkeydown = async e => {
+      if (e.key === 'Escape') { q.value = ''; res.hidden = true; }
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const t = q.value.trim();
+      if (!t) return;
+      const prod = /^\S{4,}$/.test(t) ? await lookup(t).catch(() => null) : null;
+      if (prod) { addItem(prod, false); q.value = ''; res.hidden = true; return; }
+      if (found[0]) { addItem(found[0]); q.value = ''; res.hidden = true; }
+    };
+    document.addEventListener('click', function off(e) { if (!v.isConnected) return document.removeEventListener('click', off); if (!e.target.closest('.po-add')) res.hidden = true; });
     const scanAdd = async c => { const prod = await lookup(c); if (!prod) throw new Error('المنتج غير موجود'); return addItem(prod, false); };
     S.onScan = { fn: scanAdd, continuous: true };
-    $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً للفاتورة', onPick: p => addItem(p) });
+    $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً للفاتورة', onPick: x => addItem(x) });
+    $('[data-newp]', v)?.addEventListener('click', () => productForm(null, {}, x => addItem({ ...x, name: x.name_ar, price: x.selling_price })));
     $('[data-scan]', v).onclick = () => scan({ title: 'مسح المنتجات', continuous: true, onCode: scanAdd });
     const renderExtras = () => {
       $('[data-extras]', v).innerHTML = st.extras.map((e, n) => `<div class="ex-row"><input data-ek="label" data-n="${n}" value="${esc(e.label)}" placeholder="شحن، جمارك…"><input type="number" inputmode="decimal" step="0.001" min="0" data-ek="amount" data-n="${n}" value="${e.amount}" placeholder="0.000"><button type="button" class="ib" data-erm="${n}" aria-label="حذف">${I.x}</button></div>`).join('');
@@ -669,6 +740,7 @@
     $('[data-extra]', v).onclick = () => { st.extras.push({ label: st.extras.length ? 'جمارك' : 'شحن', amount: '' }); renderExtras(); $$('[data-ek="amount"]', v).pop()?.focus(); };
     $('[data-discount]', v).oninput = calc;
     renderExtras(); renderItems();
+    if (!st.items.length && matchMedia('(min-width: 900px)').matches) q.focus();
     $$('[data-save]', v).forEach(b => b.onclick = () => busy(b, async () => {
       const h = formData(head);
       const body = { ...h, discount: $('[data-discount]', v).value, notes: $('[data-notes]', v).value,
@@ -679,7 +751,7 @@
       try {
         const r = await Api.post(p ? 'purchases/' + p.id : 'purchases', body);
         toast(r.message, 'ok');
-        history.replaceState(null, '', '#purchase/' + r.purchase.id); route();
+        history.replaceState(null, '', '#pos/purchase/' + r.purchase.id); route();
       } catch (e) { fieldErrors(head, e); }
     }));
   }

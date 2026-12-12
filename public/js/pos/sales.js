@@ -317,7 +317,7 @@
       if (!more) page = 1;
       const d = await Api.get('activity?' + qs({ page, alerts: alerts ? 1 : '' }));
       if (!alive()) return;
-      const html = d.activity.map(a => `<div class="li"><span class="tx"><b>${a.alert ? '⚠️ ' : ''}${esc(a.label || a.action)}</b><small><span>${esc(a.who || '')}</span><span>${dt(a.at)}</span>${a.ref_type === 'sale' && a.ref_id ? `<a href="#sale/${a.ref_id}">فاتورة</a>` : ''}${detailText(a.details)}</small></span></div>`).join('');
+      const html = d.activity.map(a => `<div class="li"><span class="tx"><b>${a.alert ? '⚠️ ' : ''}${esc(a.label || a.action)}</b><small><span>${esc(a.who || '')}</span><span>${dt(a.at)}</span>${a.ref_type === 'sale' && a.ref_id ? `<a href="#pos/sale/${a.ref_id}">فاتورة</a>` : ''}${detailText(a.details)}</small></span></div>`).join('');
       if (!more) list.innerHTML = d.activity.length ? `<div class="list">${html}</div>` : emptyState('لا يوجد نشاط.', X.log);
       else $('.list', list).insertAdjacentHTML('beforeend', html);
       pager(list, d, () => { page++; return load(true); });
