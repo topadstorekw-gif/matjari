@@ -12,7 +12,7 @@
         "تنظيف الأرقام القديمة المعلّقة من فواتير ملغاة أو مرتجعة"
       ],
       "migration": true,
-      "commit": ""
+      "commit": "aea093f"
     },
     {
       "id": "store-2026-12-12-pos-cod-profit-delete",
