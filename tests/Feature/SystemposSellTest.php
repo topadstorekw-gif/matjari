@@ -324,6 +324,46 @@ class SystemposSellTest extends TestCase
         $this->assertSame(10, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty'));
     }
 
+    public function test_bulk_delete_sales_and_customers_owner_only(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $ids = [];
+        foreach ([['55111111', 1], ['55222222', 2], ['55333333', 3]] as [$ph, $q]) {
+            $ids[] = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => $q]], 'customer' => ['phone' => $ph, 'name' => 'ع'.$q],
+                'payments' => [['method' => 'cash', 'amount' => 10 * $q]]])->assertCreated()->json('sale.id');
+        }
+        $this->assertSame(4, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty'));
+        // المدير لا يحذف جماعياً
+        $this->actingAs($this->admin('manager'), 'admin');
+        $this->postJson(self::API.'/sales/bulk-delete', ['ids' => $ids])->assertForbidden();
+        $this->postJson(self::API.'/customers/bulk-delete', ['all' => true])->assertForbidden();
+        $this->actingAs(Admin::where('role', 'owner')->first(), 'admin');
+        // محدد
+        $this->postJson(self::API.'/sales/bulk-delete', ['ids' => [$ids[0]]])->assertOk()->assertJsonPath('deleted', 1);
+        $this->assertSame(5, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty'));
+        // الكل حسب الفلتر (البحث برقم العميل يحذف فاتورته فقط)
+        $this->postJson(self::API.'/sales/bulk-delete', ['all' => true, 'q' => '55222222'])->assertOk()->assertJsonPath('deleted', 1);
+        $this->assertSame([$ids[2]], DB::table('pos_sales')->pluck('id')->all());
+        $this->postJson(self::API.'/sales/bulk-delete', ['all' => true])->assertOk()->assertJsonPath('deleted', 1);
+        $this->assertSame(10, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty'));
+        $this->postJson(self::API.'/sales/bulk-delete', ['ids' => []])->assertStatus(422);
+        // العملاء: الفواتير تبقى بالاسم والرقم وتنفك عن العميل
+        $sid = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'customer' => ['phone' => '55111111'],
+            'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated()->json('sale.id');
+        $r = $this->getJson(self::API.'/customers')->assertOk();
+        $this->assertSame(3, $r->json('all_count'));
+        $c1 = DB::table('pos_customers')->where('phone', '96555111111')->value('id');
+        $this->postJson(self::API.'/customers/bulk-delete', ['ids' => [$c1]])->assertOk()->assertJsonPath('deleted', 1);
+        $s = DB::table('pos_sales')->find($sid);
+        $this->assertNull($s->customer_id);
+        $this->assertSame('96555111111', $s->customer_phone);
+        $this->postJson(self::API.'/customers/bulk-delete', ['all' => true, 'q' => '55222222'])->assertOk()->assertJsonPath('deleted', 1);
+        $c3 = DB::table('pos_customers')->value('id');
+        $this->deleteJson(self::API.'/customers/'.$c3)->assertOk();
+        $this->assertSame(0, DB::table('pos_customers')->count());
+    }
+
     public function test_sell_screen_all_products_and_brand_filter(): void
     {
         $this->actingAs($this->admin(), 'admin');

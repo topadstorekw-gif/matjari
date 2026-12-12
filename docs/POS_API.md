@@ -190,6 +190,7 @@
 | `POST sales/{id}/void {reason}` | إلغاء فاتورة مكتملة (مشرف) يرجع المخزون والمبلغ |
 | `DELETE sales/{id}` | **المالك فقط:** حذف نهائي «من الجذور»: يعكس صافي حركات المخزون المسجّلة عليها ثم يحذفها، ويحذف الدفعات وقيود pos_ledger والأصناف والفاتورة، ويحذف أرقامها التسلسلية (المستلمة من شراء ترجع `in_stock`)؛ يبقى سطر `delete` في سجل النشاط (يرفض الأشهر المقفلة) |
 | `POST sales/{id}/pay {method, amount, ref?}` | تحصيل آجل |
+| `POST sales/bulk-delete {ids[]} \| {all: true, q?, status?, pay?, from?, to?}` | **المالك:** حذف نهائي جماعي (نفس فلتر القائمة مع all) ← `{deleted, failed, message}` |
 | `POST sales/{id}/whatsapp {phone?, paper?: 80\|a4}` | إرسال الفاتورة (PDF بالحجم المختار إن أمكن، والرابط يحمل `?paper=a4`) ← `{sent}` أو `{wa_link}` لفتح واتساب يدوياً. `phone` رقم دولي كامل (مع رمز الدولة) |
 | `GET sales/{id}/pdf?paper=a4` | PDF (80mm أو A4) |
 | الإيصال العام | `GET /r/{key}?print=1&paper=80\|58\|a4&lang=ar\|en\|both` و `/r/{key}/pdf?paper=a4` — `paper=a4` يعرض قالب A4 (`pos-invoice-a4`) |
@@ -202,6 +203,7 @@
 | `POST customers {id?, phone, name?, email?, notes?}` | حفظ |
 | `GET customers/{id}` | الملف + `sales`, `orders`, `products` |
 | `GET customers/{id}/statement` | كشف حساب `{rows[{date,label,debit,credit}], balance}` |
+| `DELETE customers/{id}` · `POST customers/bulk-delete {ids[]} \| {all: true, q?, due?}` | **المالك:** حذف ملف العميل (الفواتير تبقى باسمه ورقمه) ← `{deleted}`. `GET customers` فيه `all_count`, `due_count` |
 | `POST customers/{id}/pay {amount, method}` | تحصيل يسدد الأقدم أولاً |
 | `POST customers/{id}/remind` | تذكير واتساب |
 

@@ -10,6 +10,7 @@
     shield: icon('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>'),
     log: icon('<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>'),
     wa: icon('<path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z"/>'),
+    trash: icon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
   };
   const ST = { completed: ['مكتملة', 'g'], void: ['ملغاة', 'r'], held: ['معلّقة', 'b'] };
   const badge = s => `<span class="badge ${ST[s]?.[1] || ''}">${ST[s]?.[0] || esc(s)}</span>`;
@@ -44,7 +45,9 @@
     let period = 'all', status = ['paid', 'due', 'cod', 'void'].includes(id) ? id : '', q = '', page = 1, lastDay = null, dayBox = null, summary = null;
     // التحديد: فواتير مختارة، أو «تحديد الكل» = كل فواتير الفلتر (من ملخص الخادم)
     const sel = new Map(), rows = new Map();
-    let allSel = false;
+    let allSel = false, listTotal = 0;
+    const owner = S.boot?.admin?.role === 'owner';
+    const filters = () => { const r = periodRange(period); return { q, status: status === 'void' ? 'void' : '', pay: ['paid', 'due', 'cod'].includes(status) ? status : '', from: r.from, to: r.to }; };
     v.innerHTML = `<div class="inv-sum" data-sum>${skeleton(1)}</div>
       <div class="inv-tools">
         <label class="inv-search">${I.search || ''}<input type="search" placeholder="ابحث برقم الفاتورة أو اسم/جوال العميل" data-q></label>
@@ -95,8 +98,17 @@
       bar.innerHTML = `<span class="sb-n"><b>${int(n)}</b> ${allSel ? 'فاتورة (كل الفلتر)' : 'فاتورة محددة'}</span>
         <span class="sb-k"><small>المبيعات</small><b>${money(tot)}</b></span>
         ${pf !== undefined ? `<span class="sb-k ${pf < 0 ? 'neg' : 'pos'}"><small>الأرباح</small><b>${money(pf)}</b></span>` : ''}
+        ${owner ? `<button class="btn sm sb-del" data-bdel>${X.trash} حذف ${allSel ? 'الكل' : 'المحدد'}</button>` : ''}
         <button class="btn o sm" data-unsel>إلغاء التحديد</button>`;
       $('[data-unsel]', bar).onclick = () => { allSel = false; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = false); selBar(); };
+      $('[data-bdel]', bar)?.addEventListener('click', async e => {
+        const btn = e.currentTarget;
+        const cnt = allSel ? listTotal : sel.size;
+        if (!await confirmBox(`<b>حذف ${int(cnt)} فاتورة نهائياً؟</b><br>ترجع الكميات للمخزون وتنحذف المبالغ من الحسابات والأرباح.${allSel ? '<br>يشمل كل فواتير الفلتر الحالي (حتى غير الظاهرة والملغاة).' : ''}<br><b class="neg">لا يمكن التراجع.</b>`, `حذف ${int(cnt)} فاتورة`, true)) return;
+        await busy(btn, async () => {
+          try { const r = await Api.post('sales/bulk-delete', allSel ? { all: true, ...filters() } : { ids: [...sel.keys()] }); toast(r.message, r.failed ? '' : 'ok'); await load(); } catch (er) { fail(er); }
+        });
+      });
     }
     list.addEventListener('change', e => {
       const c = e.target.closest('[data-ck]');
@@ -128,11 +140,10 @@
     }
     async function load(more) {
       if (!more) { page = 1; lastDay = null; }
-      const r = periodRange(period);
-      const d = await Api.get('sales?' + qs({ q, page, status: status === 'void' ? 'void' : '', pay: ['paid', 'due', 'cod'].includes(status) ? status : '', from: r.from, to: r.to }));
+      const d = await Api.get('sales?' + qs({ ...filters(), page }));
       if (!alive()) return;
       if (!more) {
-        summary = d.summary; rows.clear(); sel.clear(); allSel = false; selBar();
+        summary = d.summary; listTotal = d.total ?? d.summary?.count ?? 0; rows.clear(); sel.clear(); allSel = false; selBar();
         sumBox(d.summary);
         list.innerHTML = d.sales.length ? '<div class="inv-days"></div>' : emptyState(q ? 'لا توجد فواتير مطابقة للبحث.' : 'لا توجد فواتير في هذه الفترة.', X.inv);
       }
@@ -220,22 +231,78 @@
 
   // ===== العملاء والآجل (36، 37، 38، 209) =====
   async function Customers(v, id, __, alive) {
-    setTitle('العملاء');
-    topBtn(`${I.plus}<span>عميل</span>`, () => customerForm(null, c => go('customer/' + c.id)));
-    let q = '', due = id === 'due', page = 1;
-    v.innerHTML = `<div class="toolbar"><input type="search" class="search" placeholder="الاسم أو رقم الجوال" data-q></div>
-      <div class="chips"><button class="chip ${due ? '' : 'on'}" data-d="">الكل</button><button class="chip ${due ? 'on' : ''}" data-d="1">عليهم مستحقات</button></div><div data-list>${skeleton(6)}</div>`;
+    setTitle('عملاء المحل والآجل');
+    topBtn(`${I.plus}<span>عميل جديد</span>`, () => customerForm(null, c => go('customer/' + c.id)));
+    let q = '', due = id === 'due', page = 1, total = 0;
+    const owner = S.boot?.admin?.role === 'owner';
+    const sel = new Map(), rows = new Map();
+    let allSel = false;
+    v.innerHTML = `<div class="inv-sum cu-sum" data-sum>${skeleton(1)}</div>
+      <div class="inv-tools">
+        <label class="inv-search">${I.search || ''}<input type="search" placeholder="ابحث بالاسم أو رقم الجوال" data-q></label>
+        <div class="seg sm inv-st-seg" data-ds><button type="button" data-d="" class="${due ? '' : 'on'}">كل العملاء</button><button type="button" data-d="1" class="${due ? 'on' : ''}">عليهم مستحقات</button></div>
+        ${owner ? '<label class="inv-all"><input type="checkbox" data-all> تحديد الكل</label>' : ''}
+      </div>
+      <div data-nodue></div>
+      <div data-list>${skeleton(6)}</div>
+      <div class="inv-selbar" data-selbar hidden></div>`;
     const list = $('[data-list]', v);
+    const hue = s => [...String(s)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360;
+    const card = c => `<div class="inv-row">${owner ? `<label class="inv-ck" title="تحديد"><input type="checkbox" data-ck="${c.id}" ${allSel || sel.has(c.id) ? 'checked' : ''}></label>` : ''}
+      <button class="inv-card cu-card ${c.due > 0 ? 'due' : 'paid'}" data-go="customer/${c.id}">
+        <span class="inv-av cu-av2" style="--h:${hue(c.name || c.phone)}">${esc(c.name ? initials(c.name) : '#')}</span>
+        <span class="inv-main">
+          <b class="inv-who">${esc(c.name || 'بدون اسم')}</b>
+          <span class="cu-ph" dir="ltr">📞 +${esc(c.phone)}</span>
+          ${c.address ? `<span class="inv-items">📍 ${esc(c.address)}</span>` : ''}
+          <span class="inv-meta"><span>🧾 ${int(c.count)} فاتورة</span>${c.last ? `<span>🕒 آخر شراء ${dt(c.last)}</span>` : '<span>لم يشترِ بعد</span>'}</span>
+        </span>
+        <span class="inv-end">${c.due > 0 ? `<b class="neg">${money(c.due)}</b><small>د.ك</small><span class="inv-st due">عليه مستحق</span>` : `<b>${money(c.spent)}</b><small>د.ك مشتريات</small><span class="inv-st">لا مستحقات</span>`}</span>
+      </button></div>`;
+    function selBar() {
+      const bar = $('[data-selbar]', v);
+      const all = $('[data-all]', v); if (all) all.checked = allSel;
+      if (!allSel && !sel.size) { bar.hidden = true; return; }
+      const n = allSel ? total : sel.size;
+      const dsum = allSel ? null : [...sel.values()].reduce((a, c) => a + (c.due || 0), 0);
+      bar.hidden = false;
+      bar.innerHTML = `<span class="sb-n"><b>${int(n)}</b> ${allSel ? 'عميل (كل القائمة)' : 'عميل محدد'}</span>
+        ${dsum !== null ? `<span class="sb-k ${dsum > 0 ? 'neg' : ''}"><small>المستحق عليهم</small><b>${money(dsum)}</b></span>` : ''}
+        <button class="btn sm sb-del" data-bdel>${X.trash} حذف ${allSel ? 'الكل' : 'المحدد'}</button>
+        <button class="btn o sm" data-unsel>إلغاء التحديد</button>`;
+      $('[data-unsel]', bar).onclick = () => { allSel = false; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = false); selBar(); };
+      $('[data-bdel]', bar).onclick = async e => {
+        const btn = e.currentTarget;
+        if (!await confirmBox(`<b>حذف ${int(n)} عميل؟</b><br>تنحذف ملفات العملاء فقط، والفواتير تبقى كما هي باسم العميل ورقمه.${(dsum ?? 1) > 0 ? '<br>المستحقات تبقى على الفواتير (فواتير مستحقة بدون عميل).' : ''}<br><b class="neg">لا يمكن التراجع.</b>`, `حذف ${int(n)} عميل`, true)) return;
+        await busy(btn, async () => {
+          try { const r = await Api.post('customers/bulk-delete', allSel ? { all: true, q, due: due ? 1 : 0 } : { ids: [...sel.keys()] }); toast(r.message, 'ok'); await load(); } catch (er) { fail(er); }
+        });
+      };
+    }
+    list.addEventListener('change', e => {
+      const c = e.target.closest('[data-ck]'); if (!c) return;
+      const cid = +c.dataset.ck;
+      if (allSel && !c.checked) { allSel = false; rows.forEach((x, k) => k !== cid && sel.set(k, x)); }
+      else if (c.checked) sel.set(cid, rows.get(cid)); else sel.delete(cid);
+      selBar();
+    });
+    $('[data-all]', v)?.addEventListener('change', e => { allSel = e.target.checked; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = allSel); selBar(); });
     async function load(more) {
       if (!more) page = 1;
       const d = await Api.get('customers?' + qs({ q, due: due ? 1 : '', page }));
       if (!alive()) return;
-      const html = d.customers.map(c => `<button class="li" data-go="customer/${c.id}"><span class="th">${esc((c.name || '؟').charAt(0))}</span><span class="tx"><b>${esc(c.name || 'بدون اسم')}</b>
-        <small><span dir="ltr">+${esc(c.phone)}</span><span>${int(c.count)} فاتورة</span>${c.last ? `<span>${dt(c.last)}</span>` : ''}</small></span>
-        <span class="end">${c.due > 0 ? `<b class="neg">${money(c.due)}</b><small>آجل</small>` : `<b>${money(c.spent)}</b><small>مشتريات</small>`}</span></button>`).join('');
-      if (!more) list.innerHTML = `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} عميل${d.due_total > 0 ? ` · مجموع المستحق <b class="neg">${money(d.due_total)}</b> د.ك` : ''}</div>`
-        + (due && d.no_customer_due > 0 ? `<button class="banner warn cu-nodue" data-go="sales/due">🧾 فواتير مستحقة بدون عميل: <b>${money(d.no_customer_due)}</b> د.ك — عرض الفواتير ←</button>` : '') + (d.customers.length ? `<div class="list">${html}</div>` : emptyState('لا يوجد عملاء بعد. يُضاف العميل تلقائياً عند كتابة رقمه في البيع.', X.users));
-      else $('.list', list).insertAdjacentHTML('beforeend', html);
+      d.customers.forEach(c => rows.set(c.id, c));
+      if (!more) {
+        total = d.total; rows.clear(); d.customers.forEach(c => rows.set(c.id, c)); sel.clear(); allSel = false; selBar();
+        $('[data-sum]', v).innerHTML = `
+          <div class="kpi inv-k1"><span>عدد العملاء</span><b>${int(d.all_count ?? d.total)}</b><small>عملاء المحل والآجل</small></div>
+          <div class="kpi ${d.due_count ? 'bad' : 'good'}"><span>عليهم مستحقات</span><b>${int(d.due_count ?? 0)}</b><small>عميل</small></div>
+          <div class="kpi ${d.due_total > 0 ? 'bad' : 'good'}"><span>مجموع المستحق</span><b>${money(d.due_total)}</b><small>د.ك غير مدفوع</small></div>
+          <div class="kpi"><span>${q ? 'نتائج البحث' : 'المعروض'}</span><b>${int(d.total)}</b><small>${due ? 'عليهم مستحقات' : 'عميل'}</small></div>`;
+        $('[data-nodue]', v).innerHTML = due && d.no_customer_due > 0 ? `<button class="banner warn cu-nodue" data-go="sales/due">🧾 فواتير مستحقة بدون عميل: <b>${money(d.no_customer_due)}</b> د.ك — عرض الفواتير ←</button>` : '';
+        list.innerHTML = d.customers.length ? `<div class="inv-list">${d.customers.map(card).join('')}</div>`
+          : emptyState(q ? 'لا يوجد عميل مطابق للبحث.' : due ? 'لا يوجد عملاء عليهم مستحقات 👍' : 'لا يوجد عملاء بعد. يُضاف العميل عند كتابة رقمه في البيع.', X.users);
+      } else $('.inv-list', list).insertAdjacentHTML('beforeend', d.customers.map(card).join(''));
       pager(list, d, () => { page++; return load(true); });
     }
     $('[data-q]', v).oninput = debounce(e => { q = e.target.value.trim(); load().catch(fail); }, 300);
@@ -265,9 +332,14 @@
       <div class="card" style="margin-top:12px"><div class="kv"><div><span>الجوال</span><b dir="ltr"><a href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a></b></div>${c.address ? `<div><span>عنوان التوصيل</span><b>${esc(c.address)}</b></div>` : ''}${c.email ? `<div><span>البريد</span><b>${esc(c.email)}</b></div>` : ''}
         
         ${c.notes ? `<div><span>ملاحظات</span><b>${esc(c.notes)}</b></div>` : ''}</div></div>
-      <div class="actbar wrap">${c.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button><button class="btn o" data-remind>تذكير واتساب</button>' : ''}<button class="btn o" data-st>كشف الحساب</button><a class="btn o" href="https://wa.me/${esc(c.phone)}" target="_blank">${X.wa} محادثة</a></div>
+      <div class="actbar wrap">${c.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button><button class="btn o" data-remind>تذكير واتساب</button>' : ''}<button class="btn o" data-st>كشف الحساب</button><a class="btn o" href="https://wa.me/${esc(c.phone)}" target="_blank">${X.wa} محادثة</a>${S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-cdel>حذف العميل</button>' : ''}</div>
       <div class="sec-t">فواتير المحل</div>${c.sales.length ? `<div class="list">${c.sales.map(s => `<button class="li" data-go="sale/${s.id}"><span class="tx"><b>${esc(s.number || '—')} ${s.status !== 'completed' ? badge(s.status) : ''}</b><small><span>${dt(s.at)}</span>${s.kind !== 'sale' ? `<span>${esc(s.kind_label)}</span>` : ''}</small></span><span class="end"><b>${money(s.total)}</b>${s.due > 0 ? `<small class="neg">آجل ${money(s.due)}</small>` : ''}</span></button>`).join('')}</div>` : '<p class="muted small">لا توجد.</p>'}
       ${c.products.length ? `<div class="sec-t">ماذا يشتري</div><div class="chips">${c.products.map(p => `<span class="chip">${esc(p.name)} × ${int(p.qty)}</span>`).join('')}</div>` : ''}`;
+    $('[data-cdel]', v)?.addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      if (!await confirmBox(`حذف العميل <b>${esc(c.name || '+' + c.phone)}</b>؟<br>الفواتير تبقى باسمه ورقمه.`, 'حذف العميل', true)) return;
+      await busy(btn, async () => { try { const r = await Api.del('customers/' + id); toast(r.message, 'ok'); go('customers'); } catch (er) { fail(er); } });
+    });
     $('[data-pay]', v)?.addEventListener('click', () => {
       const s = sheet({ title: 'تحصيل آجل ' + (c.name || ''), body: `<form class="f"><div class="pay-total"><span>المستحق</span><b>${money(c.due)}</b><small>د.ك</small></div>
         ${fl('المبلغ', `<input name="amount" type="number" step="0.001" min="0" value="${c.due}" inputmode="decimal">`, 'يُوزَّع على أقدم الفواتير أولاً')}

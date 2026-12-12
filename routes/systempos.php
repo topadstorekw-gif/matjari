@@ -99,6 +99,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('sales/{id}/pdf', [Sales::class, 'pdf'])->whereNumber('id');
     Route::post('sales/{id}/void', [Sales::class, 'void'])->whereNumber('id');
     Route::delete('sales/{id}', [Sales::class, 'destroy'])->whereNumber('id')->middleware('admin.role:owner');
+    Route::post('sales/bulk-delete', [Sales::class, 'bulkDestroy'])->middleware('admin.role:owner');
     Route::post('sales/{id}/pay', [Sales::class, 'pay'])->whereNumber('id');
     Route::post('sales/{id}/return', [Sales::class, 'returnItems'])->whereNumber('id');
     Route::post('sales/{id}/whatsapp', [Sales::class, 'whatsapp'])->whereNumber('id')->middleware('throttle:30,1,poswa');
@@ -112,6 +113,8 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('customers', [Customers::class, 'index']);
     Route::post('customers', [Customers::class, 'save']);
     Route::get('customers/{id}', [Customers::class, 'show'])->whereNumber('id');
+    Route::delete('customers/{id}', [Customers::class, 'destroy'])->whereNumber('id')->middleware('admin.role:owner');
+    Route::post('customers/bulk-delete', [Customers::class, 'bulkDestroy'])->middleware('admin.role:owner');
     Route::get('customers/{id}/statement', [Customers::class, 'statement'])->whereNumber('id');
     Route::post('customers/{id}/pay', [Customers::class, 'pay'])->whereNumber('id');
     Route::post('customers/{id}/remind', [Customers::class, 'remind'])->whereNumber('id')->middleware('throttle:20,1,poswa');

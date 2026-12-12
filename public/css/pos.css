@@ -763,3 +763,13 @@ html.pz-full { overflow: hidden; }
 .pz .rp-cap { display: grid; grid-template-columns: minmax(180px, .8fr) 1.4fr; gap: 10px; }
 .pz .rp-cap .rp-res b { font-size: 28px; }
 @media (max-width: 700px) { .pz .rp-cap { grid-template-columns: 1fr; } }
+/* حذف جماعي + تصميم عملاء المحل */
+.pz .inv-selbar .sb-del { background: #dc2626; color: #fff; border-color: #dc2626; }
+.pz .inv-selbar .sb-del svg { width: 16px; height: 16px; }
+.pz .cu-av2 { background: hsl(var(--h, 210) 70% 92%); color: hsl(var(--h, 210) 60% 32%); }
+.pz .cu-card.paid { border-inline-start-color: var(--g); }
+.pz .cu-card .inv-end b.neg { color: var(--r); }
+.pz .cu-card .inv-items { opacity: .75; font-size: 12.5px; }
+.pz .cu-sum .kpi b { font-size: 22px; }
+.pz [data-nodue] .cu-nodue { margin-bottom: 10px; }
+.pz .cu-ph { font-size: 13px; font-weight: 700; color: var(--fg); opacity: .8; text-align: end; justify-self: start; }

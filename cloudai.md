@@ -98,6 +98,7 @@ systempos_phase1…phase5، systempos_phase7، remove_repairs_split_customers، 
 `2027_01_04_000001_pos_serials_cleanup`، `2027_01_05_000001_drop_pos_stock_counts`، **`2027_01_06_000001_pos_serials_force_cleanup`**، **`2027_01_07_000001_pos_customer_address`**.
 
 ## 6) سجل آخر التحديثات (الأحدث أولاً)
+- حذف جماعي للمالك: `POST sales/bulk-delete` و `POST customers/bulk-delete` ({ids[]} أو {all:true + فلاتر القائمة})، و `DELETE customers/{id}`؛ تصميم جديد لعملاء المحل والآجل (ملخص `all_count`/`due_count`/`due_total`). اعمل في التطبيق: تحديد متعدد + «تحديد الكل» + حذف.
 - رأس المال = البضاعة الموجودة بسعر التكلفة بدون الربح (`reports/capital` ‏`equity.capital`)؛ المجموع الكامل اسمه «صافي قيمة المحل» (`equity.net_worth`). في التطبيق اعرض `equity.capital` كرأس المال.
 - الفاتورتان (80mm و A4) فيهما: الإجمالي، طريقة الدفع، نوع الدفع (آجل/عند الاستلام)، المدفوع، الباقي، المتبقي، الحالة. إيصال 80mm بدون شعار.
 - واتساب بعد البيع (80mm/A4، إرسال تلقائي، بدون فتح الفاتورة) + تصميم فاتورة A4 + رمز الدولة في أرقام العملاء.

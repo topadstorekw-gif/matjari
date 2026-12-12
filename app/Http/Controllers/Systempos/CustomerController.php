@@ -53,24 +53,70 @@ class CustomerController extends Base
     }
 
     /** GET systempos/customers?q=&due=1&page= */
-    public function index(Request $request): JsonResponse
+    /** فلتر قائمة العملاء (نفسه في القائمة والحذف الجماعي) */
+    private function filtered(Request $request)
     {
         $due = DB::table('pos_sales')->where('status', 'completed')->groupBy('customer_id')
             ->selectRaw('customer_id, SUM(GREATEST(total - refunded - paid,0)) as due, SUM(total - refunded) as spent, COUNT(*) as n, MAX(completed_at) as last');
-        $q = DB::table('pos_customers as c')->leftJoinSub($due, 'd', 'd.customer_id', '=', 'c.id')
-            ->when(trim((string) $request->query('q')), function ($w, $v) {
+        return DB::table('pos_customers as c')->leftJoinSub($due, 'd', 'd.customer_id', '=', 'c.id')
+            ->when(trim((string) $request->input('q')), function ($w, $v) {
                 $ph = preg_replace('/\D/', '', $v);
                 $w->where(fn ($x) => $x->where('c.name', 'like', "%{$v}%")->when(strlen($ph) >= 3, fn ($y) => $y->orWhere('c.phone', 'like', "%{$ph}%")));
             })
             ->when($request->boolean('due'), fn ($w) => $w->where('d.due', '>', 0.0005));
+    }
+
+    /**
+     * DELETE systempos/customers/{id} و POST customers/bulk-delete {ids[]} أو {all: true, q?, due?} — المالك.
+     * الفواتير تبقى كما هي (باسم العميل ورقمه المحفوظين عليها) لكن تنفك عن ملف العميل.
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        DB::table('pos_customers')->where('id', $id)->exists() || abort(404, 'العميل غير موجود.');
+        self::remove([$id]);
+
+        return response()->json(['message' => 'تم حذف العميل.']);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $d = $request->validate(['ids' => ['array', 'max:5000'], 'ids.*' => ['integer'], 'all' => ['boolean']]);
+        $ids = $request->boolean('all')
+            ? $this->filtered($request)->limit(5000)->pluck('c.id')->all()
+            : array_values(array_unique(array_map('intval', $d['ids'] ?? [])));
+        $ids || abort(422, 'اختر العملاء المراد حذفهم.');
+        $n = self::remove($ids);
+
+        return response()->json(['message' => 'تم حذف '.$n.' عميل.', 'deleted' => $n]);
+    }
+
+    private static function remove(array $ids): int
+    {
+        return DB::transaction(function () use ($ids) {
+            $n = 0;
+            foreach (array_chunk($ids, 500) as $chunk) {
+                DB::table('pos_sales')->whereIn('customer_id', $chunk)->update(['customer_id' => null]);
+                $n += DB::table('pos_customers')->whereIn('id', $chunk)->delete();
+            }
+
+            return $n;
+        });
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $q = $this->filtered($request);
         $total = (clone $q)->count();
         $sumDue = (float) (clone $q)->sum('d.due');
         $page = max(1, $request->integer('page', 1));
+        $dueCount = (clone $q)->where('d.due', '>', 0.0005)->count();
         $rows = $q->orderByDesc($request->boolean('due') ? 'd.due' : 'c.updated_at')->forPage($page, 40)->get(['c.*', 'd.due', 'd.spent', 'd.n', 'd.last']);
 
         return response()->json(['customers' => $rows->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'address' => $c->address ?? null, 'due' => round((float) $c->due, 3),
             'spent' => round((float) $c->spent, 3), 'count' => (int) $c->n, 'last' => $c->last]),
             'total' => $total, 'due_total' => round($sumDue, 3),
+            'all_count' => DB::table('pos_customers')->count(),
+            'due_count' => $dueCount,
             'no_customer_due' => round((float) DB::table('pos_sales')->where('status', 'completed')->whereNull('customer_id')
                 ->selectRaw('COALESCE(SUM(GREATEST(total - refunded - paid, 0)),0) as d')->value('d'), 3), 'page' => $page, 'pages' => max(1, (int) ceil($total / 40))]);
     }

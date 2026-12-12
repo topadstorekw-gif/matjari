@@ -171,29 +171,62 @@ class SaleController extends Base
     }
 
     /** GET systempos/sales?q=&status=&date=&customer_id=&due=1&page= — آخر الفواتير (38) */
-    public function index(Request $request): JsonResponse
+    /** فلتر قائمة الفواتير (نفسه في القائمة والحذف الجماعي) */
+    private function filtered(Request $request)
     {
-        $q = DB::table('pos_sales as s')->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as a', 'a.id', '=', 's.admin_id')
+        return DB::table('pos_sales as s')->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as a', 'a.id', '=', 's.admin_id')
             ->where('s.status', '!=', 'held')
-            ->when($request->query('status'), fn ($w, $v) => $w->where('s.status', $v))
-            ->when($request->query('kind'), fn ($w, $v) => $w->where('s.kind', $v))
+            ->when($request->input('status'), fn ($w, $v) => $w->where('s.status', $v))
+            ->when($request->input('kind'), fn ($w, $v) => $w->where('s.kind', $v))
             ->when($request->integer('customer_id'), fn ($w, $v) => $w->where('s.customer_id', $v))
             ->when($request->boolean('due'), fn ($w) => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid > 0.0005'))
             // حالة الدفع: paid مدفوعة بالكامل، due مستحقة على العميل، cod الدفع عند الاستلام (المدفوعة والمستحقة)
-            ->when($request->query('pay'), fn ($w, $v) => match ($v) {
+            ->when($request->input('pay'), fn ($w, $v) => match ($v) {
                 'paid' => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid <= 0.0005'),
                 'due' => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid > 0.0005'),
                 'cod' => $w->where('s.status', 'completed')->whereExists(fn ($x) => $x->from('pos_sale_payments as pp')->whereColumn('pp.sale_id', 's.id')->where('pp.method', 'cod')),
                 default => $w,
             })
-            ->when($request->query('date'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v))->where('s.created_at', '<', MovementController::kwt($v, true)))
-            ->when($request->query('from'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v)))
-            ->when($request->query('to'), fn ($w, $v) => $w->where('s.created_at', '<', MovementController::kwt($v, true)))
-            ->when(trim((string) $request->query('q')), function ($w, $v) {
+            ->when($request->input('date'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v))->where('s.created_at', '<', MovementController::kwt($v, true)))
+            ->when($request->input('from'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v)))
+            ->when($request->input('to'), fn ($w, $v) => $w->where('s.created_at', '<', MovementController::kwt($v, true)))
+            ->when(trim((string) $request->input('q')), function ($w, $v) {
                 $ph = Sales::phone($v);
                 $w->where(fn ($x) => $x->where('s.number', 'like', "%{$v}%")->orWhere('s.customer_name', 'like', "%{$v}%")
                     ->when($ph, fn ($y) => $y->orWhere('s.customer_phone', 'like', '%'.substr($ph, -8).'%')));
             });
+    }
+
+    /** POST systempos/sales/bulk-delete {ids[]} أو {all: true + نفس فلاتر القائمة} — حذف نهائي جماعي (المالك) */
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $d = $request->validate(['ids' => ['array', 'max:5000'], 'ids.*' => ['integer'], 'all' => ['boolean']]);
+        $ids = $request->boolean('all')
+            ? $this->filtered($request)->orderBy('s.id')->limit(5000)->pluck('s.id')->all()
+            : array_values(array_unique(array_map('intval', $d['ids'] ?? [])));
+        $ids || abort(422, 'اختر الفواتير المراد حذفها.');
+        $ctx = $this->ctx($request);
+        $done = 0;
+        $failed = [];
+        foreach ($ids as $id) {
+            try {
+                Sales::destroy((int) $id, $ctx);
+                $done++;
+            } catch (\Throwable $e) {
+                $failed[] = $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ? $e->getMessage() : 'خطأ';
+            }
+        }
+        $msg = 'تم حذف '.$done.' فاتورة نهائياً ورجعت الكميات للمخزون.';
+        if ($failed) {
+            $msg .= ' لم تُحذف '.count($failed).': '.collect($failed)->unique()->take(2)->implode('، ');
+        }
+
+        return response()->json(['message' => $msg, 'deleted' => $done, 'failed' => count($failed)]);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $q = $this->filtered($request);
         $total = (clone $q)->count();
         $page = max(1, $request->integer('page', 1));
         $sees = $this->seesCost($request);
