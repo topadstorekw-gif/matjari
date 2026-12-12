@@ -38,10 +38,14 @@ class ReceiptController extends Controller
         $qr = $sale['receipt_url'] && $store['receipt']['show_qr']
             ? (! empty($opt['pdf']) ? '<img src="'.Qr::dataUri($sale['receipt_url']).'" style="width:28mm;height:28mm" alt="">' : Qr::svg($sale['receipt_url'])) : null;
 
-        return view('pos-receipt', [
+        $paper = in_array($opt['paper'] ?? null, ['80', '58', 'a4'], true) ? $opt['paper'] : null;
+        // A4 = فاتورة كاملة بتصميم مستقل؛ 80/58 = الإيصال الحراري
+        $isA4 = ($paper ?? $store['receipt']['paper']) === 'a4';
+
+        return view($isA4 ? 'pos-invoice-a4' : 'pos-receipt', [
             'sale' => $sale, 'store' => $store, 'qr' => $qr,
             'lang' => in_array($opt['lang'] ?? null, ['ar', 'en', 'both'], true) ? $opt['lang'] : null,
-            'paper' => in_array($opt['paper'] ?? null, ['80', '58', 'a4'], true) ? $opt['paper'] : null,
+            'paper' => $paper,
             'pdf' => ! empty($opt['pdf']), 'autoPrint' => ! empty($opt['print']), 'pdfUrl' => $opt['pdfUrl'] ?? null,
         ])->render();
     }
@@ -52,7 +56,7 @@ class ReceiptController extends Controller
         $sale = $this->sale($key);
 
         return response(self::html($sale, ['print' => $request->boolean('print'), 'paper' => $request->query('paper'), 'lang' => $request->query('lang'),
-            'pdfUrl' => url('/r/'.$key.'/pdf')]), 200, ['Content-Type' => 'text/html; charset=UTF-8', 'X-Robots-Tag' => 'noindex, nofollow', 'Cache-Control' => 'private, no-store']);
+            'pdfUrl' => url('/r/'.$key.'/pdf').(in_array($request->query('paper'), ['80', '58', 'a4'], true) ? '?paper='.$request->query('paper') : '')]), 200, ['Content-Type' => 'text/html; charset=UTF-8', 'X-Robots-Tag' => 'noindex, nofollow', 'Cache-Control' => 'private, no-store']);
     }
 
     /** GET /r/{key}/pdf */
@@ -60,18 +64,20 @@ class ReceiptController extends Controller
     {
         $sale = $this->sale($key);
 
-        return response(self::pdfBytes($sale, $request->query('lang')), 200, [
+        return response(self::pdfBytes($sale, $request->query('lang'), $request->query('paper')), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.($sale['number'] ?: 'receipt').'.pdf"', 'Cache-Control' => 'private, no-store',
         ]);
     }
 
-    public static function pdfBytes(array $sale, ?string $lang = null): string
+    /** PDF الفاتورة: $paper = a4 (فاتورة كاملة) أو 80 (إيصال حراري — الافتراضي) */
+    public static function pdfBytes(array $sale, ?string $lang = null, ?string $paper = null): string
     {
-        $html = self::html($sale, ['pdf' => true, 'paper' => '80', 'lang' => $lang]);
+        $a4 = $paper === 'a4';
+        $html = self::html($sale, ['pdf' => true, 'paper' => $a4 ? 'a4' : '80', 'lang' => $lang]);
         $height = 150 + count($sale['items']) * 12 + count($sale['payments']) * 6;
         $mpdf = new Mpdf([
-            'mode' => 'utf-8', 'format' => [80, min(1000, $height)], 'tempDir' => InvoicePdf::tempDir(),
-            'margin_left' => 4, 'margin_right' => 4, 'margin_top' => 4, 'margin_bottom' => 4,
+            'mode' => 'utf-8', 'format' => $a4 ? 'A4' : [80, min(1000, $height)], 'tempDir' => InvoicePdf::tempDir(),
+            'margin_left' => $a4 ? 0 : 4, 'margin_right' => $a4 ? 0 : 4, 'margin_top' => $a4 ? 0 : 4, 'margin_bottom' => $a4 ? 6 : 4,
             'fontDir' => [resource_path('fonts')],
             'fontdata' => ['tajawal' => ['R' => 'Tajawal-Regular.ttf', 'B' => 'Tajawal-Bold.ttf', 'useOTL' => 0xFF, 'useKashida' => 75]],
             'default_font' => 'tajawal', 'directionality' => ($lang ?? $sale['lang']) === 'en' ? 'ltr' : 'rtl', 'autoScriptToLang' => false, 'autoLangToFont' => false,

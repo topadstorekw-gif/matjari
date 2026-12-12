@@ -142,6 +142,35 @@
     try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = old; }
   }
   const tgl = (name, title, sub, on) => `<label class="tgl"><span class="tx"><b>${title}</b><small>${sub}</small></span><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><i></i></label>`;
+  // ===== رقم الجوال برمز الدولة (الكويت افتراضياً) =====
+  const CC = [['965', '🇰🇼', 'الكويت', 8], ['966', '🇸🇦', 'السعودية', 9], ['971', '🇦🇪', 'الإمارات', 9], ['973', '🇧🇭', 'البحرين', 8], ['974', '🇶🇦', 'قطر', 8],
+    ['968', '🇴🇲', 'عُمان', 8], ['20', '🇪🇬', 'مصر', 10], ['962', '🇯🇴', 'الأردن', 9], ['961', '🇱🇧', 'لبنان', 8], ['964', '🇮🇶', 'العراق', 10], ['963', '🇸🇾', 'سوريا', 9],
+    ['970', '🇵🇸', 'فلسطين', 9], ['967', '🇾🇪', 'اليمن', 9], ['249', '🇸🇩', 'السودان', 9], ['212', '🇲🇦', 'المغرب', 9], ['216', '🇹🇳', 'تونس', 8], ['213', '🇩🇿', 'الجزائر', 9],
+    ['91', '🇮🇳', 'الهند', 10], ['92', '🇵🇰', 'باكستان', 10], ['880', '🇧🇩', 'بنغلاديش', 10], ['94', '🇱🇰', 'سريلانكا', 9], ['977', '🇳🇵', 'نيبال', 10], ['63', '🇵🇭', 'الفلبين', 10],
+    ['90', '🇹🇷', 'تركيا', 10], ['98', '🇮🇷', 'إيران', 10], ['44', '🇬🇧', 'بريطانيا', 10], ['1', '🇺🇸', 'أمريكا/كندا', 10]];
+  // يقسم رقماً محفوظاً (965xxxxxxxx) إلى [رمز الدولة، الرقم المحلي]
+  const splitPhone = full => {
+    const d = String(full || '').replace(/\D/g, '').replace(/^00/, '');
+    if (!d) return ['965', ''];
+    const c = CC.map(x => x[0]).sort((a, b) => b.length - a.length).find(k => d.startsWith(k) && d.length > k.length + 5);
+    return c ? [c, d.slice(c.length)] : ['965', d];
+  };
+  // حقل جوال: قائمة رمز الدولة + الرقم — name للرقم، و name + '_cc' للرمز
+  const phoneField = (name, full = '', attrs = '') => {
+    const [cc, local] = splitPhone(full);
+    return `<span class="ph-f"><select name="${name}_cc" aria-label="رمز الدولة">${CC.map(([k, f, n]) => `<option value="${k}" ${k === cc ? 'selected' : ''}>${f} +${k} ${n}</option>`).join('')}</select>`
+      + `<input name="${name}" type="tel" inputmode="tel" dir="ltr" autocomplete="off" value="${esc(local)}" placeholder="${cc === '965' ? '50000000' : 'رقم الجوال'}" ${attrs}></span>`;
+  };
+  // الرقم الكامل الدولي (بدون +) من حقل phoneField داخل root، أو '' إن كان فارغاً
+  const phoneValue = (root, name = 'phone') => {
+    const el = root.querySelector(`[name="${name}"]`); if (!el) return '';
+    let d = el.value.replace(/\D/g, '');
+    if (!d) return '';
+    if (d.startsWith('00')) return d.slice(2);          // كتب الرقم الدولي كاملاً
+    const cc = root.querySelector(`[name="${name}_cc"]`)?.value || '965';
+    if (d.startsWith(cc) && d.length > (CC.find(x => x[0] === cc)?.[3] || 8)) return d;   // كتب الرمز مع الرقم
+    return cc + d.replace(/^0+/, '');
+  };
   const fl = (label, input, hint = '') => `<label class="fl"><span>${label}</span>${input}${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
   const formData = form => {
     const o = {};
@@ -836,7 +865,7 @@
 
   // ===== واجهة للملفات الإضافية (pos-money.js, pos-sell.js, pos-more.js) =====
   window.POS = {
-    $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData,
+    $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, CC, splitPhone, phoneField, phoneValue,
     emptyState, skeleton, NAV, go, route, current, setTitle, topBtn, scan, lookup, productRow, moveRow, pickProduct, productForm, openProduct, stockForm, roleName, buildNav, qtyPill, start,
     view(name, fn, o = {}) { VIEWS[name] = fn; if (o.detail) DETAIL.push(name); if (o.top) TOP[name] = o.top; if (o.full) FULL.add(name); },
     nav(items, after) {

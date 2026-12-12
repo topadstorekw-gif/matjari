@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const P = window.POS;
-  const { $, $$, esc, money, int, dt, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
+  const { $, $$, esc, money, int, dt, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, phoneField, phoneValue, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
   const X = {
     inv: icon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
     users: I.users,
@@ -183,15 +183,16 @@
       <div class="card"><h3>المدفوعات</h3>${s.payments.length ? `<div class="inv-pays">${s.payments.map(p => `<div class="inv-payrow"><span class="ic">${PAY_IC[p.method] || '💰'}</span><span class="tx"><b>${esc(p.method_label)}${p.kind !== 'payment' ? ` <small class="muted">(${({ debt: 'تحصيل آجل', refund: 'مرتجع' })[p.kind] || p.kind})</small>` : ''}</b><small>${dt(p.at)}${p.ref ? ' · ' + esc(p.ref) : ''}</small></span><b class="${p.amount < 0 ? 'neg' : ''}">${money(p.amount)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مدفوعات.</p>'}
         ${s.note ? `<p class="inv-note">📝 ${esc(s.note)}</p>` : ''}</div>
       <div class="actbar wrap">
-        ${s.receipt_url ? `<button class="btn o" data-print>${I.print} طباعة</button><a class="btn o" href="${esc(s.receipt_url)}/pdf" target="_blank">PDF</a><button class="btn o" data-wa>${X.wa} واتساب</button>` : ''}
+        ${s.receipt_url ? `<button class="btn o" data-print>${I.print} طباعة 80mm</button><button class="btn o" data-print4>${I.print} طباعة A4</button><a class="btn o" href="${esc(s.receipt_url)}/pdf" target="_blank">PDF</a><a class="btn o" href="${esc(s.receipt_url)}/pdf?paper=a4" target="_blank">PDF A4</a><button class="btn o" data-wa>${X.wa} واتساب</button>` : ''}
         ${s.status === 'completed' && P.repeatSale ? '<button class="btn o" data-rep>تكرار الفاتورة</button>' : ''}
         ${s.due > 0 ? `<button class="btn g" data-pay>${s.payments.some(p => p.method === 'cod') ? 'تحصيل (استلم العميل ودفع)' : 'تحصيل الآجل'}</button>` : ''}
         ${s.status === 'completed' && P.returnSale && s.items.some(i => i.qty > i.returned_qty) ? '<button class="btn o" data-ret>مرتجع</button>' : ''}
         ${s.status === 'completed' ? '<button class="btn d" data-void>إلغاء الفاتورة</button>' : ''}
         ${S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-del>حذف نهائي</button>' : ''}
       </div>`;
-    $('[data-print]', v)?.addEventListener('click', () => P.printReceipt(s));
-    $('[data-wa]', v)?.addEventListener('click', e => busy(e.currentTarget, () => P.sendWa(s.id, s.customer?.phone || null)));
+    $('[data-print]', v)?.addEventListener('click', () => P.printReceipt(s, '80'));
+    $('[data-print4]', v)?.addEventListener('click', () => P.printReceipt(s, 'a4'));
+    $('[data-wa]', v)?.addEventListener('click', e => P.waSheet ? P.waSheet(s) : P.sendWa(s.id, s.customer?.phone || null, s));
     $('[data-rep]', v)?.addEventListener('click', () => P.repeatSale(s));
     $('[data-ret]', v)?.addEventListener('click', () => P.returnSale(s, () => go('sale/' + s.id)));
     $('[data-pay]', v)?.addEventListener('click', () => payDebt(s, () => go('sale/' + s.id)));
@@ -242,11 +243,11 @@
     await load();
   }
   function customerForm(c, done) {
-    const s = sheet({ title: c ? 'تعديل العميل' : 'عميل جديد', body: `<form class="f">${fl('رقم الجوال', `<input name="phone" type="tel" dir="ltr" required value="${esc(c ? '+' + c.phone : '')}">`)}
+    const s = sheet({ title: c ? 'تعديل العميل' : 'عميل جديد', body: `<form class="f">${fl('رقم الجوال', phoneField('phone', c?.phone || '', 'required'), 'اختر رمز الدولة ثم اكتب الرقم')}
       ${fl('الاسم', `<input name="name" maxlength="150" value="${esc(c?.name || '')}">`)}${fl('عنوان التوصيل', `<textarea name="address" rows="2" maxlength="500" placeholder="المنطقة، القطعة، الشارع، المنزل…">${esc(c?.address || '')}</textarea>`, 'يظهر في فواتير العميل')}${fl('البريد', `<input name="email" type="email" dir="ltr" value="${esc(c?.email || '')}">`)}
       ${fl('ملاحظات', `<textarea name="notes" maxlength="1000">${esc(c?.notes || '')}</textarea>`, 'تظهر للكاشير عند اختيار العميل')}</form>`, foot: '<button class="btn" data-ok>حفظ</button>' });
     $('[data-ok]', s.el).onclick = e => busy(e.target, async () => {
-      try { const r = await Api.post('customers', { ...formData($('form', s.el)), id: c?.id }); toast(r.message, 'ok'); s.close(); done(r.customer); } catch (er) { fieldErrors($('form', s.el), er); }
+      try { const r = await Api.post('customers', { ...formData($('form', s.el)), phone: phoneValue($('form', s.el), 'phone'), phone_cc: undefined, id: c?.id }); toast(r.message, 'ok'); s.close(); done(r.customer); } catch (er) { fieldErrors($('form', s.el), er); }
     });
   }
   async function Customer(v, id, _, alive) {

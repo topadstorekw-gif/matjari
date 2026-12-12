@@ -68,6 +68,14 @@ class SystemposSellTest extends TestCase
         $key = DB::table('pos_sales')->value('receipt_key');
         $this->get('/r/'.$key)->assertOk()->assertSee('INV-000001')->assertSee('20.000');
         $this->get('/r/'.$key.'/pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        // فاتورة A4 (HTML و PDF) + إرسال واتساب برقم دولي وحجم الورقة
+        $this->get('/r/'.$key.'?paper=a4')->assertOk()->assertSee('فاتورة إلى')->assertSee('INV-000001');
+        $this->get('/r/'.$key.'/pdf?paper=a4')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $sid = DB::table('pos_sales')->value('id');
+        $this->get(self::API.'/sales/'.$sid.'/pdf?paper=a4')->assertOk();
+        $w = $this->postJson(self::API.'/sales/'.$sid.'/whatsapp', ['phone' => '966512345678', 'paper' => 'a4'])->assertOk();
+        $this->assertStringContainsString('wa.me/966512345678', (string) $w->json('wa_link'));
+        $this->assertStringContainsString('paper%3Da4', (string) $w->json('wa_link'));
         // تقرير اليوم + التصدير
         $this->getJson(self::API.'/reports/today')->assertOk();
         $this->get(self::API.'/reports/profit?format=csv')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');

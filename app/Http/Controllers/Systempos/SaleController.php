@@ -289,14 +289,16 @@ class SaleController extends Base
         $phone || throw \Illuminate\Validation\ValidationException::withMessages(['phone' => 'اكتب رقم جوال العميل.']);
         $cfg = PosConfig::get()['receipt'];
         $store = Sales::receiptStore();
-        $text = WhatsApp::fill($cfg['whatsapp_text'], ['store' => $store['name'], 'number' => $sale['number'], 'total' => number_format($sale['total'], 3), 'link' => $sale['receipt_url'],
+        $text = WhatsApp::fill($cfg['whatsapp_text'], ['store' => $store['name'], 'number' => $sale['number'], 'total' => number_format($sale['total'], 3),
+            'link' => $sale['receipt_url'].($request->input('paper') === 'a4' ? '?paper=a4' : ''),
             'name' => $sale['customer']['name'] ?? '']);
         $link = 'https://wa.me/'.$phone.'?text='.rawurlencode($text);
         if (! $wa->configured()) {
             return response()->json(['message' => 'افتح واتساب لإرسال الفاتورة.', 'wa_link' => $link, 'sent' => false]);
         }
+        $paper = $request->input('paper') === 'a4' ? 'a4' : '80';
         $err = $request->boolean('pdf', true) && $wa->canSendDocuments()
-            ? $wa->sendDocument($phone, ReceiptController::pdfBytes($sale), ($sale['number'] ?: 'receipt').'.pdf', $text)
+            ? $wa->sendDocument($phone, ReceiptController::pdfBytes($sale, null, $paper), ($sale['number'] ?: 'receipt').'.pdf', $text)
             : $wa->sendText($phone, $text);
         if ($err) {
             return response()->json(['message' => $err.' — تستطيع الإرسال يدوياً.', 'wa_link' => $link, 'sent' => false]);
@@ -311,10 +313,10 @@ class SaleController extends Base
     }
 
     /** GET systempos/sales/{id}/pdf */
-    public function pdf(int $id): Response
+    public function pdf(Request $request, int $id): Response
     {
         $sale = Sales::present($id);
 
-        return response(ReceiptController::pdfBytes($sale), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.($sale['number'] ?: 'receipt').'.pdf"']);
+        return response(ReceiptController::pdfBytes($sale, null, $request->query('paper')), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.($sale['number'] ?: 'receipt').'.pdf"']);
     }
 }

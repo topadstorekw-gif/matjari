@@ -737,3 +737,25 @@ html.pz-full { overflow: hidden; }
 .pz .cu-nodue { display: block; width: 100%; text-align: start; margin: 0 0 10px; cursor: pointer; font: inherit; }
 .pz .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 900px) { .pz .grid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* رقم الجوال برمز الدولة */
+.pz .ph-f { display: flex; gap: 6px; direction: ltr; }
+.pz .ph-f select { flex: none; width: 128px; min-width: 0; direction: rtl; }
+.pz .ph-f input { flex: 1; min-width: 0; }
+.pz .cs-top { display: flex; gap: 8px; direction: ltr; }
+.pz .cs-top .cs-search { flex: 1; min-width: 0; direction: rtl; }
+.pz .cs-cc { flex: none; width: 118px; border: 2px solid #93c5fd; border-radius: 14px; background: #fff; padding: 0 6px; font-weight: 700; direction: rtl; }
+/* إرسال الفاتورة على واتساب بعد البيع */
+.pz .wa-box { display: grid; gap: 10px; margin-top: 12px; padding: 14px; border: 2px solid #bbf7d0; border-radius: 16px; background: #f0fdf4; }
+.pz .wa-h { display: flex; align-items: center; gap: 8px; color: #15803d; font-size: 15px; }
+.pz .wa-h svg { width: 22px; height: 22px; }
+.pz .wa-box .seg { background: #dcfce7; }
+.pz .wa-btn { background: #16a34a; border-color: #16a34a; color: #fff; }
+.pz .wa-btn svg { width: 18px; height: 18px; }
+.pz .wa-st { font-size: 14px; font-weight: 700; padding: 8px 10px; border-radius: 10px; background: #fff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+.pz .wa-st.ok { color: #15803d; background: #dcfce7; }
+.pz .wa-st.err { color: #b91c1c; background: #fee2e2; }
+.pz .ph-f input, .pz .ph-f select { min-height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: 8px 10px; outline: 0; font-size: 16px; }
+.pz .ph-f input:focus, .pz .ph-f select:focus { border-color: var(--org); box-shadow: 0 0 0 3px rgba(255, 153, 0, .18); }
+.pz .ph-f select { padding: 8px 4px; font-size: 14px; }
+.pz .wa-box { grid-template-columns: minmax(0, 1fr); }
+.pz .wa-box > * { min-width: 0; }

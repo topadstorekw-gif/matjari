@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const P = window.POS;
-  const { $, $$, esc, money, int, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
+  const { $, $$, esc, money, int, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, CC, splitPhone, phoneField, phoneValue, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
   const X = {
     hold: icon('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'),
     undo: icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
@@ -341,13 +341,22 @@
   // ===== العميل من رقم الجوال (190، 36) =====
   function customerSheet(onDone) {
     const t = tab();
+    const [ccv, locv] = t.customer?.phone ? splitPhone(t.customer.phone) : [T.prefs.cc || '965', ''];
     const s = sheet({ title: 'العميل', body: `<div class="cs">
-      <label class="cs-search">${I.search}<input name="q" type="search" inputmode="tel" autocomplete="off" placeholder="اكتب رقم الجوال…" value="${esc(t.customer?.phone ? t.customer.phone.replace(/^965/, '') : '')}"></label>
+      <div class="cs-top"><select name="cc" class="cs-cc" aria-label="رمز الدولة">${CC.map(([k, f, n]) => `<option value="${k}" ${k === ccv ? 'selected' : ''}>${f} +${k} ${n}</option>`).join('')}</select>
+      <label class="cs-search">${I.search}<input name="q" type="search" inputmode="tel" autocomplete="off" placeholder="اكتب رقم الجوال…" value="${esc(locv)}"></label></div>
       <div data-res class="cs-res"><p class="cs-tip">ابدأ بكتابة رقم الجوال — النتائج تظهر مباشرة</p></div>
     </div>`, foot: `${t.customer ? '<button class="btn o" data-rm>إزالة العميل</button>' : ''}<button class="btn o" data-x>إغلاق</button>` });
     const box = $('.cs', s.el), q = $('[name=q]', box), res = $('[data-res]', box);
     const done = c => { t.customer = { phone: c.phone, name: c.name || '', id: c.id || null, due: c.due || 0, address: c.address || '' }; save(); renderCart(); s.close(); onDone && onDone(); };
-    const fullPhone = d => d.length === 8 ? '965' + d : d.replace(/^00/, '');
+    const ccSel = $('[name=cc]', box);
+    // الرقم الدولي الكامل: رمز الدولة المختار + الرقم (أو الرقم كاملاً إن كُتب بـ 00 / مع الرمز)
+    const fullPhone = d => {
+      if (d.startsWith('00')) return d.slice(2);
+      const cc = ccSel.value, len = CC.find(x => x[0] === cc)?.[3] || 8;
+      return d.startsWith(cc) && d.length > len ? d : cc + d.replace(/^0+/, '');
+    };
+    const minLen = () => Math.min(CC.find(x => x[0] === ccSel.value)?.[3] || 8, 8);
     const row = c => `<button type="button" class="cs-row" data-id="${c.id}"><span class="cu-av">${esc((c.name || 'ع').trim().charAt(0))}</span>
       <span class="cs-tx"><b>${esc(c.name || 'عميل')}</b><small dir="ltr">+${esc(c.phone)}</small>${c.address ? `<small class="cs-ad">📍 ${esc(c.address)}</small>` : ''}</span>
       ${c.due > 0 ? `<span class="badge r">عليه ${money(c.due)}</span>` : c.count ? `<span class="badge">${int(c.count)} فاتورة</span>` : ''}<span class="cs-pick">اختيار</span></button>`;
@@ -364,10 +373,10 @@
         const r = await Api.get('customers?' + qs({ q: /^\+?[\d\s]+$/.test(v) ? d : v }));
         if (my !== seq) return;
         list = r.customers.slice(0, 8);
-        const exact = d.length >= 8 && list.some(c => c.phone === fullPhone(d) || c.phone.endsWith(d));
+        const exact = d.length >= minLen() && list.some(c => c.phone === fullPhone(d) || c.phone.endsWith(d));
         res.innerHTML = (list.length ? `<div class="cs-list">${list.map(row).join('')}</div>` : '')
-          + (d.length >= 8 && !exact ? addForm(d)
-            : !list.length ? `<p class="cs-tip">لا يوجد عميل — ${d.length ? 'أكمل رقم الجوال (8 أرقام) لإضافته' : 'ابحث برقم الجوال لإضافة عميل جديد'}</p>` : '');
+          + (d.length >= minLen() && !exact ? addForm(d)
+            : !list.length ? `<p class="cs-tip">لا يوجد عميل — ${d.length ? `أكمل رقم الجوال (${minLen()} أرقام) لإضافته` : 'ابحث برقم الجوال لإضافة عميل جديد'}</p>` : '');
         $$('.cs-row', res).forEach(b => b.onclick = () => done(list.find(c => c.id === +b.dataset.id)));
         const nb = $('[data-new]', res);
         if (nb) {
@@ -383,6 +392,7 @@
       } catch (e) { if (my === seq) res.innerHTML = ''; }
     }, 250);
     q.oninput = look;
+    ccSel.onchange = () => { T.prefs.cc = ccSel.value; savePrefs(); look(); q.focus(); };
     q.onkeydown = e => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
@@ -464,6 +474,7 @@
         <button type="button" class="cust ${t.customer ? 'has' : ''}" data-cust2>${custCard(t.customer, 'لإرسال الفاتورة على واتساب أو للبيع غير المدفوع')}</button>
         ${fl('ملاحظة على الفاتورة', `<input name="note" maxlength="500" value="${esc(t.note || '')}">`)}
         <div class="row wrap">${tgl('print', 'طباعة الإيصال', '', T.prefs.print)}${tgl('wa', 'إرسال على واتساب', T.boot.whatsapp ? 'يُرسل تلقائياً' : 'يفتح واتساب', T.prefs.wa)}</div>
+        <div class="pay-opt"><span class="pay-opt-l">حجم الفاتورة (للطباعة وواتساب)</span><div class="seg sm" data-paper>${paperBtns(T.prefs.paper)}</div></div>
         <div class="seg sm" data-lang>${[['ar', 'عربي'], ['en', 'English']].map(([k, l]) => `<button type="button" data-l="${k}" class="${(T.prefs.lang || 'ar') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       </form></div>`,
     foot: `<button class="btn g full big" data-ok>إتمام البيع</button>` });
@@ -496,6 +507,7 @@
     $$('[data-w]', s.el).forEach(b => b.onclick = () => { where = b.dataset.w; show(); });
     $$('[data-p]', s.el).forEach(b => b.onclick = () => { paid = b.dataset.p === '1'; show(); });
     $$('[data-n]', f).forEach(b => b.onclick = () => { f.tendered.value = r3(b.dataset.n); calc(); });
+    $$('[data-pp]', f).forEach(b => b.onclick = () => { T.prefs.paper = b.dataset.pp; $$('[data-pp]', f).forEach(x => x.classList.toggle('on', x === b)); });
     $$('[data-l]', f).forEach(b => b.onclick = () => { T.prefs.lang = b.dataset.l; $$('[data-l]', f).forEach(x => x.classList.toggle('on', x === b)); });
     f.oninput = calc;
     $('[data-cust2]', f).onclick = () => customerSheet(() => { t.note = f.note.value; s.close(); paySheet(); });
@@ -536,6 +548,37 @@
       throw e;
     }
   }
+  const paperOf = p => (p === 'a4' || p === '80') ? p : (T.boot.settings.receipt?.paper === 'a4' ? 'a4' : '80');
+  const paperBtns = cur => [['80', '🧾 إيصال 80mm'], ['a4', '📄 ورقة A4']].map(([k, l]) => `<button type="button" data-pp="${k}" class="${paperOf(cur) === k ? 'on' : ''}">${l}</button>`).join('');
+  // صندوق «إرسال الفاتورة على واتساب»: الحجم (80mm / A4) + رقم العميل برمز الدولة + زر الإرسال
+  function waBox(sale) {
+    return `<div class="wa-box" data-wab>
+      <div class="wa-h">${X.wa}<b>إرسال الفاتورة على واتساب</b></div>
+      <div class="seg sm" data-wpaper>${paperBtns(T.prefs.paper)}</div>
+      ${phoneField('wphone', sale.customer?.phone || '', '')}
+      <div class="wa-st" data-wst hidden></div>
+      <button type="button" class="btn wa-btn full" data-wsend>${X.wa} إرسال الفاتورة</button></div>`;
+  }
+  function wireWa(el, sale, auto) {
+    const box = $('[data-wab]', el), st = $('[data-wst]', box), btn = $('[data-wsend]', box);
+    let paper = paperOf(T.prefs.paper);
+    $$('[data-pp]', box).forEach(b => b.onclick = () => { paper = T.prefs.paper = b.dataset.pp; savePrefs(); $$('[data-pp]', box).forEach(x => x.classList.toggle('on', x === b)); });
+    const status = (html, cls) => { st.hidden = false; st.className = 'wa-st ' + (cls || ''); st.innerHTML = html; };
+    const send = async manual => {
+      const phone = phoneValue(box, 'wphone');
+      if (!phone) { status('اكتب رقم جوال العميل', 'err'); $('[name=wphone]', box).focus(); return; }
+      status('جاري الإرسال…');
+      try {
+        const r = await Api.post(`sales/${sale.id}/whatsapp`, { phone, paper });
+        if (r.sent) { status(`✓ تم إرسال الفاتورة (${paper === 'a4' ? 'A4' : '80mm'}) إلى <span dir="ltr">+${esc(phone)}</span>`, 'ok'); btn.innerHTML = `${X.wa} إعادة الإرسال`; return; }
+        // واتساب غير مربوط بالخادم: زر يفتح المحادثة جاهزة (بدون تحويل تلقائي)
+        status(`${esc(r.message)} <a class="btn sm wa-btn" href="${esc(r.wa_link)}" target="_blank" rel="noopener">فتح واتساب</a>`);
+        if (manual && r.wa_link) window.open(r.wa_link, '_blank');
+      } catch (e) { status(esc(e.fields?.phone?.[0] || e.message || 'تعذّر الإرسال'), 'err'); }
+    };
+    btn.onclick = () => busy(btn, () => send(true));
+    if (auto) send(false);
+  }
   function done(sale, o) {
     P.display?.({ type: 'done', total: sale.total, paid: sale.paid, change: sale.change, number: sale.number });
     // فاتورة جديدة مكان المكتملة
@@ -545,41 +588,34 @@
     T.undo = [];
     save(); renderCart();
     $('.sell', root)?.classList.remove('show-cart');
-    if (o.print || T.boot.settings.receipt?.auto_print) printReceipt(sale);
-    if (o.wa && sale.customer?.phone) sendWa(sale.id);
+    // الطباعة التلقائية بإطار مخفي فقط — لا تنتقل لصفحة الفاتورة
+    if (o.print || T.boot.settings.receipt?.auto_print) printReceipt(sale, T.prefs.paper, true);
     const s = sheet({ title: 'تم البيع ✓', body: `<div class="done-box">
       <div class="done-ic">${X.check}</div><b class="done-n">${esc(sale.number)}</b>
       ${sale.change > 0 ? `<div class="pay-total"><span>الباقي للعميل</span><b>${money(sale.change)}</b><small>د.ك</small></div>` : `<div class="pay-total"><span>الإجمالي</span><b>${money(sale.total)}</b><small>د.ك</small></div>`}
       ${sale.due > 0 ? `<p class="neg">غير مدفوع (مستحق): ${money(sale.due)} د.ك</p>` : ''}
-    </div>`, foot: `<button class="btn o" data-print>${I.print} طباعة</button><button class="btn o" data-wa>${X.wa} واتساب</button><button class="btn" data-new>بيع جديد</button>` });
-    $('[data-print]', s.el).onclick = () => printReceipt(sale);
-    $('[data-wa]', s.el).onclick = e => busy(e.target, () => sendWa(sale.id, sale.customer?.phone || null));
+    </div>${waBox(sale)}`, foot: `<button class="btn o" data-print>${I.print} طباعة</button><button class="btn" data-new>بيع جديد</button>` });
+    wireWa(s.el, sale, o.wa && !!sale.customer?.phone);
+    $('[data-print]', s.el).onclick = () => printReceipt(sale, T.prefs.paper);
     $('[data-new]', s.el).onclick = () => { s.close(); $('[data-q]', root)?.focus(); };
     setTimeout(() => $('[data-new]', s.el)?.focus(), 50);
   }
-  function printReceipt(sale) {
+  function printReceipt(sale, paper, auto) {
     if (!sale.receipt_url) return;
-    const url = sale.receipt_url + '?print=1';
-    if (matchMedia('(max-width: 899px)').matches && /iPhone|iPad|Android/i.test(navigator.userAgent)) { window.open(url, '_blank'); return; }
+    const url = sale.receipt_url + '?print=1' + (paper === 'a4' || paper === '80' ? '&paper=' + paper : '');
+    if (matchMedia('(max-width: 899px)').matches && /iPhone|iPad|Android/i.test(navigator.userAgent)) { if (!auto) window.open(url, '_blank'); return; }
     let f = $('#rcptFrame');
     if (!f) { f = document.createElement('iframe'); f.id = 'rcptFrame'; f.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0'; document.body.appendChild(f); }
     f.src = url;
   }
-  async function sendWa(id, phone) {
-    const ask = () => {
-      const s = sheet({ title: 'إرسال على واتساب', body: `<form class="f">${fl('رقم جوال العميل', '<input name="phone" type="tel" dir="ltr" inputmode="tel" placeholder="50000000">')}</form>`, foot: '<button class="btn" data-ok>إرسال</button>' });
-      $('[data-ok]', s.el).onclick = ev => busy(ev.target, async () => {
-        try { const r = await Api.post(`sales/${id}/whatsapp`, { phone: $('[name=phone]', s.el).value }); if (r.wa_link) window.open(r.wa_link, '_blank'); toast(r.message, r.sent ? 'ok' : ''); s.close(); } catch (er) { fieldErrors($('form', s.el), er); }
-      });
-    };
-    if (phone === null) return ask();
-    try {
-      const r = await Api.post(`sales/${id}/whatsapp`, {});
-      if (r.wa_link) window.open(r.wa_link, '_blank');
-      toast(r.message, r.sent ? 'ok' : '');
-    } catch (e) { e.fields?.phone ? ask() : fail(e); }
+  // نافذة الإرسال على واتساب (من صفحة الفاتورة)
+  function waSheet(sale) {
+    const s = sheet({ title: 'إرسال الفاتورة', body: waBox(sale) });
+    wireWa(s.el, sale, false);
+    setTimeout(() => $('[name=wphone]', s.el)?.focus(), 60);
   }
-  P.printReceipt = printReceipt; P.sendWa = sendWa;
+  const sendWa = (id, phone, sale) => waSheet(sale || { id, customer: phone ? { phone } : null });
+  P.printReceipt = printReceipt; P.sendWa = sendWa; P.waSheet = waSheet;
   // تكرار فاتورة سابقة (46) — يُستدعى من تفاصيل الفاتورة
   // إضافة منتج للفاتورة من خارج شاشة البيع (البحث الشامل / بالصورة)
   P.addToSale = async variantId => { const r = await Api.get('sell/lookup?' + qs({ variant_id: variantId })); if (!r.product) return toast('المنتج غير متوفر', 'err'); if (root?.isConnected) addProduct(r.product); else { tab().lines.push({ key: uid(), ...r.product, unit: null, qty: 1, discount: 0, note: '' }); save(); go('sell'); } };

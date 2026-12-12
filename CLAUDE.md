@@ -192,3 +192,4 @@
 - ✅ IMEI/السيريال + مدة الكفالة وبدايتها ونهايتها في الإيصال وصفحة الفاتورة (warranty_start/warranty_months في Sales::present).
 - ✅ حُذفت صفحة «تاريخ الانتهاء» (#pos/expiry، GET expiry، خانة الاستلام) بطلب المالك.
 - ✅ تقارير الشركة: «المستحق غير مدفوع» تحت المصاريف (← #pos/customers/due)، «الأكثر ربحاً» الجديد ← #pos/product-sales/{id} (GET reports/product-sales)، وإصلاح الرجوع من #pos/product/{id} (location.replace).
+- ✅ بعد البيع: صندوق واتساب في «تم البيع» (حجم 80mm/A4 + رقم برمز الدولة + إرسال تلقائي، `POST sales/{id}/whatsapp {phone, paper}`) بدون فتح الفاتورة؛ قالب A4 جديد pos-invoice-a4 (`?paper=a4` في /r و PDF)؛ رمز الدولة في حقول جوال العملاء (phoneField/phoneValue في core.js).

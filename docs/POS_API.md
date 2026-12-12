@@ -190,9 +190,9 @@
 | `POST sales/{id}/void {reason}` | إلغاء فاتورة مكتملة (مشرف) يرجع المخزون والمبلغ |
 | `DELETE sales/{id}` | **المالك فقط:** حذف نهائي «من الجذور»: يعكس صافي حركات المخزون المسجّلة عليها ثم يحذفها، ويحذف الدفعات وقيود pos_ledger والأصناف والفاتورة، ويحذف أرقامها التسلسلية (المستلمة من شراء ترجع `in_stock`)؛ يبقى سطر `delete` في سجل النشاط (يرفض الأشهر المقفلة) |
 | `POST sales/{id}/pay {method, amount, ref?}` | تحصيل آجل |
-| `POST sales/{id}/whatsapp {phone?}` | إرسال الإيصال (PDF إن أمكن) ← `{sent}` أو `{wa_link}` لفتح واتساب يدوياً |
-| `GET sales/{id}/pdf` | PDF |
-| الإيصال العام | `GET /r/{key}?print=1&paper=80\|58\|a4&lang=ar\|en\|both` و `/r/{key}/pdf` |
+| `POST sales/{id}/whatsapp {phone?, paper?: 80\|a4}` | إرسال الفاتورة (PDF بالحجم المختار إن أمكن، والرابط يحمل `?paper=a4`) ← `{sent}` أو `{wa_link}` لفتح واتساب يدوياً. `phone` رقم دولي كامل (مع رمز الدولة) |
+| `GET sales/{id}/pdf?paper=a4` | PDF (80mm أو A4) |
+| الإيصال العام | `GET /r/{key}?print=1&paper=80\|58\|a4&lang=ar\|en\|both` و `/r/{key}/pdf?paper=a4` — `paper=a4` يعرض قالب A4 (`pos-invoice-a4`) |
 
 ## العملاء والآجل
 | الطلب | الوصف |
