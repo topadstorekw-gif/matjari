@@ -50,6 +50,8 @@ Route::redirect('systempos', '/dashboard#pos/sell');
 // إيصال نقطة البيع (رابط سري من QR الإيصال أو واتساب)
 Route::get('r/{key}', [\App\Http\Controllers\Systempos\ReceiptController::class, 'show'])->where('key', '[a-z0-9]{24}')->middleware('throttle:60,1,receipt');
 Route::get('r/{key}/pdf', [\App\Http\Controllers\Systempos\ReceiptController::class, 'pdf'])->where('key', '[a-z0-9]{24}')->middleware('throttle:30,1,receipt');
+// أمر الشراء للمورد (رابط في رسالة الواتساب)
+Route::get('po/{key}', [\App\Http\Controllers\Systempos\PurchaseController::class, 'shared'])->where('key', '[a-z0-9]{24}')->middleware('throttle:30,1,receipt');
 Route::get('dashboard', fn () => response()->file(public_path('dashboard.html'), ['Cache-Control' => 'no-cache', 'X-Robots-Tag' => 'noindex, nofollow']));
 
 // صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث

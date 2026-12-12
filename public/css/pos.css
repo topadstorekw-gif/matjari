@@ -408,3 +408,10 @@ html.pz-full { overflow: hidden; }
 .pz .shelf-l .sp-p s { font-size: 9pt; font-weight: 400; color: #555; }
 .pz .shelf-l .sp-qr svg { width: 16mm; height: 16mm; display: block; }
 .pz .shelf-l small { font-size: 7pt; color: #444; }
+
+/* المرحلة 5: تفاصيل قابلة للطي وشبكة المقاسات والألوان */
+.pz .pz-det { border-top: 1px solid var(--line); padding-top: 8px; }
+.pz .pz-det summary { cursor: pointer; font-weight: 700; color: var(--link); padding: 6px 0; }
+.pz .grid-t th, .pz .grid-t td { text-align: center; vertical-align: middle; }
+.pz .grid-t td input { width: 64px; height: 38px; border: 1px solid var(--line); border-radius: 10px; text-align: center; background: var(--card); color: var(--fg); font: inherit; }
+.pz .grid-t td small { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; }

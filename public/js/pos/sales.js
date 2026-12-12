@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const P = window.POS;
-  const { $, $$, esc, money, int, dt, today, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
+  const { $, $$, esc, money, int, dt, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
   const X = {
     inv: icon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
     users: I.users,
@@ -64,7 +64,7 @@
         <div class="kpi"><span>العميل</span><b style="font-size:16px">${s.customer ? esc(s.customer.name || '') || '—' : '—'}</b><small dir="ltr">${s.customer?.phone ? '+' + esc(s.customer.phone) : ''}</small></div>
       </div>
       <div class="card" style="margin-top:12px"><h3>الأصناف</h3><div class="list flat">${s.items.map(i => `<div class="li"><span class="th">${i.image ? `<img src="/${esc(i.image)}" alt="">` : I.box}</span>
-        <span class="tx"><b>${esc(i.name)}</b><small>${i.variant ? `<span>${esc(i.variant)}</span>` : ''}<span>${int(i.qty)} × ${money(i.unit_price)}</span>${i.unit_price < i.list_price ? `<span><s>${money(i.list_price)}</s></span>` : ''}${i.discount > 0 ? `<span>خصم ${money(i.discount)}</span>` : ''}${i.returned_qty ? `<span class="badge y">مرتجع ${int(i.returned_qty)}</span>` : ''}${i.note ? `<span>📝 ${esc(i.note)}</span>` : ''}${sees && i.unit_cost != null ? `<span>تكلفة ${money(i.unit_cost)}</span>` : ''}</small></span>
+        <span class="tx"><b>${esc(i.name)}</b><small>${i.variant ? `<span>${esc(i.variant)}</span>` : ''}<span>${int(i.qty)} × ${money(i.unit_price)}</span>${i.unit_price < i.list_price ? `<span><s>${money(i.list_price)}</s></span>` : ''}${i.discount > 0 ? `<span>خصم ${money(i.discount)}</span>` : ''}${i.returned_qty ? `<span class="badge y">مرتجع ${int(i.returned_qty)}</span>` : ''}${i.note ? `<span>📝 ${esc(i.note)}</span>` : ''}${i.serials?.length ? `<span dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</span>` : ''}${i.warranty_until ? `<span class="badge ${i.warranty_until >= today() ? 'g' : ''}">ضمان حتى ${dOnly(i.warranty_until)}</span>` : ''}${sees && i.unit_cost != null ? `<span>تكلفة ${money(i.unit_cost)}</span>` : ''}</small></span>
         <span class="end"><b>${money(i.line_total)}</b></span></div>`).join('')}</div>
         <div class="tot" style="margin-top:10px">${s.discount ? `<div><span>المجموع</span><b>${money(s.subtotal)}</b></div><div><span>خصم ${s.discount_reason ? '(' + esc(s.discount_reason) + ')' : ''}</span><b class="neg">−${money(s.discount)}</b></div>` : ''}
         ${s.rounding ? `<div><span>تقريب</span><b>${money(s.rounding)}</b></div>` : ''}${s.refunded ? `<div><span>مرتجع</span><b class="neg">−${money(s.refunded)}</b></div>` : ''}<div class="big"><span>الإجمالي</span><b>${money(s.total)}</b></div></div></div>

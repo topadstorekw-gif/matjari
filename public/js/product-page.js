@@ -45,7 +45,7 @@
   const pre = p.stock === 0 && !!x.preorder;
   // «آخر قطعة / متبقي 3 قطع» يمكن إيقافه من لوحة التحكم ← الإعدادات
   function drawStock() {
-    const low = p.stock > 0 && p.stock <= 5 && !document.documentElement.classList.contains('no-low-stock');
+    const low = p.stock > 0 && p.stock <= (window.LOW_MAX || 5) && !document.documentElement.classList.contains('no-low-stock');
     const stockText = p.stock === 0 ? (pre ? 'متاح للحجز المسبق' + (x.preorder_note ? ' — ' + x.preorder_note : '') : 'غير متوفر حالياً') : low ? (p.stock === 1 ? 'آخر قطعة متبقية' : `متبقي ${p.stock} قطع فقط`) : 'متوفر في المخزون';
     $('pdStock').textContent = `● ${stockText}`;
     $('pdStock').className = `pd-stock ${p.stock === 0 ? (pre ? 'low' : 'out') : low ? 'low' : 'in'}`;

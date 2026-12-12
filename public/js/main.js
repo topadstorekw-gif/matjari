@@ -1,4 +1,4 @@
-try { if (localStorage.getItem('mj-nolow') === '1') document.documentElement.classList.add('no-low-stock'); } catch (e) { /* */ }
+try { if (localStorage.getItem('mj-nolow') === '1') document.documentElement.classList.add('no-low-stock'); window.LOW_MAX = +localStorage.getItem('mj-lowmax') || 5; } catch (e) { /* */ }
 // فتح وإغلاق القائمة الجانبية
 const body = document.body;
 // روابط بدون صفحة (href="#") مثل «الأقسام» و«السلة»: لا تنتقل لأي صفحة.
@@ -780,7 +780,9 @@ function applyStoreStatus(s) {
   }
   // «آخر قطعة» تحت المنتج: يُخفى إذا أوقفه التاجر (ونتذكره لتحميل الصفحة القادمة بدون وميض)
   document.documentElement.classList.toggle('no-low-stock', s.low_stock === false);
-  try { if (s.low_stock === false) localStorage.setItem('mj-nolow', '1'); else localStorage.removeItem('mj-nolow'); } catch (e) { /* */ }
+  // «باقي 2 فقط» (197): الحد من الإعدادات
+  window.LOW_MAX = s.low_stock_max || 5;
+  try { if (s.low_stock === false) localStorage.setItem('mj-nolow', '1'); else localStorage.removeItem('mj-nolow'); localStorage.setItem('mj-lowmax', String(window.LOW_MAX)); } catch (e) { /* */ }
   window.StoreSettings = s;
   document.dispatchEvent(new CustomEvent('store:status', { detail: s }));
 }

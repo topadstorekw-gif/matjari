@@ -39,7 +39,7 @@ class Inventory
     private static ?bool $complete = null;
 
     /** آخر جدول أُضيف في آخر مرحلة: إذا وُجد فكل migrations نقطة البيع شُغّلت */
-    public const LATEST = 'pos_price_batches';
+    public const LATEST = 'pos_serials';
 
     /** هل جداول نقطة البيع موجودة؟ (قبل «تحديث الآن» على السيرفر لا تكون موجودة) */
     public static function ready(): bool

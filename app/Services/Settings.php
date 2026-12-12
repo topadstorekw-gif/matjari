@@ -228,6 +228,7 @@ class Settings
             'back_in_stock' => true,   // «أعلمني عند التوفر» للمنتجات النافدة في صفحة المنتج
             'reviews' => true,         // تقييمات ومراجعات المنتجات (للمشترين فقط، وبموافقة الإدارة)
             'low_stock' => true,       // عبارة «آخر قطعة / آخر 3 قطع» تحت المنتج عندما يقل المخزون
+            'low_stock_max' => 5,      // تظهر العبارة عندما تكون الكمية هذا الرقم أو أقل (197)
             'questions' => true,       // أسئلة وأجوبة المنتجات (تظهر بعد رد المتجر)
         ],
         // طرق الدفع: الدفع عند الاستلام (تشغيل/إيقاف، وكل الدول أو دول محددة)
@@ -308,6 +309,7 @@ class Settings
             'back_in_stock' => (bool) ($this->get('features')['back_in_stock'] ?? true),
             'reviews' => (bool) ($this->get('features')['reviews'] ?? true),
             'low_stock' => (bool) ($this->get('features')['low_stock'] ?? true),
+            'low_stock_max' => max(1, min(20, (int) ($this->get('features')['low_stock_max'] ?? 5))),
             'store_name' => $store['name_ar'],
             'store_logo' => $store['logo'] ?: null,
             'contact_email' => $store['email'],

@@ -477,8 +477,8 @@
   }
 
   // ===== المشتريات =====
-  const PSTATUS = [['', 'الكل'], ['draft', 'مسودة'], ['received', 'مستلمة'], ['cancelled', 'ملغاة']];
-  const pBadge = st => `<span class="badge ${st === 'received' ? 'g' : st === 'draft' ? 'y' : 'r'}">${{ draft: 'مسودة', received: 'مستلمة', cancelled: 'ملغاة' }[st]}</span>`;
+  const PSTATUS = [['', 'الكل'], ['draft', 'مسودة'], ['ordered', 'قادمة'], ['received', 'مستلمة'], ['cancelled', 'ملغاة']];
+  const pBadge = st => `<span class="badge ${st === 'received' ? 'g' : st === 'draft' ? 'y' : st === 'ordered' ? 'b' : 'r'}">${{ draft: 'مسودة', ordered: 'أمر شراء · قادمة', received: 'مستلمة', cancelled: 'ملغاة' }[st]}</span>`;
   async function Purchases(v, _, __, alive) {
     setTitle('فواتير الشراء');
     topBtn(`${I.plus}<span>فاتورة</span>`, () => go('purchase/new'));
@@ -491,7 +491,7 @@
       const d = await Api.get('purchases?' + qs({ status: st, q, page }));
       if (!alive()) return;
       const html = d.purchases.map(p => `<button class="li" data-go="purchase/${p.id}"><span class="tx"><b><span dir="ltr">${esc(p.number)}</span> · ${esc(p.supplier || 'بدون مورد')}</b>
-        <small>${pBadge(p.status)}<span>${dOnly(p.purchase_date)}</span><span>${int(p.units)} قطعة</span>${p.supplier_ref ? `<span>فاتورة المورد ${esc(p.supplier_ref)}</span>` : ''}</small></span>
+        <small>${pBadge(p.status)}<span>${dOnly(p.purchase_date)}</span>${p.status === 'ordered' && p.expected_at ? `<span>يصل ${dOnly(p.expected_at)}</span>` : ''}<span>${int(p.units)} قطعة</span>${p.supplier_ref ? `<span>فاتورة المورد ${esc(p.supplier_ref)}</span>` : ''}</small></span>
         <span class="end"><b>${money(p.total)}</b><small>د.ك</small></span></button>`).join('');
       if (!more) list.innerHTML = d.purchases.length ? `<div class="list">${html}</div>` : emptyState('لا توجد فواتير شراء.', I.cart);
       else $('.list', list).insertAdjacentHTML('beforeend', html);
@@ -508,17 +508,17 @@
     v.innerHTML = skeleton(4);
     const { purchase: p } = await Api.get('purchases/' + id);
     if (!alive()) return;
-    if (sub === 'edit' && p.status === 'draft') return purchaseEditor(v, p, alive);
+    if (sub === 'edit' && ['draft', 'ordered'].includes(p.status)) return purchaseEditor(v, p, alive);
     setTitle('فاتورة ' + p.number);
     const remaining = Math.max(0, p.total - p.paid_linked);
     v.innerHTML = `
       <div class="card"><div class="row"><b style="font-size:17px" dir="ltr">${esc(p.number)}</b>${pBadge(p.status)}<span class="sp"></span><span class="muted small">${dOnly(p.purchase_date)}</span></div>
         <p style="margin-top:6px">${p.supplier_id ? `<a href="#supplier/${p.supplier_id}"><b>${esc(p.supplier)}</b></a>` : '<span class="muted">بدون مورد</span>'}${p.supplier_ref ? ` · فاتورة المورد <b>${esc(p.supplier_ref)}</b>` : ''}</p>
-        ${p.due_date ? `<p class="small muted">موعد السداد: ${dOnly(p.due_date)}</p>` : ''}${p.notes ? `<p class="small" style="margin-top:6px">${esc(p.notes)}</p>` : ''}
+        ${p.due_date ? `<p class="small muted">موعد السداد: ${dOnly(p.due_date)}</p>` : ''}${p.status === 'ordered' ? `<p class="small"><b>موعد الوصول: ${p.expected_at ? dOnly(p.expected_at) : 'غير محدد'}</b>${p.expected_at && p.expected_at < today() ? ' <span class="badge r">متأخرة</span>' : ''}</p>` : ''}${p.notes ? `<p class="small" style="margin-top:6px">${esc(p.notes)}</p>` : ''}
         <p class="small muted" style="margin-top:4px">${p.created_by ? 'أنشأها ' + esc(p.created_by) + ' · ' : ''}${p.received_at ? 'استُلمت ' + dt(p.received_at) : ''}</p></div>
       <div class="card"><h3>المنتجات (${int(p.units)} قطعة)</h3>
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th>المنتج</th><th class="n">الكمية</th><th class="n">سعر الشراء</th>${p.status === 'received' ? '<th class="n">التكلفة الفعلية</th>' : ''}<th class="n">الإجمالي</th></tr></thead><tbody>
-        ${p.items.map(i => `<tr><td>${i.product_id ? `<a href="#product/${i.product_id}">${esc(i.name)}</a>` : esc(i.name)}</td><td class="n">${int(i.qty)}</td><td class="n">${money(i.unit_cost)}</td>${p.status === 'received' ? `<td class="n"><b>${money(i.landed_cost)}</b></td>` : ''}<td class="n">${money(i.line_total)}</td></tr>`).join('')}
+        ${p.items.map(i => `<tr><td>${i.product_id ? `<a href="#product/${i.product_id}">${esc(i.name)}</a>` : esc(i.name)}${i.expiry_date ? `<br><small class="muted">ينتهي ${dOnly(i.expiry_date)}</small>` : ''}${i.serials?.length ? `<br><small class="muted" dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</small>` : ''}</td><td class="n">${int(i.qty)}</td><td class="n">${money(i.unit_cost)}</td>${p.status === 'received' ? `<td class="n"><b>${money(i.landed_cost)}</b></td>` : ''}<td class="n">${money(i.line_total)}</td></tr>`).join('')}
         </tbody></table></div>
         ${p.status === 'received' && p.extras_total - p.discount !== 0 ? '<p class="hint" style="margin-top:6px">التكلفة الفعلية = سعر الشراء + نصيب القطعة من الشحن والجمارك − الخصم.</p>' : ''}
         <div class="tot" style="margin-top:12px"><div><span>المجموع</span><b>${money(p.subtotal)}</b></div>
@@ -528,7 +528,8 @@
           ${p.status === 'received' && p.supplier_id ? `<div><span>مدفوع على الفاتورة</span><b>${money(p.paid_linked)}</b></div>` : ''}</div></div>
       ${p.payments.length ? `<div class="card"><h3>الدفعات</h3>${p.payments.map(x => `<div class="row small" style="padding:6px 0"><span>${dOnly(x.paid_on)} · ${esc(x.method_label)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="sp"></span><b>${money(x.amount)}</b></div>`).join('')}</div>` : ''}
       <div class="row" style="margin-top:14px">
-        ${p.status === 'draft' ? `<button class="btn g" data-act="receive">✓ استلام البضاعة</button><button class="btn o" data-go="purchase/${p.id}/edit">${I.edit} تعديل</button><button class="btn d" data-act="delete">حذف</button>` : ''}
+        ${p.status === 'draft' ? `<button class="btn g" data-act="receive">✓ استلام البضاعة</button><button class="btn" data-act="order">📦 أمر شراء للمورد</button><button class="btn o" data-go="purchase/${p.id}/edit">${I.edit} تعديل</button><button class="btn d" data-act="delete">حذف</button>` : ''}
+        ${p.status === 'ordered' ? `<button class="btn g" data-act="receive">✓ وصلت البضاعة</button><button class="btn o" data-act="wa">واتساب للمورد</button><a class="btn o" href="${esc(p.share_url)}" target="_blank" rel="noopener">${I.print} PDF</a><button class="btn o" data-act="order">موعد الوصول</button><button class="btn o" data-go="purchase/${p.id}/edit">${I.edit} تعديل</button><button class="btn d" data-act="cancel">إلغاء</button>` : ''}
         ${p.status === 'received' && p.supplier_id && remaining > 0 ? `<button class="btn" data-act="pay">${I.cash} دفعة للمورد</button>` : ''}
         ${p.status === 'received' ? `<button class="btn o" data-act="labels">${I.print} ملصقات للبضاعة</button><button class="btn d" data-act="cancel">إلغاء الفاتورة</button>` : ''}
       </div>`;
@@ -537,8 +538,10 @@
       if (!await confirmBox('حذف هذه المسودة نهائياً؟', 'حذف', true)) return;
       try { await Api.del('purchases/' + p.id); toast('تم الحذف', 'ok'); go('purchases'); } catch (e) { fail(e); }
     });
+    $('[data-act="order"]', v)?.addEventListener('click', () => orderForm(p));
+    $('[data-act="wa"]', v)?.addEventListener('click', () => sendPo(p));
     $('[data-act="cancel"]', v)?.addEventListener('click', async () => {
-      if (!await confirmBox('إلغاء الفاتورة سيخصم كمياتها من المخزون ويرجع متوسط التكلفة. متأكد؟', 'إلغاء الفاتورة', true)) return;
+      if (!await confirmBox(p.status === 'ordered' ? 'إلغاء أمر الشراء؟ لن يتغير المخزون.' : 'إلغاء الفاتورة سيخصم كمياتها من المخزون ويرجع متوسط التكلفة. متأكد؟', 'إلغاء الفاتورة', true)) return;
       try { await Api.post(`purchases/${p.id}/cancel`); toast('تم إلغاء الفاتورة', 'ok'); route(); } catch (e) { fail(e); }
     });
     $('[data-act="pay"]', v)?.addEventListener('click', async () => {
@@ -546,16 +549,48 @@
     });
     $('[data-act="labels"]', v)?.addEventListener('click', () => { S.labelItems = p.items.filter(i => i.product_id).map(i => ({ id: i.product_id, name: i.name, qty: i.qty, price: i.price })); go('labels'); });
   }
+  // أمر الشراء (6، 9): موعد الوصول ثم الإرسال للمورد بالواتساب مع رابط PDF
+  function orderForm(p) {
+    const s = sheet({ title: 'أمر شراء ' + p.number, body: `<form class="f">
+        <p class="small muted">تظهر في «الشحنات القادمة» حتى تستلمها، وتُحسب كمياتها «قادمة» في اقتراح الطلب.</p>
+        ${fl('موعد الوصول المتوقع', `<input name="expected_at" type="date" value="${esc(p.expected_at || '')}">`)}</form>`,
+      foot: '<button class="btn full" data-save>حفظ وإرسال للمورد</button>' });
+    $('[data-save]', s.el).onclick = () => busy($('[data-save]', s.el), async () => {
+      try { const r = await Api.post(`purchases/${p.id}/order`, formData($('form', s.el))); s.close(); toast(r.message, 'ok'); sendPo(r.purchase); route(); } catch (e) { fail(e); }
+    });
+  }
+  function sendPo(p) {
+    const phone = (p.supplier_phone || '').replace(/\D/g, '');
+    const text = `أمر شراء ${p.number}${p.expected_at ? '\nموعد الوصول المطلوب: ' + p.expected_at : ''}\n${p.items.map(i => `• ${i.name} × ${i.qty}`).join('\n')}\n\n${p.share_url}`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  }
+  // طلبات تنتظر البضاعة (10): واتساب لكل عميل
+  function waitingSheet(list) {
+    const s = sheet({ title: 'عملاء ينتظرون هذه البضاعة', body: `<p class="small muted">وصلت بضاعة عليها طلبات حجز. أبلغ العملاء:</p><div class="list flat">${list.map(w => {
+      const msg = `مرحباً ${w.customer || ''}، وصلت بضاعتك (${w.items}) — طلب ${w.number}. نتشرف بزيارتك.`;
+      return `<div class="li"><span class="tx"><b>${esc(w.customer || 'عميل')}</b><small><span dir="ltr">${esc(w.number || '')}</span><span>${esc(w.items)}</span><span>${w.type === 'order' ? 'طلب المتجر (حجز مسبق)' : 'طلب المحل'}</span></small></span>
+        <span class="end">${w.phone ? `<a class="btn o sm" href="https://wa.me/${esc(w.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">واتساب</a>` : ''}<a class="btn o sm" href="${w.type === 'order' ? esc(w.link) : '#pos/sale/' + w.id}">فتح</a></span></div>`;
+    }).join('')}</div>`, foot: '<button class="btn full" data-x>تم</button>' });
+    $('[data-x]', s.el).onclick = () => s.close();
+  }
   function receiveForm(p) {
+    const ser = p.items.filter(i => i.track_serial);
     const s = sheet({ title: 'استلام ' + p.number, body: `<form class="f">
         <p>سيتم إضافة <b>${int(p.units)}</b> قطعة للمخزون وتحديث متوسط التكلفة.</p>
+        ${ser.length ? `<div class="sec-t">الأرقام التسلسلية / IMEI</div>${ser.map(i => fl(`${esc(i.name)} (${int(i.qty)})`, `<textarea data-sn="${i.id}" rows="2" dir="ltr" placeholder="رقم في كل سطر — يمكن مسحها بالماسح">${esc((i.serials || []).join('\n'))}</textarea>`)).join('')}` : ''}
+        <details class="pz-det"><summary>تواريخ الانتهاء (اختياري)</summary>${p.items.map(i => fl(esc(i.name), `<input type="date" data-exp="${i.id}" value="${esc(i.expiry_date || '')}">`)).join('')}</details>
         ${p.supplier_id ? `<div class="f2">${fl('دفعت للمورد الآن (اختياري)', `<input name="pay_amount" type="number" inputmode="decimal" step="0.001" min="0" placeholder="0.000">`, 'الإجمالي ' + money(p.total))}${fl('طريقة الدفع', '<select name="pay_method"><option value="cash">كاش</option><option value="knet">كي نت</option><option value="bank">تحويل بنكي</option><option value="other">أخرى</option></select>')}</div>
           <button type="button" class="btn o sm" data-all>دفعت المبلغ كاملاً</button>` : ''}
       </form>`, foot: '<button class="btn g full" data-save>✓ تأكيد الاستلام</button>' });
     const form = $('form', s.el);
     $('[data-all]', s.el)?.addEventListener('click', () => { form.pay_amount.value = p.total; });
     $('[data-save]', s.el).onclick = () => busy($('[data-save]', s.el), async () => {
-      try { const r = await Api.post(`purchases/${p.id}/receive`, formData(form)); s.close(); toast(r.message, 'ok'); route(); } catch (e) { fail(e); }
+      const lines = p.items.map(i => ({ id: i.id, expiry_date: $(`[data-exp="${i.id}"]`, s.el)?.value || null,
+        serials: ($(`[data-sn="${i.id}"]`, s.el)?.value || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean) }));
+      try {
+        const r = await Api.post(`purchases/${p.id}/receive`, { ...formData(form), lines }); s.close(); toast(r.message, 'ok'); route();
+        if (r.waiting?.length) waitingSheet(r.waiting);
+      } catch (e) { fail(e); }
     });
   }
 
@@ -567,7 +602,7 @@
     const st = {
       supplier_id: p?.supplier_id || '', supplier_ref: p?.supplier_ref || '', purchase_date: p?.purchase_date || today(), due_date: p?.due_date || '', notes: p?.notes || '',
       discount: p?.discount || '', extras: p?.extras?.length ? p.extras.map(e => ({ ...e })) : [],
-      items: (p?.items || []).map(i => ({ product_id: i.product_id, name: i.name, qty: i.qty, unit_cost: i.unit_cost, price: '', cur_price: i.price, stock: i.stock })),
+      items: (p?.items || []).map(i => ({ product_id: i.product_id, variant_id: i.variant_id, name: i.name, qty: i.qty, unit_cost: i.unit_cost, price: '', cur_price: i.price, stock: i.stock })),
     };
     let suppliers = sup.suppliers;
     v.innerHTML = `
@@ -615,9 +650,10 @@
       calc();
     };
     const addItem = (prod, focus = true) => {
-      const ex = st.items.find(i => String(i.product_id) === String(prod.id));
+      const pid = prod.product_id || prod.id, vid = prod.variant_id || null;
+      const ex = st.items.find(i => String(i.product_id) === String(pid) && (!vid || !i.variant_id || String(i.variant_id) === String(vid)));
       if (ex) ex.qty = (Number(ex.qty) || 0) + 1;
-      else st.items.push({ product_id: prod.id, name: prod.name || prod.name_ar, qty: 1, unit_cost: prod.cost ?? '', price: '', cur_price: prod.price ?? prod.selling_price, stock: prod.stock });
+      else st.items.push({ product_id: pid, variant_id: vid, name: (prod.name || prod.name_ar) + (prod.variant ? ' — ' + prod.variant : ''), qty: 1, unit_cost: prod.cost ?? '', price: '', cur_price: prod.price ?? prod.selling_price, stock: prod.stock });
       renderItems();
       if (focus && !ex) setTimeout(() => $$('[data-k="unit_cost"]', v).pop()?.focus(), 50);
       return ex ? `${prod.name || prod.name_ar} × ${ex.qty}` : (prod.name || prod.name_ar);
@@ -638,7 +674,7 @@
       const h = formData(head);
       const body = { ...h, discount: $('[data-discount]', v).value, notes: $('[data-notes]', v).value,
         extras: st.extras.filter(e => e.label && Number(e.amount) > 0), receive: b.dataset.save === 'receive',
-        items: st.items.map(i => ({ product_id: i.product_id, qty: i.qty, unit_cost: i.unit_cost === '' ? null : i.unit_cost, price: i.price === '' ? null : i.price })) };
+        items: st.items.map(i => ({ product_id: i.product_id, variant_id: i.variant_id || undefined, qty: i.qty, unit_cost: i.unit_cost === '' ? null : i.unit_cost, price: i.price === '' ? null : i.price })) };
       if (!body.items.length) return toast('أضف منتجاً واحداً على الأقل', 'err');
       if (body.receive && !await confirmBox(`استلام البضاعة سيضيف ${int(st.items.reduce((s, i) => s + (+i.qty || 0), 0))} قطعة للمخزون. متأكد؟`, 'استلام')) return;
       try {
@@ -663,14 +699,29 @@
   function newCount() {
     const s = sheet({ title: 'جرد جديد', body: `<form class="f">
         <div class="menu" style="gap:8px">
-          ${[['partial', 'جرد جزئي', 'لقسم أو رف أو مجموعة منتجات — المنتجات غير المعدودة لا تتغير.'], ['full', 'جرد شامل', 'كل المحل — يمكنك تصفير المنتجات التي لم تُعد عند الاعتماد.'], ['opening', 'جرد افتتاحي', 'أول مرة: الكمية + التكلفة لكل منتج، حتى يُحسب رأس المال من البداية.']]
+          ${[['partial', 'جرد جزئي', 'لقسم أو رف أو مجموعة منتجات — المنتجات غير المعدودة لا تتغير.'], ['surprise', 'جرد مفاجئ لقسم', 'كل منتجات القسم تُعد من الصفر، والعادّ لا يرى الكمية في النظام حتى الاعتماد.'], ['full', 'جرد شامل', 'كل المحل — يمكنك تصفير المنتجات التي لم تُعد عند الاعتماد.'], ['opening', 'جرد افتتاحي', 'أول مرة: الكمية + التكلفة لكل منتج، حتى يُحسب رأس المال من البداية.']]
             .map(([k, t, d], i) => `<label class="tgl"><span class="tx"><b>${t}</b><small>${d}</small></span><input type="radio" name="kind" value="${k}" ${i === 0 ? 'checked' : ''} style="position:static;opacity:1;pointer-events:auto;width:22px;height:22px"></label>`).join('')}
         </div>
+        <div data-cat hidden>${fl('القسم', '<select name="category_id"><option value="">اختر القسم</option></select>')}</div>
         ${fl('اسم الجرد (اختياري)', '<input name="title" maxlength="150" placeholder="مثال: رف الإكسسوارات">')}
       </form>`, foot: '<button class="btn full" data-save>ابدأ الجرد</button>' });
+    const f = $('form', s.el);
+    let catsLoaded = false;
+    $$('[name=kind]', f).forEach(r => r.onchange = async () => {
+      const sur = f.querySelector('[name=kind]:checked').value === 'surprise';
+      $('[data-cat]', f).hidden = !sur;
+      if (sur && !catsLoaded) {
+        catsLoaded = true;
+        try { const c = await Api.get('/api/admin/categories'); f.category_id.innerHTML += (c.categories || []).map(x => `<option value="${x.id}">${esc(x.name || x.name_ar)}</option>`).join(''); } catch (e) { fail(e); }
+      }
+    });
     $('[data-save]', s.el).onclick = () => busy($('[data-save]', s.el), async () => {
-      const f = $('form', s.el);
-      try { const r = await Api.post('counts', { kind: f.querySelector('[name=kind]:checked').value, title: f.title.value.trim() }); s.close(); go('count/' + r.count.id); } catch (e) { fail(e); }
+      const kind = f.querySelector('[name=kind]:checked').value;
+      if (kind === 'surprise' && !f.category_id.value) return toast('اختر القسم', 'err');
+      try {
+        const r = await Api.post('counts', kind === 'surprise' ? { kind: 'partial', category_id: +f.category_id.value, blind: true, title: f.title.value.trim() } : { kind, title: f.title.value.trim() });
+        s.close(); go('count/' + r.count.id);
+      } catch (e) { fail(e); }
     });
   }
   async function Count(v, id, _, alive) {
@@ -696,10 +747,12 @@
       ${open ? `<div class="actbar">${S.can.apply_count ? '<button class="btn g" data-apply>✓ اعتماد الجرد</button>' : '<p class="muted small">المالك أو المدير يعتمد الجرد.</p>'}<button class="btn d" data-cancel>إلغاء</button></div>` : ''}`;
     function renderLines() {
       const t = c.totals;
-      $('[data-totals]', v).innerHTML = `<div class="kpi"><span>منتجات معدودة</span><b>${int(c.items)}</b></div><div class="kpi good"><span>زيادة</span><b>${signed(t.plus)}</b></div><div class="kpi bad"><span>نقص</span><b>${int(t.minus)}</b></div>`
+      if (c.blind) {
+        $('[data-totals]', v).innerHTML = `<div class="kpi"><span>منتجات القسم</span><b>${int(c.items)}</b></div><div class="kpi"><span>تم عدّها</span><b>${int(t.counted)}</b></div><p class="hint" style="grid-column:1/-1">جرد مفاجئ: الكمية في النظام تظهر بعد الاعتماد. المنتج غير المعدود يُعتبر صفراً.</p>`;
+      } else $('[data-totals]', v).innerHTML = `<div class="kpi"><span>منتجات معدودة</span><b>${int(c.items)}</b></div><div class="kpi good"><span>زيادة</span><b>${signed(t.plus)}</b></div><div class="kpi bad"><span>نقص</span><b>${int(t.minus)}</b></div>`
         + (sees ? `<div class="kpi ${t.value < 0 ? 'bad' : 'good'}"><span>قيمة الفرق</span><b>${money(t.value)}</b><small>د.ك</small></div>` : `<div class="kpi"><span>مطابق</span><b>${int(t.matched)}</b></div>`);
       const box = $('[data-lines]', v);
-      box.innerHTML = c.lines.length ? `<div class="list">${c.lines.map(l => `<div class="li"><span class="tx"><b>${esc(l.name)}</b><small><span>في النظام ${int(l.system)}</span>${l.diff ? `<span class="badge ${l.diff > 0 ? 'g' : 'r'}" dir="ltr">${signed(l.diff)}</span>` : '<span class="badge">مطابق</span>'}${l.barcode ? `<span dir="ltr">${esc(l.barcode)}</span>` : ''}</small>
+      box.innerHTML = c.lines.length ? `<div class="list">${c.lines.map(l => `<div class="li"><span class="tx"><b>${esc(l.name)}</b><small>${l.system === null ? '' : `<span>في النظام ${int(l.system)}</span>${l.diff ? `<span class="badge ${l.diff > 0 ? 'g' : 'r'}" dir="ltr">${signed(l.diff)}</span>` : '<span class="badge">مطابق</span>'}`}${l.barcode ? `<span dir="ltr">${esc(l.barcode)}</span>` : ''}</small>
           ${open && opening && sees ? `<label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px">التكلفة <input type="number" inputmode="decimal" step="0.001" min="0" data-cost="${l.product_id}" value="${l.unit_cost ?? ''}" style="width:100px;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card)"></label>` : ''}</span>
           <span class="end">${open ? `<span class="stepper"><button data-dec="${l.product_id}">−</button><input type="number" inputmode="numeric" min="0" value="${l.counted}" data-set="${l.product_id}"><button data-inc="${l.product_id}">+</button></span>` : `<b>${int(l.counted)}</b><small>معدود</small>`}</span></div>`).join('')}</div>`
         : emptyState(open ? 'امسح أول منتج للبدء.' : 'لا توجد منتجات.', I.clip);
@@ -717,7 +770,7 @@
     if (!open) return;
     $('[data-scan]', v).onclick = () => scan({ title: 'جرد: امسح كل قطعة', continuous: true, onCode: scanOne });
     $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً للجرد', allowNew: false, onPick: p => {
-      const s = sheet({ title: p.name, body: `<form class="f">${fl('الكمية المعدودة', `<input name="counted" type="number" inputmode="numeric" min="0" value="${p.stock ?? 0}">`, 'في النظام: ' + int(p.stock))}
+      const s = sheet({ title: p.name, body: `<form class="f">${fl('الكمية المعدودة', `<input name="counted" type="number" inputmode="numeric" min="0" value="${c.blind ? '' : p.stock ?? 0}">`, c.blind ? '' : 'في النظام: ' + int(p.stock))}
         ${opening && sees ? fl('التكلفة للقطعة', `<input name="unit_cost" type="number" inputmode="decimal" step="0.001" min="0" value="${p.cost ?? ''}">`) : ''}</form>`, foot: '<button class="btn full" data-save>حفظ</button>' });
       const save = () => busy($('[data-save]', s.el), async () => {
         const f = formData($('form', s.el));

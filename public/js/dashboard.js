@@ -84,6 +84,7 @@
   function fillFeatures(f) {
     if (!f) return;
     featToggles.forEach(btn => setToggle(btn, f[btn.dataset.feat] !== false));
+    $('lowMax').value = f.low_stock_max || 5;
     const n = f.waiting_alerts || 0;
     $('bisCount').textContent = n ? `بانتظار الإشعار الآن: ${n === 1 ? 'عميل واحد' : n === 2 ? 'عميلان' : n <= 10 ? n + ' عملاء' : n + ' عميلاً'}` : '';
   }
@@ -279,7 +280,7 @@
       store: { name_ar: $('sNameAr').value.trim(), name_en: $('sNameEn').value.trim(), email: $('sEmail').value.trim(), phone: $('sPhone').value.trim() },
       customer_accounts: Object.fromEntries(toggles.map(b => [b.dataset.key, isOn(b)])),
       store_status: { ...Object.fromEntries(stToggles.map(b => [b.dataset.st, isOn(b)])), site_message: $('stSiteMsg').value.trim(), purchase_message: $('stBuyMsg').value.trim() },
-      features: Object.fromEntries(featToggles.map(b => [b.dataset.feat, isOn(b)])),
+      features: { ...Object.fromEntries(featToggles.map(b => [b.dataset.feat, isOn(b)])), low_stock_max: Math.max(1, Math.min(20, parseInt($('lowMax').value, 10) || 5)) },
       shipping: shippingPayload(),
       delivery_hours: dhPayload(),
       pickup: pkPayload(),

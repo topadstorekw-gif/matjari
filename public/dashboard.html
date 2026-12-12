@@ -41,8 +41,12 @@
       <button class="nav sub" data-pos="zreport"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 8h6l-6 8h6"/></svg>تقرير نهاية اليوم</button>
       <button class="nav sub" data-pos="home"><svg viewBox="0 0 24 24"><path d="M3 9 12 4l9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg>المخزون</button>
       <button class="nav sub" data-pos="purchases"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg>المشتريات</button>
+      <button class="nav sub" data-pos="incoming"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2 4H5zM5 17V9h14v8M9 9V5h6v4"/></svg>الشحنات القادمة</button>
+      <button class="nav sub" data-pos="reorder"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>اقتراح الطلب</button>
       <button class="nav sub" data-pos="suppliers"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>الموردين</button>
       <button class="nav sub" data-pos="counts"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg>الجرد</button>
+      <button class="nav sub" data-pos="serials"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 16l2 2-2 2"/></svg>السيريال والضمان</button>
+      <button class="nav sub" data-pos="expiry"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>تاريخ الانتهاء</button>
       <button class="nav sub" data-pos="movements"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>حركة المخزون</button>
       <button class="nav sub" data-pos="labels"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>ملصقات الباركود</button>
       <button class="nav sub" data-pos="shelf"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4"/></svg>ملصقات الرف</button>
@@ -531,6 +535,14 @@
                 </div>
                 <div class="sw-row"><div><b id="peSvcLbl">خدمة بدون مخزون</b><p>مثل التركيب أو الصيانة: تُباع بدون كمية.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peSvcLbl" id="peService"></button></div>
                 <div class="sw-row"><div><b id="peDashLbl">يظهر في قائمة المنتجات</b><p>أطفئه لمنتجات المحل الصغيرة حتى لا تزحم القائمة (تجدها بفلتر «مخفي من اللوحة»).</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="peDashLbl" id="peInDash"></button></div>
+                <div class="sw-row"><div><b id="peSnLbl">يتطلب رقماً تسلسلياً (Serial/IMEI)</b><p>للجوالات والأجهزة: يُطلب رقم لكل قطعة عند البيع في المحل، وتعرف لاحقاً لمن بيعت.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peSnLbl" id="peSerial"></button></div>
+                <div class="fld">
+                  <label for="peWarranty">مدة الضمان (بالأشهر) <span class="opt">(اختياري)</span></label>
+                  <input class="fi ltr" id="peWarranty" name="warranty_months" type="number" inputmode="numeric" min="0" max="240" step="1" placeholder="مثال: 12">
+                  <small class="ferr"></small>
+                </div>
+                <p class="hint" id="pePosInfo" hidden></p>
+                <a class="btn o sm" id="peGrid" hidden>المقاسات والألوان</a>
                 <div id="peStockBox" hidden>
                   <details class="pe-det" id="peAdj">
                     <summary>تعديل الكمية مع السبب</summary>
@@ -861,7 +873,8 @@
             <div class="sw-row">
               <div>
                 <b id="lblLowStock">عبارة «آخر قطعة» تحت المنتج</b>
-                <p>عندما يبقى 5 قطع أو أقل يظهر تحت المنتج «آخر قطعة» أو «آخر 3 قطع» (في بطاقات المنتجات والبحث وصفحة المنتج). عند الإيقاف لا يظهر عدد القطع المتبقية، وتبقى «نفد من المخزون» كما هي.</p>
+                <p>عندما تقل الكمية عن الحد يظهر تحت المنتج «آخر قطعة» أو «آخر 3 قطع» (في بطاقات المنتجات والبحث وصفحة المنتج). عند الإيقاف لا يظهر عدد القطع المتبقية، وتبقى «نفد من المخزون» كما هي.</p>
+                <label class="low-max">تظهر عند <input class="fi ltr" id="lowMax" type="number" inputmode="numeric" min="1" max="20" step="1" value="5" aria-label="الحد"> قطع أو أقل</label>
               </div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblLowStock" data-feat="low_stock"></button>
             </div>

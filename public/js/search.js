@@ -19,7 +19,7 @@
     if (n === 0) return '<span class="sr-stock out">نفد من المخزون</span>';
     if (document.documentElement.classList.contains('no-low-stock')) return '<span class="sr-stock in">متوفر</span>';
     if (n === 1) return '<span class="sr-stock low">آخر قطعة</span>';
-    if (n <= 5) return `<span class="sr-stock low">آخر ${n} قطع</span>`;
+    if (n <= (window.LOW_MAX || 5)) return `<span class="sr-stock low">آخر ${n} قطع</span>`;
     return `<span class="sr-stock in">متوفر · ${n} قطعة</span>`;
   }
   // تمييز الكلمات المطابقة في الاسم

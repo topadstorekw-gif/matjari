@@ -283,3 +283,21 @@
 | POST | `labels/shelf` | `{items:[{variant_id}]}` ← `labels[] {name, price, compare_at, url, qr (svg)}` |
 
 `GET sell/boot` يرجع أيضاً `couriers` (الفعّالين).
+
+## المرحلة 5: الشراء الذكي والأرقام التسلسلية والضمان والمقاسات
+
+| الطريقة | المسار | الجسم / الرد |
+|---|---|---|
+| POST | `purchases/{id}/order` (مالك/مدير) | `{expected_at?}` ← status `ordered` + `share_url` |
+| GET | `purchases/{id}/pdf` · عام `GET /po/{key}` | أمر شراء PDF (بدون التكلفة الإضافية) |
+| POST | `purchases/{id}/receive` | يقبل أيضاً `lines:[{id, expiry_date, serials[]}]`؛ الرد فيه `waiting[]` (المنتظرون للمنتجات) |
+| GET | `incoming` (مالك/مدير) | الشحنات المطلوبة + بنودها والكمية المتبقية |
+| GET | `reorder?days=30&cover=14` (مالك/مدير) | `items[] {variant_id, name, stock, incoming, sold, rate, suggest, supplier_id, last_cost}` |
+| GET | `serials?q=` | الرقم ← المنتج، الحالة in_stock/sold/returned، الشراء، الفاتورة، `warranty_until`, `in_warranty` |
+| GET | `expiry?days=60` | دفعات قريبة/منتهية |
+| GET | `products/{id}/grid` · POST `products/{id}/grid` `{option1[], option2[]}` · POST `products/{id}/grid/cells` `{cells:[{id, stock, price, barcode, is_active}]}` | شبكة الخيارات |
+
+- `sales` بنود: `serials[]` (إلزامي بعدد الكمية للمنتج `track_serial`) — الرد فيه `serials` و `warranty_until` لكل سطر.
+- `counts` POST: `{category_id, blind}` ← جرد مفاجئ (الكمية المتوقعة والفرق مخفية حتى الإغلاق).
+- منتج اللوحة (`admin/products`): `track_serial`, `warranty_months`، والرد فيه `incoming_qty`, `options`.
+- `settings/public.low_stock_max` (1–20، افتراضي 5).

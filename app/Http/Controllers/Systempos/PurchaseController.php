@@ -9,11 +9,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * فواتير الشراء (2): مسودة ← «استلام» يزيد المخزون ويحدّث متوسط التكلفة
+ * فواتير الشراء (2): مسودة ← (أمر شراء للمورد = شحنة قادمة) ← «استلام» يزيد المخزون ويحدّث متوسط التكلفة
  * توزيع الشحن والجمارك والخصم على التكلفة (3) حسب قيمة كل بند
+ * المرحلة 5: أمر الشراء PDF وواتساب للمورد (6)، الشحنات القادمة وموعد وصولها (9)، إشعار طلبات الحجز عند الوصول (10)،
+ * تاريخ الانتهاء (22) والأرقام التسلسلية (20) عند الاستلام
  */
 class PurchaseController extends Base
 {
+    public const STATUSES = ['draft' => 'مسودة', 'ordered' => 'أمر شراء · قادمة', 'received' => 'مستلمة', 'cancelled' => 'ملغاة'];
+
     /** GET systempos/purchases?status=&supplier=&q=&page= */
     public function index(Request $request): JsonResponse
     {
@@ -68,7 +72,7 @@ class PurchaseController extends Base
     public function update(Request $request, int $id): JsonResponse
     {
         $p = DB::table('pos_purchases')->find($id) ?? abort(404, 'الفاتورة غير موجودة.');
-        if ($p->status !== 'draft') {
+        if (! in_array($p->status, ['draft', 'ordered'], true)) {
             // بعد الاستلام: يمكن تعديل رقم فاتورة المورد والموعد والملاحظات فقط
             $d = $request->validate(['supplier_ref' => ['nullable', 'string', 'max:60'], 'due_date' => ['nullable', 'date'], 'notes' => ['nullable', 'string', 'max:1000']]);
             DB::table('pos_purchases')->where('id', $id)->update($d + ['updated_at' => now()]);
@@ -76,8 +80,8 @@ class PurchaseController extends Base
             return response()->json(['purchase' => $this->full($id), 'message' => 'تم الحفظ.']);
         }
         $d = $this->validated($request);
-        DB::transaction(function () use ($id, $d, $request) {
-            DB::table('pos_purchases')->where('id', $id)->update($this->row($d));
+        DB::transaction(function () use ($id, $d, $request, $p) {
+            DB::table('pos_purchases')->where('id', $id)->update($this->row($d) + ($p->status === 'ordered' && $request->has('expected_at') ? ['expected_at' => $request->input('expected_at') ?: null] : []));
             DB::table('pos_purchase_items')->where('purchase_id', $id)->delete();
             $this->saveItems($id, $d);
             if ($request->boolean('receive')) {
@@ -85,7 +89,112 @@ class PurchaseController extends Base
             }
         });
 
-        return response()->json(['purchase' => $this->full($id), 'message' => $request->boolean('receive') ? 'تم استلام الفاتورة وإضافة الكميات للمخزون.' : 'تم حفظ المسودة.']);
+        return response()->json(['purchase' => $this->full($id), 'message' => $request->boolean('receive') ? 'تم استلام الفاتورة وإضافة الكميات للمخزون.' : 'تم الحفظ.']);
+    }
+
+    /** POST systempos/purchases/{id}/order {expected_at?} — المسودة تصبح «أمر شراء» أُرسل للمورد وتظهر في الشحنات القادمة */
+    public function order(Request $request, int $id): JsonResponse
+    {
+        $d = $request->validate(['expected_at' => ['nullable', 'date']], ['expected_at.date' => 'تاريخ الوصول غير صحيح.']);
+        $p = DB::table('pos_purchases')->find($id) ?? abort(404, 'الفاتورة غير موجودة.');
+        if (! in_array($p->status, ['draft', 'ordered'], true)) {
+            throw ValidationException::withMessages(['purchase' => 'الفاتورة مستلمة أو ملغاة.']);
+        }
+        DB::table('pos_purchases')->where('id', $id)->update([
+            'status' => 'ordered', 'expected_at' => $d['expected_at'] ?? $p->expected_at, 'ordered_at' => $p->ordered_at ?? now(),
+            'share_key' => $p->share_key ?? \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(24)), 'updated_at' => now(),
+        ]);
+        $this->audit($request, 'purchase.order', 'purchase', $id);
+
+        return response()->json(['purchase' => $this->full($id), 'message' => 'تم تحويلها إلى أمر شراء. أرسلها للمورد بالواتساب.']);
+    }
+
+    /** GET systempos/purchases/{id}/pdf — أمر الشراء PDF (بدون التكلفة الفعلية) */
+    public function pdf(int $id)
+    {
+        return self::pdfResponse($this->full($id));
+    }
+
+    /** GET /po/{key} — رابط أمر الشراء للمورد (من رسالة الواتساب) */
+    public function shared(string $key)
+    {
+        $id = DB::table('pos_purchases')->where('share_key', $key)->whereIn('status', ['ordered', 'received'])->value('id') ?? abort(404);
+
+        return self::pdfResponse($this->full((int) $id));
+    }
+
+    private static function pdfResponse(array $p)
+    {
+        $st = app(\App\Services\Settings::class)->get('store');
+        $html = view('pos-purchase-pdf', ['p' => $p, 'store' => $st])->render();
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8', 'format' => 'A4', 'tempDir' => \App\Services\InvoicePdf::tempDir(),
+            'margin_left' => 12, 'margin_right' => 12, 'margin_top' => 12, 'margin_bottom' => 14,
+            'fontDir' => [resource_path('fonts')],
+            'fontdata' => ['tajawal' => ['R' => 'Tajawal-Regular.ttf', 'B' => 'Tajawal-Bold.ttf', 'useOTL' => 0xFF, 'useKashida' => 75]],
+            'default_font' => 'tajawal', 'directionality' => 'rtl', 'autoScriptToLang' => false, 'autoLangToFont' => false, 'enableImports' => false,
+        ]);
+        $mpdf->SetTitle('أمر شراء '.$p['number']);
+        $mpdf->WriteHTML($html);
+
+        return response($mpdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$p['number'].'.pdf"', 'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** GET systempos/incoming — الشحنات القادمة (أوامر الشراء غير المستلمة) مرتبة بموعد الوصول */
+    public function incoming(): JsonResponse
+    {
+        $rows = DB::table('pos_purchases as pu')->leftJoin('pos_suppliers as s', 's.id', '=', 'pu.supplier_id')
+            ->where('pu.status', 'ordered')->orderByRaw('pu.expected_at IS NULL')->orderBy('pu.expected_at')->orderBy('pu.id')
+            ->get(['pu.*', 's.name as supplier', 's.phone as supplier_phone']);
+        $items = DB::table('pos_purchase_items')->whereIn('purchase_id', $rows->pluck('id'))->orderBy('id')->get(['purchase_id', 'name', 'qty'])->groupBy('purchase_id');
+        $today = self::today();
+
+        return response()->json(['incoming' => $rows->map(fn ($p) => $this->summary($p, (int) ($items[$p->id] ?? collect())->sum('qty'), 0) + [
+            'late' => $p->expected_at && $p->expected_at < $today,
+            'items' => ($items[$p->id] ?? collect())->map(fn ($i) => ['name' => $i->name, 'qty' => (int) $i->qty])->values(),
+        ])]);
+    }
+
+    /** الكمية القادمة لكل متغير (أوامر شراء لم تُستلم) */
+    public static function incomingQty(array $variantIds = []): array
+    {
+        return DB::table('pos_purchase_items as i')->join('pos_purchases as pu', 'pu.id', '=', 'i.purchase_id')->where('pu.status', 'ordered')
+            ->when($variantIds, fn ($q) => $q->whereIn('i.variant_id', $variantIds))->whereNotNull('i.variant_id')
+            ->groupBy('i.variant_id')->selectRaw('i.variant_id, SUM(i.qty) as n')->pluck('n', 'variant_id')->map(fn ($x) => (int) $x)->all();
+    }
+
+    /**
+     * طلبات تنتظر هذه البضاعة (10): طلبات المتجر بالحجز المسبق + طلبات المحل الخاصة/الحجوزات المفتوحة
+     * تُعرض بعد الاستلام مع زر واتساب لكل عميل
+     */
+    public static function waiting(array $productIds): array
+    {
+        if (! $productIds) {
+            return [];
+        }
+        $out = [];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder')) {
+            $orders = DB::table('orders as o')->join('order_items as i', 'i.order_id', '=', 'o.id')
+                ->where('i.preorder', true)->whereIn('i.product_id', $productIds)->whereIn('o.status', ['new', 'processing', 'on_hold'])
+                ->groupBy('o.id', 'o.order_number', 'o.customer_name', 'o.customer_phone')
+                ->get(['o.id', 'o.order_number', 'o.customer_name', 'o.customer_phone', DB::raw('GROUP_CONCAT(i.name_ar SEPARATOR "، ") as names')]);
+            foreach ($orders as $o) {
+                $out[] = ['type' => 'order', 'id' => (int) $o->id, 'number' => $o->order_number, 'customer' => $o->customer_name,
+                    'phone' => preg_replace('/\D/', '', (string) $o->customer_phone), 'items' => $o->names, 'link' => '#orders/'.$o->id];
+            }
+        }
+        $sales = DB::table('pos_sales as s')->join('pos_sale_items as i', 'i.sale_id', '=', 's.id')
+            ->where('s.status', 'open')->whereIn('s.kind', ['special', 'reserve', 'later'])->whereIn('i.product_id', $productIds)
+            ->groupBy('s.id', 's.number', 's.customer_name', 's.customer_phone')
+            ->get(['s.id', 's.number', 's.customer_name', 's.customer_phone', DB::raw('GROUP_CONCAT(i.name SEPARATOR "، ") as names')]);
+        foreach ($sales as $x) {
+            $out[] = ['type' => 'sale', 'id' => (int) $x->id, 'number' => $x->number, 'customer' => $x->customer_name,
+                'phone' => preg_replace('/\D/', '', (string) $x->customer_phone), 'items' => $x->names, 'link' => '#pos/sale/'.$x->id];
+        }
+
+        return $out;
     }
 
     /** POST systempos/purchases/{id}/receive {pay_amount?, pay_method?} — استلام البضاعة */
@@ -93,8 +202,9 @@ class PurchaseController extends Base
     {
         DB::transaction(fn () => $this->doReceive($id, $request));
         $this->audit($request, 'purchase.receive', 'purchase', $id);
+        $pids = DB::table('pos_purchase_items')->where('purchase_id', $id)->whereNotNull('product_id')->pluck('product_id')->all();
 
-        return response()->json(['purchase' => $this->full($id), 'message' => 'تم استلام الفاتورة وإضافة الكميات للمخزون.']);
+        return response()->json(['purchase' => $this->full($id), 'waiting' => self::waiting($pids), 'message' => 'تم استلام الفاتورة وإضافة الكميات للمخزون.']);
     }
 
     /** POST systempos/purchases/{id}/cancel — المسودة تُلغى، والمستلمة ترجع كمياتها من المخزون */
@@ -141,8 +251,8 @@ class PurchaseController extends Base
     public function destroy(Request $request, int $id): JsonResponse
     {
         $p = DB::table('pos_purchases')->find($id) ?? abort(404, 'الفاتورة غير موجودة.');
-        if ($p->status === 'received') {
-            throw ValidationException::withMessages(['purchase' => 'الفاتورة المستلمة لا تُحذف. استخدم «إلغاء الفاتورة».']);
+        if (! in_array($p->status, ['draft', 'cancelled'], true)) {
+            throw ValidationException::withMessages(['purchase' => $p->status === 'ordered' ? 'أمر الشراء أُرسل للمورد. استخدم «إلغاء».' : 'الفاتورة المستلمة لا تُحذف. استخدم «إلغاء الفاتورة».']);
         }
         DB::table('pos_purchases')->where('id', $id)->delete();
         $this->audit($request, 'purchase.delete', 'purchase', $id);
@@ -155,9 +265,10 @@ class PurchaseController extends Base
     private function doReceive(int $id, Request $request): void
     {
         $p = DB::table('pos_purchases')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
-        if ($p->status !== 'draft') {
+        if (! in_array($p->status, ['draft', 'ordered'], true)) {
             throw ValidationException::withMessages(['purchase' => 'الفاتورة '.($p->status === 'received' ? 'مستلمة' : 'ملغاة').' مسبقاً.']);
         }
+        $this->saveLineExtras($id, $request);
         $items = DB::table('pos_purchase_items')->where('purchase_id', $id)->get();
         if ($items->isEmpty()) {
             throw ValidationException::withMessages(['items' => 'أضف منتجاً واحداً على الأقل.']);
@@ -174,6 +285,11 @@ class PurchaseController extends Base
                 if (! $isService) {
                     Inventory::receive((int) $it->variant_id, (int) $it->qty, $landed, 'purchase', 'purchase', $id, $p->number);
                 }
+                // الأرقام التسلسلية المستلمة تدخل المخزون (20)
+                foreach (json_decode($it->serials ?? '[]', true) ?: [] as $sn) {
+                    DB::table('pos_serials')->updateOrInsert(['product_id' => $it->product_id, 'serial' => $sn],
+                        ['variant_id' => $it->variant_id, 'status' => 'in_stock', 'purchase_id' => $id, 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'created_at' => now(), 'updated_at' => now()]);
+                }
             }
         }
         DB::table('pos_purchases')->where('id', $id)->update(['status' => 'received', 'received_at' => now(), 'updated_at' => now()]);
@@ -186,6 +302,39 @@ class PurchaseController extends Base
                 'paid_on' => self::today(), 'note' => 'دفعة عند الاستلام', 'admin_id' => $this->adminId($request), 'created_at' => now(),
             ]);
             SupplierController::ledger($payId, $request->integer('pay_account_id') ?: null);
+        }
+    }
+
+    /**
+     * عند الاستلام: lines = [{id, expiry_date?, serials?: []}] — تاريخ الانتهاء والأرقام التسلسلية لكل بند
+     */
+    private function saveLineExtras(int $id, Request $request): void
+    {
+        $lines = $request->input('lines');
+        if (! is_array($lines) || ! $lines) {
+            return;
+        }
+        $request->validate([
+            'lines' => ['array', 'max:500'], 'lines.*.id' => ['required', 'integer'],
+            'lines.*.expiry_date' => ['nullable', 'date'], 'lines.*.serials' => ['nullable', 'array', 'max:1000'], 'lines.*.serials.*' => ['nullable', 'string', 'max:80'],
+        ], ['lines.*.expiry_date.date' => 'تاريخ الانتهاء غير صحيح.']);
+        $items = DB::table('pos_purchase_items')->where('purchase_id', $id)->get()->keyBy('id');
+        foreach ($lines as $k => $l) {
+            $it = $items[(int) ($l['id'] ?? 0)] ?? null;
+            if (! $it) {
+                continue;
+            }
+            $serials = array_values(array_unique(array_filter(array_map(fn ($x) => trim((string) $x), $l['serials'] ?? []), fn ($x) => $x !== '')));
+            if (count($serials) > $it->qty) {
+                throw ValidationException::withMessages(["lines.$k.serials" => "عدد الأرقام التسلسلية أكبر من الكمية: {$it->name}"]);
+            }
+            $dup = $serials ? DB::table('pos_serials')->where('product_id', $it->product_id)->whereIn('serial', $serials)->where('status', '!=', 'returned')->pluck('serial')->all() : [];
+            if ($dup) {
+                throw ValidationException::withMessages(["lines.$k.serials" => 'رقم تسلسلي مسجل مسبقاً: '.implode('، ', $dup)]);
+            }
+            DB::table('pos_purchase_items')->where('id', $it->id)->update([
+                'expiry_date' => $l['expiry_date'] ?? null, 'serials' => $serials ? json_encode($serials, JSON_UNESCAPED_UNICODE) : null,
+            ]);
         }
     }
 
@@ -203,6 +352,7 @@ class PurchaseController extends Base
             'extras.*.amount' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.variant_id' => ['nullable', 'integer'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:999999'],
             'items.*.price' => ['nullable', 'numeric', 'min:0', 'max:999999'],
@@ -246,14 +396,17 @@ class PurchaseController extends Base
     {
         $products = DB::table('products as p')->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
             ->whereIn('p.id', collect($d['items'])->pluck('product_id'))->get(['p.id', 'p.name_ar', 'v.id as variant_id', 'v.price', 'v.compare_at_price'])->keyBy('id');
+        // خيار محدد (مقاس/لون) إن أُرسل وكان من نفس المنتج
+        $opts = DB::table('product_variants')->whereIn('id', collect($d['items'])->pluck('variant_id')->filter())->get(['id', 'product_id', 'name_ar'])->keyBy('id');
         foreach ($d['items'] as $it) {
             $p = $products[$it['product_id']];
+            $opt = ! empty($it['variant_id']) && isset($opts[$it['variant_id']]) && (int) $opts[$it['variant_id']]->product_id === (int) $p->id ? $opts[$it['variant_id']] : null;
             DB::table('pos_purchase_items')->insert([
-                'purchase_id' => $id, 'product_id' => $p->id, 'variant_id' => $p->variant_id, 'name' => $p->name_ar,
+                'purchase_id' => $id, 'product_id' => $p->id, 'variant_id' => $opt->id ?? $p->variant_id, 'name' => $p->name_ar.($opt && $opt->name_ar ? ' — '.$opt->name_ar : ''),
                 'qty' => $it['qty'], 'unit_cost' => round($it['unit_cost'], 3), 'line_total' => round($it['qty'] * $it['unit_cost'], 3),
             ]);
             // تحديث سعر البيع من فاتورة الشراء (اختياري)
-            if (isset($it['price']) && $it['price'] !== null && round((float) $it['price'], 3) !== round((float) $p->price, 3) && $p->compare_at_price === null) {
+            if (! $opt && isset($it['price']) && $it['price'] !== null && round((float) $it['price'], 3) !== round((float) $p->price, 3) && $p->compare_at_price === null) {
                 DB::table('product_variants')->where('id', $p->variant_id)->update(['price' => round($it['price'], 3), 'updated_at' => now()]);
                 Inventory::priceChanged((int) $p->id, (int) $p->variant_id, 'price', (float) $p->price, (float) $it['price'], 'purchase');
             }
@@ -270,7 +423,8 @@ class PurchaseController extends Base
         return [
             'id' => (int) $p->id, 'number' => $p->number, 'supplier_id' => $p->supplier_id, 'supplier' => $p->supplier ?? null,
             'supplier_ref' => $p->supplier_ref, 'purchase_date' => $p->purchase_date, 'due_date' => $p->due_date,
-            'status' => $p->status, 'status_label' => ['draft' => 'مسودة', 'received' => 'مستلمة', 'cancelled' => 'ملغاة'][$p->status] ?? $p->status,
+            'status' => $p->status, 'status_label' => self::STATUSES[$p->status] ?? $p->status,
+            'expected_at' => $p->expected_at ?? null, 'ordered_at' => $p->ordered_at ?? null,
             'subtotal' => self::money($p->subtotal), 'extras_total' => self::money($p->extras_total), 'discount' => self::money($p->discount),
             'total' => self::money($p->total), 'units' => $units, 'paid_linked' => round($paid, 3),
             'received_at' => $p->received_at, 'created_at' => $p->created_at,
@@ -282,20 +436,23 @@ class PurchaseController extends Base
         $p = DB::table('pos_purchases as pu')->leftJoin('pos_suppliers as s', 's.id', '=', 'pu.supplier_id')->leftJoin('admins as a', 'a.id', '=', 'pu.created_by')
             ->where('pu.id', $id)->first(['pu.*', 's.name as supplier', 'a.name as created_by_name']) ?? abort(404, 'الفاتورة غير موجودة.');
         $items = DB::table('pos_purchase_items as i')
-            ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
+            ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->leftJoin('products as pr', 'pr.id', '=', 'i.product_id')
             ->where('i.purchase_id', $id)->orderBy('i.id')
-            ->get(['i.*', 'v.barcode', 'v.sku', 'v.price', 'v.stock_qty']);
+            ->get(['i.*', 'v.barcode', 'v.sku', 'v.price', 'v.stock_qty', 'pr.track_serial']);
+        $sup = $p->supplier_id ? DB::table('pos_suppliers')->find($p->supplier_id, ['phone']) : null;
         $payments = DB::table('pos_supplier_payments')->where('purchase_id', $id)->orderBy('id')->get();
         $paid = (float) $payments->sum('amount');
 
         return $this->summary($p, (int) $items->sum('qty'), $paid) + [
-            'notes' => $p->notes, 'created_by' => $p->created_by_name,
+            'notes' => $p->notes, 'created_by' => $p->created_by_name, 'supplier_phone' => $sup->phone ?? null,
+            'share_url' => $p->share_key ? url('/po/'.$p->share_key) : null,
             'extras' => json_decode($p->extras ?? '[]', true) ?: [],
             'items' => $items->map(fn ($i) => [
                 'id' => (int) $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name,
                 'barcode' => $i->barcode, 'sku' => $i->sku, 'qty' => (int) $i->qty, 'unit_cost' => self::money($i->unit_cost),
                 'landed_cost' => self::money($i->landed_cost), 'line_total' => self::money($i->line_total),
                 'price' => $i->price !== null ? (float) $i->price : null, 'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null,
+                'expiry_date' => $i->expiry_date, 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'track_serial' => (bool) $i->track_serial,
             ]),
             'payments' => $payments->map(fn ($x) => ['id' => (int) $x->id, 'amount' => self::money($x->amount), 'method' => $x->method,
                 'method_label' => SupplierController::METHODS[$x->method] ?? $x->method, 'paid_on' => $x->paid_on, 'note' => $x->note]),

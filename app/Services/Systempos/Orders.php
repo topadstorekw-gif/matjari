@@ -96,7 +96,11 @@ class Orders
             if ($kind === 'quote') {
                 DB::table('pos_sales')->where('id', $id)->update(['number' => $num]);
             }
-            DB::table('pos_sale_items')->insert(array_map(fn ($l) => array_diff_key($l, ['_stock' => 1]) + ['sale_id' => $id], $b['lines']));
+            $lines = $b['lines'];
+            if ($kind !== 'quote') {
+                Sales::sellSerials($id, $lines, false);
+            }
+            DB::table('pos_sale_items')->insert(Sales::itemRows($id, $lines));
             if (in_array($kind, self::RESERVING, true)) {
                 Sales::moveStock($b['lines'], -1, 'reserve', $id, $num, $ctx['admin_id'] ?? null);
                 self::reserved($b['lines'], 1);

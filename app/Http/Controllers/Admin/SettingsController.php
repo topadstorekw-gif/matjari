@@ -160,6 +160,7 @@ class SettingsController extends Controller
             'features.back_in_stock' => ['sometimes', 'boolean'],
             'features.reviews' => ['sometimes', 'boolean'],
             'features.low_stock' => ['sometimes', 'boolean'],
+            'features.low_stock_max' => ['sometimes', 'integer', 'min:1', 'max:20'],
             'features.questions' => ['sometimes', 'boolean'],
             'shipping.kw.min_order' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'shipping.countries.*.min_order' => ['nullable', 'numeric', 'min:0', 'max:100000'],
@@ -278,6 +279,7 @@ class SettingsController extends Controller
                 'back_in_stock' => (bool) ($data['features']['back_in_stock'] ?? true),
                 'reviews' => (bool) ($data['features']['reviews'] ?? $this->settings->get('features')['reviews'] ?? true),
                 'low_stock' => (bool) ($data['features']['low_stock'] ?? $this->settings->get('features')['low_stock'] ?? true),
+                'low_stock_max' => (int) ($data['features']['low_stock_max'] ?? $this->settings->get('features')['low_stock_max'] ?? 5),
                 'questions' => (bool) ($data['features']['questions'] ?? $this->settings->get('features')['questions'] ?? true),
             ]);
         }

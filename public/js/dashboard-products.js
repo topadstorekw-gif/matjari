@@ -553,6 +553,14 @@
     $('peCostWrap').hidden = p ? !p.sees_cost : !['owner', 'manager'].includes(window.AdminMe?.role);
     tg('peService', !!p?.is_service);
     tg('peInDash', p ? p.in_dashboard !== false : true);
+    tg('peSerial', !!p?.track_serial);
+    $('peWarranty').value = p?.warranty_months ?? '';
+    // المحجوز للعملاء والقادم في أوامر الشراء والخيارات (مقاسات/ألوان)
+    const info = p ? [p.reserved_qty ? `محجوز للعملاء: ${p.reserved_qty}` : '', p.incoming_qty ? `قادم في أوامر الشراء: ${p.incoming_qty}` : '', p.options ? `${p.options + 1} خيارات (مقاسات/ألوان) — الكمية أعلاه للخيار الأساسي` : ''].filter(Boolean) : [];
+    $('pePosInfo').textContent = info.join(' · ');
+    $('pePosInfo').hidden = !info.length;
+    $('peGrid').hidden = !p || !canEdit;
+    if (p) { $('peGrid').href = '#pos/grid/' + p.id; $('peGrid').textContent = p.options ? `المقاسات والألوان (${p.options + 1})` : 'إضافة مقاسات وألوان'; }
     $('peStockBox').hidden = !p || !canEdit;
     $('peAdj').open = false; $('peHist').open = false;
     $('peAdjQty').value = ''; $('peAdjNote').value = ''; $('peAdjMsg').textContent = '';
@@ -560,11 +568,12 @@
   }
   function posPayload(num) {
     if ($('pePos').hidden) return {};
-    const d = { barcode: $('peBarcode').value.trim(), pos_price: num($('pePosPrice').value), is_service: isOn('peService'), in_dashboard: isOn('peInDash') };
+    const d = { barcode: $('peBarcode').value.trim(), pos_price: num($('pePosPrice').value), is_service: isOn('peService'), in_dashboard: isOn('peInDash'),
+      track_serial: isOn('peSerial'), warranty_months: num($('peWarranty').value) };
     if (!$('peCostWrap').hidden) d.cost = num($('peCost').value);
     return d;
   }
-  ['peService', 'peInDash'].forEach(id => $(id).addEventListener('click', () => { if (!canEdit) return; tg(id, !isOn(id)); markDirty(); }));
+  ['peService', 'peInDash', 'peSerial'].forEach(id => $(id).addEventListener('click', () => { if (!canEdit) return; tg(id, !isOn(id)); markDirty(); }));
   $('peBarGen').addEventListener('click', async () => {
     try { const r = await Api.get('admin/systempos/barcode/new'); $('peBarcode').value = r.barcode; markDirty(); }
     catch (err) { $('peMsg').textContent = err.message; $('peMsg').className = 'save-msg err'; }

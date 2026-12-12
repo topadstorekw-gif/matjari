@@ -54,7 +54,8 @@ class Sales
     }
 
     public const VARIANT_COLS = ['v.id as variant_id', 'v.product_id', 'p.name_ar', 'p.name_en', 'v.name_ar as variant_name', 'v.sku', 'v.barcode', 'v.price', 'v.pos_price',
-        'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'v.is_active', 'p.is_service', 'p.is_visible', 'p.category_id', 'im.url as image'];
+        'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'v.is_active', 'p.is_service', 'p.is_visible', 'p.category_id', 'im.url as image',
+        'v.reserved_qty', 'p.track_serial', 'p.warranty_months'];
 
     public static function variantRow(object $r, bool $seesCost, ?array $cfg = null): array
     {
@@ -64,6 +65,7 @@ class Sales
             'price' => self::price($r, $cfg), 'web_price' => (float) $r->price, 'compare_at' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
             'stock' => (int) $r->stock_qty, 'low_stock' => (int) $r->low_stock_threshold, 'is_service' => (bool) $r->is_service,
             'is_visible' => (bool) $r->is_visible, 'image' => $r->image ? ltrim($r->image, '/') : null,
+            'reserved' => (int) ($r->reserved_qty ?? 0), 'track_serial' => (bool) ($r->track_serial ?? false), 'warranty_months' => $r->warranty_months ?? null,
         ];
         $out['min_price'] = $r->cost !== null ? (float) $r->cost : null;   // للتحقق من البيع بخسارة في الواجهة
         if ($seesCost) {
@@ -185,7 +187,11 @@ class Sales
                 'product_id' => $v->product_id, 'variant_id' => $v->variant_id, 'name' => $v->name_ar, 'variant_name' => $v->variant_name, 'sku' => $v->sku,
                 'qty' => $qty, 'list_price' => $list, 'unit_price' => $unit, 'unit_cost' => $cost, 'discount' => $ld, 'line_total' => $lt,
                 'is_service' => (bool) $v->is_service, 'note' => isset($i['note']) ? mb_substr((string) $i['note'], 0, 200) : null,
-                '_stock' => (int) $v->stock_qty,
+                // الضمان (21): من تاريخ البيع + مدة ضمان المنتج
+                'warranty_until' => $v->warranty_months ? now('Asia/Kuwait')->addMonths((int) $v->warranty_months)->toDateString() : null,
+                'serials' => null,
+                '_stock' => (int) $v->stock_qty, '_serials' => array_values(array_filter(array_map(fn ($x) => trim((string) $x), (array) ($i['serials'] ?? [])), fn ($x) => $x !== '')),
+                '_track' => (bool) $v->track_serial,
             ];
         }
         if ($checkStock) {
@@ -361,7 +367,8 @@ class Sales
                 $id = DB::table('pos_sales')->insertGetId($row + ['created_at' => $now]);
             }
             $num = self::assignNumber($id);
-            DB::table('pos_sale_items')->insert(array_map(fn ($l) => array_diff_key($l, ['_stock' => 1]) + ['sale_id' => $id], $b['lines']));
+            self::sellSerials($id, $b['lines'], true);
+            DB::table('pos_sale_items')->insert(self::itemRows($id, $b['lines']));
             self::moveStock($b['lines'], -1, 'pos_sale', $id, $num, $ctx['admin_id'] ?? null);
             self::recordPayments($id, $p['pays'], $ctx, $shift, 'payment', $num);
             if ($p['due'] > 0) {
@@ -373,6 +380,45 @@ class Sales
 
             return $id;
         });
+    }
+
+    /** صفوف pos_sale_items بدون الحقول المؤقتة (_stock, _serials, _track) */
+    public static function itemRows(int $saleId, array $lines): array
+    {
+        // أعمدة موحدة لكل الأسطر (السطر المخصص لا يملك ضماناً/أرقاماً تسلسلية) حتى يقبلها insert الجماعي
+        return array_map(fn ($l) => array_diff_key($l, ['_stock' => 1, '_serials' => 1, '_track' => 1]) + ['sale_id' => $saleId, 'serials' => null, 'warranty_until' => null], $lines);
+    }
+
+    /**
+     * الأرقام التسلسلية (20): المنتج الذي يتطلبها يحتاج رقماً لكل قطعة. الرقم المسجّل في المخزون يصبح «مباعاً»،
+     * والرقم غير المسجّل (بضاعة قديمة قبل التفعيل) يُسجَّل مباشرة كمباع. تُحفظ في سطر الفاتورة مع تاريخ نهاية الضمان.
+     */
+    public static function sellSerials(int $saleId, array &$lines, bool $require): void
+    {
+        foreach ($lines as $k => &$l) {
+            $sn = $l['_serials'] ?? [];
+            if (! $sn && ! ($require && ($l['_track'] ?? false))) {
+                continue;
+            }
+            if ($require && ($l['_track'] ?? false) && count($sn) !== (int) $l['qty']) {
+                throw ValidationException::withMessages(["items.$k.serials" => "اكتب الرقم التسلسلي لكل قطعة: {$l['name']} ({$l['qty']})"]);
+            }
+            if (count($sn) !== count(array_unique($sn)) || count($sn) > (int) $l['qty']) {
+                throw ValidationException::withMessages(["items.$k.serials" => "أرقام تسلسلية مكررة أو أكثر من الكمية: {$l['name']}"]);
+            }
+            $sold = DB::table('pos_serials')->where('product_id', $l['product_id'])->whereIn('serial', $sn)->where('status', 'sold')->pluck('serial')->all();
+            if ($sold) {
+                throw ValidationException::withMessages(["items.$k.serials" => 'رقم تسلسلي مباع مسبقاً: '.implode('، ', $sold)]);
+            }
+            foreach ($sn as $x) {
+                DB::table('pos_serials')->updateOrInsert(['product_id' => $l['product_id'], 'serial' => $x], [
+                    'variant_id' => $l['variant_id'], 'status' => 'sold', 'sale_id' => $saleId, 'sold_at' => now(), 'warranty_until' => $l['warranty_until'],
+                    'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, NOW())'),
+                ]);
+            }
+            $l['serials'] = json_encode($sn, JSON_UNESCAPED_UNICODE);
+        }
+        unset($l);
     }
 
     /** تنبيه المالك (132) وإشعار البيعة (144) */
@@ -456,6 +502,7 @@ class Sales
             }
             self::recordPayments($id, $refunds, $ctx, $shift, 'refund', $s->number);
             DB::table('pos_ledger')->where('ref_type', 'sale')->where('ref_id', $id)->where('type', 'refund')->update(['type' => 'sale_void']);
+            DB::table('pos_serials')->where('sale_id', $id)->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
             DB::table('pos_sales')->where('id', $id)->update(['status' => 'void', 'void_reason' => mb_substr($reason, 0, 300), 'voided_by' => $ctx['admin_id'] ?? null,
                 'voided_at' => now(), 'updated_at' => now()]);
             self::activity('void', 'sale', $id, ['number' => $s->number, 'total' => (float) $s->total, 'reason' => $reason], $ctx, true);
@@ -511,6 +558,7 @@ class Sales
                 'barcode' => $i->barcode, 'qty' => (int) $i->qty, 'returned_qty' => (int) $i->returned_qty, 'list_price' => (float) $i->list_price,
                 'unit_price' => (float) $i->unit_price, 'discount' => (float) $i->discount, 'line_total' => (float) $i->line_total, 'is_service' => (bool) $i->is_service,
                 'note' => $i->note, 'image' => $i->image ? ltrim($i->image, '/') : null,
+                'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'warranty_until' => $i->warranty_until ?? null,
             ], $seesCost ? ['unit_cost' => $i->unit_cost !== null ? (float) $i->unit_cost : null] : []))->all(),
             'payments' => $pays->map(fn ($p) => ['id' => (int) $p->id, 'method' => $p->method, 'method_label' => self::METHODS[$p->method] ?? $p->method, 'amount' => (float) $p->amount,
                 'tendered' => $p->tendered !== null ? (float) $p->tendered : null, 'kind' => $p->kind, 'ref' => $p->ref, 'at' => $p->created_at, 'cashier' => $p->cashier])->all(),

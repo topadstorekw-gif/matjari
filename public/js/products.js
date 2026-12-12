@@ -32,7 +32,7 @@ const Catalog = (function () {
           ${priceHtml(p.price)}
         </div>
         ${p.old ? `<div class="pc-old">السعر السابق: <s>${fmt(p.old)} د.ك</s></div>` : ''}
-        ${p.stock === 0 && p.preorder ? '<span class="pc-stock low">حجز مسبق</span>' : p.stock === 0 ? '<span class="pc-stock out">نفد من المخزون</span>' : p.stock <= 5 ? `<span class="pc-stock low">${p.stock === 1 ? 'آخر قطعة' : `آخر ${p.stock} قطع`}</span>` : ''}
+        ${p.stock === 0 && p.preorder ? '<span class="pc-stock low">حجز مسبق</span>' : p.stock === 0 ? '<span class="pc-stock out">نفد من المخزون</span>' : p.stock <= (window.LOW_MAX || 5) ? `<span class="pc-stock low">${p.stock === 1 ? 'آخر قطعة' : `آخر ${p.stock} قطع`}</span>` : ''}
         ${p.stock === 0 && p.preorder ? '<button type="button" class="pc-add" data-pre="1">احجز الآن</button>' : p.stock === 0 ? '<button type="button" class="pc-add" disabled>غير متوفر</button>' : '<button type="button" class="pc-add">أضف إلى السلة</button>'}
       </div>
     </article>`;

@@ -251,6 +251,8 @@ class ProductController extends Controller
             'pos_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999'],
             'is_service' => ['sometimes', 'boolean'],
             'in_dashboard' => ['sometimes', 'boolean'],
+            'warranty_months' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:240'],
+            'track_serial' => ['sometimes', 'boolean'],
         ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []) : []), [
             'barcode.regex' => 'الباركود يقبل أحرفاً إنجليزية وأرقاماً فقط.',
             'cost.numeric' => 'التكلفة يجب أن تكون رقماً.',
@@ -318,7 +320,8 @@ class ProductController extends Controller
             'is_visible' => (bool) ($d['is_visible'] ?? true),
             'is_featured' => (bool) ($d['is_featured'] ?? false),
             'updated_at' => now(),
-        ] + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1])) + (\App\Services\Catalog::hasPreorder() ? [
+        ] + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1, 'track_serial' => 1]))
+          + (array_key_exists('warranty_months', $d) ? ['warranty_months' => $d['warranty_months'] ?: null] : []) + (\App\Services\Catalog::hasPreorder() ? [
             // الحجز المسبق: يُطلب المنتج وهو نافد ويُشحن عند توفره
             'preorder' => (bool) ($d['preorder'] ?? false),
             'preorder_note' => trim((string) ($d['preorder_note'] ?? '')) ?: null,
@@ -429,6 +432,9 @@ class ProductController extends Controller
             'barcode' => $v->barcode, 'pos_price' => $v->pos_price !== null ? (float) $v->pos_price : null,
             'cost' => $seesCost && $v->cost !== null ? (float) $v->cost : null, 'sees_cost' => $seesCost,
             'is_service' => (bool) $p->is_service, 'in_dashboard' => (bool) $p->in_dashboard, 'reserved_qty' => (int) ($v->reserved_qty ?? 0),
+            'warranty_months' => $p->warranty_months ?? null, 'track_serial' => (bool) ($p->track_serial ?? false),
+            'incoming_qty' => \App\Http\Controllers\Systempos\PurchaseController::incomingQty([(int) $v->id])[$v->id] ?? 0,
+            'options' => DB::table('product_variants')->where('product_id', $id)->count() - 1,
         ] : []);
     }
 

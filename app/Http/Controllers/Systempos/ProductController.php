@@ -65,12 +65,19 @@ class ProductController extends Base
         if ($code === '') {
             return response()->json(['product' => null]);
         }
+        $cols = ['p.id', 'p.name_ar', 'p.is_visible', 'p.in_dashboard', 'p.is_service', 'v.id as variant_id', 'v.sku', 'v.barcode',
+            'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category'];
         $row = $this->base()->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
-            ->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))
-            ->first(['p.id', 'p.name_ar', 'p.is_visible', 'p.in_dashboard', 'p.is_service', 'v.id as variant_id', 'v.sku', 'v.barcode',
-                'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category']);
+            ->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->first($cols);
+        $variant = null;
+        if (! $row) {
+            // خيار من شبكة المقاسات والألوان (المرحلة 5)
+            $row = DB::table('products as p')->join('product_variants as v', 'v.product_id', '=', 'p.id')->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
+                ->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->first([...$cols, 'v.name_ar as variant']);
+            $variant = $row->variant ?? null;
+        }
 
-        return response()->json(['product' => $row ? $this->present(collect([$row]), $this->seesCost($request))[0] : null]);
+        return response()->json(['product' => $row ? $this->present(collect([$row]), $this->seesCost($request))[0] + ($variant !== null ? ['variant' => $variant] : []) : null]);
     }
 
     /** GET systempos/products/{id} */

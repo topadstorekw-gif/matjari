@@ -1774,3 +1774,5 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .pe-hist .empty { color: var(--mut); font-size: 13px; padding: 6px 0; }
 .ptag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: var(--ybg); color: var(--y); margin-inline-start: 4px; }
 .ptag.b { background: var(--bbg); color: var(--b); }
+.low-max { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--mut); }
+.low-max .fi { width: 64px; height: 32px; padding: 0 8px; text-align: center; }

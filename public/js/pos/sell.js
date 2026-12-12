@@ -65,12 +65,12 @@
     return { sub, disc, total, rounding: r3(total - before), count, saved: r3(list - total > 0 ? list - before : 0) };
   }
   const payload = (t = tab()) => ({
-    items: t.lines.map(l => ({ variant_id: l.variant_id, qty: l.qty, price: l.unit != null && l.unit !== '' ? Number(l.unit) : undefined, discount: Number(l.discount) || 0, note: l.note || undefined })),
+    items: t.lines.map(l => ({ variant_id: l.variant_id, qty: l.qty, price: l.unit != null && l.unit !== '' ? Number(l.unit) : undefined, discount: Number(l.discount) || 0, note: l.note || undefined, serials: l.serials?.length ? l.serials : undefined })),
     discount: t.discount || 0, discount_reason: t.discount_reason || undefined, note: t.note || undefined,
     customer: t.customer ? { phone: t.customer.phone, name: t.customer.name } : undefined, held_id: t.held_id || undefined, quote_id: t.quote_id || undefined,
   });
 
-  function addProduct(p, qty) {
+  function addProduct(p, qty, serial) {
     qty = qty || T.pendingQty || 1;
     T.pendingQty = null;
     const t = tab();
@@ -78,8 +78,12 @@
     const ex = t.lines.find(l => l.variant_id === p.variant_id && !l.note && (l.unit == null || l.unit === ''));
     const have = (ex ? ex.qty : 0) + qty;
     if (!p.is_service && p.stock < have) toast(`الكمية في المخزون ${int(p.stock)} فقط: ${p.name}`, 'err');
+    if (ex && serial && (ex.serials || []).includes(serial)) { toast('هذا الرقم التسلسلي في الفاتورة: ' + serial, 'err'); return; }
     if (ex) { ex.qty += qty; ex.stock = p.stock; t.lines.splice(t.lines.indexOf(ex), 1); t.lines.unshift(ex); }
-    else t.lines.unshift({ key: uid(), variant_id: p.variant_id, product_id: p.product_id, name: p.name, variant: p.variant, price: p.price, unit: null, qty, discount: 0, note: '', image: p.image, stock: p.stock, is_service: p.is_service, min_price: p.min_price ?? null, barcode: p.barcode });
+    else t.lines.unshift({ key: uid(), variant_id: p.variant_id, product_id: p.product_id, name: p.name, variant: p.variant, price: p.price, unit: null, qty, discount: 0, note: '', image: p.image, stock: p.stock, is_service: p.is_service, min_price: p.min_price ?? null, barcode: p.barcode,
+      reserved: p.reserved || 0, track_serial: !!p.track_serial, warranty_months: p.warranty_months || null, serials: [] });
+    // الرقم التسلسلي الممسوح يُضاف للسطر (20)
+    if (serial) { const l = ex || t.lines[0]; l.serials = [...(l.serials || []), serial]; }
     save();
     renderCart(true);
     beep();
@@ -94,8 +98,9 @@
     if (m) { qty = +m[1]; code = m[2]; }
     const r = await Api.get('sell/lookup?' + qs({ code }));
     if (!r.product) { toast('لا يوجد منتج بهذا الباركود: ' + code, 'err'); return null; }
-    if (r.product.serial && r.product.serial.status !== 'in_stock') toast('الرقم التسلسلي غير متاح: ' + r.product.serial.status, 'err');
-    addProduct(r.product, qty);
+    const sn = r.product.serial;
+    if (sn && sn.status !== 'in_stock') { toast('الرقم التسلسلي ' + (sn.status === 'sold' ? 'مباع مسبقاً' : 'غير متاح') + ': ' + sn.serial, 'err'); return null; }
+    addProduct(r.product, sn ? 1 : qty, sn ? sn.serial : null);
     return null;
   }
 
@@ -228,7 +233,7 @@
     $('[data-lines]', root).innerHTML = t.lines.length ? t.lines.map(l => {
       const unit = l.unit != null && l.unit !== '' ? Number(l.unit) : l.price;
       const lt = r3(unit * l.qty - (Number(l.discount) || 0));
-      return `<div class="ln" data-k="${l.key}"><button class="ln-main" data-edit><span class="ln-n"><b>${esc(l.name)}</b>${l.variant ? `<small>${esc(l.variant)}</small>` : ''}${l.note ? `<small class="muted">📝 ${esc(l.note)}</small>` : ''}</span>
+      return `<div class="ln" data-k="${l.key}"><button class="ln-main" data-edit><span class="ln-n"><b>${esc(l.name)}</b>${l.variant ? `<small>${esc(l.variant)}</small>` : ''}${l.note ? `<small class="muted">📝 ${esc(l.note)}</small>` : ''}${l.track_serial || l.serials?.length ? `<small class="${(l.serials || []).length === l.qty ? 'muted' : 'neg'}">🔢 الأرقام التسلسلية ${int((l.serials || []).length)}/${int(l.qty)}</small>` : ''}${l.warranty_months ? `<small class="muted">🛡 ضمان ${int(l.warranty_months)} شهر</small>` : ''}</span>
         <span class="ln-p"><b>${money(lt)}</b><small>${unit !== l.price ? `<s>${money(l.price)}</s> ` : ''}${money(unit)}${l.discount > 0 ? ' − ' + money(l.discount) : ''}</small></span></button>
         <span class="stepper sm"><button data-minus aria-label="نقص">−</button><b>${int(l.qty)}</b><button data-plus aria-label="زيادة">+</button></span></div>`;
     }).join('') : `<div class="empty small">${I.cart}<div>الفاتورة فارغة — امسح باركود أو اختر منتجاً</div></div>`;
@@ -258,6 +263,8 @@
       ${fl('خصم على السطر (د.ك)', `<input name="discount" type="number" step="0.001" min="0" inputmode="decimal" value="${l.discount || ''}">`)}</div>
       ${l.min_price != null ? `<p class="hint">التكلفة: ${money(l.min_price)} — لا تبع بأقل منها.</p>` : ''}
       ${fl('ملاحظة على الصنف', `<input name="note" maxlength="190" value="${esc(l.note || '')}" placeholder="مثال: لون أزرق، تغليف هدية">`)}
+      ${l.track_serial || l.serials?.length ? fl('الأرقام التسلسلية / IMEI' + (l.track_serial ? ' (إلزامي: رقم لكل قطعة)' : ''), `<textarea name="serials" rows="3" dir="ltr" placeholder="رقم في كل سطر">${esc((l.serials || []).join('\n'))}</textarea>`, 'امسح الرقم بالماسح وهو هنا، أو اكتبه') : ''}
+      ${l.reserved ? `<p class="hint">محجوز للعملاء: ${int(l.reserved)} قطعة</p>` : ''}
     </form>`, foot: '<button class="btn d" data-del>حذف</button><button class="btn" data-ok>تم</button>' });
     const f = $('form', s.el);
     $('[data-m]', f).onclick = () => { f.qty.value = Math.max(1, (+f.qty.value || 1) - 1); };
@@ -268,6 +275,7 @@
       l.unit = f.unit.value === '' ? null : r3(f.unit.value);
       l.discount = r3(f.discount.value);
       l.note = f.note.value.trim();
+      if (f.serials) l.serials = [...new Set(f.serials.value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean))];
       if ((l.unit != null && l.unit < l.price) || l.discount > 0) {
         if (!tab().discount_reason) { save(); renderCart(); s.close(); discountSheet(true); return; }
       }
@@ -387,6 +395,7 @@
   function paySheet() {
     const t = tab();
     if (!t.lines.length) return toast('الفاتورة فارغة');
+
     const tt = totals(t);
     const credit = T.boot.settings.credit;
     const methods = [['cash', 'كاش'], ['knet', 'كي نت'], ['card', 'بطاقة'], ['split', 'مقسّم'], ...(credit ? [['credit', 'آجل']] : [])];
@@ -479,6 +488,9 @@
     f.onsubmit = e => { e.preventDefault(); $('[data-ok]', s.el).click(); };
     $('[data-ok]', s.el).onclick = e => busy(e.target, async () => {
       if (ful !== 'now') return submitOrder();
+      // المنتجات التي تتطلب رقماً تسلسلياً لكل قطعة (البيع الفوري)
+      const miss = t.lines.find(l => l.track_serial && (l.serials || []).length !== l.qty);
+      if (miss) { toast('اكتب الأرقام التسلسلية: ' + miss.name, 'err'); s.close(); lineSheet(miss); return; }
       let payments;
       if (method === 'cash') payments = [{ method: 'cash', amount: f.tendered.value === '' ? total : r3(f.tendered.value) }];
       else if (method === 'knet' || method === 'card') payments = [{ method, amount: total, ref: f.ref.value || undefined }];

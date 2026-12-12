@@ -136,7 +136,7 @@ class SaleController extends Base
         } else {
             $id = DB::table('pos_sales')->insertGetId($row + ['created_at' => $now]);
         }
-        DB::table('pos_sale_items')->insert(array_map(fn ($l) => array_diff_key($l, ['_stock' => 1]) + ['sale_id' => $id], $b['lines']));
+        DB::table('pos_sale_items')->insert(Sales::itemRows($id, $b['lines']));
         Sales::activity('hold', 'sale', $id, ['total' => $b['total']], $ctx);
 
         return response()->json(['message' => 'تم تعليق الفاتورة.', 'id' => $id], 201);
