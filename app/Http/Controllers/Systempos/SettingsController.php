@@ -24,7 +24,6 @@ class SettingsController extends Base
         $request->validate([
             'fees.knet_pct' => ['nullable', 'numeric', 'min:0', 'max:20'], 'fees.card_pct' => ['nullable', 'numeric', 'min:0', 'max:20'],
             'fees.knet_fixed' => ['nullable', 'numeric', 'min:0', 'max:10'], 'fees.card_fixed' => ['nullable', 'numeric', 'min:0', 'max:10'],
-            'delivery_cost' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'margin.low' => ['nullable', 'numeric', 'min:0', 'max:100'], 'margin.mid' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'online_profit' => ['nullable', 'in:all,completed'],
             'rounding.step' => ['nullable', 'in:none,0.005,0.010,0.050,0.100,0.250,0.500,1'], 'rounding.mode' => ['nullable', 'in:nearest,down'],

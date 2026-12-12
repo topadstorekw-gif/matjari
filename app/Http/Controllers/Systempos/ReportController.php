@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ReportController extends Base
 {
-    private const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'credit' => 'آجل', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'balance' => 'رصيد العميل'];
+    private const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'credit' => 'آجل', 'cod' => 'عند الاستلام', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'balance' => 'رصيد العميل'];
 
     private function range(Request $request, int $defDays = 0): array
     {
@@ -51,7 +51,7 @@ class ReportController extends Base
             $rows = [
                 ['مبيعات المحل', self::m($p['pos']['revenue'])], ['مبيعات الموقع والتطبيق', self::m($p['online']['revenue'])], ['إجمالي المبيعات', self::m($p['revenue'])],
                 ['تكلفة البضاعة المباعة', self::m(-$p['cogs'])], ['الربح الإجمالي', self::m($p['gross_profit'])],
-                ['رسوم الشحن من العملاء', self::m($p['shipping_income'])], ['تكلفة التوصيل الفعلية', self::m(-$p['delivery_cost'])], ['عمولات كي نت والبطاقات', self::m(-$p['fees'])],
+                ['عمولات كي نت والبطاقات', self::m(-$p['fees'])],
             ];
             foreach ($p['expenses_by_category'] as $c) {
                 $rows[] = ['مصروف: '.$c['name'], self::m(-$c['amount'])];
@@ -96,9 +96,9 @@ class ReportController extends Base
         if ($f = $request->query('format')) {
             $d = $r->invoices($from, $to, $src, 1, 5000);
 
-            return Export::as($f, "invoices-{$from}-{$to}", 'ربح كل فاتورة', ['المصدر', 'الرقم', 'التاريخ', 'العميل', 'المبيعات', 'التكلفة', 'الشحن', 'التوصيل', 'الربح', 'الهامش %'],
+            return Export::as($f, "invoices-{$from}-{$to}", 'ربح كل فاتورة', ['المصدر', 'الرقم', 'التاريخ', 'العميل', 'المبيعات', 'التكلفة', 'الربح', 'الهامش %'],
                 $d['invoices']->map(fn ($x) => [$x['src'] === 'pos' ? 'المحل' : 'أونلاين', $x['number'], Carbon::parse($x['at'])->tz('Asia/Kuwait')->format('Y-m-d H:i'), $x['customer'],
-                    self::m($x['revenue']), self::m($x['cost']), self::m($x['shipping']), self::m($x['delivery']), self::m($x['profit']), $x['margin']])->all(), [], "من {$from} إلى {$to}");
+                    self::m($x['revenue']), self::m($x['cost']), self::m($x['profit']), $x['margin']])->all(), [], "من {$from} إلى {$to}");
         }
 
         return response()->json(['from' => $from, 'to' => $to] + $r->invoices($from, $to, $src, max(1, $request->integer('page', 1))));
@@ -143,18 +143,6 @@ class ReportController extends Base
         }
 
         return response()->json($d);
-    }
-
-    /** POST systempos/orders/{id}/delivery-cost {delivery_cost} — تكلفة التوصيل الفعلية لطلب أونلاين (160) */
-    public function deliveryCost(Request $request, int $id): Response
-    {
-        $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
-        $d = $request->validate(['delivery_cost' => ['nullable', 'numeric', 'min:0', 'max:9999']]);
-        PosConfig::locked(substr((string) $o->created_at, 0, 10)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
-        DB::table('orders')->where('id', $id)->update(['delivery_cost' => isset($d['delivery_cost']) ? round((float) $d['delivery_cost'], 3) : null]);
-        $this->audit($request, 'order.delivery_cost', 'order', $id, $d);
-
-        return response()->json(['message' => 'تم حفظ تكلفة التوصيل.']);
     }
 
     /** GET systempos/reports/expenses-export (128) */

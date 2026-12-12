@@ -39,12 +39,15 @@ class SaleController extends Base
             'held' => DB::table('pos_sales')->where('status', 'held')->count(),
             'supervisor' => $ctx['supervisor'], 'sees_cost' => $sees,
             'categories' => DB::table('categories')->where('is_active', true)->orderBy('sort_order')->orderBy('name_ar')->get(['id', 'name_ar as name', 'parent_id']),
+            // العلامات التجارية التي لها منتجات (فلتر شاشة البيع)
+            'brands' => DB::table('brands as b')->where('b.is_active', true)->whereExists(fn ($x) => $x->from('products as p')->whereColumn('p.brand_id', 'b.id'))
+                ->orderBy('b.sort_order')->orderBy('b.name')->get(['b.id', DB::raw('COALESCE(NULLIF(b.name_ar, \'\'), b.name) as name')]),
             'whatsapp' => app(WhatsApp::class)->configured(), 'whatsapp_docs' => app(WhatsApp::class)->canSendDocuments(),
             'store' => Sales::receiptStore(),
         ]);
     }
 
-    /** GET systempos/sell/products?q=&category=&page= — بحث ذكي (185) بالصور (33) */
+    /** GET systempos/sell/products?q=&category=&brand=&page= — بحث ذكي (185) بالصور (33) */
     public function products(Request $request): JsonResponse
     {
         $cfg = PosConfig::get();
@@ -55,6 +58,9 @@ class SaleController extends Base
         if ($c = $request->integer('category')) {
             $sub = DB::table('categories')->where('parent_id', $c)->pluck('id')->push($c);
             $q->whereIn('p.category_id', $sub);
+        }
+        if ($b = $request->integer('brand')) {
+            $q->where('p.brand_id', $b);
         }
         $total = (clone $q)->count();
         $page = max(1, $request->integer('page', 1));
@@ -173,6 +179,13 @@ class SaleController extends Base
             ->when($request->query('kind'), fn ($w, $v) => $w->where('s.kind', $v))
             ->when($request->integer('customer_id'), fn ($w, $v) => $w->where('s.customer_id', $v))
             ->when($request->boolean('due'), fn ($w) => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid > 0.0005'))
+            // حالة الدفع: paid مدفوعة بالكامل، due مستحقة على العميل، cod الدفع عند الاستلام (المدفوعة والمستحقة)
+            ->when($request->query('pay'), fn ($w, $v) => match ($v) {
+                'paid' => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid <= 0.0005'),
+                'due' => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid > 0.0005'),
+                'cod' => $w->where('s.status', 'completed')->whereExists(fn ($x) => $x->from('pos_sale_payments as pp')->whereColumn('pp.sale_id', 's.id')->where('pp.method', 'cod')),
+                default => $w,
+            })
             ->when($request->query('date'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v))->where('s.created_at', '<', MovementController::kwt($v, true)))
             ->when($request->query('from'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v)))
             ->when($request->query('to'), fn ($w, $v) => $w->where('s.created_at', '<', MovementController::kwt($v, true)))
@@ -183,12 +196,18 @@ class SaleController extends Base
             });
         $total = (clone $q)->count();
         $page = max(1, $request->integer('page', 1));
+        $sees = $this->seesCost($request);
         // ملخص الفترة (أول صفحة فقط): المبيعات المكتملة بعد المرتجع، العدد، الآجل غير المحصّل
         $sum = null;
         if ($page === 1) {
             $r = (clone $q)->where('s.status', 'completed')->selectRaw('COUNT(*) as n, COALESCE(SUM(s.total - s.refunded),0) as net, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid, 0)),0) as due')->first();
             $voids = (clone $q)->where('s.status', 'void')->count();
             $sum = ['count' => (int) $r->n, 'total' => round((float) $r->net, 3), 'average' => $r->n ? round($r->net / $r->n, 3) : 0, 'due' => round((float) $r->due, 3), 'voids' => $voids];
+            if ($sees) {   // ربح كل الفواتير في الفلتر = صافي المبيعات − تكلفة القطع المباعة (بدون رسوم توصيل)
+                $cost = (float) self::costQuery()->whereIn('i.sale_id', (clone $q)->where('s.status', 'completed')->select('s.id'))->value('c');
+                $sum['cost'] = round($cost, 3);
+                $sum['profit'] = round((float) $r->net - $cost, 3);
+            }
         }
         $rows = $q->orderByDesc('s.id')->forPage($page, 40)->get(['s.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
             's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin']);
@@ -196,14 +215,32 @@ class SaleController extends Base
         $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty'])->groupBy('sale_id');
         $methods = DB::table('pos_sale_payments')->whereIn('sale_id', $ids)->where('kind', 'payment')->where('amount', '>', 0)
             ->select('sale_id', 'method')->distinct()->get()->groupBy('sale_id');
+        $costs = $sees ? self::costQuery()->addSelect('i.sale_id')->whereIn('i.sale_id', $ids)->groupBy('i.sale_id')->pluck('c', 'sale_id') : collect();
         return response()->json(['sales' => $rows->map(fn ($s) => ['id' => $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind,
             'kind_label' => Sales::KINDS[$s->kind] ?? $s->kind, 'total' => (float) $s->total, 'paid' => (float) $s->paid, 'refunded' => (float) $s->refunded,
             'due' => $s->status === 'completed' ? round(max(0, $s->total - $s->refunded - $s->paid), 3) : 0, 'customer' => $s->customer_name ?: ($s->customer_phone ? '+'.$s->customer_phone : null),
             'phone' => $s->customer_phone, 'at' => $s->completed_at ?: $s->created_at, 'who' => $s->cashier ?: $s->admin,
             'items' => ($items[$s->id] ?? collect())->take(3)->map(fn ($i) => $i->name)->values(),
             'count' => (int) ($items[$s->id] ?? collect())->sum('qty'), 'lines' => ($items[$s->id] ?? collect())->count(),
-            'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values()]),
+            'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values(),
+            'cod' => ($methods[$s->id] ?? collect())->contains('method', 'cod'),
+            ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) ($costs[$s->id] ?? 0), 3) : 0] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40)), 'summary' => $sum]);
+    }
+
+    /** تكلفة القطع المباعة (بعد المرتجع) لفواتير المحل: SUM ‏c */
+    private static function costQuery()
+    {
+        return DB::table('pos_sale_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
+            ->selectRaw('COALESCE(SUM(COALESCE(i.unit_cost, v.cost, 0) * (i.qty - i.returned_qty)), 0) as c');
+    }
+
+    /** DELETE systempos/sales/{id} — حذف الفاتورة نهائياً من جذورها (المالك فقط) */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $n = Sales::destroy($id, $this->ctx($request));
+
+        return response()->json(['message' => 'تم حذف الفاتورة '.$n.' نهائياً ورجعت الكميات للمخزون.']);
     }
 
     /** GET systempos/sales/{id} */

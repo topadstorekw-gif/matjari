@@ -105,7 +105,7 @@ class CustomerController extends Base
             }
         }
         foreach (DB::table('pos_sale_payments as p')->join('pos_sales as s', 's.id', '=', 'p.sale_id')->where('s.customer_id', $id)->where('s.status', 'completed')
-            ->where('p.method', '!=', 'credit')->where('p.amount', '>', 0)->get(['p.*', 's.number']) as $p) {
+            ->whereNotIn('p.method', \App\Services\Systempos\Sales::DUE_METHODS)->where('p.amount', '>', 0)->get(['p.*', 's.number']) as $p) {
             $rows[] = ['date' => $p->created_at, 'type' => $p->kind, 'label' => ($p->kind === 'debt' ? 'تحصيل آجل ' : 'دفع ').$p->number.' ('.(Sales::METHODS[$p->method] ?? $p->method).')',
                 'sale_id' => $p->sale_id, 'debit' => 0.0, 'credit' => (float) $p->amount];
         }

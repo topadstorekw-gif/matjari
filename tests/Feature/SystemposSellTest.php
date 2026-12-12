@@ -177,7 +177,7 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/expense-categories')->assertOk();
     }
 
-    public function test_online_order_cost_and_delivery_in_profit(): void
+    public function test_online_order_cost_in_profit_without_shipping(): void
     {
         $this->actingAs($this->admin(), 'admin');
         $v = $this->variant();
@@ -190,13 +190,14 @@ class SystemposSellTest extends TestCase
         DB::table('order_items')->insert(['order_id' => $o, 'product_id' => $pid, 'variant_id' => $v, 'name_ar' => 'x', 'sku' => 'x', 'unit_price' => 10, 'qty' => 2, 'line_total' => 20]);
         Inventory::snapshotOrderCost($o);
         $this->assertEquals(4, DB::table('order_items')->value('unit_cost'));
-        $this->putJson(self::API.'/settings', ['delivery_cost' => 1.5])->assertOk();
+        // رسوم الشحن (2) لا تدخل في الربح ولا تُخصم منه تكلفة توصيل
         $p = $this->getJson(self::API.'/reports/profit')->assertOk();
         $p->assertJsonPath('online.count', 1);
         $this->assertEquals(12, $p->json('gross_profit'));
-        $this->assertEquals(12 + 2 - 1.5, $p->json('net_profit'));
-        $this->postJson(self::API."/orders/{$o}/delivery-cost", ['delivery_cost' => 3])->assertOk();
-        $this->assertEquals(11, $this->getJson(self::API.'/reports/profit')->json('net_profit'));
+        $this->assertEquals(12, $p->json('net_profit'));
+        $this->assertArrayNotHasKey('delivery_cost', $p->json());
+        $this->postJson(self::API."/orders/{$o}/delivery-cost", ['delivery_cost' => 3])->assertNotFound();
+        $this->getJson(self::API.'/reports/invoices')->assertOk()->assertJsonPath('invoices.0.profit', 12);
         $this->getJson(self::API.'/reports/breakdown?by=category')->assertOk()->assertJsonPath('rows.0.profit', 12);
         $this->getJson(self::API.'/reports/invoices')->assertOk()->assertJsonPath('total', 1);
     }
@@ -238,5 +239,86 @@ class SystemposSellTest extends TestCase
             ->assertJsonPath('sales.0.items.0', 'سماعة بلوتوث')->assertJsonPath('sales.0.count', 1)->assertJsonPath('sales.1.methods', ['knet']);
         $this->assertContains('cash', $r->json('sales.0.methods'));
         $this->getJson(self::API.'/sales?from=2020-01-01&to=2020-01-02')->assertOk()->assertJsonPath('total', 0)->assertJsonPath('summary.count', 0);
+    }
+
+    public function test_cod_sale_is_due_then_collected_and_pay_filters(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        // الدفع عند الاستلام يحتاج عميل
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'payments' => [['method' => 'cod']]])->assertStatus(422);
+        // يعمل حتى لو الآجل متوقف في الإعدادات
+        \App\Services\Systempos\PosConfig::set(['sell' => ['credit' => false]]);
+        $id = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 2]], 'customer' => ['phone' => '55123456', 'name' => 'سارة'],
+            'payments' => [['method' => 'cod']]])->assertCreated()->json('sale.id');
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated();
+        $this->assertSame(0.0, (float) DB::table('pos_sales')->where('id', $id)->value('paid'));
+        $this->getJson(self::API.'/sales/'.$id)->assertJsonPath('sale.due', 20);
+        $this->getJson(self::API.'/sales?pay=due')->assertJsonPath('total', 1)->assertJsonPath('sales.0.cod', true)->assertJsonPath('summary.due', 20);
+        $this->getJson(self::API.'/sales?pay=paid')->assertJsonPath('total', 1)->assertJsonPath('sales.0.cod', false);
+        $this->getJson(self::API.'/sales?pay=cod')->assertJsonPath('total', 1);
+        // التحصيل عند الاستلام ← مدفوعة
+        $this->postJson(self::API.'/sales/'.$id.'/pay', ['amount' => 20, 'method' => 'cash'])->assertOk();
+        $this->getJson(self::API.'/sales?pay=due')->assertJsonPath('total', 0);
+        $this->getJson(self::API.'/sales?pay=paid')->assertJsonPath('total', 2);
+        $this->getJson(self::API.'/sales?pay=cod')->assertJsonPath('total', 1);
+    }
+
+    public function test_profit_per_invoice_and_summary(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 2]], 'payments' => [['method' => 'cash', 'amount' => 20]]])->assertCreated();
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'payments' => [['method' => 'knet', 'amount' => 10]]])->assertCreated();
+        $this->getJson(self::API.'/sales')->assertOk()->assertJsonPath('sales.0.profit', 6)->assertJsonPath('sales.1.profit', 12)
+            ->assertJsonPath('summary.profit', 18)->assertJsonPath('summary.cost', 12);
+        // الموظف لا يرى التكلفة والربح
+        $this->actingAs($this->admin('staff'), 'admin');
+        $r = $this->getJson(self::API.'/sales')->assertOk();
+        $this->assertArrayNotHasKey('profit', $r->json('sales.0'));
+        $this->assertArrayNotHasKey('profit', $r->json('summary'));
+    }
+
+    public function test_hard_delete_sale_from_roots_owner_only(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $id = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 3]], 'customer' => ['phone' => '55123456'],
+            'payments' => [['method' => 'cash', 'amount' => 10], ['method' => 'credit']]])->assertCreated()->json('sale.id');
+        $item = DB::table('pos_sale_items')->where('sale_id', $id)->value('id');
+        $this->postJson(self::API.'/sales/'.$id.'/return', ['items' => [['item_id' => $item, 'qty' => 1]], 'method' => 'cash'])->assertOk();
+        $this->assertSame(8, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty'));
+        $this->assertGreaterThan(0, DB::table('pos_ledger')->where('ref_type', 'sale')->where('ref_id', $id)->count());
+        // المدير والموظف لا يحذفان
+        $this->actingAs($this->admin('manager'), 'admin');
+        $this->deleteJson(self::API.'/sales/'.$id)->assertForbidden();
+        $this->actingAs(Admin::where('role', 'owner')->first(), 'admin');
+        $this->deleteJson(self::API.'/sales/'.$id)->assertOk();
+        $this->assertSame(10, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty'));
+        $this->assertSame(0, DB::table('pos_sales')->where('id', $id)->count());
+        $this->assertSame(0, DB::table('pos_sale_items')->where('sale_id', $id)->count());
+        $this->assertSame(0, DB::table('pos_sale_payments')->where('sale_id', $id)->count());
+        $this->assertSame(0, DB::table('pos_ledger')->where('ref_type', 'sale')->where('ref_id', $id)->count());
+        $this->assertSame(0, DB::table('pos_stock_movements')->where('ref_type', 'sale')->where('ref_id', $id)->count());
+        $this->getJson(self::API.'/sales')->assertJsonPath('total', 0);
+        $this->getJson(self::API.'/sales/'.$id)->assertNotFound();
+        // فاتورة ملغاة: المخزون رجع بالإلغاء ولا يتغير بالحذف
+        $id2 = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 2]], 'payments' => [['method' => 'cash', 'amount' => 20]]])->assertCreated()->json('sale.id');
+        $this->postJson(self::API.'/sales/'.$id2.'/void', ['reason' => 'خطأ في الإدخال'])->assertOk();
+        $this->deleteJson(self::API.'/sales/'.$id2)->assertOk();
+        $this->assertSame(10, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty'));
+    }
+
+    public function test_sell_screen_all_products_and_brand_filter(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $b = DB::table('brands')->insertGetId(['slug' => 'acme', 'name' => 'Acme', 'name_ar' => 'أكمي', 'is_active' => true]);
+        DB::table('brands')->insert(['slug' => 'empty', 'name' => 'Empty', 'is_active' => true]);
+        $v1 = $this->variant(['barcode' => '2001234567891']);
+        $this->variant(['name_ar' => 'شاحن', 'barcode' => '2001234567892']);
+        DB::table('products')->where('id', DB::table('product_variants')->where('id', $v1)->value('product_id'))->update(['brand_id' => $b]);
+        $this->getJson(self::API.'/sell/boot')->assertOk()->assertJsonCount(1, 'brands')->assertJsonPath('brands.0.name', 'أكمي');
+        $this->getJson(self::API.'/sell/products')->assertOk()->assertJsonPath('total', 2);
+        $this->getJson(self::API.'/sell/products?brand='.$b)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.variant_id', $v1);
     }
 }

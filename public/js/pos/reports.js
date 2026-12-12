@@ -25,7 +25,7 @@
       // تركيبة ما تملكه (للشريط الملوّن)
       const parts = [['cash', 'الفلوس', a.cash], ['stock', 'البضاعة (بالتكلفة)', a.inventory], ['recv', 'ديون لك على العملاء', a.receivables]];
       const ptot = parts.reduce((x, y) => x + Math.max(0, y[2]), 0) || 1;
-      const other = p.delivery_cost + p.fees - p.shipping_income;
+      const other = p.fees;
       const rev = Math.max(p.revenue, 0.001);
       const w = x => Math.min(100, Math.max(0, Math.abs(x) / rev * 100)).toFixed(1);
       const step = (sign, label, val, cls, hint) => `<div class="rp-step ${cls}"><span class="rp-sign">${sign}</span><span class="rp-lbl">${label}${hint ? `<small>${hint}</small>` : ''}</span>
@@ -67,7 +67,7 @@
             ${step('−', 'تكلفة البضاعة المباعة', p.cogs, 'minus', 'كم دفعت أنت على البضاعة اللي انباعت')}
             ${step('=', 'الربح من البضاعة', p.gross_profit, 'mid', `هامش ${pct(p.margin)}`)}
             ${step('−', 'المصاريف', p.expenses, 'minus', 'إيجار، رواتب، كهرباء…')}
-            ${Math.abs(other) > 0.0005 ? step(other > 0 ? '−' : '+', 'التوصيل وعمولات الدفع', Math.abs(other), other > 0 ? 'minus' : 'plus', 'بعد رسوم الشحن اللي دفعها العملاء') : ''}
+            ${other > 0.0005 ? step('−', 'عمولات الدفع', other, 'minus', 'كي نت والبطاقات') : ''}
             ${step('=', 'صافي الربح', p.net_profit, p.net_profit < 0 ? 'loss' : 'net', `هامش ${pct(p.net_margin)}`)}
           </div>
           <p class="rp-note">${p.revenue > 0 ? (p.net_profit >= 0 ? `💡 من كل <b>1 دينار</b> مبيعات يبقى لك <b class="pos">${int(fils(p.net_profit, p.revenue))} فلس</b> صافي.` : `💡 المصاريف أكبر من الربح في هذه الفترة — خسارة <b class="neg">${money(-p.net_profit)}</b> د.ك.`) : 'لا توجد مبيعات في هذه الفترة.'}</p>
@@ -143,7 +143,7 @@
           <div class="grid">
             <div class="kpi"><span>المبيعات</span><b>${money(p.revenue)}</b><small>${int(p.orders)} فاتورة/طلب · متوسط ${money(p.average)}</small></div>
             <div class="kpi good"><span>الربح الإجمالي</span><b>${money(p.gross_profit)}</b><small>هامش ${pct(p.margin)}</small></div>
-            <div class="kpi"><span>المصاريف</span><b>${money(p.expenses)}</b><small>+ توصيل ${money(p.delivery_cost)} + عمولات ${money(p.fees)}</small></div>
+            <div class="kpi"><span>المصاريف</span><b>${money(p.expenses)}</b><small>+ عمولات الدفع ${money(p.fees)}</small></div>
             <div class="kpi ${p.net_profit < 0 ? 'bad' : 'good'}"><span>صافي الربح</span><b>${money(p.net_profit)}</b><small>هامش ${pct(p.net_margin)}</small></div>
           </div>
           ${p.missing_cost ? `<div class="banner warn" style="margin:10px 0 0">${int(p.missing_cost)} صنف مباع بدون تكلفة — أكمل التكلفة من المنتجات ليصبح الربح دقيقاً.</div>` : ''}
@@ -154,15 +154,13 @@
             ${line('إجمالي المبيعات', p.revenue, 'big')}
             ${line('تكلفة البضاعة المباعة', -p.cogs)}
             ${line('الربح الإجمالي', p.gross_profit, 'big')}
-            ${line('رسوم الشحن من العملاء', p.shipping_income)}
-            ${line('تكلفة التوصيل الفعلية', -p.delivery_cost)}
             ${line('عمولات كي نت والبطاقات', -p.fees)}
             ${p.expenses_by_category.map(c => line('مصروف: ' + esc(c.name), -c.amount)).join('')}
             ${line('صافي الربح', p.net_profit, 'big ' + (p.net_profit < 0 ? 'neg' : 'pos-plus'))}
           </div></div>
           <div class="grid g3" style="margin-top:12px">
             <div class="card"><h3>المحل</h3><div class="tot">${line('المبيعات', p.pos.revenue)}${line('التكلفة', p.pos.cost)}${line('الربح', p.pos.profit)}${line('الخصومات', p.pos.discount)}</div></div>
-            <div class="card"><h3>أونلاين</h3><div class="tot">${line('المبيعات', p.online.revenue)}${line('التكلفة', p.online.cost)}${line('الربح', p.online.profit)}${line('الشحن', p.online.shipping)}</div></div>
+            <div class="card"><h3>أونلاين</h3><div class="tot">${line('المبيعات', p.online.revenue)}${line('التكلفة', p.online.cost)}${line('الربح', p.online.profit)}${line('الخصومات', p.online.discount)}</div></div>
             <div class="card"><h3>المصاريف حسب التصنيف</h3>${p.expenses_by_category.length ? `<div class="tot">${p.expenses_by_category.map(c => line(esc(c.name), c.amount)).join('')}</div>` : '<p class="muted small">لا توجد مصاريف.</p>'}</div>
           </div>`;
         bindExport(body, 'reports/profit', rp);
@@ -172,18 +170,18 @@
         if (!alive()) return;
         const html = d.invoices.map(x => `<button class="li" ${x.src === 'pos' ? `data-go="sale/${x.id}"` : `data-order="${x.id}"`}>
           <span class="tx"><b>${dot(x.color)} ${esc(x.number || '#' + x.id)}</b><small><span>${x.src === 'pos' ? 'المحل' : 'أونلاين'}</span>${x.customer ? `<span>${esc(x.customer)}</span>` : ''}<span>${dt(x.at)}</span>
-          <span>تكلفة ${money(x.cost)}</span>${x.delivery ? `<span>توصيل ${money(x.delivery)}</span>` : ''}</small></span>
+          <span>تكلفة ${money(x.cost)}</span></small></span>
           <span class="end"><b>${money(x.revenue)}</b><small class="${x.profit < 0 ? 'neg' : 'pos-plus'}">ربح ${money(x.profit)} · ${pct(x.margin)}</small></span></button>`).join('');
         if (page === 1) {
           body.innerHTML = `<div class="row" style="margin-bottom:8px"><div class="chips" style="flex:1;padding:0">${[['all', 'الكل'], ['pos', 'المحل'], ['online', 'أونلاين']].map(([k, l]) => `<button class="chip ${k === src ? 'on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>${exportBtns()}</div>
-            <div class="muted small" style="margin:0 4px 8px">${int(d.total)} فاتورة/طلب — اضغط طلب أونلاين لتعديل تكلفة توصيله.</div>
+            <div class="muted small" style="margin:0 4px 8px">${int(d.total)} فاتورة/طلب</div>
             ${d.invoices.length ? `<div class="list">${html}</div>` : emptyState('لا توجد فواتير في هذه الفترة.')}`;
           $$('[data-src]', body).forEach(c => c.onclick = () => { S.invSrc = c.dataset.src; load().catch(fail); });
           bindExport(body, 'reports/invoices', () => ({ ...rp(), source: src }));
         } else $('.list', body).insertAdjacentHTML('beforeend', html);
         $('.more', body)?.remove();
         if (d.page < d.pages) { body.insertAdjacentHTML('beforeend', '<button class="btn o more">تحميل المزيد</button>'); $('.more', body).onclick = e => busy(e.target, () => load(page + 1)); }
-        $$('[data-order]', body).forEach(b => b.onclick = () => deliveryCostForm(b.dataset.order, () => load()));
+        $$('[data-order]', body).forEach(b => b.onclick = () => window.open('/dashboard#orders/' + b.dataset.order, '_blank'));
       } else {
         const d = await Api.get('reports/breakdown?' + qs({ ...rp(), by: tab }));
         if (!alive()) return;
@@ -198,15 +196,6 @@
     }
     await load();
   }
-  function deliveryCostForm(id, done) {
-    const s = sheet({ title: 'تكلفة التوصيل الفعلية', body: `<form class="f">${fl('ما دفعته للمندوب/شركة الشحن (د.ك)', '<input name="delivery_cost" type="number" step="0.001" min="0" inputmode="decimal">', 'اتركه فارغاً لاستخدام التكلفة الافتراضية من الإعدادات.')}
-      <a href="/dashboard#orders/${id}" target="_blank" class="small">فتح الطلب في لوحة التحكم</a></form>`, foot: '<button class="btn" data-ok>حفظ</button>' });
-    $('[data-ok]', s.el).onclick = e => busy(e.target, async () => {
-      const val = $('[name=delivery_cost]', s.el).value;
-      try { await Api.post(`orders/${id}/delivery-cost`, { delivery_cost: val === '' ? null : val }); toast('تم الحفظ', 'ok'); s.close(); done && done(); } catch (er) { fail(er); }
-    });
-  }
-
   // ===== رأس المال والميزانية (112، 177) =====
   async function Finance(v, alive) {
     v.innerHTML = skeleton(4);
@@ -306,5 +295,5 @@
   }
 
   P.view('reports', Reports);
-  P.nav([{ id: 'reports', label: 'تقارير الشركة', ic, can: 'see_cost' }], 'customers');
+  P.nav([{ id: 'reports', label: 'تقارير الشركة', ic, can: 'see_cost' }], 'settings');   // آخر عنصر في القائمة
 })();

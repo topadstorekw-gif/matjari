@@ -68,7 +68,7 @@
     return `<div class="bars">${values.map((v, i) => `<div class="bar" title="${esc(labels[i])}: ${fmt(v)}"><i style="height:${Math.max(2, Math.abs(v) / max * 100)}%" class="${v < 0 ? 'neg' : ''}"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;
   }
   P.bars = bars;
-  const methodName = m => ({ cash: 'كاش', knet: 'كي نت', card: 'بطاقة', credit: 'آجل', bank: 'تحويل', link: 'رابط دفع', balance: 'رصيد' }[m] || m);
+  const methodName = m => ({ cash: 'كاش', knet: 'كي نت', card: 'بطاقة', credit: 'آجل', cod: 'عند الاستلام', bank: 'تحويل', link: 'رابط دفع', balance: 'رصيد' }[m] || m);
   P.methodName = methodName;
 
   // ===== المصاريف (102، 175، 106) =====
@@ -202,8 +202,7 @@
       <div class="card"><h3>${I.cash} الدفع والعمولات</h3><div class="f2">
         ${fl('عمولة كي نت %', n('fees.knet_pct', c.fees.knet_pct, '0.01'))}${fl('كي نت مبلغ ثابت لكل عملية', n('fees.knet_fixed', c.fees.knet_fixed))}
         ${fl('عمولة البطاقة %', n('fees.card_pct', c.fees.card_pct, '0.01'))}${fl('البطاقة مبلغ ثابت', n('fees.card_fixed', c.fees.card_fixed))}</div>
-        <div class="f2" style="margin-top:12px">${fl('تكلفة التوصيل الافتراضية للطلب الأونلاين', n('delivery_cost', c.delivery_cost), 'ما تدفعه للمندوب لكل طلب (يُعدَّل لكل طلب من «الأرباح ← الفواتير»).')}
-        ${fl('الطلبات الأونلاين في الأرباح', sel('online_profit', [['all', 'كل الطلبات غير الملغية'], ['completed', 'المكتملة فقط']], c.online_profit))}</div>
+        <div class="f2" style="margin-top:12px">${fl('الطلبات الأونلاين في الأرباح', sel('online_profit', [['all', 'كل الطلبات غير الملغية'], ['completed', 'المكتملة فقط']], c.online_profit))}</div>
         <div class="f2" style="margin-top:12px">${fl('هامش أحمر أقل من %', n('margin.low', c.margin.low, '1'))}${fl('هامش أصفر أقل من %', n('margin.mid', c.margin.mid, '1'))}</div></div>
       <div class="card"><h3>${I.pos} البيع</h3><div class="f2">
         ${fl('التقريب', sel('rounding.step', [['none', 'بدون'], ['0.005', '5 فلس'], ['0.010', '10 فلس'], ['0.050', '50 فلس'], ['0.100', '100 فلس'], ['0.250', 'ربع دينار'], ['0.500', 'نصف دينار'], ['1', 'دينار']], c.rounding.step))}

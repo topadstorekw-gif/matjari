@@ -113,7 +113,7 @@
       <section class="sell-l">
         <div class="sell-search"><span class="sico">${I.search}</span><input type="search" placeholder="ابحث بالاسم أو امسح الباركود… (3* = كمية 3)" autocomplete="off" enterkeyhint="search" data-q>
           <button class="ib" data-scan aria-label="مسح بالكاميرا">${I.scan}</button></div>
-        <div class="chips sell-cats" data-cats></div>
+        <div class="sell-filters"><div class="chips sell-cats" data-cats></div><select class="sell-brand" data-brand aria-label="العلامة التجارية" hidden></select></div>
         <div class="pgrid" data-grid>${'<div class="pcard skel"></div>'.repeat(8)}</div>
       </section>
       <aside class="sell-r">
@@ -122,12 +122,14 @@
         <div class="lines" data-lines></div>
         <div class="sell-tot" data-tot></div>
         <div class="sell-acts">
-          <button class="btn o sm" data-undo title="تراجع">${X.undo}</button>
-          <button class="btn o sm" data-disc title="خصم">${X.pct}</button>
-          <button class="btn o sm" data-hold title="تعليق">${X.hold}</button>
-          <button class="btn o sm" data-held title="المعلّقة">${X.list}<span class="badge r" data-heldn hidden></span></button>
-          <button class="btn o sm" data-clear title="مسح الفاتورة">${X.trash}</button>
           <button class="btn g pay" data-pay>دفع</button>
+          <div class="sell-tools">
+            <button class="btn o" data-undo>${X.undo}<span>تراجع</span></button>
+            <button class="btn o" data-disc>${X.pct}<span>خصم على الفاتورة</span></button>
+            <button class="btn o" data-hold>${X.hold}<span>تعليق</span></button>
+            <button class="btn o" data-held>${X.list}<span>المعلّقة</span><span class="badge r" data-heldn hidden></span></button>
+            <button class="btn o" data-clear>${X.trash}<span>مسح الفاتورة</span></button>
+          </div>
         </div>
       </aside>
       <button class="sell-bar" data-bar></button>
@@ -141,8 +143,14 @@
     // الأقسام
     const cats = T.boot.categories.filter(c => !c.parent_id);
     let cat = '';
-    $('[data-cats]', v).innerHTML = `<button class="chip on" data-c="">الأكثر مبيعاً</button>${cats.map(c => `<button class="chip" data-c="${c.id}">${esc(c.name)}</button>`).join('')}`;
+    $('[data-cats]', v).innerHTML = `<button class="chip on" data-c="">جميع المنتجات</button>${cats.map(c => `<button class="chip" data-c="${c.id}">${esc(c.name)}</button>`).join('')}`;
     $$('[data-c]', v).forEach(c => c.onclick = () => { $$('[data-c]', v).forEach(x => x.classList.toggle('on', x === c)); cat = c.dataset.c; q.value = ''; search(); });
+    // فلتر العلامة التجارية
+    let brand = '';
+    const bs = $('[data-brand]', v), brands = T.boot.brands || [];
+    bs.hidden = !brands.length;
+    bs.innerHTML = `<option value="">كل العلامات التجارية</option>${brands.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}`;
+    bs.onchange = () => { brand = bs.value; bs.classList.toggle('on', !!brand); search().catch(fail); };
     let products = [];
     const showImg = T.boot.settings.show_images;
     const cardHtml = p => `<button class="pcard ${!p.is_service && p.stock <= 0 ? 'out' : ''}" data-v="${p.variant_id}">
@@ -151,15 +159,29 @@
     function paint(list, empty) {
       products = list;
       grid.innerHTML = list.length ? list.map(cardHtml).join('') : emptyState(empty);
+      bindCards();
+    }
+    function bindCards() {
       $$('[data-v]', grid).forEach(b => b.onclick = () => { const p = products.find(x => x.variant_id == b.dataset.v); p && addProduct(p); if (matchMedia('(min-width: 900px)').matches) q.focus(); });
     }
-    let seq = 0;
-    async function search() {
+    let seq = 0, page = 1, pages = 1, more = null;
+    // جميع المنتجات (مع البحث والقسم والعلامة)، والمزيد عند الوصول لآخر القائمة
+    async function search(next) {
       const term = q.value.trim().replace(/^\d{1,4}\*/, '');
       const my = ++seq;
-      if (!term && !cat) { paint(T.boot.best, 'ابحث عن منتج أو امسح الباركود. ستظهر هنا الأصناف الأكثر مبيعاً.'); return; }
-      const r = await Api.get('sell/products?' + qs({ q: term, category: cat, per: 48 }));
-      if (my === seq && alive()) paint(r.products, 'لا توجد نتائج.');
+      page = next ? page + 1 : 1;
+      const r = await Api.get('sell/products?' + qs({ q: term, category: cat, brand, per: 60, page }));
+      if (my !== seq || !alive()) return;
+      pages = r.pages;
+      if (next) { products = products.concat(r.products); grid.insertAdjacentHTML('beforeend', r.products.map(cardHtml).join('')); bindCards(); }
+      else paint(r.products, term || cat || brand ? 'لا توجد نتائج.' : 'لا توجد منتجات بعد.');
+      if (more) more.disconnect();
+      if (page < pages) {
+        grid.insertAdjacentHTML('beforeend', '<div class="pmore" data-more></div>');
+        const m = $('[data-more]', grid);
+        more = new IntersectionObserver(es => { if (es[0].isIntersecting) { more.disconnect(); m.outerHTML = ''; search(true).catch(fail); } }, { root: grid, rootMargin: '300px' });
+        more.observe(m);
+      }
     }
     const ds = debounce(() => search().catch(fail), 220);
     q.oninput = () => {
@@ -397,11 +419,12 @@
     const tt = totals(t);
     const credit = T.boot.settings.credit;
     const methods = [['cash', 'كاش'], ['knet', 'كي نت'], ['card', 'بطاقة'], ['split', 'مقسّم'], ...(credit ? [['credit', 'آجل']] : [])];
-    let method = T.prefs.method === 'credit' && !credit ? 'cash' : T.prefs.method;
+    let method = (T.prefs.method === 'credit' && !credit) || (T.prefs.method === 'cod' && !t.customer) || !T.prefs.method ? 'cash' : T.prefs.method;
     const total = tt.total;
     const notes = [1, 5, 10, 20].map(n => Math.ceil(total / n) * n).filter((v, i, a) => v > total && a.indexOf(v) === i).slice(0, 4);
     const s = sheet({ title: 'الدفع', wide: true, body: `<div class="paybox">
       <div class="pay-total"><span data-tl>المطلوب</span><b data-tb>${money(total)}</b><small>د.ك${tt.saved > 0 ? ` · وفّر العميل ${money(tt.saved)}` : ''}</small></div>
+      <div class="pay-where"><button type="button" data-w="shop"><span class="pw-i">✓</span><span><b>دفع في المحل</b><small>الفاتورة مدفوعة</small></span></button><button type="button" data-w="cod"><span class="pw-i">🚚</span><span><b>الدفع عند الاستلام</b><small>المبلغ مستحق على العميل</small></span></button></div>
       <div class="seg" data-ms>${methods.map(([k, l]) => `<button type="button" data-m="${k}" class="${k === method ? 'on' : ''}">${l}</button>`).join('')}</div>
       <form class="f" data-f>
         <div data-cash>${fl('المبلغ المستلم', `<input name="tendered" type="number" step="0.001" min="0" inputmode="decimal" placeholder="${money(total)}">`)}
@@ -409,6 +432,7 @@
           <div class="change" data-change></div></div>
         <div data-card hidden>${fl('رقم العملية (اختياري)', '<input name="ref" maxlength="60" inputmode="numeric">')}</div>
         <div data-split hidden><div class="f2">${['cash', 'knet', 'card'].map(m => fl(P.methodName(m), `<input name="sp_${m}" type="number" step="0.001" min="0" inputmode="decimal">`)).join('')}${credit ? fl('آجل (الباقي)', '<input name="sp_credit" disabled>') : ''}</div><div class="change" data-sleft></div></div>
+        <div data-cod hidden><p class="hint">تُحفظ الفاتورة <b>مستحقة</b> على العميل حتى يدفع عند الاستلام، ثم اضغط «تحصيل» في صفحة الفاتورة فتصبح مدفوعة.</p></div>
         <div data-credit hidden><p class="hint">يُسجَّل المبلغ ديناً على العميل ويُحصَّل لاحقاً من «العملاء». يمكن دفع جزء مقدماً:</p>${fl('دفعة مقدمة كاش (اختياري)', '<input name="advance" type="number" step="0.001" min="0" inputmode="decimal">')}</div>
         <button type="button" class="cust" data-cust2>${t.customer ? `${X.user}<span><b>${esc(t.customer.name || 'عميل')}</b> <small dir="ltr">+${esc(t.customer.phone)}</small></span>` : `${X.user}<span class="muted">إضافة عميل (لإرسال الفاتورة على واتساب أو للآجل)</span>`}</button>
         ${fl('ملاحظة على الفاتورة', `<input name="note" maxlength="500" value="${esc(t.note || '')}">`)}
@@ -419,6 +443,10 @@
     const f = $('[data-f]', s.el);
     const show = () => {
       $$('[data-m]', s.el).forEach(b => b.classList.toggle('on', b.dataset.m === method));
+      $$('[data-w]', s.el).forEach(b => b.classList.toggle('on', (b.dataset.w === 'cod') === (method === 'cod')));
+      $('[data-ms]', s.el).hidden = method === 'cod';
+      $('[data-cod]', f).hidden = method !== 'cod';
+      $('[data-ok]', s.el).textContent = method === 'cod' ? 'حفظ الفاتورة (مستحقة على العميل)' : 'إتمام البيع';
       $('[data-cash]', f).hidden = method !== 'cash';
       $('[data-card]', f).hidden = !['knet', 'card'].includes(method);
       $('[data-split]', f).hidden = method !== 'split';
@@ -434,7 +462,9 @@
       if (f.sp_credit) f.sp_credit.value = left > 0 ? money(left) : '';
       $('[data-sleft]', f).innerHTML = left > 0 ? `<span>المتبقي</span><b class="${credit ? '' : 'neg'}">${money(left)}</b>` : left < 0 ? `<span>الباقي للعميل (من الكاش)</span><b>${money(-left)}</b>` : '<span>✓ مكتمل</span>';
     };
-    $$('[data-m]', s.el).forEach(b => b.onclick = () => { method = b.dataset.m; show(); if (method === 'credit' && !t.customer) customerSheet(() => { s.close(); paySheet(); }); });
+    const pick = m => { method = m; show(); if ((m === 'credit' || m === 'cod') && !t.customer) customerSheet(() => { T.prefs.method = m; s.close(); paySheet(); }); };
+    $$('[data-m]', s.el).forEach(b => b.onclick = () => pick(b.dataset.m));
+    $$('[data-w]', s.el).forEach(b => b.onclick = () => pick(b.dataset.w === 'cod' ? 'cod' : (method === 'cod' ? 'cash' : method)));
     $$('[data-n]', f).forEach(b => b.onclick = () => { f.tendered.value = r3(b.dataset.n); calc(); });
     $$('[data-l]', f).forEach(b => b.onclick = () => { T.prefs.lang = b.dataset.l; $$('[data-l]', f).forEach(x => x.classList.toggle('on', x === b)); });
     f.oninput = calc;
@@ -452,8 +482,9 @@
       else if (method === 'split') {
         payments = ['cash', 'knet', 'card'].map(m => ({ method: m, amount: r3(f['sp_' + m].value) })).filter(p => p.amount > 0);
         if (credit && payments.reduce((a, p) => a + p.amount, 0) < total - 0.0005) payments.push({ method: 'credit' });
-      } else payments = [...(+f.advance.value > 0 ? [{ method: 'cash', amount: r3(f.advance.value) }] : []), { method: 'credit' }];
-      if (method === 'credit' && !t.customer) return customerSheet(() => { s.close(); paySheet(); });
+      } else if (method === 'cod') payments = [{ method: 'cod' }];
+      else payments = [...(+f.advance.value > 0 ? [{ method: 'cash', amount: r3(f.advance.value) }] : []), { method: 'credit' }];
+      if ((method === 'credit' || method === 'cod') && !t.customer) return customerSheet(() => { s.close(); paySheet(); });
       T.prefs.method = method; T.prefs.print = f.print.checked; T.prefs.wa = f.wa.checked; savePrefs();
       t.note = f.note.value.trim();
       const body = { ...payload(t), payments, client_ref: t.ref, lang: T.prefs.lang || 'ar' };

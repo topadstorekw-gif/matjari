@@ -134,7 +134,7 @@ class CashierController extends Base
             ->when($request->query('to'), fn ($w, $v) => $w->where('x.created_at', '<', MovementController::kwt($v, true)));
         $total = (clone $q)->count();
         $page = max(1, $request->integer('page', 1));
-        $labels = ['sale' => 'بيع', 'void' => 'إلغاء فاتورة', 'debt_payment' => 'تحصيل آجل', 'hold' => 'تعليق فاتورة', 'held.delete' => 'حذف معلّقة',
+        $labels = ['sale' => 'بيع', 'void' => 'إلغاء فاتورة', 'debt_payment' => 'تحصيل آجل', 'hold' => 'تعليق فاتورة', 'held.delete' => 'حذف معلّقة', 'delete' => 'حذف فاتورة نهائياً',
             'pin.login' => 'دخول كاشير', 'pin.failed' => 'رمز خاطئ', 'return' => 'مرتجع'];
         $rows = $q->orderByDesc('x.id')->forPage($page, 60)->get(['x.*', 'u.name as cashier', 'a.name as admin'])->map(function ($r) use ($labels) {
             $d = json_decode((string) $r->details, true) ?: [];

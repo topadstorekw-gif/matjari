@@ -18,7 +18,10 @@ use Illuminate\Validation\ValidationException;
  */
 class Sales
 {
-    public const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'credit' => 'آجل'];
+    public const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'credit' => 'آجل', 'cod' => 'عند الاستلام'];
+
+    /** طرق «غير مدفوعة»: مبلغها دين على العميل (الآجل، والدفع عند الاستلام) */
+    public const DUE_METHODS = ['credit', 'cod'];
 
     public const KINDS = ['sale' => 'بيع'];
 
@@ -201,17 +204,19 @@ class Sales
     }
 
     /** يحلل الدفعات: [method, amount (المطبّق), tendered, change] + الآجل */
-    public static function payments(array $raw, float $total, bool $allowCredit, bool $allowPartial = false): array
+    public static function payments(array $raw, float $total, bool $allowCredit, bool $allowPartial = false, bool $hasCustomer = false): array
     {
         $pays = [];
         $credit = false;
+        $cod = false;
         foreach ($raw as $k => $p) {
             $m = (string) ($p['method'] ?? '');
             if (! isset(self::METHODS[$m])) {
                 throw ValidationException::withMessages(["payments.$k" => 'طريقة دفع غير معروفة.']);
             }
-            if ($m === 'credit') {
+            if ($m === 'credit' || $m === 'cod') {
                 $credit = true;
+                $cod = $cod || $m === 'cod';
 
                 continue;
             }
@@ -239,11 +244,14 @@ class Sales
         if ($due > 0.0005 && ! $credit && ! $allowPartial) {
             throw ValidationException::withMessages(['payments' => 'المدفوع أقل من الإجمالي. الباقي: '.number_format($due, 3)]);
         }
-        if ($due > 0.0005 && $credit && ! $allowCredit) {
+        if ($due > 0.0005 && $cod && ! $hasCustomer) {
+            throw ValidationException::withMessages(['payments' => 'الدفع عند الاستلام يحتاج اختيار العميل (رقم الجوال).']);
+        }
+        if ($due > 0.0005 && $credit && ! $cod && ! $allowCredit) {
             throw ValidationException::withMessages(['payments' => 'البيع بالآجل يحتاج اختيار العميل (رقم الجوال).']);
         }
 
-        return ['pays' => array_values(array_filter($pays, fn ($p) => $p['amount'] > 0 || $p['method'] === 'cash' && $p['tendered'] > 0)), 'paid' => $sum, 'change' => $change, 'due' => max(0, $due)];
+        return ['due_method' => $cod ? 'cod' : 'credit', 'pays' => array_values(array_filter($pays, fn ($p) => $p['amount'] > 0 || $p['method'] === 'cash' && $p['tendered'] > 0)), 'paid' => $sum, 'change' => $change, 'due' => max(0, $due)];
     }
 
     /** يسجّل الدفعات (pos_sale_payments + pos_ledger) */
@@ -313,7 +321,7 @@ class Sales
         return DB::transaction(function () use ($in, $ctx, $cfg) {
             $b = self::build($in, $ctx);
             $cust = self::customer($in['customer']['phone'] ?? null, $in['customer']['name'] ?? null);
-            $p = self::payments($in['payments'] ?? [], $b['total'], (bool) $cust && $cfg['sell']['credit']);
+            $p = self::payments($in['payments'] ?? [], $b['total'], (bool) $cust && $cfg['sell']['credit'], false, (bool) $cust);
             $now = now();
             $row = [
                 'status' => 'completed', 'kind' => 'sale', 'customer_id' => $cust->id ?? null, 'customer_name' => $cust->name ?? (trim((string) ($in['customer']['name'] ?? '')) ?: null),
@@ -339,7 +347,7 @@ class Sales
             self::moveStock($b['lines'], -1, 'pos_sale', $id, $num, $ctx['admin_id'] ?? null);
             self::recordPayments($id, $p['pays'], $ctx, 'payment', $num);
             if ($p['due'] > 0) {
-                DB::table('pos_sale_payments')->insert(['sale_id' => $id, 'method' => 'credit', 'amount' => $p['due'], 'fee' => 0,
+                DB::table('pos_sale_payments')->insert(['sale_id' => $id, 'method' => $p['due_method'], 'amount' => $p['due'], 'fee' => 0,
                     'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null, 'kind' => 'payment', 'created_at' => now()]);
             }
             self::activity('sale', 'sale', $id, ['number' => $num, 'total' => $b['total'], 'discount' => $b['discount'], 'credit' => $p['due']], $ctx);
@@ -455,7 +463,7 @@ class Sales
                 self::moveStock($lines, 1, 'pos_void', $id, $s->number, $ctx['admin_id'] ?? null);
             }
             // المبالغ المحصّلة ترجع للعميل (حركة سالبة بنفس الطريقة)
-            $paid = DB::table('pos_sale_payments')->where('sale_id', $id)->where('method', '!=', 'credit')->groupBy('method')->selectRaw('method, SUM(amount) as a')->pluck('a', 'method');
+            $paid = DB::table('pos_sale_payments')->where('sale_id', $id)->whereNotIn('method', self::DUE_METHODS)->groupBy('method')->selectRaw('method, SUM(amount) as a')->pluck('a', 'method');
             $refunds = [];
             foreach ($paid as $m => $a) {
                 if ((float) $a > 0) {
@@ -471,6 +479,38 @@ class Sales
             if (PosConfig::get()['alerts']['void']) {
                 self::alert('إلغاء فاتورة '.$s->number, self::who($ctx).': '.number_format((float) $s->total, 3).' د.ك — السبب: '.$reason, $id, $ctx, 'void');
             }
+        });
+    }
+
+    /**
+     * حذف فاتورة نهائياً «من جذورها» (المالك): كأنها لم تكن.
+     * يعكس صافي حركات المخزون المسجّلة عليها (بيع، إلغاء، مرتجع، تالف) ثم يحذفها، ويحذف الدفعات وقيود الحسابات،
+     * ويرجع الأرقام التسلسلية للمخزون، ثم يحذف الفاتورة وأصنافها. يبقى سطر واحد في سجل النشاط.
+     */
+    public static function destroy(int $id, array $ctx): string
+    {
+        return DB::transaction(function () use ($id, $ctx) {
+            $s = DB::table('pos_sales')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
+            PosConfig::locked(substr((string) $s->completed_at ?: (string) $s->created_at, 0, 10)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
+            $num = $s->number ?: ('#'.$s->id);
+            $mv = DB::table('pos_stock_movements')->where('ref_type', 'sale')->where('ref_id', $id);
+            foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
+                $net = (int) $m->net;
+                if ($m->variant_id && $net !== 0) {
+                    DB::table('product_variants')->where('id', $m->variant_id)->increment('stock_qty', -$net);
+                }
+            }
+            $mv->delete();
+            DB::table('pos_ledger')->where('ref_type', 'sale')->where('ref_id', $id)->delete();
+            DB::table('pos_sale_payments')->where('sale_id', $id)->delete();
+            if (\Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+                DB::table('pos_serials')->where('sale_id', $id)->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
+            }
+            DB::table('pos_sale_items')->where('sale_id', $id)->delete();
+            DB::table('pos_sales')->where('id', $id)->delete();
+            self::activity('delete', 'sale', $id, ['number' => $num, 'total' => (float) $s->total, 'status' => $s->status], $ctx, true);
+
+            return $num;
         });
     }
 

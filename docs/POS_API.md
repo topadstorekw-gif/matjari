@@ -194,15 +194,16 @@
 ## البيع (المرحلة 3)
 | الطلب | الوصف |
 |---|---|
-| `GET sell/boot` | الإعدادات (rounding, below_cost, receipt, pin, credit, big_touch, show_images, returns_days)، `methods`, `kinds` (`sale` فقط)، `best` (أزرار سريعة)، `held` (عدد المعلّقة)، `supervisor`، `categories`، `whatsapp` |
-| `GET sell/products?q=&category=&page=&per=` | منتجات البيع: `{variant_id, product_id, name, variant, sku, barcode, price, web_price, compare_at, stock, low_stock, is_service, image, cost?}` |
+| `GET sell/boot` | الإعدادات (rounding, below_cost, receipt, pin, credit, big_touch, show_images, returns_days)، `methods`, `kinds` (`sale` فقط)، `best` (أزرار سريعة، لم تعد الشاشة تعرضها)، `held` (عدد المعلّقة)، `supervisor`، `categories`، `brands [{id, name}]` (العلامات التي لها منتجات)، `whatsapp` |
+| `GET sell/products?q=&category=&brand=&page=&per=` | (شاشة البيع تعرض **جميع المنتجات** صفحات من 60 مع تحميل المزيد عند التمرير) | منتجات البيع: `{variant_id, product_id, name, variant, sku, barcode, price, web_price, compare_at, stock, low_stock, is_service, image, cost?}` |
 | `GET sell/lookup?code=` | بالباركود/SKU (أو الرقم التسلسلي) ← `{product}` أو `null` |
 | `POST sales/preview` | نفس جسم البيع ← `{subtotal, discount, rounding, total, below, saved}` |
-| `POST sales` | **إتمام البيع** — `{items:[{variant_id, qty, price?, discount?, note?}], discount?, discount_reason?, payments:[{method cash\|knet\|card\|bank\|link\|credit, amount, ref?}], customer?:{phone, name}, note?, client_ref, held_id?, override?, lang ar\|en}` ← `201 {sale}`. أي خصم أو سعر أقل يحتاج `discount_reason`. الكاش الزائد = الباقي `change`. `credit` يحتاج عميلاً. `client_ref` (نص فريد من الجهاز) يمنع تكرار الفاتورة عند إعادة الإرسال. البيع بأقل من التكلفة: `422 fields.below_cost` ← المشرف يعيد الإرسال بـ `override: true` |
+| `POST sales` | **إتمام البيع** — `{items:[{variant_id, qty, price?, discount?, note?}], discount?, discount_reason?, payments:[{method cash\|knet\|card\|bank\|link\|credit\|cod, amount, ref?}], customer?:{phone, name}, note?, client_ref, held_id?, override?, lang ar\|en}` ← `201 {sale}`. أي خصم أو سعر أقل يحتاج `discount_reason`. الكاش الزائد = الباقي `change`. `credit` يحتاج عميلاً. **`cod` (الدفع عند الاستلام)** يحتاج عميلاً ولا يحتاج تفعيل الآجل: الفاتورة تُحفظ مكتملة و`paid=0` وكل المبلغ مستحق (سطر دفع `cod` بالمبلغ)، ثم `sales/{id}/pay` عند الاستلام. `client_ref` (نص فريد من الجهاز) يمنع تكرار الفاتورة عند إعادة الإرسال. البيع بأقل من التكلفة: `422 fields.below_cost` ← المشرف يعيد الإرسال بـ `override: true` |
 | `POST sales/hold` · `GET sales/held` · `DELETE sales/held/{id}` | الفواتير المعلّقة |
-| `GET sales?q=&status=completed\|void&due=1&date=&from=&to=&customer_id=&page=` | القائمة: كل فاتورة فيها `items` (أول 3 أسماء)، `count` (القطع)، `lines`، `methods[]`، `phone`؛ و`summary {count, total, average, due, voids}` في الصفحة الأولى |
+| `GET sales?q=&status=completed\|void&pay=paid\|due\|cod&due=1&date=&from=&to=&customer_id=&page=` | القائمة: كل فاتورة فيها `items` (أول 3 أسماء)، `count` (القطع)، `lines`، `methods[]`، `cod` (دفع عند الاستلام)، `phone`، و`cost`/`profit` لمن يرى التكلفة؛ و`summary {count, total, average, due, voids, cost?, profit?}` في الصفحة الأولى (الربح = صافي المبيعات − تكلفة القطع بعد المرتجع، بدون رسوم توصيل). `pay=paid` مدفوعة بالكامل، `due` مستحقة، `cod` فواتير الدفع عند الاستلام |
 | `GET sales/{id}` | التفاصيل: البنود، المدفوعات، `due`، `receipt_url` (رابط عام للعميل)، `void` |
 | `POST sales/{id}/void {reason}` | إلغاء فاتورة مكتملة (مشرف) يرجع المخزون والمبلغ |
+| `DELETE sales/{id}` | **المالك فقط:** حذف نهائي «من الجذور»: يعكس صافي حركات المخزون المسجّلة عليها ثم يحذفها، ويحذف الدفعات وقيود pos_ledger والأصناف والفاتورة، ويرجع السيريالات `in_stock`؛ يبقى سطر `delete` في سجل النشاط (يرفض الأشهر المقفلة) |
 | `POST sales/{id}/pay {method, amount, ref?}` | تحصيل آجل |
 | `POST sales/{id}/whatsapp {phone?}` | إرسال الإيصال (PDF إن أمكن) ← `{sent}` أو `{wa_link}` لفتح واتساب يدوياً |
 | `GET sales/{id}/pdf` | PDF |
@@ -226,10 +227,9 @@
 | الطلب | الوصف |
 |---|---|
 | `GET reports/today` | شاشة اليوم: `today` (مثل profit)، `yesterday`، `hours[24]`، `top`، `recent`، `methods`، `receivables`، `expenses_due`، `low_stock` |
-| `GET reports/profit?from=&to=` | `{pos{}, online{}, revenue, cogs, gross_profit, shipping_income, delivery_cost, fees, expenses, expenses_by_category, net_profit, margin, net_margin, missing_cost, days[]}` |
+| `GET reports/profit?from=&to=` | `{pos{}, online{}, revenue, cogs, gross_profit, fees, expenses, expenses_by_category, net_profit, margin, net_margin, missing_cost, days[]}` — رسوم الشحن/التوصيل لا تدخل في الربح (لا تُضاف ولا تُخصم) |
 | `GET reports/breakdown?from=&to=&by=product\|category\|brand\|source` | `{rows[{name, qty, revenue, cost, profit, margin, color red\|yellow\|green, share}], margin_colors}` |
 | `GET reports/invoices?from=&to=&source=all\|pos\|online&page=` | ربح كل فاتورة/طلب |
-| `POST orders/{id}/delivery-cost {delivery_cost\|null}` | تكلفة التوصيل الفعلية لطلب أونلاين |
 | `GET reports/capital` | الميزانية ورأس المال: `assets {cash, accounts[], inventory, receivables, total}`، `liabilities {suppliers, expenses_due, total}`، `equity.net_worth`، `inventory {cost_value, retail_value, units, …}` |
 | `GET accounts` | الحسابات (للقوائم فقط؛ لا إدارة لها) `{accounts[{id,name,kind,balance,...}], total, kinds}` |
 | `GET expenses?status=paid\|due\|overdue&category_id=&from=&to=&page=` | `{expenses, sum, due{total, overdue, soon}}` |

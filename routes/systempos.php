@@ -106,6 +106,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('sales/{id}', [Sales::class, 'show'])->whereNumber('id');
     Route::get('sales/{id}/pdf', [Sales::class, 'pdf'])->whereNumber('id');
     Route::post('sales/{id}/void', [Sales::class, 'void'])->whereNumber('id');
+    Route::delete('sales/{id}', [Sales::class, 'destroy'])->whereNumber('id')->middleware('admin.role:owner');
     Route::post('sales/{id}/pay', [Sales::class, 'pay'])->whereNumber('id');
     Route::post('sales/{id}/return', [Sales::class, 'returnItems'])->whereNumber('id');
     Route::post('sales/{id}/whatsapp', [Sales::class, 'whatsapp'])->whereNumber('id')->middleware('throttle:30,1,poswa');
@@ -142,7 +143,6 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::get('reports/control', [Reports::class, 'control']);
         Route::get('reports/capital', [Reports::class, 'capital']);
         Route::get('reports/expenses-export', [Reports::class, 'expensesExport']);
-        Route::post('orders/{id}/delivery-cost', [Reports::class, 'deliveryCost'])->whereNumber('id');
 
         Route::get('settings', [PosSettings::class, 'show']);
         Route::put('settings', [PosSettings::class, 'update']);

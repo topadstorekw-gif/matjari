@@ -30,8 +30,8 @@
     return d === t ? 'اليوم · ' + name : d === shiftDay(t, -1) ? 'أمس · ' + name : name;
   };
   const initials = n => { const w = String(n || '').replace(/^\+/, '').trim().split(/\s+/); return /^\d/.test(w[0] || '') ? '#' : (w[0]?.[0] || '') + (w[1]?.[0] || ''); };
-  const PAY_IC = { cash: '💵', knet: '💳', card: '💳', bank: '🏦', link: '🔗', credit: '📒', balance: '💰' };
-  const invState = s => s.status === 'void' ? ['void', 'ملغاة'] : s.due > 0 ? ['due', 'آجل ' + money(s.due)] : s.refunded > 0 ? ['ret', 'مرتجع ' + money(s.refunded)] : ['paid', 'مدفوعة'];
+  const PAY_IC = { cash: '💵', knet: '💳', card: '💳', bank: '🏦', link: '🔗', credit: '📒', cod: '🚚', balance: '💰' };
+  const invState = s => s.status === 'void' ? ['void', 'ملغاة'] : s.due > 0 ? ['due', 'مستحقة ' + money(s.due)] : s.refunded > 0 ? ['ret', 'مرتجع ' + money(s.refunded)] : ['paid', 'مدفوعة'];
   const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['week', '7 أيام'], ['month', 'هذا الشهر'], ['all', 'الكل']];
   const periodRange = k => {
     const t = today();
@@ -41,28 +41,33 @@
 
   async function Sales(v, _, __, alive) {
     setTitle('فواتير المحل');
-    let period = 'all', status = '', q = '', page = 1, lastDay = null, dayBox = null;
+    let period = 'all', status = '', q = '', page = 1, lastDay = null, dayBox = null, summary = null;
+    // التحديد: فواتير مختارة، أو «تحديد الكل» = كل فواتير الفلتر (من ملخص الخادم)
+    const sel = new Map(), rows = new Map();
+    let allSel = false;
     v.innerHTML = `<div class="inv-sum" data-sum>${skeleton(1)}</div>
       <div class="inv-tools">
         <label class="inv-search">${I.search || ''}<input type="search" placeholder="ابحث برقم الفاتورة أو اسم/جوال العميل" data-q></label>
-        <div class="seg sm" data-st>${[['', 'الكل'], ['due', 'آجل'], ['void', 'ملغاة']].map(([k, l]) => `<button type="button" data-s="${k}" class="${k ? '' : 'on'}">${l}</button>`).join('')}</div>
+        <div class="seg sm inv-st-seg" data-st>${[['', 'الكل'], ['paid', 'مدفوعة'], ['due', 'مستحقة'], ['cod', 'عند الاستلام'], ['void', 'ملغاة']].map(([k, l]) => `<button type="button" data-s="${k}" class="${k ? '' : 'on'}">${l}</button>`).join('')}</div>
       </div>
-      <div class="chips" data-pr>${PERIODS.map(([k, l]) => `<button class="chip ${k === period ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
-      <div data-list>${skeleton(6)}</div>`;
+      <div class="inv-bar2"><div class="chips" data-pr>${PERIODS.map(([k, l]) => `<button class="chip ${k === period ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
+        <label class="inv-all"><input type="checkbox" data-all> تحديد الكل</label></div>
+      <div data-list>${skeleton(6)}</div>
+      <div class="inv-selbar" data-selbar hidden></div>`;
     const list = $('[data-list]', v);
     const card = x => {
       const [cls, lbl] = invState(x);
       const who = x.customer || 'عميل نقدي';
-      const meths = (x.methods.length ? x.methods : x.due > 0 ? ['credit'] : []).map(m => `<span class="inv-pay">${PAY_IC[m] || ''} ${esc(methodName(m))}</span>`).join('');
-      return `<button class="inv-card ${cls}" data-go="sale/${x.id}">
+      const meths = (x.methods.length ? x.methods : x.due > 0 ? ['credit'] : []).map(m => `<span class="inv-pay ${m === 'cod' ? 'inv-cod' : ''}">${PAY_IC[m] || ''} ${esc(methodName(m))}</span>`).join('');
+      return `<div class="inv-row"><label class="inv-ck" title="تحديد"><input type="checkbox" data-ck="${x.id}" ${allSel || sel.has(x.id) ? 'checked' : ''}></label><button class="inv-card ${cls}" data-go="sale/${x.id}">
         <span class="inv-av ${x.customer ? '' : 'anon'}">${x.customer ? esc(initials(x.customer)) : X.inv}</span>
         <span class="inv-main">
           <span class="inv-top"><b class="inv-who">${esc(who)}</b><span class="inv-no" dir="ltr">${esc(x.number || '—')}</span></span>
           <span class="inv-items">${x.items.length ? x.items.map(esc).join('، ') + (x.lines > x.items.length ? ` <em>+${int(x.lines - x.items.length)}</em>` : '') : '—'}</span>
           <span class="inv-meta"><span>🕒 ${kwTime(x.at)}</span><span>${int(x.count)} قطعة</span>${x.who ? `<span>👤 ${esc(x.who)}</span>` : ''}${meths}</span>
         </span>
-        <span class="inv-end"><b>${money(x.total)}</b><small>د.ك</small><span class="inv-st ${cls}">${lbl}</span></span>
-      </button>`;
+        <span class="inv-end"><b>${money(x.total)}</b><small>د.ك</small><span class="inv-st ${cls}">${lbl}</span>${'profit' in x && x.status === 'completed' ? `<span class="inv-pf ${x.profit < 0 ? 'neg' : ''}">ربح ${money(x.profit)}</span>` : ''}</span>
+      </button></div>`;
     };
     function sumBox(m) {
       if (!m) return;
@@ -70,11 +75,45 @@
         <div class="kpi inv-k1"><span>المبيعات</span><b>${money(m.total)}</b><small>د.ك · بعد المرتجع</small></div>
         <div class="kpi"><span>عدد الفواتير</span><b>${int(m.count)}</b><small>${m.voids ? int(m.voids) + ' ملغاة' : 'بدون ملغاة'}</small></div>
         <div class="kpi"><span>متوسط الفاتورة</span><b>${money(m.average)}</b><small>د.ك</small></div>
-        <div class="kpi ${m.due > 0 ? 'bad' : 'good'}"><span>آجل غير محصّل</span><b>${money(m.due)}</b><small>د.ك</small></div>`;
+        ${'profit' in m ? `<div class="kpi ${m.profit < 0 ? 'bad' : 'good'}"><span>الأرباح</span><b>${money(m.profit)}</b><small>د.ك · المبيعات − التكلفة</small></div>` : ''}
+        <div class="kpi ${m.due > 0 ? 'bad' : 'good'}"><span>مستحق على العملاء</span><b>${money(m.due)}</b><small>د.ك · غير مدفوع</small></div>`;
+      $('[data-sum]', v).classList.toggle('n5', 'profit' in m);
     }
+    const net = x => x.status === 'completed' ? x.total - x.refunded : 0;
+    function selBar() {
+      const bar = $('[data-selbar]', v);
+      $('[data-all]', v).checked = allSel;
+      if (!allSel && !sel.size) { bar.hidden = true; return; }
+      let n, tot, pf;
+      if (allSel) { n = summary?.count || 0; tot = summary?.total || 0; pf = summary?.profit; }
+      else {
+        const xs = [...sel.values()].filter(x => x.status === 'completed');
+        n = xs.length; tot = xs.reduce((a, x) => a + net(x), 0);
+        pf = xs.every(x => 'profit' in x) ? xs.reduce((a, x) => a + x.profit, 0) : undefined;
+      }
+      bar.hidden = false;
+      bar.innerHTML = `<span class="sb-n"><b>${int(n)}</b> ${allSel ? 'فاتورة (كل الفلتر)' : 'فاتورة محددة'}</span>
+        <span class="sb-k"><small>المبيعات</small><b>${money(tot)}</b></span>
+        ${pf !== undefined ? `<span class="sb-k ${pf < 0 ? 'neg' : 'pos'}"><small>الأرباح</small><b>${money(pf)}</b></span>` : ''}
+        <button class="btn o sm" data-unsel>إلغاء التحديد</button>`;
+      $('[data-unsel]', bar).onclick = () => { allSel = false; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = false); selBar(); };
+    }
+    list.addEventListener('change', e => {
+      const c = e.target.closest('[data-ck]');
+      if (!c) return;
+      const id = +c.dataset.ck;
+      if (allSel && !c.checked) {   // من «الكل» إلى تحديد يدوي للمحمّل عدا هذه
+        allSel = false;
+        rows.forEach((x, k) => k !== id && sel.set(k, x));
+      } else if (c.checked) sel.set(id, rows.get(id));
+      else sel.delete(id);
+      selBar();
+    });
+    $('[data-all]', v).onchange = e => { allSel = e.target.checked; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = allSel); selBar(); };
     function append(sales) {
       let box = $('.inv-days', list);
       for (const x of sales) {
+        rows.set(x.id, x);
         const d = kwDay(x.at);
         if (d !== lastDay) {
           lastDay = d;
@@ -90,9 +129,10 @@
     async function load(more) {
       if (!more) { page = 1; lastDay = null; }
       const r = periodRange(period);
-      const d = await Api.get('sales?' + qs({ q, page, status: status === 'void' ? 'void' : '', due: status === 'due' ? 1 : '', from: r.from, to: r.to }));
+      const d = await Api.get('sales?' + qs({ q, page, status: status === 'void' ? 'void' : '', pay: ['paid', 'due', 'cod'].includes(status) ? status : '', from: r.from, to: r.to }));
       if (!alive()) return;
       if (!more) {
+        summary = d.summary; rows.clear(); sel.clear(); allSel = false; selBar();
         sumBox(d.summary);
         list.innerHTML = d.sales.length ? '<div class="inv-days"></div>' : emptyState(q ? 'لا توجد فواتير مطابقة للبحث.' : 'لا توجد فواتير في هذه الفترة.', X.inv);
       }
@@ -128,7 +168,7 @@
           : `<span class="inv-av anon">${X.users}</span><span class="tx"><b>عميل نقدي</b><small>بدون بيانات عميل</small></span>`}</div>
         <div class="card inv-money">
           <div><span>المدفوع</span><b>${money(s.paid)}</b></div>
-          ${s.due > 0 ? `<div class="neg"><span>المتبقي (آجل)</span><b>${money(s.due)}</b></div>` : ''}
+          ${s.due > 0 ? `<div class="neg"><span>مستحق على العميل${s.payments.some(p => p.method === 'cod') ? ' (عند الاستلام)' : ''}</span><b>${money(s.due)}</b></div>` : ''}
           ${s.change > 0 ? `<div><span>الباقي للعميل</span><b>${money(s.change)}</b></div>` : ''}
           ${sees ? `<div class="${profit < 0 ? 'neg' : 'pos'}"><span>الربح</span><b>${money(profit)}</b></div>` : ''}
         </div>
@@ -145,15 +185,21 @@
       <div class="actbar wrap">
         ${s.receipt_url ? `<button class="btn o" data-print>${I.print} طباعة</button><a class="btn o" href="${esc(s.receipt_url)}/pdf" target="_blank">PDF</a><button class="btn o" data-wa>${X.wa} واتساب</button>` : ''}
         ${s.status === 'completed' && P.repeatSale ? '<button class="btn o" data-rep>تكرار الفاتورة</button>' : ''}
-        ${s.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button>' : ''}
+        ${s.due > 0 ? `<button class="btn g" data-pay>${s.payments.some(p => p.method === 'cod') ? 'تحصيل (استلم العميل ودفع)' : 'تحصيل الآجل'}</button>` : ''}
         ${s.status === 'completed' && P.returnSale && s.items.some(i => i.qty > i.returned_qty) ? '<button class="btn o" data-ret>مرتجع</button>' : ''}
         ${s.status === 'completed' ? '<button class="btn d" data-void>إلغاء الفاتورة</button>' : ''}
+        ${S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-del>حذف نهائي</button>' : ''}
       </div>`;
     $('[data-print]', v)?.addEventListener('click', () => P.printReceipt(s));
     $('[data-wa]', v)?.addEventListener('click', e => busy(e.currentTarget, () => P.sendWa(s.id, s.customer?.phone || null)));
     $('[data-rep]', v)?.addEventListener('click', () => P.repeatSale(s));
     $('[data-ret]', v)?.addEventListener('click', () => P.returnSale(s, () => go('sale/' + s.id)));
     $('[data-pay]', v)?.addEventListener('click', () => payDebt(s, () => go('sale/' + s.id)));
+    $('[data-del]', v)?.addEventListener('click', async () => {
+      const ok = await confirmBox(`حذف الفاتورة <b dir="ltr">${esc(s.number || '')}</b> نهائياً من جذورها؟<br><br>تُحذف الفاتورة وأصنافها ومدفوعاتها وقيودها وحركات المخزون الخاصة بها، وترجع الكميات للمخزون كأنها لم تُبع.<br><b>لا يمكن التراجع.</b>`, 'حذف نهائي', true);
+      if (!ok) return;
+      try { const r = await Api.del('sales/' + s.id); toast(r.message, 'ok'); go('sales'); } catch (er) { fail(er); }
+    });
     $('[data-void]', v)?.addEventListener('click', () => {
       const sh = sheet({ title: 'إلغاء الفاتورة ' + s.number, body: `<form class="f"><p>تُرجع البضاعة للمخزون، ويُسجَّل المبلغ المدفوع كمرتجع من نفس طريقة الدفع. يحتاج صلاحية مشرف.</p>${fl('السبب (إلزامي)', '<input name="reason" required minlength="3" maxlength="300">')}</form>`, foot: '<button class="btn d" data-ok>إلغاء الفاتورة</button>' });
       $('[data-ok]', sh.el).onclick = e => busy(e.target, async () => {
