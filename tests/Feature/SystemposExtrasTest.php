@@ -65,11 +65,9 @@ class SystemposExtrasTest extends TestCase
     {
         $v = $this->variant();
         $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'customer' => ['phone' => '55577788', 'name' => 'يوسف'], 'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated();
-        $this->postJson(self::API.'/repairs', ['customer' => ['phone' => '55577788'], 'device' => 'سماعة قديمة', 'problem' => 'صوت'])->assertCreated();
         $keys = fn ($q) => array_column($this->getJson(self::API.'/search?q='.urlencode($q))->assertOk()->json('groups'), 'key');
         $this->assertContains('products', $keys('سماعة'));
-        $this->assertContains('repairs', $keys('سماعة'));
-        $this->assertEqualsCanonicalizing(['sales', 'customers', 'repairs'], $keys('77788'));
+        $this->assertEqualsCanonicalizing(['sales', 'customers'], $keys('77788'));
         $this->assertContains('products', $keys('2009998887776'));
         $this->assertSame([], $this->getJson(self::API.'/search?q=x')->json('groups'));
         $this->getJson(self::API.'/sell/lookup?variant_id='.$v)->assertOk()->assertJsonPath('product.variant_id', $v);

@@ -16,7 +16,6 @@ class Money
         'owner_withdraw' => 'سحب المالك', 'owner_deposit' => 'إيداع المالك (رأس مال)',
         'transfer_in' => 'تحويل داخل', 'transfer_out' => 'تحويل خارج', 'online_order' => 'طلب أونلاين',
         'courier' => 'تسوية مندوب', 'cash_in' => 'إدخال للدرج', 'cash_out' => 'سحب من الدرج', 'adjustment' => 'تسوية',
-        'repair' => 'صيانة',
     ];
 
     public const KINDS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'bank' => 'بنك', 'wallet' => 'محفظة', 'other' => 'أخرى'];

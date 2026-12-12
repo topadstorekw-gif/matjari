@@ -496,7 +496,6 @@
         ${fl('تذكير الآجل', `<textarea name="wa.debt">${esc(c.wa.debt)}</textarea>`, '{name} {amount} {store}')}
         ${fl('جاهز للاستلام', `<textarea name="wa.ready">${esc(c.wa.ready)}</textarea>`, '{name} {number} {store}')}
         ${fl('المندوب في الطريق', `<textarea name="wa.courier">${esc(c.wa.courier)}</textarea>`, '{name} {number} {courier} {amount}')}
-        ${fl('حالة الصيانة', `<textarea name="wa.repair">${esc(c.wa.repair)}</textarea>`, '{name} {device} {number} {status} {store}')}
         ${fl('وصل المنتج المطلوب', `<textarea name="wa.arrived">${esc(c.wa.arrived)}</textarea>`, '{name} {product} {store}')}</div>
       ${S.boot.admin.role === 'owner' ? `<div class="card"><h3>🔒 قفل الشهر</h3>${fl('قفل العمليات حتى نهاية شهر', `<input type="month" name="locked_until" value="${c.locked_until ? c.locked_until.slice(0, 7) : ''}">`, 'بعد القفل لا يمكن تعديل أو حذف المصاريف والفواتير والدفعات في الأشهر المقفلة. للمالك فقط.')}</div>` : ''}
       <div class="actbar"><button class="btn" type="submit">حفظ الإعدادات</button></div></form>`;

@@ -112,7 +112,7 @@
       if (!more) page = 1;
       const d = await Api.get('customers?' + qs({ q, due: due ? 1 : '', page }));
       if (!alive()) return;
-      const html = d.customers.map(c => `<button class="li" data-go="customer/${c.id}"><span class="th">${esc((c.name || '؟').charAt(0))}</span><span class="tx"><b>${esc(c.name || 'بدون اسم')} ${c.linked ? '<span class="badge b">حساب متجر</span>' : ''}</b>
+      const html = d.customers.map(c => `<button class="li" data-go="customer/${c.id}"><span class="th">${esc((c.name || '؟').charAt(0))}</span><span class="tx"><b>${esc(c.name || 'بدون اسم')}</b>
         <small><span dir="ltr">+${esc(c.phone)}</span><span>${int(c.count)} فاتورة</span>${c.last ? `<span>${dt(c.last)}</span>` : ''}</small></span>
         <span class="end">${c.due > 0 ? `<b class="neg">${money(c.due)}</b><small>آجل</small>` : `<b>${money(c.spent)}</b><small>مشتريات</small>`}</span></button>`).join('');
       if (!more) list.innerHTML = `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} عميل${d.due_total > 0 ? ` · مجموع الآجل <b class="neg">${money(d.due_total)}</b> د.ك` : ''}</div>` + (d.customers.length ? `<div class="list">${html}</div>` : emptyState('لا يوجد عملاء بعد. يُضاف العميل تلقائياً عند كتابة رقمه في البيع.', X.users));
@@ -140,15 +140,14 @@
     topBtn(`${I.edit}<span>تعديل</span>`, () => customerForm(c, () => go('customer/' + id)));
     v.innerHTML = `<div class="grid">
         <div class="kpi ${c.due > 0 ? 'bad' : ''}"><span>عليه آجل</span><b>${money(c.due)}</b><small>د.ك</small></div>
-        <div class="kpi"><span>إجمالي المشتريات</span><b>${money(c.total_spent)}</b><small>محل + أونلاين</small></div>
+        <div class="kpi"><span>إجمالي المشتريات</span><b>${money(c.total_spent)}</b><small>د.ك</small></div>
         <div class="kpi"><span>المحل</span><b>${int(c.pos.count)}</b><small>${money(c.pos.total)} د.ك</small></div>
-        <div class="kpi"><span>أونلاين</span><b>${int(c.online.count)}</b><small>${money(c.online.total)} د.ك</small></div></div>
+        <div class="kpi"><span>آخر شراء</span><b>${c.pos.last ? dt(c.pos.last) : '—'}</b><small>&nbsp;</small></div></div>
       <div class="card" style="margin-top:12px"><div class="kv"><div><span>الجوال</span><b dir="ltr"><a href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a></b></div>${c.email ? `<div><span>البريد</span><b>${esc(c.email)}</b></div>` : ''}
-        ${c.account ? `<div><span>حساب المتجر</span><b>${esc(c.account.name || '')} — منذ ${dt(c.account.since)}</b></div>` : ''}${c.open_orders.count ? `<div><span>حجوزات/طلبات مفتوحة</span><b>${int(c.open_orders.count)} (مدفوع ${money(c.open_orders.paid)})</b></div>` : ''}
+        ${c.open_orders.count ? `<div><span>حجوزات/طلبات مفتوحة</span><b>${int(c.open_orders.count)} (مدفوع ${money(c.open_orders.paid)})</b></div>` : ''}
         ${c.notes ? `<div><span>ملاحظات</span><b>${esc(c.notes)}</b></div>` : ''}</div></div>
       <div class="actbar wrap">${c.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button><button class="btn o" data-remind>تذكير واتساب</button>' : ''}<button class="btn o" data-st>كشف الحساب</button><a class="btn o" href="https://wa.me/${esc(c.phone)}" target="_blank">${X.wa} محادثة</a></div>
       <div class="sec-t">فواتير المحل</div>${c.sales.length ? `<div class="list">${c.sales.map(s => `<button class="li" data-go="sale/${s.id}"><span class="tx"><b>${esc(s.number || '—')} ${s.status !== 'completed' ? badge(s.status) : ''}</b><small><span>${dt(s.at)}</span>${s.kind !== 'sale' ? `<span>${esc(s.kind_label)}</span>` : ''}</small></span><span class="end"><b>${money(s.total)}</b>${s.due > 0 ? `<small class="neg">آجل ${money(s.due)}</small>` : ''}</span></button>`).join('')}</div>` : '<p class="muted small">لا توجد.</p>'}
-      ${c.orders.length ? `<div class="sec-t">طلبات الموقع والتطبيق</div><div class="list">${c.orders.map(o => `<a class="li" href="/dashboard#orders/${o.id}" target="_blank"><span class="tx"><b>#${esc(o.number)}</b><small><span>${dt(o.at)}</span><span>${esc(o.status)}</span></small></span><span class="end"><b>${money(o.total)}</b></span></a>`).join('')}</div>` : ''}
       ${c.products.length ? `<div class="sec-t">ماذا يشتري</div><div class="chips">${c.products.map(p => `<span class="chip">${esc(p.name)} × ${int(p.qty)}</span>`).join('')}</div>` : ''}`;
     $('[data-pay]', v)?.addEventListener('click', () => {
       const s = sheet({ title: 'تحصيل آجل ' + (c.name || ''), body: `<form class="f"><div class="pay-total"><span>المستحق</span><b>${money(c.due)}</b><small>د.ك</small></div>

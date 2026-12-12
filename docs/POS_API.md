@@ -211,7 +211,7 @@
 ## العملاء والآجل
 | الطلب | الوصف |
 |---|---|
-| `GET customers/lookup?phone=` | `{customer}` (ملف موحّد: المحل + الأونلاين + الآجل) أو `{suggest}` من حساب المتجر/الطلبات |
+| `GET customers/lookup?phone=` | `{customer}` (مشتريات المحل والآجل فقط) أو `{customer: null}`. عملاء المحل منفصلون تماماً عن حسابات المتجر وطلبات الموقع |
 | `GET customers?q=&due=1&page=` | القائمة مع `due` و`due_total` |
 | `POST customers {id?, phone, name?, email?, notes?}` | حفظ |
 | `GET customers/{id}` | الملف + `sales`, `orders`, `products` |
@@ -308,7 +308,7 @@
 `discounts[] {number, cashier, list_total, total, off, pct, reason}`, `below[] {… items[{name, price, cost}], loss}`, `totals`.
 التصدير: `&format=csv|pdf&tab=cashiers|voids|discounts|below`.
 
-## المرحلة 7: التوصيل والصيانة
+## المرحلة 7: التوصيل
 | الطريقة | المسار | الجسم / الرد |
 |---|---|---|
 | GET | `deliveries?date=YYYY-MM-DD&courier_id=&area=` | طلبات التوصيل المفتوحة مرتبة بالمنطقة ثم الموعد: `orders[] {id, number, customer, phone, address, area, slot, date, late, today, total, left, status waiting|ready|out, courier}`, `areas[]`, `couriers[]` |
@@ -317,19 +317,13 @@
 | POST | `sales/{id}/proof` (multipart) | `name`, `photo`, `signature` ← `proof {name, photo, signature, at}` |
 | POST | `sales/{id}/deliver` | يقبل أيضاً `courier_cash: true` ← الكاش يُسجَّل بطريقة `courier` حتى التسوية |
 | POST | `couriers/{id}/settle` (مالك/مدير) | `{amount, note}` ← `expected, amount, diff` (حركة `courier` في حساب الكاش؛ العجز تنبيه `courier_short`) |
-| GET | `repairs?status=open|all|<status>&q=&page=` | `repairs[]`, `counts`, `statuses` |
-| POST | `repairs` | `{customer{phone*, name}, device*, problem*, serial, accessories, passcode, estimate, due_date, technician, note, deposit{method, amount}, notify}` |
-| GET/PUT | `repairs/{id}` | التفاصيل + `logs[]` + `wa_text` / تعديل (`price`, `parts_cost` للمالك والمدير…) |
-| POST | `repairs/{id}/status` | `{status: received|checking|waiting_parts|repairing|ready|delivered|cancelled, note, price, payment{method, amount}, notify}` |
-| POST | `repairs/{id}/pay` | `{method, amount}` |
 
 - `sales` بنوع `delivery` يقبل `due_date` = يوم التوصيل. الفاتورة ترجع `out_at` و `proof`.
-- `reports/profit` يرجع `repairs {count, revenue, cost, profit}` (الصيانة المسلّمة تدخل المبيعات والتكلفة).
 
 ## المرحلة 8: البحث والمرتجع
 | الطريقة | المسار | الجسم / الرد |
 |---|---|---|
-| GET | `search?q=` | `groups[] {key: products|sales|orders|customers|repairs|serials|suppliers|purchases, label, items[] {title, sub, amount?, at?, href}}` (الكاشير بالـ PIN لا يرى الطلبات والموردين والمشتريات) |
+| GET | `search?q=` | `groups[] {key: products|sales|orders|customers|serials|suppliers|purchases, label, items[] {title, sub, amount?, at?, href}}` (الكاشير بالـ PIN لا يرى الطلبات والموردين والمشتريات) |
 | POST | `search/image` (multipart `image`) | `products[] {product_id, variant_id, name, price, stock, image, score 0–100}` |
 | GET | `sell/lookup?variant_id=` | صف المنتج للبيع (لإضافته للفاتورة) |
 | POST | `sales/{id}/return` | `{items:[{item_id, qty, damaged}], method: cash|knet|card|bank|link, reason}` ← `amount, refund, from_due, damaged_loss, sale` |

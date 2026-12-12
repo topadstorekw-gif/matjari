@@ -9,32 +9,20 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** عملاء المحل: جوال العميل يجلب بياناته (190)، ملف موحّد مع طلبات الموقع (87)، الآجل وكشف الحساب والتذكير (60) */
+/** عملاء المحل والآجل: جوال العميل يجلب بياناته (190)، الآجل وكشف الحساب والتذكير (60).
+ * منفصلون تماماً عن عملاء المتجر المسجّلين (جدول customers) وعن طلبات الموقع. */
 class CustomerController extends Base
 {
-    /** طلبات المتجر لنفس الجوال (حسابه أو الطلبات بدون حساب) */
-    private function onlineOrders(string $phone, ?int $customerId)
-    {
-        $local = substr($phone, -8);
-
-        return DB::table('orders')->where(fn ($q) => $q->where('customer_phone', 'like', '%'.$local)->when($customerId, fn ($w) => $w->orWhere('customer_id', $customerId)));
-    }
-
-    /** ملخص العميل الموحّد (المحل + الموقع + التطبيق) */
+    /** ملخص عميل المحل (مشتريات المحل فقط) */
     private function profile(object $c, bool $full = false): array
     {
         $sales = DB::table('pos_sales')->where('customer_id', $c->id)->where('status', 'completed');
         $s = (clone $sales)->selectRaw('COUNT(*) as n, COALESCE(SUM(total - refunded),0) as t, COALESCE(SUM(GREATEST(total - refunded - paid,0)),0) as due, MAX(completed_at) as last')->first();
-        $on = $this->onlineOrders($c->phone, $c->customer_id)->whereNotIn('status', ['cancelled', 'refunded']);
-        $o = (clone $on)->selectRaw('COUNT(*) as n, COALESCE(SUM(total),0) as t, MAX(created_at) as last')->first();
-        $acc = $c->customer_id ? DB::table('customers')->where('id', $c->customer_id)->first(['id', 'full_name', 'email', 'created_at']) : null;
         $open = DB::table('pos_sales')->where('customer_id', $c->id)->where('status', 'open')->selectRaw('COUNT(*) as n, COALESCE(SUM(paid),0) as p')->first();
         $out = [
             'id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'email' => $c->email, 'notes' => $c->notes, 'created_at' => $c->created_at,
-            'account' => $acc ? ['id' => $acc->id, 'name' => $acc->full_name, 'email' => $acc->email, 'since' => $acc->created_at] : null,
             'pos' => ['count' => (int) $s->n, 'total' => round((float) $s->t, 3), 'last' => $s->last],
-            'online' => ['count' => (int) $o->n, 'total' => round((float) $o->t, 3), 'last' => $o->last],
-            'total_spent' => round((float) $s->t + (float) $o->t, 3),
+            'total_spent' => round((float) $s->t, 3),
             'due' => round((float) $s->due, 3),
             'open_orders' => ['count' => (int) $open->n, 'paid' => round((float) $open->p, 3)],
         ];
@@ -43,8 +31,6 @@ class CustomerController extends Base
                 ->get(['id', 'number', 'status', 'kind', 'total', 'paid', 'refunded', 'completed_at', 'created_at'])
                 ->map(fn ($r) => ['id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'kind' => $r->kind, 'kind_label' => Sales::KINDS[$r->kind] ?? $r->kind,
                     'total' => (float) $r->total, 'due' => $r->status === 'completed' ? round(max(0, $r->total - $r->refunded - $r->paid), 3) : 0, 'at' => $r->completed_at ?: $r->created_at]);
-            $out['orders'] = $this->onlineOrders($c->phone, $c->customer_id)->orderByDesc('id')->limit(30)->get(['id', 'order_number', 'status', 'total', 'created_at'])
-                ->map(fn ($r) => ['id' => $r->id, 'number' => $r->order_number, 'status' => $r->status, 'total' => (float) $r->total, 'at' => $r->created_at]);
             // آخر المنتجات التي اشتراها
             $out['products'] = DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')->where('s.customer_id', $c->id)->where('s.status', 'completed')
                 ->groupBy('i.product_id')->selectRaw('i.product_id, MAX(i.name) as name, SUM(i.qty) as qty, MAX(s.completed_at) as last')->orderByDesc('last')->limit(12)->get();
@@ -64,15 +50,8 @@ class CustomerController extends Base
         if ($c) {
             return response()->json(['customer' => $this->profile($c)]);
         }
-        // غير موجود في المحل: نبحث في حسابات المتجر وطلباته
-        $acc = Sales::storeAccount($ph);
-        $last = DB::table('orders')->where('customer_phone', 'like', '%'.substr($ph, -8))->orderByDesc('id')->first(['customer_name', 'customer_email']);
-        $o = DB::table('orders')->where('customer_phone', 'like', '%'.substr($ph, -8))->whereNotIn('status', ['cancelled', 'refunded'])->selectRaw('COUNT(*) as n, COALESCE(SUM(total),0) as t')->first();
 
-        return response()->json(['customer' => null, 'suggest' => ($acc || $last) ? [
-            'phone' => $ph, 'name' => $acc->full_name ?? $last->customer_name ?? null, 'email' => $acc->email ?? $last->customer_email ?? null,
-            'account' => (bool) $acc, 'online' => ['count' => (int) $o->n, 'total' => round((float) $o->t, 3)],
-        ] : null]);
+        return response()->json(['customer' => null]);
     }
 
     /** GET systempos/customers?q=&due=1&page= */
@@ -92,7 +71,7 @@ class CustomerController extends Base
         $rows = $q->orderByDesc($request->boolean('due') ? 'd.due' : 'c.updated_at')->forPage($page, 40)->get(['c.*', 'd.due', 'd.spent', 'd.n', 'd.last']);
 
         return response()->json(['customers' => $rows->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'due' => round((float) $c->due, 3),
-            'spent' => round((float) $c->spent, 3), 'count' => (int) $c->n, 'last' => $c->last, 'linked' => (bool) $c->customer_id]),
+            'spent' => round((float) $c->spent, 3), 'count' => (int) $c->n, 'last' => $c->last]),
             'total' => $total, 'due_total' => round($sumDue, 3), 'page' => $page, 'pages' => max(1, (int) ceil($total / 40))]);
     }
 

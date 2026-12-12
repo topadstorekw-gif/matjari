@@ -330,14 +330,10 @@
         if (r.customer) {
           prof = r.customer;
           if (!f.name.value) f.name.value = prof.name || '';
-          info.innerHTML = `<div class="card mini"><b>${esc(prof.name || 'عميل')}</b> ${prof.account ? '<span class="badge b">حساب في المتجر</span>' : ''}
-            <div class="kv"><div><span>مشتريات المحل</span><b>${int(prof.pos.count)} · ${money(prof.pos.total)}</b></div><div><span>طلبات أونلاين</span><b>${int(prof.online.count)} · ${money(prof.online.total)}</b></div>
+          info.innerHTML = `<div class="card mini"><b>${esc(prof.name || 'عميل')}</b>
+            <div class="kv"><div><span>مشتريات المحل</span><b>${int(prof.pos.count)} · ${money(prof.pos.total)}</b></div>
             ${prof.due > 0 ? `<div><span>عليه آجل</span><b class="neg">${money(prof.due)}</b></div>` : ''}${prof.open_orders.count ? `<div><span>طلبات/حجوزات مفتوحة</span><b>${int(prof.open_orders.count)}</b></div>` : ''}</div>
             ${prof.notes ? `<p class="small muted">${esc(prof.notes)}</p>` : ''}</div>`;
-        } else if (r.suggest) {
-          prof = null;
-          if (!f.name.value && r.suggest.name) f.name.value = r.suggest.name;
-          info.innerHTML = `<div class="card mini"><b>عميل جديد في المحل</b> ${r.suggest.account ? '<span class="badge b">له حساب في المتجر</span>' : ''}<div class="small muted">طلبات أونلاين: ${int(r.suggest.online.count)} · ${money(r.suggest.online.total)} د.ك</div></div>`;
         } else { prof = null; info.innerHTML = '<p class="small muted">عميل جديد — سيُحفظ مع الفاتورة.</p>'; }
       } catch (e) { info.innerHTML = ''; }
     }, 300);

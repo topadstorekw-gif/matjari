@@ -20,7 +20,7 @@ class PosCashier
 {
     private const OPEN = ['boot', 'pin/login', 'pin/status', 'pin/logout'];
 
-    private const CASHIER = ['sell', 'sales', 'customers', 'shifts', 'pin', 'boot', 'products/lookup', 'repairs', 'pickups', 'search'];
+    private const CASHIER = ['sell', 'sales', 'customers', 'shifts', 'pin', 'boot', 'products/lookup', 'pickups', 'search'];
 
     public function handle(Request $request, Closure $next): Response
     {

@@ -92,7 +92,7 @@
   21 الضمان، 22 تاريخ الانتهاء، 30 شبكة المقاسات والألوان، 168 جرد مفاجئ لقسم، 198 الكمية المحجوزة، 197 «باقي 2 فقط» في المتجر.
 - 6: 120 مبيعات كل كاشير، 121 الملغية والمعدّلة، 122 بيع بأقل من السعر، 166 قفل الشهر (تم في الإعدادات)، 106 ميزانية المصاريف (تمت).
 - 7: 138 المناديب + صفحة المندوب، 139 تسوية كاش المندوب، 141 «المندوب في الطريق» واتساب، 142 إثبات التسليم، 140 ترتيب حسب المنطقة،
-  157 التوصيل بموعد، 99 حالات الصيانة + واتساب.
+  157 التوصيل بموعد، (99 الصيانة حُذفت بطلب المالك).
 - 8: 178 بحث شامل، 34 اختصارات لوحة المفاتيح (جزئياً في البيع: F2 F4 F8 F9)، 39 تكرار فاتورة (تم)، 40 ملء الشاشة، 76 المرتجع التالف
   (يحتاج شاشة مرتجع: `P.returnSale` غير موجودة بعد)، 46 الوضع الليلي (اللوحة فيها)، 43 شاشة العميل، 44 البحث بالصورة.
 
@@ -115,6 +115,6 @@
 
 - ✅ #9 محرر المنتجات + الطلبات الموحدة (8713410, 2894142).
 - ✅ المرحلة 5 (migration 2026_12_30_000001_systempos_phase5، js/pos/stock.js، StockController، اختبار SystemposStockTest). التالي: المراحل 6–8.
-- ✅ المرحلة 6 (reports/control، js/pos/control.js، اختبار SystemposControlTest). التالي: المرحلة 7 (المناديب والصيانة).
-- ✅ المرحلة 7 (migration systempos_phase7، DeliveryController، RepairController، js/pos/delivery.js، اختبار SystemposDeliveryTest). التالي: المرحلة 8.
+- ✅ المرحلة 6 (reports/control، js/pos/control.js، اختبار SystemposControlTest). التالي: المرحلة 7 (المناديب).
+- ✅ المرحلة 7 (migration systempos_phase7، DeliveryController، js/pos/delivery.js، اختبار SystemposDeliveryTest). التالي: المرحلة 8.
 - ✅ المرحلة 8 (SearchController، ImageSearch، Sales::returnItems، js/pos/extras.js، اختبار SystemposExtrasTest). **كل المراحل 1–8 مكتملة.**

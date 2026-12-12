@@ -55,7 +55,6 @@ class PosConfig
         // واتساب
         'wa' => [
             'debt' => "مرحباً {name}\nنذكّرك بالمبلغ المستحق لدى {store}: {amount} د.ك\nشكراً لك",
-            'repair' => "مرحباً {name}\nجهازك ({device}) رقم {number}: {status}\n{store}",
             'courier' => "مرحباً {name}\nطلبك رقم {number} مع المندوب {courier} في الطريق إليك 🚚\nالمبلغ المطلوب: {amount} د.ك",
             'ready' => "مرحباً {name}\nطلبك رقم {number} جاهز للاستلام من المحل ✅\n{store}",
             'arrived' => "مرحباً {name}\nوصل المنتج الذي طلبته: {product}\n{store}",

@@ -90,7 +90,7 @@ class Sales
         }
     }
 
-    /** يجد عميل المحل بالجوال أو ينشئه (190) ويربطه بحساب المتجر إن وُجد */
+    /** يجد عميل المحل بالجوال أو ينشئه (190). عملاء المحل منفصلون تماماً عن حسابات المتجر (customers) */
     public static function customer(?string $phone, ?string $name = null): ?object
     {
         $ph = self::phone($phone);
@@ -100,9 +100,7 @@ class Sales
         $c = DB::table('pos_customers')->where('phone', $ph)->first();
         $name = $name !== null ? trim($name) : null;
         if (! $c) {
-            $acc = self::storeAccount($ph);
-            $id = DB::table('pos_customers')->insertGetId(['phone' => $ph, 'name' => $name ?: ($acc->full_name ?? null), 'email' => $acc->email ?? null,
-                'customer_id' => $acc->id ?? null, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('pos_customers')->insertGetId(['phone' => $ph, 'name' => $name ?: null, 'created_at' => now(), 'updated_at' => now()]);
 
             return DB::table('pos_customers')->find($id);
         }
@@ -112,19 +110,6 @@ class Sales
         }
 
         return $c;
-    }
-
-    /** حساب المتجر لنفس الجوال (customers: الدولة + الرقم المحلي) */
-    public static function storeAccount(string $intl): ?object
-    {
-        $dials = DB::table('countries')->pluck('code', 'dial_code');
-        foreach ($dials as $dial => $code) {
-            if (str_starts_with($intl, (string) $dial)) {
-                return DB::table('customers')->where('phone_country', $code)->where('phone', substr($intl, strlen((string) $dial)))->first();
-            }
-        }
-
-        return null;
     }
 
     /** الوردية المفتوحة لنقطة البيع (تُفتح تلقائياً برصيد 0 إن لم توجد) */

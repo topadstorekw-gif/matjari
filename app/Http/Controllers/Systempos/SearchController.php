@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SearchController extends Base
 {
-    /** GET systempos/search?q= — منتجات، فواتير المحل، طلبات الموقع، عملاء، صيانة، أرقام تسلسلية، موردين، مشتريات */
+    /** GET systempos/search?q= — منتجات، فواتير المحل، طلبات الموقع، عملاء، أرقام تسلسلية، موردين، مشتريات */
     public function search(Request $request): JsonResponse
     {
         $q = trim(mb_substr((string) $request->query('q'), 0, 80));
@@ -50,10 +50,6 @@ class SearchController extends Base
         $cust = DB::table('pos_customers')->where(fn ($w) => $w->where('name', 'like', $like)->when($phone, fn ($x) => $x->orWhere('phone', 'like', $phone)))
             ->orderByDesc('id')->limit(6)->get(['id', 'name', 'phone']);
         $g[] = ['key' => 'customers', 'label' => 'عملاء المحل', 'items' => $cust->map(fn ($r) => ['title' => $r->name ?: 'عميل', 'sub' => '+'.$r->phone, 'href' => '#pos/customer/'.$r->id])];
-
-        $rep = DB::table('pos_repairs')->where(fn ($w) => $w->where('number', 'like', $like)->orWhere('device', 'like', $like)->orWhere('customer_name', 'like', $like)
-            ->orWhere('serial', 'like', $like)->when($phone, fn ($x) => $x->orWhere('customer_phone', 'like', $phone)))->orderByDesc('id')->limit(5)->get(['id', 'number', 'device', 'customer_name', 'status']);
-        $g[] = ['key' => 'repairs', 'label' => 'الصيانة', 'items' => $rep->map(fn ($r) => ['title' => $r->number.' · '.$r->device, 'sub' => ($r->customer_name ?: '').' — '.(RepairController::STATUSES[$r->status] ?? $r->status), 'href' => '#pos/repair/'.$r->id])];
 
         $sn = DB::table('pos_serials as s')->join('products as p', 'p.id', '=', 's.product_id')->where('s.serial', 'like', $like)->limit(5)->get(['s.serial', 's.status', 'p.name_ar']);
         $g[] = ['key' => 'serials', 'label' => 'الأرقام التسلسلية', 'items' => $sn->map(fn ($r) => ['title' => $r->serial, 'sub' => $r->name_ar.' — '.(['in_stock' => 'في المخزون', 'sold' => 'مباع', 'returned' => 'مرتجع'][$r->status] ?? $r->status), 'href' => '#pos/serials/'.rawurlencode($r->serial)])];

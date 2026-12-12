@@ -20,7 +20,6 @@ use App\Http\Controllers\Systempos\OverviewController as Overview;
 use App\Http\Controllers\Systempos\PriceController as Prices;
 use App\Http\Controllers\Systempos\ProductController as Products;
 use App\Http\Controllers\Systempos\PurchaseController as Purchases;
-use App\Http\Controllers\Systempos\RepairController as Repairs;
 use App\Http\Controllers\Systempos\ReportController as Reports;
 use App\Http\Controllers\Systempos\SaleController as Sales;
 use App\Http\Controllers\Systempos\SearchController as Search;
@@ -139,18 +138,12 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('search', [Search::class, 'search'])->middleware('throttle:120,1,possearch2');
     Route::post('search/image', [Search::class, 'image'])->middleware('throttle:20,1,posimg');
 
-    // المرحلة 7: التوصيل (138–142، 157) والصيانة (99)
+    // المرحلة 7: التوصيل (138–142، 157)
     Route::get('deliveries', [Delivery::class, 'index']);
     Route::get('couriers/{id}', [Delivery::class, 'show'])->whereNumber('id');
     Route::post('sales/{id}/out', [Delivery::class, 'out'])->whereNumber('id')->middleware('throttle:30,1,poswa');
     Route::post('sales/{id}/proof', [Delivery::class, 'proof'])->whereNumber('id')->middleware('throttle:30,1,posproof');
     Route::post('couriers/{id}/settle', [Delivery::class, 'settle'])->whereNumber('id')->middleware('admin.role:owner,manager');
-    Route::get('repairs', [Repairs::class, 'index']);
-    Route::post('repairs', [Repairs::class, 'store']);
-    Route::get('repairs/{id}', [Repairs::class, 'show'])->whereNumber('id');
-    Route::put('repairs/{id}', [Repairs::class, 'update'])->whereNumber('id');
-    Route::post('repairs/{id}/status', [Repairs::class, 'status'])->whereNumber('id')->middleware('throttle:60,1,poswa');
-    Route::post('repairs/{id}/pay', [Repairs::class, 'pay'])->whereNumber('id');
 
     // العملاء (87، 190، 60)
     Route::get('customers/lookup', [Customers::class, 'lookup']);

@@ -3,9 +3,13 @@ try { if (localStorage.getItem('mj-nolow') === '1') document.documentElement.cla
 const body = document.body;
 // روابط بدون صفحة (href="#") مثل «الأقسام» و«السلة»: لا تنتقل لأي صفحة.
 // مهم في صفحات المنتج والقسم والعلامة (فيها <base href="/">) حتى لا ترجع للرئيسية
+// وروابط القسم داخل الصفحة (href="#addresses" في حسابي) تبقى في نفس الصفحة وتغيّر الجزء بعد # فقط
 document.addEventListener('click', e => {
-  const a = e.target.closest('a[href="#"]');
-  if (a) e.preventDefault();
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  e.preventDefault();
+  const h = a.getAttribute('href');
+  if (h.length > 1 && location.hash !== h) location.hash = h;
 }, true);
 document.querySelectorAll('[data-open-drawer]').forEach(btn =>
   btn.addEventListener('click', e => { e.preventDefault(); body.classList.add('drawer-open'); })

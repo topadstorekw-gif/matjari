@@ -97,13 +97,8 @@ class Reports
         $byCat = (clone $exp)->groupBy('e.category_id', 'c.name')->selectRaw('e.category_id as id, COALESCE(c.name, "بدون تصنيف") as name, SUM(e.amount) as amount')
             ->orderByDesc('amount')->get()->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'amount' => round((float) $r->amount, 3)]);
 
-        // الصيانة المسلّمة في الفترة (99): السعر إيراد وقطع الغيار تكلفة
-        [$ra, $rb] = self::utc($from, $to);
-        $rep = \Illuminate\Support\Facades\Schema::hasTable('pos_repairs') ? DB::table('pos_repairs')->where('status', 'delivered')->where('delivered_at', '>=', $ra)->where('delivered_at', '<', $rb)
-            ->selectRaw('COUNT(*) as n, COALESCE(SUM(price),0) as revenue, COALESCE(SUM(parts_cost),0) as cost')->first() : (object) ['n' => 0, 'revenue' => 0, 'cost' => 0];
-
-        $revenue = (float) $posRow->revenue + (float) $onRow->revenue + (float) $rep->revenue;
-        $cogs = $posCost + $onCost + (float) $rep->cost;
+        $revenue = (float) $posRow->revenue + (float) $onRow->revenue;
+        $cogs = $posCost + $onCost;
         $gross = $revenue - $cogs;
         $fees = $posFees + $onFees;
         $net = $gross + (float) $onRow->shipping - (float) $onRow->delivery - $fees - $expTotal;
@@ -114,7 +109,6 @@ class Reports
             'pos' => ['count' => (int) $posRow->n, 'revenue' => $r3($posRow->revenue), 'cost' => $r3($posCost), 'profit' => $r3($posRow->revenue - $posCost), 'discount' => $r3($posRow->discount), 'fees' => $r3($posFees)],
             'online' => ['count' => (int) $onRow->n, 'revenue' => $r3($onRow->revenue), 'cost' => $r3($onCost), 'profit' => $r3($onRow->revenue - $onCost),
                 'shipping' => $r3($onRow->shipping), 'delivery_cost' => $r3($onRow->delivery), 'discount' => $r3($onRow->discount), 'fees' => $r3($onFees)],
-            'repairs' => ['count' => (int) $rep->n, 'revenue' => $r3($rep->revenue), 'cost' => $r3($rep->cost), 'profit' => $r3($rep->revenue - $rep->cost)],
             'revenue' => $r3($revenue), 'cogs' => $r3($cogs), 'gross_profit' => $r3($gross),
             'shipping_income' => $r3($onRow->shipping), 'delivery_cost' => $r3($onRow->delivery), 'fees' => $r3($fees),
             'expenses' => $r3($expTotal), 'expenses_by_category' => $byCat,

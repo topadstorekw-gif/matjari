@@ -15,7 +15,7 @@
   أسئلة المنتج، الاستلام من المحل، نافذة إعلانية، تحديث إجباري/صيانة، إحصاءات التطبيق، شاشة لا يوجد إنترنت، إلغاء الطلب، الإرجاع، الحجز المسبق،
   الحد الأدنى للطلب، مراقبة الموقع)، ثم 0.11.1 (شريط أمازون والتخفيضات بالوسط، العلامات تحت الأقسام، نسبة صورة المنتج، حركة زر السلة)،
   ثم 0.11.2 (خط Cairo، الشعار يملأ مربعه، زر إضافة أصفر أمازون 44).
-- **نقطة البيع (SYSTEMPOS سابقاً):** مدموجة داخل لوحة التحكم (`/dashboard#pos/…`، زر «نقطة البيع» في الأعلى). **المراحل 1–8 كلها مكتملة** + فواتير المحل في صفحة الطلبات (with_pos=1) + حقول نقطة البيع في محرر المنتجات — التفاصيل في docs/POS_README.md و docs/POS_API.md. **يحتاج «تحديث الآن»** (migrations systempos_phase5 و systempos_phase7).
+- **نقطة البيع (SYSTEMPOS سابقاً):** مدموجة داخل لوحة التحكم (`/dashboard#pos/…`، زر «نقطة البيع» في الأعلى). **المراحل 1–8 كلها مكتملة** (بدون الصيانة — حُذفت). **عملاء المحل والآجل (pos_customers) منفصلون تماماً عن عملاء المتجر (customers)**: لا ربط ولا جلب بيانات بينهما + فواتير المحل في صفحة الطلبات (with_pos=1) + حقول نقطة البيع في محرر المنتجات — التفاصيل في docs/POS_README.md و docs/POS_API.md. **يحتاج «تحديث الآن»** (migrations systempos_phase5 و systempos_phase7 و remove_repairs_split_customers).
 - **المتجر:** آخر دفعة 92c394b (migration 2026_12_25_000001_questions_returns_preorder، اختبارات 80/80 ناجحة).
   **على المالك رفع التحديث والضغط «تحديث الآن»** وإلا لا تعمل الأسئلة/الإرجاع/الحجز المسبق.
 - **قواعد العمل:** الرد بالعربي ببساطة؛ لا APK/IPA إلا بطلب صريح (commit + push فقط)؛ مع كل تحديث مدخل في أول `resources/changelog.json`
@@ -182,6 +182,6 @@
   pos_price_batches؛ Services\Systempos\Orders + OrderKindsController + PriceController. اختبار SystemposOrdersTest.
   المرحلة 5 (systempos_phase5): أوامر الشراء ordered + PDF /po/{key}، pos_serials (Serial/IMEI)، الضمان، تاريخ الانتهاء، شبكة المقاسات، الجرد المفاجئ — StockController، js/pos/stock.js، اختبار SystemposStockTest.
   المرحلة 6: reports/control (الكاشيرية، الملغاة، أقل من السعر/التكلفة) — js/pos/control.js، اختبار SystemposControlTest.
-  المرحلة 7 (systempos_phase7): التوصيل/المندوب/إثبات التسليم/تسوية الكاش (طريقة courier) + الصيانة pos_repairs — DeliveryController، RepairController، js/pos/delivery.js، اختبار SystemposDeliveryTest.
+  المرحلة 7 (systempos_phase7): التوصيل/المندوب/إثبات التسليم/تسوية الكاش (طريقة courier) — DeliveryController، js/pos/delivery.js. **الصيانة حُذفت بطلب المالك** (migration remove_repairs_split_customers يحذف جداولها)، اختبار SystemposDeliveryTest.
   المرحلة 8: البحث الشامل + بالصورة (ImageSearch)، المرتجع والتالف (Sales::returnItems)، شاشة العميل #pos/display، ملء الشاشة، الاختصارات — js/pos/extras.js، اختبار SystemposExtrasTest.
   **مع كل مرحلة:** حدّث docs/POS_README.md و docs/POS_API.md و changelog.json.

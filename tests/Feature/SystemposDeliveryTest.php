@@ -71,26 +71,33 @@ class SystemposDeliveryTest extends TestCase
         $this->postJson(self::API."/couriers/{$c}/settle", ['amount' => 0])->assertStatus(422);
     }
 
-    public function test_repair_flow_with_whatsapp_payments_and_profit(): void
+    public function test_shop_customers_are_separate_from_store_accounts(): void
     {
-        $r = $this->postJson(self::API.'/repairs', ['customer' => ['phone' => '55598765', 'name' => 'فهد'], 'device' => 'iPhone 13', 'problem' => 'الشاشة مكسورة',
-            'estimate' => 35, 'deposit' => ['method' => 'cash', 'amount' => 10]])->assertCreated();
-        $id = $r->json('repair.id');
-        $r->assertJsonPath('repair.number', 'RP-'.str_pad((string) $id, 5, '0', STR_PAD_LEFT))->assertJsonPath('repair.paid', 10)->assertJsonPath('repair.left', 25);
-        $this->assertStringContainsString('wa.me/96555598765', $r->json('wa_link'));
-        $this->getJson(self::API.'/repairs?q=فهد')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('counts.received', 1);
+        DB::table('currencies')->insertOrIgnore(['code' => 'KWD', 'name_ar' => 'دينار', 'rate_per_kwd' => 1, 'symbol' => 'د.ك', 'decimals' => 3]);
+        DB::table('countries')->insertOrIgnore(['code' => 'KW', 'name_ar' => 'الكويت', 'name_en' => 'Kuwait', 'dial_code' => '965', 'phone_length' => 8, 'phone_pattern' => '^[4569]\\d{7}$', 'currency_code' => 'KWD']);
+        $acc = DB::table('customers')->insertGetId(['full_name' => 'حساب المتجر', 'email' => 'shop@x.com', 'phone_country' => 'KW', 'phone' => '55598765',
+            'password' => bcrypt('x'), 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('orders')->insert(['status' => 'new', 'payment_status' => 'pending', 'payment_method' => 'cod', 'currency_code' => 'KWD', 'exchange_rate' => 1,
+            'subtotal' => 5, 'discount' => 0, 'shipping_fee' => 0, 'total' => 5, 'customer_id' => $acc, 'customer_name' => 'x', 'customer_email' => 'shop@x.com',
+            'customer_phone' => '+96555598765', 'shipping_country' => 'KW', 'shipping_address' => '{}', 'created_at' => now(), 'updated_at' => now()]);
 
-        $this->putJson(self::API."/repairs/{$id}", ['parts_cost' => 12, 'technician' => 'علي'])->assertOk()->assertJsonPath('repair.parts_cost', 12);
-        $x = $this->postJson(self::API."/repairs/{$id}/status", ['status' => 'ready', 'price' => 40])->assertOk()->assertJsonPath('repair.status', 'ready');
-        $this->assertStringContainsString(rawurlencode('30.000'), $x->json('wa_link'));
-        $this->postJson(self::API."/repairs/{$id}/status", ['status' => 'delivered', 'payment' => ['method' => 'knet', 'amount' => 30]])->assertOk()
-            ->assertJsonPath('repair.left', 0)->assertJsonPath('repair.status', 'delivered');
-        $this->postJson(self::API."/repairs/{$id}/status", ['status' => 'ready'])->assertStatus(422);
-        $this->assertEquals(40, (float) DB::table('pos_ledger')->where('type', 'repair')->sum('amount'));
-        $p = $this->getJson(self::API.'/reports/profit')->assertOk();
-        $p->assertJsonPath('repairs.count', 1);
-        $this->assertEquals(28, $p->json('repairs.profit'));
-        $this->assertEquals(40, $p->json('revenue'));
-        $this->assertCount(5, $this->getJson(self::API."/repairs/{$id}")->json('repair.logs'));
+        // الرقم موجود في المتجر فقط: نقطة البيع لا تعرض أي شيء منه
+        $this->getJson(self::API.'/customers/lookup?phone=55598765')->assertOk()->assertExactJson(['customer' => null]);
+
+        $this->postJson(self::API.'/customers', ['phone' => '55598765', 'name' => 'فهد'])->assertOk();
+        $c = DB::table('pos_customers')->where('phone', '96555598765')->first();
+        $this->assertNull($c->customer_id);
+        $this->assertNull($c->email);
+        $prof = $this->getJson(self::API.'/customers/lookup?phone=55598765')->assertOk()->json('customer');
+        $this->assertSame('فهد', $prof['name']);
+        $this->assertArrayNotHasKey('account', $prof);
+        $this->assertArrayNotHasKey('online', $prof);
+        $this->assertEquals(0, $prof['total_spent']);
+        $this->assertArrayNotHasKey('linked', $this->getJson(self::API.'/customers')->json('customers.0'));
+
+        // حساب المتجر لم يتغير
+        $this->assertSame(1, DB::table('customers')->count());
+        $this->assertSame('حساب المتجر', DB::table('customers')->where('id', $acc)->value('full_name'));
+        $this->getJson(self::API.'/repairs')->assertNotFound();
     }
 }
