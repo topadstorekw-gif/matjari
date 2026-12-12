@@ -142,3 +142,5 @@
   X-Device-Model X-OS-Version) و present() ← admin orders/{id} ‏order.origin (كامل للمالك والمدير؛ الموظف: platform/channel فقط). قائمة الطلبات: channel_label، فلتر
   ?channel= (android|ios|قناة)، channels (آخر 30 يوماً)، q=IP. اللوحة: بطاقة #orOrigin + #orChannel في dashboard-orders.js. واتساب غالباً بدون Referer ← «مباشر»
   إلا مع ?utm_source=whatsapp. اختبار OrderOriginTest.
+- **نقطة البيع والمخزون والمحاسبة (قادم):** الخطة الكاملة والقائمة المرقمة 1–209 وأسس التصميم في docs/POS_PLAN.md. المالك سيرسل أرقام ما **لا** يريده.
+  إلزامي: تصميم الجوال أولاً وسلس، وكل الواجهات في routes/admin.php ليعمل البيع والتحرير من تطبيق الإدارة (ControlAppAdmin).
