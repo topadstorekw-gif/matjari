@@ -17,7 +17,7 @@
         "الطلبات القديمة تبقى مثل ما هي"
       ],
       "migration": true,
-      "commit": "4a96ac0"
+      "commit": "0f6a4f0"
     },
     {
       "id": "store-2026-12-13-speed-cleanup",
