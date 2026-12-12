@@ -35,6 +35,10 @@ class OrderController extends Controller
         $channel = (string) $request->query('channel', '');
         $hasOrigin = \App\Services\OrderOrigin::available();
         $per = 25;
+        // طلبات المتجر + فواتير نقطة البيع في قائمة واحدة (?with_pos=1 من لوحة التحكم؛ تطبيق الإدارة يبقى على طلبات المتجر فقط)
+        $withPos = $request->boolean('with_pos') && \App\Services\Systempos\Inventory::ready();
+        $posOn = $withPos && in_array($channel, ['', 'pos'], true) && strlen($country) !== 2;
+        $storeOn = ! ($withPos && $channel === 'pos');
         $digits = preg_replace('/\D/', '', $q);
         $like = '%'.addcslashes($q, '%_\\').'%';
         $base = DB::table('orders as o')
@@ -47,16 +51,36 @@ class OrderController extends Controller
             ->when(strlen($country) === 2, fn ($w) => $w->where('o.shipping_country', $country))
             // مصدر الطلب: android / ios / web أو قناة (google, tiktok, whatsapp …)
             ->when($hasOrigin && in_array($channel, ['android', 'ios'], true), fn ($w) => $w->where('o.source', $channel))
-            ->when($hasOrigin && isset(\App\Services\TrafficSource::CHANNELS[$channel]) && ! in_array($channel, ['app', 'admin'], true), fn ($w) => $w->where('o.channel', $channel));
-        $total = (clone $base)->count();
-        $pages = max(1, (int) ceil($total / $per));
-        $page = max(1, min($request->integer('page', 1), $pages));
-        $rows = $base->orderByDesc('o.created_at')->orderByDesc('o.id')->offset(($page - 1) * $per)->limit($per)->get();
-        $items = DB::table('order_items')->whereIn('order_id', $rows->pluck('id'))->orderBy('id')->get(['order_id', 'name_ar', 'image_url', 'qty'])->groupBy('order_id');
+            ->when($hasOrigin && isset(\App\Services\TrafficSource::CHANNELS[$channel]) && ! in_array($channel, ['app', 'admin'], true), fn ($w) => $w->where('o.channel', $channel))
+            ->when(! $storeOn, fn ($w) => $w->whereRaw('1 = 0'));
         $counts = DB::table('orders')->groupBy('status')->pluck(DB::raw('COUNT(*)'), 'status');
+        if ($posOn) {
+            $pos = \App\Services\Systempos\PosOrders::query($q, $status);
+            $total = (clone $base)->count() + (clone $pos)->count();
+            $pages = max(1, (int) ceil($total / $per));
+            $page = max(1, min($request->integer('page', 1), $pages));
+            $keys = DB::query()->fromSub((clone $base)->select([DB::raw("'store' as src"), 'o.id', 'o.created_at as at'])
+                ->unionAll((clone $pos)->select([DB::raw("'pos' as src"), 's.id', DB::raw('COALESCE(s.completed_at, s.created_at) as at')])), 'u')
+                ->orderByDesc('at')->orderByDesc('id')->offset(($page - 1) * $per)->limit($per)->get();
+            $storeRows = DB::table('orders')->whereIn('id', $keys->where('src', 'store')->pluck('id'))->get()->keyBy('id');
+            $posRows = \App\Services\Systempos\PosOrders::rows($keys->where('src', 'pos')->pluck('id')->all());
+            $rows = $keys->map(fn ($k) => $k->src === 'pos' ? ($posRows[$k->id] ?? null) : ($storeRows[$k->id] ?? null))->filter()->values();
+            foreach (\App\Services\Systempos\PosOrders::counts() as $st => $n) {
+                $counts[$st] = ($counts[$st] ?? 0) + $n;
+            }
+        } else {
+            $total = (clone $base)->count();
+            $pages = max(1, (int) ceil($total / $per));
+            $page = max(1, min($request->integer('page', 1), $pages));
+            $rows = $base->orderByDesc('o.created_at')->orderByDesc('o.id')->offset(($page - 1) * $per)->limit($per)->get();
+        }
+        $items = DB::table('order_items')->whereIn('order_id', $rows->filter(fn ($o) => ! is_array($o))->pluck('id'))->orderBy('id')->get(['order_id', 'name_ar', 'image_url', 'qty'])->groupBy('order_id');
 
         return response()->json([
             'orders' => $rows->map(function ($o) use ($items) {
+                if (is_array($o)) {
+                    return $o;   // فاتورة نقطة البيع (جاهزة من PosOrders::rows)
+                }
                 $its = $items[$o->id] ?? collect();
 
                 return [
@@ -75,6 +99,7 @@ class OrderController extends Controller
             'channels' => $hasOrigin ? DB::table('orders')->where('created_at', '>=', now()->subDays(30))->whereNotNull('channel')
                 ->groupBy('channel')->orderByRaw('COUNT(*) DESC')->pluck(DB::raw('COUNT(*)'), 'channel')
                 ->map(fn ($n, $k) => ['code' => $k, 'label' => \App\Services\TrafficSource::label($k), 'count' => (int) $n])->values() : [],
+            'with_pos' => $withPos,
             'counts' => ['all' => (int) $counts->sum()] + collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => (int) ($counts[$s] ?? 0)])->all(),
             'statuses' => CustomerAccountController::STATUS,
         ]);

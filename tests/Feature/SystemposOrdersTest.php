@@ -90,4 +90,37 @@ class SystemposOrdersTest extends TestCase
         $this->postJson(self::API.'/prices/batches/'.$b.'/undo')->assertOk();
         $this->assertEquals(10, DB::table('product_variants')->where('id', $v)->value('price'));
     }
+
+    public function test_pos_sales_listed_with_store_orders(): void
+    {
+        $v = $this->variant();
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated();
+        $this->postJson(self::API.'/sales', ['kind' => 'later', 'items' => [['variant_id' => $v, 'qty' => 1]], 'customer' => ['phone' => '55512345', 'name' => 'سالم'],
+            'payments' => [['method' => 'knet', 'amount' => 4]]])->assertCreated();
+        $this->postJson(self::API.'/sales', ['kind' => 'quote', 'items' => [['variant_id' => $v, 'qty' => 1]]])->assertCreated();
+
+        DB::table('currencies')->insertOrIgnore(['code' => 'KWD', 'name_ar' => 'دينار', 'rate_per_kwd' => 1, 'symbol' => 'د.ك', 'decimals' => 3]);
+        DB::table('countries')->insertOrIgnore(['code' => 'KW', 'name_ar' => 'الكويت', 'name_en' => 'Kuwait', 'dial_code' => '965', 'phone_length' => 8, 'phone_pattern' => '^[4569]\\d{7}$', 'currency_code' => 'KWD']);
+        $oid = DB::table('orders')->insertGetId([
+            'order_number' => '123456', 'status' => 'processing', 'payment_status' => 'pending', 'payment_method' => 'cod', 'currency_code' => 'KWD',
+            'subtotal' => 10, 'discount' => 0, 'shipping_fee' => 0, 'total' => 10, 'customer_name' => 'زبون المتجر', 'customer_email' => '', 'customer_phone' => '+96551234567',
+            'shipping_country' => 'KW', 'shipping_address' => '{}', 'created_at' => now()->subDay(), 'updated_at' => now(),
+        ]);
+        DB::table('order_items')->insert(['order_id' => $oid, 'name_ar' => 'سماعة', 'sku' => 'S1', 'unit_price' => 5, 'qty' => 2, 'line_total' => 10]);
+
+        // تطبيق الإدارة (بدون with_pos): طلبات المتجر فقط كما كانت
+        $this->getJson('/api/admin/orders')->assertOk()->assertJsonPath('total', 1);
+        // اللوحة: الفواتير مع الطلبات (بدون عرض السعر)، الأحدث أولاً
+        $r = $this->getJson('/api/admin/orders?with_pos=1')->assertOk()->assertJsonPath('total', 3)->assertJsonPath('counts.completed', 1)->assertJsonPath('counts.processing', 2)
+            ->assertJsonPath('orders.2.id', $oid)->assertJsonPath('orders.2.first', 'سماعة');
+        $this->assertSame('pos', $r->json('orders.0.kind'));
+        $this->assertSame('processing', $r->json('orders.0.status'));
+        $this->assertEquals(6, $r->json('orders.0.left'));
+        $this->assertSame('ساعة', $r->json('orders.0.first'));
+        $this->getJson('/api/admin/orders?with_pos=1&status=completed')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson('/api/admin/orders?with_pos=1&q=سالم')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('orders.0.customer', 'سالم');
+        $this->getJson('/api/admin/orders?with_pos=1&channel=store')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson('/api/admin/orders?with_pos=1&country=KW')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson('/api/admin/orders?with_pos=1&channel=pos')->assertOk()->assertJsonPath('total', 2);
+    }
 }

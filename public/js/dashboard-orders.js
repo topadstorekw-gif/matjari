@@ -31,7 +31,7 @@
   $('orCountry').innerHTML += (typeof COUNTRIES !== 'undefined' ? COUNTRIES : []).filter(c => ['KW', 'SA', 'AE', 'QA', 'OM'].includes(c.code)).map(c => `<option value="${c.code}">${c.name}</option>`).join('');
   async function load(quiet) {
     const my = ++token;
-    const qs = new URLSearchParams({ page: state.page });
+    const qs = new URLSearchParams({ page: state.page, with_pos: 1 });
     if (state.status) qs.set('status', state.status);
     const q = $('orQ').value.trim(); if (q) qs.set('q', q);
     if ($('orCountry').value) qs.set('country', $('orCountry').value);
@@ -44,19 +44,19 @@
       if (!quiet) msg($('orMsg'), '');
       // قنوات آخر 30 يوماً في فلتر «المصدر»
       const chSel = $('orChannel'), chVal = chSel.value;
-      chSel.innerHTML = '<option value="">كل المصادر</option><option value="android">📱 تطبيق أندرويد</option><option value="ios">📱 تطبيق آيفون</option>' +
+      chSel.innerHTML = '<option value="">كل المصادر</option>' + (r.with_pos ? '<option value="store">🛒 المتجر والتطبيق</option><option value="pos">🧾 نقطة البيع</option>' : '') + '<option value="android">📱 تطبيق أندرويد</option><option value="ios">📱 تطبيق آيفون</option>' +
         (r.channels || []).filter(c => c.code !== 'app').map(c => `<option value="${esc(c.code)}">${esc(c.label)} (${c.count})</option>`).join('');
       chSel.value = chVal;
       $('orTabs').innerHTML = [['', 'الكل', r.counts.all], ...ORDER.map(s => [s, STATUS[s], r.counts[s]])]
         .map(([k, t, n]) => `<button type="button" role="tab" data-st="${k}" class="${state.status === k ? 'on' : ''}" aria-selected="${state.status === k}">${t}<b>${n}</b></button>`).join('');
       $('orRows').innerHTML = r.orders.map(o => `
-        <button type="button" class="or-row${o.status === 'new' ? ' is-new' : ''}" data-id="${o.id}">
+        <button type="button" class="or-row${o.status === 'new' ? ' is-new' : ''}${o.kind === 'pos' ? ' is-pos' : ''}" data-id="${o.id}"${o.kind === 'pos' ? ' data-pos="1"' : ''}>
           <span class="or-img">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy">` : ''}</span>
-          <span class="or-main-c"><b dir="ltr">#${esc(o.number)}</b><small>${esc(o.first)}${o.more ? ` + ${o.more}` : ''} · ${o.count} قطعة</small>${o.source === 'android' || o.source === 'ios' ? `<small class="or-src">📱 ${o.source === 'ios' ? 'آيفون' : 'أندرويد'}</small>` : o.channel_label ? `<small class="or-src">🧭 ${esc(o.channel_label)}</small>` : ''}</span>
+          <span class="or-main-c"><b dir="ltr">#${esc(o.number)}</b><small>${esc(o.first)}${o.more ? ` + ${o.more}` : ''} · ${o.count} قطعة</small>${o.source === 'android' || o.source === 'ios' ? `<small class="or-src">📱 ${o.source === 'ios' ? 'آيفون' : 'أندرويد'}</small>` : o.kind === 'pos' ? `<small class="or-src">🧾 نقطة البيع${o.pos_kind_label ? ' · ' + esc(o.pos_kind_label) : ''}</small>` : o.channel_label ? `<small class="or-src">🧭 ${esc(o.channel_label)}</small>` : ''}</span>
           <span class="or-cust"><b>${esc(o.customer)}</b><small dir="ltr">${esc(o.phone)}</small></span>
           <span class="or-cty">${flag(o.country)}</span>
           <span class="pill ${PILL[o.status] || ''}">${esc(o.status_ar)}</span>
-          <span class="or-total"><b>${kwd(o.total)}</b><small>${o.payment_status === 'paid' ? 'مدفوع' : 'عند الاستلام'}</small></span>
+          <span class="or-total"><b>${kwd(o.total)}</b><small>${o.payment_status === 'paid' ? 'مدفوع' : o.kind === 'pos' ? `متبقي ${kwd(o.left)}` : 'عند الاستلام'}</small></span>
           <span class="or-time">${ago(o.created_at)}</span>
         </button>`).join('');
       $('orEmpty').hidden = r.orders.length > 0;
@@ -73,7 +73,8 @@
   $('orCountry').addEventListener('change', () => { state.page = 1; load(); });
   $('orChannel').addEventListener('change', () => { state.page = 1; load(); });
   $('orRefresh').addEventListener('click', () => load());
-  $('orRows').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) open(+b.dataset.id); });
+  // فاتورة نقطة البيع تُفتح في نقطة البيع (الدفعات، الاستلام، التوصيل، الإرجاع)
+  $('orRows').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; if (b.dataset.pos) location.hash = 'pos/sale/' + b.dataset.id; else open(+b.dataset.id); });
   document.addEventListener('orders:search', e => { $('orQ').value = e.detail; state.page = 1; state.status = ''; show('list'); load(); });
 
   // ===== تفاصيل الطلب =====
