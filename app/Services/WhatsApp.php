@@ -224,6 +224,36 @@ class WhatsApp
         }
     }
 
+    /** نص حر (تقارير نقطة البيع، تذكير الآجل، الصيانة…) — Evolution و UltraMsg فقط؛ Meta يحتاج قوالب معتمدة */
+    public function sendText(string $to, string $body): ?string
+    {
+        if (! $this->configured()) {
+            return 'واتساب غير مفعّل أو غير مضبوط.';
+        }
+        $c = $this->cfg();
+        if ($c['provider'] === 'meta') {
+            return 'مزود Meta لا يرسل نصاً حراً بدون قالب معتمد.';
+        }
+        $num = self::number($to);
+        if (strlen($num) < 8) {
+            return 'رقم الجوال غير صحيح.';
+        }
+        try {
+            if ($c['provider'] === 'evolution') {
+                $r = $this->evo('post', 'message/sendText/'.$this->evoName(), ['number' => $num, 'text' => $body]);
+
+                return $r->failed() ? self::evoError($r) : null;
+            }
+            $r = Http::timeout(15)->asForm()->post('https://api.ultramsg.com/'.rawurlencode($c['ultramsg_instance']).'/messages/chat', [
+                'token' => $this->secret($c['ultramsg_token']), 'to' => '+'.$num, 'body' => $body,
+            ]);
+
+            return $r->failed() || $r->json('error') ? 'UltraMsg: '.mb_substr((string) json_encode($r->json('error') ?: $r->body(), JSON_UNESCAPED_UNICODE), 0, 200) : null;
+        } catch (Throwable $e) {
+            return 'تعذّر الاتصال بمزود واتساب: '.mb_substr($e->getMessage(), 0, 150);
+        }
+    }
+
     public function send(string $to, string $event, array $vars, array $params = []): ?string
     {
         $c = $this->cfg();

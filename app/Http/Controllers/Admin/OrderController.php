@@ -456,6 +456,7 @@ class OrderController extends Controller
                     DB::table('order_status_history')->insert(['order_id' => $id, 'from_status' => null, 'to_status' => $status, 'note' => 'طلب أُضيف من لوحة التحكم', 'admin_id' => $adminId, 'created_at' => now()]);
                 }
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $id], $items));
+                \App\Services\Systempos\Inventory::snapshotOrderCost((int) $id);
                 $this->log($request, $old ? 'order.update' : 'order.create', $id, ['total' => $total, 'items' => count($items)]);
 
                 return $id;

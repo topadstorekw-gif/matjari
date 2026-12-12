@@ -47,6 +47,9 @@ foreach (['account', 'cart', 'checkout', 'order', 'search', 'track'] as $page) {
 Route::get('links', [BioController::class, 'page']);
 // نقطة البيع (SYSTEMPOS): صفحة منفصلة، ملفاتها في public/SYSTEMPOS/ وواجهاتها في routes/systempos.php
 Route::get('systempos', [\App\Http\Controllers\Systempos\PageController::class, 'page']);
+// إيصال نقطة البيع (رابط سري من QR الإيصال أو واتساب)
+Route::get('r/{key}', [\App\Http\Controllers\Systempos\ReceiptController::class, 'show'])->where('key', '[a-z0-9]{24}')->middleware('throttle:60,1,receipt');
+Route::get('r/{key}/pdf', [\App\Http\Controllers\Systempos\ReceiptController::class, 'pdf'])->where('key', '[a-z0-9]{24}')->middleware('throttle:30,1,receipt');
 Route::get('dashboard', fn () => response()->file(public_path('dashboard.html'), ['Cache-Control' => 'no-cache', 'X-Robots-Tag' => 'noindex, nofollow']));
 
 // صفحة المنتج بوسوم SEO من الخادم، وخريطة الموقع وملف robots لمحركات البحث

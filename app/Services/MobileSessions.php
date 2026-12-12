@@ -15,7 +15,7 @@ class MobileSessions
 {
     public const DAYS = 60;
 
-    public const EVENTS = ['order_new', 'order_status', 'order_updated', 'low_stock', 'review_new'];
+    public const EVENTS = ['order_new', 'order_status', 'order_updated', 'low_stock', 'review_new', 'pos_sale', 'pos_alert'];
 
     /** ينشئ جلسة ويرجع التوكن الصريح (يُعرض مرة واحدة للتطبيق) */
     public static function issue(Admin $admin, Request $request): array

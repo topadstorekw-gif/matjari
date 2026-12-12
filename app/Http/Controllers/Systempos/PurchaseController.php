@@ -181,10 +181,11 @@ class PurchaseController extends Base
         $pay = round((float) $request->input('pay_amount', 0), 3);
         if ($pay > 0 && $p->supplier_id) {
             $method = in_array($request->input('pay_method'), array_keys(SupplierController::METHODS), true) ? $request->input('pay_method') : 'cash';
-            DB::table('pos_supplier_payments')->insert([
+            $payId = DB::table('pos_supplier_payments')->insertGetId([
                 'supplier_id' => $p->supplier_id, 'purchase_id' => $id, 'amount' => min($pay, (float) $p->total), 'method' => $method,
                 'paid_on' => self::today(), 'note' => 'دفعة عند الاستلام', 'admin_id' => $this->adminId($request), 'created_at' => now(),
             ]);
+            SupplierController::ledger($payId, $request->integer('pay_account_id') ?: null);
         }
     }
 

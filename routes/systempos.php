@@ -8,15 +8,29 @@
  * التوثيق الكامل: SYSTEMPOS/API.md
  */
 
+use App\Http\Controllers\Systempos\CashierController as Cashiers;
 use App\Http\Controllers\Systempos\CountController as Counts;
+use App\Http\Controllers\Systempos\CustomerController as Customers;
+use App\Http\Controllers\Systempos\ExpenseController as Expenses;
+use App\Http\Controllers\Systempos\MoneyController as Money;
 use App\Http\Controllers\Systempos\MovementController as Movements;
 use App\Http\Controllers\Systempos\OverviewController as Overview;
 use App\Http\Controllers\Systempos\ProductController as Products;
 use App\Http\Controllers\Systempos\PurchaseController as Purchases;
+use App\Http\Controllers\Systempos\ReportController as Reports;
+use App\Http\Controllers\Systempos\SaleController as Sales;
+use App\Http\Controllers\Systempos\SettingsController as PosSettings;
+use App\Http\Controllers\Systempos\ShiftController as Shifts;
 use App\Http\Controllers\Systempos\SupplierController as Suppliers;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware(\App\Http\Middleware\PosCashier::class)->group(function () {
 Route::get('boot', [Overview::class, 'boot']);
+
+// الكاشير بالرمز PIN (130، 204)
+Route::post('pin/login', [Cashiers::class, 'login'])->middleware('throttle:12,1,pospin');
+Route::post('pin/logout', [Cashiers::class, 'logout']);
+Route::get('pin/status', [Cashiers::class, 'status']);
 
 // باقي الواجهات تحتاج جداول نقطة البيع («تحديث الآن» بعد رفع النسخة)
 Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function () {
@@ -68,4 +82,74 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::delete('counts/{id}/items/{variant}', [Counts::class, 'removeItem'])->whereNumber(['id', 'variant']);
     Route::post('counts/{id}/cancel', [Counts::class, 'cancel'])->whereNumber('id');
     Route::post('counts/{id}/apply', [Counts::class, 'apply'])->whereNumber('id')->middleware(['admin.role:owner,manager', 'throttle:10,1,posapply']);
+    // ===== المرحلة 3: شاشة البيع =====
+    Route::get('sell/boot', [Sales::class, 'boot']);
+    Route::get('sell/products', [Sales::class, 'products'])->middleware('throttle:300,1,possearch');
+    Route::get('sell/lookup', [Sales::class, 'lookup'])->middleware('throttle:300,1,poslookup');
+    Route::post('sales/preview', [Sales::class, 'preview']);
+    Route::post('sales', [Sales::class, 'store'])->middleware('throttle:120,1,possale');
+    Route::post('sales/hold', [Sales::class, 'hold']);
+    Route::get('sales/held', [Sales::class, 'held']);
+    Route::delete('sales/held/{id}', [Sales::class, 'dropHeld'])->whereNumber('id');
+    Route::get('sales', [Sales::class, 'index']);
+    Route::get('sales/{id}', [Sales::class, 'show'])->whereNumber('id');
+    Route::get('sales/{id}/pdf', [Sales::class, 'pdf'])->whereNumber('id');
+    Route::post('sales/{id}/void', [Sales::class, 'void'])->whereNumber('id');
+    Route::post('sales/{id}/pay', [Sales::class, 'pay'])->whereNumber('id');
+    Route::post('sales/{id}/whatsapp', [Sales::class, 'whatsapp'])->whereNumber('id')->middleware('throttle:30,1,poswa');
+
+    // العملاء (87، 190، 60)
+    Route::get('customers/lookup', [Customers::class, 'lookup']);
+    Route::get('customers', [Customers::class, 'index']);
+    Route::post('customers', [Customers::class, 'save']);
+    Route::get('customers/{id}', [Customers::class, 'show'])->whereNumber('id');
+    Route::get('customers/{id}/statement', [Customers::class, 'statement'])->whereNumber('id');
+    Route::post('customers/{id}/pay', [Customers::class, 'pay'])->whereNumber('id');
+    Route::post('customers/{id}/remind', [Customers::class, 'remind'])->whereNumber('id')->middleware('throttle:20,1,poswa');
+
+    // الورديات (54، 208)
+    Route::get('shifts/current', [Shifts::class, 'current']);
+    Route::post('shifts/open', [Shifts::class, 'open']);
+    Route::post('shifts/drawer', [Shifts::class, 'drawer']);
+    Route::post('shifts/close-day', [Shifts::class, 'closeDay']);
+    Route::post('shifts/{id}/close', [Shifts::class, 'close'])->whereNumber('id');
+    Route::get('shifts', [Shifts::class, 'index']);
+    Route::get('shifts/{id}', [Shifts::class, 'show'])->whereNumber('id');
+
+    // ===== المرحلة 2: الفلوس والأرباح (المالك والمدير) =====
+    Route::middleware('admin.role:owner,manager')->group(function () {
+        Route::get('accounts', [Money::class, 'index']);
+        Route::post('accounts', [Money::class, 'store']);
+        Route::post('accounts/{id}', [Money::class, 'update'])->whereNumber('id');
+        Route::get('ledger', [Money::class, 'ledger']);
+        Route::post('money', [Money::class, 'move']);
+        Route::delete('ledger/{id}', [Money::class, 'destroy'])->whereNumber('id')->middleware('admin.role:owner');
+
+        Route::get('expenses', [Expenses::class, 'index']);
+        Route::post('expenses', [Expenses::class, 'store']);
+        Route::post('expenses/{id}', [Expenses::class, 'update'])->whereNumber('id');
+        Route::post('expenses/{id}/pay', [Expenses::class, 'pay'])->whereNumber('id');
+        Route::delete('expenses/{id}', [Expenses::class, 'destroy'])->whereNumber('id');
+        Route::get('expense-categories', [Expenses::class, 'categories']);
+        Route::post('expense-categories', [Expenses::class, 'saveCategory']);
+
+        Route::get('reports/profit', [Reports::class, 'profit']);
+        Route::get('reports/today', [Reports::class, 'todayReport']);
+        Route::get('reports/breakdown', [Reports::class, 'breakdown']);
+        Route::get('reports/invoices', [Reports::class, 'invoices']);
+        Route::get('reports/day', [Reports::class, 'day']);
+        Route::get('reports/cashflow', [Reports::class, 'cashflow']);
+        Route::get('reports/capital', [Reports::class, 'capital']);
+        Route::get('reports/ledger-export', [Reports::class, 'ledgerExport']);
+        Route::get('reports/expenses-export', [Reports::class, 'expensesExport']);
+        Route::post('reports/daily/send', [Reports::class, 'sendDaily'])->middleware('throttle:10,1,posdaily');
+        Route::post('orders/{id}/delivery-cost', [Reports::class, 'deliveryCost'])->whereNumber('id');
+
+        Route::get('settings', [PosSettings::class, 'show']);
+        Route::put('settings', [PosSettings::class, 'update']);
+        Route::get('cashiers', [Cashiers::class, 'index']);
+        Route::post('cashiers', [Cashiers::class, 'save']);
+        Route::get('activity', [Cashiers::class, 'activity']);
+    });
+});
 });

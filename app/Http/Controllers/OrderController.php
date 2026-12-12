@@ -253,6 +253,7 @@ class OrderController extends Controller
                 ] + (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []) + $origin);
                 OrderNumber::assign($orderId);
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $orderId], $items));
+                \App\Services\Systempos\Inventory::snapshotOrderCost($orderId);
                 DB::table('order_status_history')->insert(['order_id' => $orderId, 'from_status' => null, 'to_status' => $status, 'note' => 'طلب جديد من المتجر', 'created_at' => $now]);
                 // خصم الكمية من المخزون (الطلب الملغي لا يحجز المخزون)
                 if ($status !== 'cancelled') {

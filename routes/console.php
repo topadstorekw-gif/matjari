@@ -21,3 +21,9 @@ Artisan::command('app-push:due', function () {
     $this->info('sent: '.app(\App\Services\AppPush::class)->runDue());
 })->purpose('Send scheduled mobile app notifications that are due');
 \Illuminate\Support\Facades\Schedule::command('app-push:due')->everyMinute();
+
+// نقطة البيع: التقرير اليومي على واتساب في الوقت المحدد (يعمل أيضاً عند فتح /systempos إن لم يوجد cron)
+Artisan::command('systempos:daily', function () {
+    $this->info(\App\Http\Controllers\Systempos\ReportController::runDaily() ? 'sent' : 'not due');
+})->purpose('Send the SYSTEMPOS daily WhatsApp report when due');
+\Illuminate\Support\Facades\Schedule::command('systempos:daily')->everyMinute();

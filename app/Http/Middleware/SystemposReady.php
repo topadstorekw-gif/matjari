@@ -12,7 +12,7 @@ class SystemposReady
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! Inventory::ready()) {
+        if (! Inventory::complete()) {
             return response()->json(['error' => ['message' => 'نقطة البيع تحتاج تحديث قاعدة البيانات: لوحة التحكم ← «تحديث الآن».', 'code' => 'systempos_not_ready']], 503);
         }
 

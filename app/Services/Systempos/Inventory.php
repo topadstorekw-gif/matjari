@@ -25,9 +25,21 @@ class Inventory
         'dashboard' => 'تعديل من لوحة التحكم',
         'app' => 'تعديل من تطبيق الإدارة',
         'new' => 'منتج جديد',
+        'pos_sale' => 'بيع في المحل',
+        'pos_void' => 'إلغاء فاتورة محل',
+        'pos_return' => 'مرتجع محل',
+        'damaged' => 'تالف (مرتجع)',
+        'reserve' => 'حجز لعميل',
+        'unreserve' => 'إلغاء حجز',
+        'serial' => 'سيريال',
     ];
 
     private static ?bool $ready = null;
+
+    private static ?bool $complete = null;
+
+    /** آخر جدول أُضيف في آخر مرحلة: إذا وُجد فكل migrations نقطة البيع شُغّلت */
+    public const LATEST = 'pos_activity';
 
     /** هل جداول نقطة البيع موجودة؟ (قبل «تحديث الآن» على السيرفر لا تكون موجودة) */
     public static function ready(): bool
@@ -38,6 +50,13 @@ class Inventory
     public static function resetReady(): void
     {
         self::$ready = null;
+        self::$complete = null;
+    }
+
+    /** هل شُغّلت كل migrations نقطة البيع (كل المراحل)؟ */
+    public static function complete(): bool
+    {
+        return self::$complete ??= self::ready() && Schema::hasTable(self::LATEST);
     }
 
     /** يسجّل حركة تمت فعلاً على المخزون (الكمية بعد الحركة تُقرأ من القاعدة) */
@@ -156,6 +175,15 @@ class Inventory
         if ($diff !== 0) {
             self::log($variantId, $diff, $moveType);
         }
+    }
+
+    /** تكلفة القطعة وقت الطلب الأونلاين (159): تُحفظ من متوسط التكلفة الحالي حتى لا تتغير أرباحه لاحقاً */
+    public static function snapshotOrderCost(int $orderId): void
+    {
+        if (! self::ready() || ! Schema::hasColumn('order_items', 'unit_cost')) {
+            return;
+        }
+        DB::statement('UPDATE order_items i JOIN product_variants v ON v.id = i.variant_id SET i.unit_cost = v.cost WHERE i.order_id = ? AND i.unit_cost IS NULL', [$orderId]);
     }
 
     /** قيمة المخزون (ميزة 17): الكمية × متوسط التكلفة، بدون الخدمات */

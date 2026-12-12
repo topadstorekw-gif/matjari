@@ -100,7 +100,9 @@ class SupplierController extends Base
             'paid_on' => ['nullable', 'date'],
             'purchase_id' => ['nullable', 'integer'],
             'note' => ['nullable', 'string', 'max:300'],
+            'account_id' => ['nullable', 'integer'],
         ], ['amount.*' => 'اكتب مبلغ الدفعة.', 'method.*' => 'اختر طريقة الدفع.']);
+        \App\Services\Systempos\PosConfig::locked($d['paid_on'] ?? null) && throw ValidationException::withMessages(['paid_on' => 'هذه الفترة مقفلة (قفل الشهر).']);
         if (! empty($d['purchase_id']) && ! DB::table('pos_purchases')->where('id', $d['purchase_id'])->where('supplier_id', $id)->where('status', 'received')->exists()) {
             throw ValidationException::withMessages(['purchase_id' => 'فاتورة الشراء غير موجودة لهذا المورد.']);
         }
@@ -109,16 +111,32 @@ class SupplierController extends Base
             'method' => $d['method'], 'paid_on' => $d['paid_on'] ?? self::today(), 'note' => $d['note'] ?? null,
             'admin_id' => $this->adminId($request), 'created_at' => now(),
         ]);
+        self::ledger($pid);
         $this->audit($request, 'supplier.pay', 'supplier', $id, ['amount' => (float) $d['amount'], 'payment' => $pid]);
 
         return response()->json(['message' => 'تم تسجيل الدفعة.', 'balance' => self::balances([$id])[$id] ?? null], 201);
+    }
+
+    /** يسجّل دفعة المورد كمبلغ خارج من الحساب (الدرج/كي نت/البنك) — المرحلة 2 */
+    public static function ledger(int $paymentId, ?int $accountId = null): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('pos_ledger')) {
+            return;
+        }
+        $p = DB::table('pos_supplier_payments as p')->leftJoin('pos_suppliers as s', 's.id', '=', 'p.supplier_id')->where('p.id', $paymentId)->first(['p.*', 's.name']);
+        $acc = $accountId ?: (request()->integer('account_id') ?: null);
+        $acc = $acc && DB::table('pos_accounts')->where('id', $acc)->exists() ? $acc : \App\Services\Systempos\Money::accountFor($p->method);
+        DB::table('pos_supplier_payments')->where('id', $paymentId)->update(['account_id' => $acc]);
+        \App\Services\Systempos\Money::entry($acc, -(float) $p->amount, 'supplier_payment', 'supplier_payment', $paymentId, 'دفعة للمورد '.$p->name, $p->paid_on);
     }
 
     /** DELETE systempos/payments/{id} — حذف دفعة خاطئة (المالك فقط) */
     public function deletePayment(Request $request, int $id): JsonResponse
     {
         $p = DB::table('pos_supplier_payments')->find($id) ?? abort(404, 'الدفعة غير موجودة.');
+        \App\Services\Systempos\PosConfig::locked($p->paid_on) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
         DB::table('pos_supplier_payments')->where('id', $id)->delete();
+        \App\Services\Systempos\Money::removeRef('supplier_payment', $id);
         $this->audit($request, 'supplier.payment_delete', 'supplier', (int) $p->supplier_id, ['amount' => (float) $p->amount]);
 
         return response()->json(['message' => 'تم حذف الدفعة.']);

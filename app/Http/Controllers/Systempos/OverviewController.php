@@ -16,10 +16,13 @@ class OverviewController extends Base
     {
         $a = $request->user('admin');
         $store = $settings->get('store');
+        if (Inventory::complete()) {
+            dispatch(fn () => ReportController::runDaily())->afterResponse();
+        }
         $manage = in_array($a->role, ['owner', 'manager'], true);
 
         return response()->json([
-            'ready' => Inventory::ready(),
+            'ready' => Inventory::complete(),
             'admin' => ['id' => $a->id, 'name' => $a->name, 'role' => $a->role],
             'can' => [
                 'see_cost' => $manage, 'edit_products' => $manage, 'purchases' => $manage, 'suppliers' => $manage,
@@ -29,14 +32,14 @@ class OverviewController extends Base
             'categories' => DB::table('categories')->orderBy('name_ar')->get(['id', 'name_ar as name', 'parent_id']),
             'brands' => DB::table('brands')->orderBy('name')->get(['id', 'name']),
             'version' => 1,
-            'phase' => 1,
+            'phase' => 3,
         ]);
     }
 
     /** GET systempos/overview */
     public function index(Request $request): JsonResponse
     {
-        if (! Inventory::ready()) {
+        if (! Inventory::complete()) {
             return response()->json(['ready' => false]);
         }
         $seesCost = $this->seesCost($request);

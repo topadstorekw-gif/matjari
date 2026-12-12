@@ -1,0 +1,257 @@
+<?php
+
+namespace App\Http\Controllers\Systempos;
+
+use App\Services\Systempos\PosConfig;
+use App\Services\Systempos\Sales;
+use App\Services\WhatsApp;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
+
+/** شاشة البيع (المرحلة 3): البحث والمسح، الدفع، التعليق، آخر الفواتير، الإلغاء، الآجل، الإيصال وواتساب */
+class SaleController extends Base
+{
+    /** GET systempos/sell/boot — إعدادات شاشة البيع + الأكثر مبيعاً + المعلّقة */
+    public function boot(Request $request): JsonResponse
+    {
+        $cfg = PosConfig::get();
+        $ctx = $this->ctx($request);
+        $sees = $this->seesCost($request);
+        // الأكثر مبيعاً آخر 30 يوماً (32) + الأزرار التي اختارها المالك
+        $quick = array_map('intval', $cfg['sell']['quick'] ?? []);
+        $top = DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')->where('s.status', 'completed')
+            ->where('s.completed_at', '>=', now()->subDays(30))->whereNotNull('i.variant_id')->groupBy('i.variant_id')
+            ->orderByRaw('SUM(i.qty) DESC')->limit(16)->pluck('i.variant_id')->all();
+        $ids = array_values(array_unique(array_merge($quick, $top)));
+        $rows = $ids ? Sales::variants()->whereIn('v.id', $ids)->get(Sales::VARIANT_COLS)->keyBy('variant_id') : collect();
+        $best = collect($ids)->map(fn ($id) => $rows[$id] ?? null)->filter()->take(16)->map(fn ($r) => Sales::variantRow($r, $sees, $cfg))->values();
+
+        return response()->json([
+            'settings' => [
+                'rounding' => $cfg['rounding'], 'below_cost' => $cfg['below_cost'], 'receipt' => $cfg['receipt'], 'pin' => $cfg['pin'],
+                'credit' => (bool) $cfg['sell']['credit'], 'big_touch' => (bool) $cfg['sell']['big_touch'], 'show_images' => (bool) $cfg['sell']['show_images'],
+                'returns_days' => (int) $cfg['returns']['days'],
+            ],
+            'methods' => Sales::METHODS, 'kinds' => Sales::KINDS,
+            'best' => $best,
+            'held' => DB::table('pos_sales')->where('status', 'held')->count(),
+            'shift' => DB::table('pos_shifts')->where('status', 'open')->where('register', $ctx['register'])->orderByDesc('id')->first(['id', 'number', 'opening_cash', 'opened_at']),
+            'supervisor' => $ctx['supervisor'], 'sees_cost' => $sees,
+            'categories' => DB::table('categories')->where('is_active', true)->orderBy('sort_order')->orderBy('name_ar')->get(['id', 'name_ar as name', 'parent_id']),
+            'whatsapp' => app(WhatsApp::class)->configured(), 'whatsapp_docs' => app(WhatsApp::class)->canSendDocuments(),
+            'store' => Sales::receiptStore(),
+        ]);
+    }
+
+    /** GET systempos/sell/products?q=&category=&page= — بحث ذكي (185) بالصور (33) */
+    public function products(Request $request): JsonResponse
+    {
+        $cfg = PosConfig::get();
+        $q = Sales::variants()->where('v.is_active', true);
+        if ($t = trim((string) $request->query('q'))) {
+            Sales::search($q, $t);
+        }
+        if ($c = $request->integer('category')) {
+            $sub = DB::table('categories')->where('parent_id', $c)->pluck('id')->push($c);
+            $q->whereIn('p.category_id', $sub);
+        }
+        $total = (clone $q)->count();
+        $page = max(1, $request->integer('page', 1));
+        $per = min(60, max(12, $request->integer('per', 36)));
+        $rows = $q->orderByRaw('v.stock_qty = 0 AND p.is_service = 0')->orderByDesc('p.updated_at')->orderBy('v.sort_order')->orderBy('v.id')
+            ->forPage($page, $per)->get(Sales::VARIANT_COLS);
+        $sees = $this->seesCost($request);
+
+        return response()->json(['products' => $rows->map(fn ($r) => Sales::variantRow($r, $sees, $cfg)), 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per))]);
+    }
+
+    /** GET systempos/sell/lookup?code= — مسح باركود/SKU (31، 183) وفحص السعر (186) */
+    public function lookup(Request $request): JsonResponse
+    {
+        $code = trim((string) $request->query('code'));
+        if ($code === '') {
+            return response()->json(['product' => null]);
+        }
+        $r = Sales::variants()->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->orderByDesc('v.is_active')->first(Sales::VARIANT_COLS);
+        $extra = [];
+        if (! $r && \Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+            // سيريال/IMEI (المرحلة 5)
+            $sn = DB::table('pos_serials')->where('serial', $code)->first();
+            if ($sn) {
+                $r = Sales::variants()->where('v.id', $sn->variant_id)->first(Sales::VARIANT_COLS);
+                $extra = ['serial' => ['id' => $sn->id, 'serial' => $sn->serial, 'status' => $sn->status]];
+            }
+        }
+
+        return response()->json(['product' => $r ? Sales::variantRow($r, $this->seesCost($request)) + $extra : null]);
+    }
+
+    /** POST systempos/sales/preview — يحسب الإجمالي بنفس منطق الحفظ (للتأكد قبل الدفع) */
+    public function preview(Request $request): JsonResponse
+    {
+        $b = Sales::build($request->all(), $this->ctx($request), false);
+
+        return response()->json(['subtotal' => $b['subtotal'], 'discount' => $b['discount'], 'rounding' => $b['rounding'], 'total' => $b['total'], 'below' => $b['below'], 'saved' => $b['saved']]);
+    }
+
+    /** POST systempos/sales — إتمام البيع */
+    public function store(Request $request): JsonResponse
+    {
+        $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:300'], 'items.*.variant_id' => ['required', 'integer'], 'items.*.qty' => ['required', 'integer', 'min:1'],
+            'payments' => ['nullable', 'array', 'max:6'], 'discount' => ['nullable', 'numeric', 'min:0'], 'note' => ['nullable', 'string', 'max:500'],
+            'customer.phone' => ['nullable', 'string', 'max:20'], 'customer.name' => ['nullable', 'string', 'max:150'], 'client_ref' => ['nullable', 'string', 'max:40'],
+        ], ['items.*' => 'الفاتورة فارغة.']);
+        $in = $request->all();
+        if (in_array($in['kind'] ?? 'sale', ['reserve', 'special', 'later', 'delivery', 'quote'], true) && class_exists(OrderKindsController::class)) {
+            return app(OrderKindsController::class)->create($request);
+        }
+        $id = Sales::complete($in, $this->ctx($request));
+
+        return response()->json(['message' => 'تم البيع.', 'sale' => Sales::present($id, $this->seesCost($request))], 201);
+    }
+
+    /** POST systempos/sales/hold {items, customer, label, note, id?} — تعليق الفاتورة (37) */
+    public function hold(Request $request): JsonResponse
+    {
+        $request->validate(['items' => ['required', 'array', 'min:1', 'max:300'], 'label' => ['nullable', 'string', 'max:60']], ['items.*' => 'الفاتورة فارغة.']);
+        $ctx = $this->ctx($request);
+        $b = Sales::build(array_merge($request->all(), ['discount_reason' => $request->input('discount_reason') ?: 'معلّقة', 'override' => true]), array_merge($ctx, ['supervisor' => true]), false);
+        $now = now();
+        $row = ['status' => 'held', 'customer_name' => $request->input('customer.name'), 'customer_phone' => Sales::phone($request->input('customer.phone')),
+            'pos_user_id' => $ctx['pos_user_id'], 'admin_id' => $ctx['admin_id'], 'register' => $ctx['register'], 'subtotal' => $b['subtotal'], 'discount' => $b['discount'],
+            'discount_reason' => $request->input('discount_reason'), 'total' => $b['total'], 'note' => $request->input('note'),
+            'label' => mb_substr((string) ($request->input('label') ?: ($request->input('customer.name') ?: 'فاتورة '.now('Asia/Kuwait')->format('H:i'))), 0, 60),
+            'meta' => json_encode(['items' => $request->input('items')], JSON_UNESCAPED_UNICODE), 'updated_at' => $now];
+        $id = $request->integer('id');
+        if ($id && DB::table('pos_sales')->where('id', $id)->where('status', 'held')->exists()) {
+            DB::table('pos_sales')->where('id', $id)->update($row);
+            DB::table('pos_sale_items')->where('sale_id', $id)->delete();
+        } else {
+            $id = DB::table('pos_sales')->insertGetId($row + ['created_at' => $now]);
+        }
+        DB::table('pos_sale_items')->insert(array_map(fn ($l) => array_diff_key($l, ['_stock' => 1]) + ['sale_id' => $id], $b['lines']));
+        Sales::activity('hold', 'sale', $id, ['total' => $b['total']], $ctx);
+
+        return response()->json(['message' => 'تم تعليق الفاتورة.', 'id' => $id], 201);
+    }
+
+    /** GET systempos/sales/held — قائمة المعلّق (209) */
+    public function held(Request $request): JsonResponse
+    {
+        $rows = DB::table('pos_sales as s')->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as a', 'a.id', '=', 's.admin_id')
+            ->where('s.status', 'held')->orderByDesc('s.updated_at')->limit(100)->get(['s.*', 'u.name as cashier', 'a.name as admin']);
+        $items = DB::table('pos_sale_items')->whereIn('sale_id', $rows->pluck('id'))->get()->groupBy('sale_id');
+
+        return response()->json(['held' => $rows->map(fn ($s) => [
+            'id' => $s->id, 'label' => $s->label, 'total' => (float) $s->total, 'customer' => ['name' => $s->customer_name, 'phone' => $s->customer_phone],
+            'note' => $s->note, 'discount' => (float) $s->discount, 'discount_reason' => $s->discount_reason, 'who' => $s->cashier ?: $s->admin, 'register' => $s->register,
+            'updated_at' => $s->updated_at, 'count' => (int) ($items[$s->id] ?? collect())->sum('qty'),
+            'items' => ($items[$s->id] ?? collect())->map(fn ($i) => ['variant_id' => $i->variant_id, 'qty' => (int) $i->qty, 'price' => (float) $i->unit_price,
+                'list_price' => (float) $i->list_price, 'discount' => (float) $i->discount, 'name' => $i->name, 'variant' => $i->variant_name, 'note' => $i->note])->values(),
+        ])]);
+    }
+
+    /** DELETE systempos/sales/held/{id} — حذف فاتورة معلّقة (ليست فاتورة بيع، لا تؤثر على المخزون) */
+    public function dropHeld(Request $request, int $id): JsonResponse
+    {
+        $n = DB::table('pos_sales')->where('id', $id)->where('status', 'held')->delete();
+        $n || abort(404, 'الفاتورة المعلّقة غير موجودة.');
+        Sales::activity('held.delete', 'sale', $id, [], $this->ctx($request));
+
+        return response()->json(['message' => 'تم حذف الفاتورة المعلّقة.']);
+    }
+
+    /** GET systempos/sales?q=&status=&date=&customer_id=&shift_id=&due=1&page= — آخر الفواتير (38) */
+    public function index(Request $request): JsonResponse
+    {
+        $q = DB::table('pos_sales as s')->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as a', 'a.id', '=', 's.admin_id')
+            ->where('s.status', '!=', 'held')
+            ->when($request->query('status'), fn ($w, $v) => $w->where('s.status', $v))
+            ->when($request->query('kind'), fn ($w, $v) => $w->where('s.kind', $v))
+            ->when($request->integer('customer_id'), fn ($w, $v) => $w->where('s.customer_id', $v))
+            ->when($request->integer('shift_id'), fn ($w, $v) => $w->where('s.shift_id', $v))
+            ->when($request->boolean('due'), fn ($w) => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid > 0.0005'))
+            ->when($request->query('date'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v))->where('s.created_at', '<', MovementController::kwt($v, true)))
+            ->when(trim((string) $request->query('q')), function ($w, $v) {
+                $ph = Sales::phone($v);
+                $w->where(fn ($x) => $x->where('s.number', 'like', "%{$v}%")->orWhere('s.customer_name', 'like', "%{$v}%")
+                    ->when($ph, fn ($y) => $y->orWhere('s.customer_phone', 'like', '%'.substr($ph, -8).'%')));
+            });
+        $total = (clone $q)->count();
+        $page = max(1, $request->integer('page', 1));
+        $rows = $q->orderByDesc('s.id')->forPage($page, 40)->get(['s.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
+            's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin']);
+
+        return response()->json(['sales' => $rows->map(fn ($s) => ['id' => $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind,
+            'kind_label' => Sales::KINDS[$s->kind] ?? $s->kind, 'total' => (float) $s->total, 'paid' => (float) $s->paid, 'refunded' => (float) $s->refunded,
+            'due' => $s->status === 'completed' ? round(max(0, $s->total - $s->refunded - $s->paid), 3) : 0, 'customer' => $s->customer_name ?: ($s->customer_phone ? '+'.$s->customer_phone : null),
+            'at' => $s->completed_at ?: $s->created_at, 'who' => $s->cashier ?: $s->admin]),
+            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40))]);
+    }
+
+    /** GET systempos/sales/{id} */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        return response()->json(['sale' => Sales::present($id, $this->seesCost($request))]);
+    }
+
+    /** POST systempos/sales/{id}/void {reason} — للمشرف/المدير (164) */
+    public function void(Request $request, int $id): JsonResponse
+    {
+        $this->supervisor($request) || abort(403, 'إلغاء الفاتورة يحتاج مشرف أو مدير.');
+        $d = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:300']], ['reason.*' => 'اكتب سبب الإلغاء.']);
+        Sales::void($id, $d['reason'], $this->ctx($request));
+
+        return response()->json(['message' => 'تم إلغاء الفاتورة وإرجاع البضاعة والمبلغ.', 'sale' => Sales::present($id, $this->seesCost($request))]);
+    }
+
+    /** POST systempos/sales/{id}/pay {method, amount} — تحصيل الآجل (60) */
+    public function pay(Request $request, int $id): JsonResponse
+    {
+        $d = $request->validate(['method' => ['required', 'in:cash,knet,card,bank,link'], 'amount' => ['required', 'numeric', 'gt:0'], 'ref' => ['nullable', 'string', 'max:60']],
+            ['amount.*' => 'اكتب المبلغ.', 'method.*' => 'اختر طريقة الدفع.']);
+        $paid = Sales::payDebt($id, $d['method'], (float) $d['amount'], $this->ctx($request), $d['ref'] ?? null);
+
+        return response()->json(['message' => 'تم تحصيل '.number_format($paid, 3).' د.ك', 'sale' => Sales::present($id, $this->seesCost($request))]);
+    }
+
+    /** POST systempos/sales/{id}/whatsapp {phone?, pdf?} — إرسال الفاتورة على واتساب (78، 79) */
+    public function whatsapp(Request $request, int $id, WhatsApp $wa): JsonResponse
+    {
+        $sale = Sales::present($id);
+        $phone = Sales::phone($request->input('phone')) ?? ($sale['customer']['phone'] ?? null);
+        $phone || throw \Illuminate\Validation\ValidationException::withMessages(['phone' => 'اكتب رقم جوال العميل.']);
+        $cfg = PosConfig::get()['receipt'];
+        $store = Sales::receiptStore();
+        $text = WhatsApp::fill($cfg['whatsapp_text'], ['store' => $store['name'], 'number' => $sale['number'], 'total' => number_format($sale['total'], 3), 'link' => $sale['receipt_url'],
+            'name' => $sale['customer']['name'] ?? '']);
+        $link = 'https://wa.me/'.$phone.'?text='.rawurlencode($text);
+        if (! $wa->configured()) {
+            return response()->json(['message' => 'افتح واتساب لإرسال الفاتورة.', 'wa_link' => $link, 'sent' => false]);
+        }
+        $err = $request->boolean('pdf', true) && $wa->canSendDocuments()
+            ? $wa->sendDocument($phone, ReceiptController::pdfBytes($sale), ($sale['number'] ?: 'receipt').'.pdf', $text)
+            : $wa->sendText($phone, $text);
+        if ($err) {
+            return response()->json(['message' => $err.' — تستطيع الإرسال يدوياً.', 'wa_link' => $link, 'sent' => false]);
+        }
+        Sales::activity('whatsapp', 'sale', $id, ['phone' => $phone], $this->ctx($request));
+        if ($sale['customer'] === null || empty($sale['customer']['phone'])) {
+            $c = Sales::customer($phone);
+            $c && DB::table('pos_sales')->where('id', $id)->update(['customer_id' => $c->id, 'customer_phone' => $c->phone, 'customer_name' => $sale['customer']['name'] ?? $c->name]);
+        }
+
+        return response()->json(['message' => 'تم إرسال الفاتورة على واتساب.', 'sent' => true]);
+    }
+
+    /** GET systempos/sales/{id}/pdf */
+    public function pdf(int $id): Response
+    {
+        $sale = Sales::present($id);
+
+        return response(ReceiptController::pdfBytes($sale), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.($sale['number'] ?: 'receipt').'.pdf"']);
+    }
+}

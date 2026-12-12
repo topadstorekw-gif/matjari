@@ -175,4 +175,80 @@
 - **المسح:** استخدم الكاميرا (AVFoundation / `mobile_scanner` في Flutter) وأرسل النص إلى `products/lookup` أو `counts/{id}/items` أو أضفه لفاتورة الشراء.
 - **منتج غير موجود بعد المسح:** اعرض «إضافة منتج جديد بهذا الباركود» وافتح نموذج `POST products` مع `barcode` معبأ.
 - **الطباعة:** `POST labels` يعطي البيانات؛ ارسم الباركود (EAN-13 إذا كان 13 رقماً صحيحاً، وإلا Code128) كما في `public/SYSTEMPOS/barcode.js`.
-- **المراحل القادمة** (البيع، الأرباح، المصاريف) ستُضاف هنا بنفس الأسلوب تحت نفس البادئة.
+
+---
+
+## الكاشير بالرمز PIN (المرحلة 3)
+- الرأس `X-POS-User: <token>` بعد الدخول، و`X-POS-Register: <اسم الجهاز>` (الوردية والدرج لكل جهاز؛ الافتراضي `main`).
+- إذا كان «PIN إلزامي» مفعّلاً: كل الواجهات (إلا `boot` و `pin/*`) ترجع `423` و `code: "pin_required"` ← اعرض شاشة الرمز.
+- دور `cashier` يُسمح له فقط بـ: `sell/*`, `sales*`, `customers*`, `shifts*`, `products/lookup`؛ وباقي المسارات `403`. الكاشير لا يرى `cost` أبداً.
+
+| الطلب | الوصف |
+|---|---|
+| `GET pin/status` | `{required, idle_minutes, has_cashiers, user}` |
+| `POST pin/login {pin, device?}` | `{token, user{id,name,role,role_label}, idle_minutes}` — 5 محاولات خاطئة = قفل مؤقت |
+| `POST pin/logout` | إنهاء الجلسة |
+| `GET cashiers` / `POST cashiers {id?, name, pin?, role cashier\|supervisor\|manager, is_active, admin_id?}` | مالك/مدير (مدير = المالك فقط) |
+| `GET activity?alerts=1&action=&pos_user_id=&from=&to=&page=` | سجل العمليات |
+
+## البيع (المرحلة 3)
+| الطلب | الوصف |
+|---|---|
+| `GET sell/boot` | الإعدادات (rounding, below_cost, receipt, pin, credit, big_touch, show_images, returns_days)، `methods`, `kinds`, `best` (أزرار سريعة)، `held` (عدد المعلّقة)، `shift`، `supervisor`، `categories`، `whatsapp` |
+| `GET sell/products?q=&category=&page=&per=` | منتجات البيع: `{variant_id, product_id, name, variant, sku, barcode, price, web_price, compare_at, stock, low_stock, is_service, image, cost?}` |
+| `GET sell/lookup?code=` | بالباركود/SKU (أو الرقم التسلسلي) ← `{product}` أو `null` |
+| `POST sales/preview` | نفس جسم البيع ← `{subtotal, discount, rounding, total, below, saved}` |
+| `POST sales` | **إتمام البيع** — `{items:[{variant_id, qty, price?, discount?, note?}], discount?, discount_reason?, payments:[{method cash\|knet\|card\|bank\|link\|credit, amount, ref?}], customer?:{phone, name}, note?, client_ref, held_id?, override?, lang ar\|en}` ← `201 {sale}`. أي خصم أو سعر أقل يحتاج `discount_reason`. الكاش الزائد = الباقي `change`. `credit` يحتاج عميلاً. `client_ref` (نص فريد من الجهاز) يمنع تكرار الفاتورة عند إعادة الإرسال. البيع بأقل من التكلفة: `422 fields.below_cost` ← المشرف يعيد الإرسال بـ `override: true` |
+| `POST sales/hold` · `GET sales/held` · `DELETE sales/held/{id}` | الفواتير المعلّقة |
+| `GET sales?q=&status=&kind=&due=1&date=&customer_id=&shift_id=&page=` | القائمة |
+| `GET sales/{id}` | التفاصيل: البنود، المدفوعات، `due`، `receipt_url` (رابط عام للعميل)، `void` |
+| `POST sales/{id}/void {reason}` | إلغاء (مشرف) يرجع المخزون والمبلغ |
+| `POST sales/{id}/pay {method, amount, ref?}` | تحصيل آجل |
+| `POST sales/{id}/whatsapp {phone?}` | إرسال الإيصال (PDF إن أمكن) ← `{sent}` أو `{wa_link}` لفتح واتساب يدوياً |
+| `GET sales/{id}/pdf` | PDF |
+| الإيصال العام | `GET /r/{key}?print=1&paper=80\|58\|a4&lang=ar\|en\|both` و `/r/{key}/pdf` |
+
+## العملاء والآجل
+| الطلب | الوصف |
+|---|---|
+| `GET customers/lookup?phone=` | `{customer}` (ملف موحّد: المحل + الأونلاين + الآجل) أو `{suggest}` من حساب المتجر/الطلبات |
+| `GET customers?q=&due=1&page=` | القائمة مع `due` و`due_total` |
+| `POST customers {id?, phone, name?, email?, notes?}` | حفظ |
+| `GET customers/{id}` | الملف + `sales`, `orders`, `products` |
+| `GET customers/{id}/statement` | كشف حساب `{rows[{date,label,debit,credit}], balance}` |
+| `POST customers/{id}/pay {amount, method}` | تحصيل يسدد الأقدم أولاً |
+| `POST customers/{id}/remind` | تذكير واتساب |
+
+## الورديات والدرج
+| الطلب | الوصف |
+|---|---|
+| `GET shifts/current` | وردية هذا الجهاز: `{shift{..., opening, cash_payments, moves, expected}, summary}` |
+| `POST shifts/open {opening_cash, note?}` | (تُفتح تلقائياً مع أول بيعة أيضاً) |
+| `POST shifts/drawer {type cash_in\|cash_out, amount, note}` | إدخال/سحب |
+| `POST shifts/{id}/close {counted_cash, note?, deposit_account_id?, deposit_amount?}` | ← `{expected, counted, difference, summary}` |
+| `POST shifts/close-day` | إغلاق كل المفتوح + التقرير اليومي |
+| `GET shifts` · `GET shifts/{id}` | السجل |
+
+## الفلوس والأرباح (المرحلة 2 — مالك/مدير)
+كل التقارير تقبل `?format=csv` أو `?format=pdf` للتصدير.
+
+| الطلب | الوصف |
+|---|---|
+| `GET reports/today` | شاشة اليوم: `today` (مثل profit)، `yesterday`، `hours[24]`، `top`، `recent`، `methods`، `receivables`، `expenses_due`، `low_stock`، `open_shift` |
+| `GET reports/profit?from=&to=` | `{pos{}, online{}, revenue, cogs, gross_profit, shipping_income, delivery_cost, fees, expenses, expenses_by_category, net_profit, margin, net_margin, missing_cost, days[]}` |
+| `GET reports/breakdown?from=&to=&by=product\|category\|brand\|source` | `{rows[{name, qty, revenue, cost, profit, margin, color red\|yellow\|green, share}], margin_colors}` |
+| `GET reports/invoices?from=&to=&source=all\|pos\|online&page=` | ربح كل فاتورة/طلب |
+| `POST orders/{id}/delivery-cost {delivery_cost\|null}` | تكلفة التوصيل الفعلية لطلب أونلاين |
+| `GET reports/day?date=` | تقرير Z · `POST reports/daily/send {date?}` إرساله واتساب |
+| `GET reports/cashflow?from=&to=&account_id=` | التدفق النقدي |
+| `GET reports/capital` | الميزانية ورأس المال |
+| `GET accounts` · `POST accounts` · `POST accounts/{id}` | الحسابات `{accounts[{id,name,kind,balance,...}], total, kinds, types}` |
+| `GET ledger?account_id=&type=&from=&to=&page=` · `DELETE ledger/{id}` (مالك) | حركة الفلوس |
+| `POST money {type owner_withdraw\|owner_deposit\|transfer\|cash_in\|cash_out\|adjustment, amount, account_id, to_account_id?, direction?, date?, note?}` | حركة يدوية |
+| `GET expenses?status=paid\|due\|overdue&category_id=&from=&to=&page=` | `{expenses, sum, due{total, overdue, soon}}` |
+| `POST expenses` (multipart مع `image`) · `POST expenses/{id}` · `DELETE expenses/{id}` | `{title, amount, category_id?, spent_on, status paid\|due, due_date?, account_id, repeat none\|weekly\|monthly\|yearly, note?, image?, remove_image?}` |
+| `POST expenses/{id}/pay {account_id, paid_on?, amount?}` | دفع مستحق (+ إنشاء التالي للمتكرر) |
+| `GET expense-categories?month=YYYY-MM` · `POST expense-categories {id?, name, monthly_budget?, is_active}` | الميزانية |
+| `GET settings` · `PUT settings {...}` | إعدادات نقطة البيع (مفاتيح PosConfig؛ `locked_until` للمالك) |
+
+إشعارات الآيفون الجديدة (APNs): `pos_sale` (كل بيعة، اختياري) و `pos_alert` (خصم كبير، إلغاء، بيع بخسارة، فرق درج).
