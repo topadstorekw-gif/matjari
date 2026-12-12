@@ -142,5 +142,10 @@
   X-Device-Model X-OS-Version) و present() ← admin orders/{id} ‏order.origin (كامل للمالك والمدير؛ الموظف: platform/channel فقط). قائمة الطلبات: channel_label، فلتر
   ?channel= (android|ios|قناة)، channels (آخر 30 يوماً)، q=IP. اللوحة: بطاقة #orOrigin + #orChannel في dashboard-orders.js. واتساب غالباً بدون Referer ← «مباشر»
   إلا مع ?utm_source=whatsapp. اختبار OrderOriginTest.
-- **نقطة البيع والمخزون والمحاسبة (قادم):** الخطة الكاملة والقائمة المرقمة 1–210 (210 = منتج للمحل فقط مخفي من المتجر لكن يُحسب في المخزون ورأس المال، مطلوب) وأسس التصميم في docs/POS_PLAN.md. المالك سيرسل أرقام ما **لا** يريده.
-  إلزامي: الرابط /possystem (صفحة وملفات JS/CSS منفصلة لا تُحمَّل في المتجر أو اللوحة، لكن نفس قاعدة البيانات والمخزون)، تصميم الجوال أولاً وسلس، وكل الواجهات في routes/admin.php ليعمل البيع والتحرير من تطبيق الإدارة (ControlAppAdmin).
+- **نقطة البيع SYSTEMPOS (المرحلة 1 مكتملة):** الرابط topadstore.com/systempos (Systempos\PageController، صفحة resources/pages/systempos.html،
+  الملفات public/SYSTEMPOS/ pos.js pos.css scanner.js barcode.js + vendor/zxing). الخطة واختيار المالك في docs/POS_PLAN.md، والتقدّم في SYSTEMPOS/README.md،
+  والواجهات للآيفون في SYSTEMPOS/API.md (routes/systempos.php تحت admin/systempos ← /api/admin/systempos و /api/mobile/admin/systempos).
+  migration systempos_phase1: products.in_dashboard/is_service، product_variants.barcode، جداول pos_* (موردين، مشتريات، دفعات، حركات مخزون، جرد، سجل أسعار).
+  App\Services\Systempos\Inventory (log/receive بمتوسط التكلفة/setQty/value). كل تغيير مخزون (طلبات المتجر/التطبيق/اللوحة) يُسجَّل في pos_stock_movements.
+  products.is_visible=false = للمحل فقط (210)، in_dashboard=false = لا يظهر في لوحة التحكم (211). اختبار SystemposTest.
+  **مع كل مرحلة:** حدّث SYSTEMPOS/README.md و API.md و changelog.json. التالي: المرحلة 2 (الأرباح والمصاريف) ثم 3 (الكاشير).

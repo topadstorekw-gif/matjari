@@ -207,4 +207,17 @@ class SystemposTest extends TestCase
         $this->getJson(self::API.'/overview')->assertOk()->assertJsonPath('ready', true)->assertJsonPath('products', 1)
             ->assertJsonPath('pos_only', 1)->assertJsonPath('value.cost_value', 20)->assertJsonPath('dues.total', 0);
     }
+
+    public function test_iphone_app_uses_same_api_with_token(): void
+    {
+        Admin::create(['name' => 'M', 'email' => 'm@x.com', 'password' => bcrypt('x12345678'), 'role' => 'manager', 'is_active' => true, 'two_factor' => false]);
+        $r = $this->postJson('/api/mobile/auth/login', ['login' => 'm@x.com', 'password' => 'x12345678', 'device_id' => 'dev-1', 'device_name' => 'iPhone', 'app_version' => '1.0.0'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $h = ['Authorization' => 'Bearer '.$r->json('token')];
+        $this->withHeaders($h)->getJson('/api/mobile/admin/systempos/boot')->assertOk()->assertJsonPath('admin.role', 'manager')->assertJsonPath('can.see_cost', true);
+        $p = $this->withHeaders($h)->postJson('/api/mobile/admin/systempos/products', ['name_ar' => 'من الآيفون', 'price' => 3, 'stock_qty' => 2, 'cost' => 1])->assertCreated()->json('product');
+        $this->withHeaders($h)->getJson('/api/mobile/admin/systempos/products/lookup?code='.$p['sku'])->assertOk()->assertJsonPath('product.id', $p['id']);
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders()->getJson('/api/mobile/admin/systempos/boot')->assertUnauthorized();
+    }
 }
