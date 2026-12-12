@@ -22,6 +22,7 @@
       if (!alive()) return;
       const inv = c.inventory, a = c.assets, l = c.liabilities;
       const net = c.equity.net_worth;
+      const capital = c.equity.capital ?? inv.cost_value;   // رأس المال = البضاعة بالتكلفة بدون الربح
       // تركيبة ما تملكه (للشريط الملوّن)
       const parts = [['cash', 'الفلوس', a.cash], ['stock', 'البضاعة (بالتكلفة)', a.inventory], ['recv', 'ديون لك على العملاء', a.receivables]];
       const ptot = parts.reduce((x, y) => x + Math.max(0, y[2]), 0) || 1;
@@ -34,7 +35,7 @@
       const cmax = Math.max(...cats.map(x => x.amount), 0.001);
       body.innerHTML = `
         <div class="rp-kpis">
-          <button class="rp-k cap" data-t="capital"><span>رأس المال الآن</span><b>${money(net)}</b><small>د.ك · قيمة المحل الصافية</small></button>
+          <button class="rp-k cap" data-t="capital"><span>رأس المال الآن</span><b>${money(capital)}</b><small>د.ك · البضاعة بسعر التكلفة (بدون الربح)</small></button>
           <button class="rp-k ${p.net_profit < 0 ? 'loss' : 'gain'}" data-t="profit"><span>صافي الربح</span><b>${money(p.net_profit)}</b><small>للفترة المختارة</small></button>
           <button class="rp-k" data-t="invoices"><span>المبيعات</span><b>${money(p.revenue)}</b><small>${int(p.orders)} فاتورة وطلب</small></button>
           <div class="rp-kcol">
@@ -45,7 +46,19 @@
         ${inv.missing_cost ? `<div class="banner warn" style="margin:12px 0 0">⚠️ ${int(inv.missing_cost)} منتج بدون سعر تكلفة — أضف التكلفة من صفحة المنتجات (أيقونة القلم) حتى تكون الأرباح ورأس المال دقيقة.</div>` : ''}
 
         <div class="card rp-card">
-          <h3>💼 رأس مالك الآن <small class="muted">كم يساوي محلك اليوم</small></h3>
+          <h3>💼 رأس مالك الآن <small class="muted">قيمة البضاعة الموجودة بسعر التكلفة — بدون الربح</small></h3>
+          <div class="rp-cap">
+            <div class="rp-res"><span>رأس المال</span><b>${money(capital)}</b><small>د.ك · ${int(inv.units)} قطعة (${int(inv.items)} صنف)</small></div>
+            <div class="rp-side have">
+              <div><span>البضاعة بسعر التكلفة</span><b>${money(inv.cost_value)}</b></div>
+              <div><span>لو بعتها كلها بسعر البيع</span><b>${money(inv.retail_value)}</b></div>
+              <div><span>الربح المتوقع <small class="muted">(غير محسوب في رأس المال)</small></span><b class="pos">${money(inv.expected_profit)}</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card rp-card">
+          <h3>🏪 صافي قيمة المحل <small class="muted">الفلوس + البضاعة + الديون − اللي عليك (يشمل الأرباح المحصّلة)</small></h3>
           <div class="rp-eq">
             <div class="rp-side have"><h4>عندك</h4>
               ${parts.map(([k, n, val]) => `<div><span><i class="dot ${k}"></i>${n}</span><b class="${val < 0 ? 'neg' : ''}">${money(val)}</b></div>`).join('')}
@@ -57,10 +70,9 @@
               <div><span>مصاريف لم تُدفع بعد</span><b>${money(l.expenses_due)}</b></div>
               <div class="sum"><span>المجموع</span><b>${money(l.total)}</b></div></div>
             <div class="rp-op">=</div>
-            <div class="rp-res ${net < 0 ? 'neg' : ''}"><span>رأس المال</span><b>${money(net)}</b><small>د.ك</small></div>
+            <div class="rp-res ${net < 0 ? 'neg' : ''}"><span>صافي قيمة المحل</span><b>${money(net)}</b><small>د.ك</small></div>
           </div>
           <div class="rp-stack">${parts.map(([k, n, val]) => val > 0 ? `<i class="${k}" style="width:${(val / ptot * 100).toFixed(1)}%" title="${n}: ${money(val)}"></i>` : '').join('')}</div>
-          <p class="rp-note">📦 عندك <b>${int(inv.units)}</b> قطعة (${int(inv.items)} صنف). لو بعتها كلها بسعر البيع تجيب <b>${money(inv.retail_value)}</b> د.ك، يعني ربح متوقع <b class="pos">${money(inv.expected_profit)}</b> د.ك.</p>
         </div>
 
         <div class="card rp-card">
@@ -255,19 +267,19 @@
     if (!alive()) return;
     const line = (l, val, cls = '') => `<div class="${cls}"><span>${l}</span><b dir="ltr">${money(val)}</b></div>`;
     v.innerHTML = `<div class="grid">
-        <div class="kpi good"><span>رأس المال الحالي (صافي قيمة المحل)</span><b>${money(d.equity.net_worth)}</b><small>الأصول − الالتزامات</small></div>
+        <div class="kpi good"><span>رأس المال (البضاعة بالتكلفة)</span><b>${money(d.equity.capital ?? d.inventory.cost_value)}</b><small>${int(d.inventory.units)} قطعة · بدون الربح</small></div>
         <div class="kpi"><span>الفلوس في الحسابات</span><b>${money(d.assets.cash)}</b><small>د.ك</small></div>
-        <div class="kpi"><span>المخزون بالتكلفة</span><b>${money(d.assets.inventory)}</b><small>${int(d.inventory.units)} قطعة</small></div>
+        <div class="kpi"><span>صافي قيمة المحل</span><b>${money(d.equity.net_worth)}</b><small>الأصول − الالتزامات</small></div>
         <div class="kpi ${d.liabilities.total > 0 ? 'warn' : ''}"><span>الالتزامات</span><b>${money(d.liabilities.total)}</b><small>موردين + مصاريف مستحقة</small></div>
       </div>
       ${d.inventory.missing_cost ? `<div class="banner warn" style="margin:10px 0 0">${int(d.inventory.missing_cost)} منتج بدون تكلفة — قيمة المخزون أقل من الحقيقة.</div>` : ''}
       <div class="grid g3" style="margin-top:12px">
         <div class="card"><h3>الأصول</h3><div class="tot">${d.assets.accounts.map(a => line(esc(a.name), a.balance)).join('')}${line('المخزون (بالتكلفة)', d.assets.inventory)}${line('ديون على العملاء (آجل)', d.assets.receivables)}${line('إجمالي الأصول', d.assets.total, 'big')}</div></div>
         <div class="card"><h3>الالتزامات</h3><div class="tot">${line('ديون الموردين', d.liabilities.suppliers)}${line('مصاريف مستحقة', d.liabilities.expenses_due)}${line('إجمالي الالتزامات', d.liabilities.total, 'big')}</div></div>
-        <div class="card"><h3>صافي قيمة المحل</h3><div class="tot">${line('إجمالي الأصول', d.assets.total)}${line('إجمالي الالتزامات', -d.liabilities.total)}${line('رأس المال الحالي', d.equity.net_worth, 'big pos-plus')}</div></div>
+        <div class="card"><h3>صافي قيمة المحل</h3><div class="tot">${line('إجمالي الأصول', d.assets.total)}${line('إجمالي الالتزامات', -d.liabilities.total)}${line('صافي قيمة المحل', d.equity.net_worth, 'big pos-plus')}</div></div>
       </div>
       <div class="row" style="margin-top:12px">${exportBtns()}<button class="btn o sm" data-go="reports/profit">${I.chart} قائمة الدخل (الأرباح)</button></div>
-      <p class="muted small" style="margin-top:10px">المخزون محسوب بمتوسط التكلفة الحالي. رأس المال = الفلوس + المخزون + ديون العملاء − (ديون الموردين + المصاريف المستحقة).</p>`;
+      <p class="muted small" style="margin-top:10px">رأس المال = البضاعة الموجودة بسعر التكلفة (متوسط التكلفة) بدون الربح. صافي قيمة المحل = الفلوس + المخزون + ديون العملاء − (ديون الموردين + المصاريف المستحقة).</p>`;
     bindExport(v, 'reports/capital', () => ({}));
   }
 

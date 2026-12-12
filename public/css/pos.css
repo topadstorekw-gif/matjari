@@ -759,3 +759,7 @@ html.pz-full { overflow: hidden; }
 .pz .ph-f select { padding: 8px 4px; font-size: 14px; }
 .pz .wa-box { grid-template-columns: minmax(0, 1fr); }
 .pz .wa-box > * { min-width: 0; }
+/* رأس المال = البضاعة بالتكلفة */
+.pz .rp-cap { display: grid; grid-template-columns: minmax(180px, .8fr) 1.4fr; gap: 10px; }
+.pz .rp-cap .rp-res b { font-size: 28px; }
+@media (max-width: 700px) { .pz .rp-cap { grid-template-columns: 1fr; } }

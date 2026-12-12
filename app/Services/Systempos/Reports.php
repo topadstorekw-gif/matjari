@@ -326,6 +326,8 @@ class Reports
             'assets' => ['cash' => $cashTotal, 'accounts' => $cash, 'inventory' => $inv['cost_value'], 'receivables' => $recv, 'total' => round($assets, 3)],
             'liabilities' => ['suppliers' => $supDues, 'expenses_due' => $dueExp, 'total' => round($liab, 3)],
             'equity' => [
+                // رأس المال = البضاعة الموجودة بسعر التكلفة (بدون الربح المتوقع)
+                'capital' => $inv['cost_value'],
                 'net_worth' => round($equity, 3),
                 'opening' => round($opening, 3), 'owner_deposits' => round($ownerIn, 3), 'owner_withdrawals' => round($ownerOut, 3),
                 'paid_in' => round($paidIn, 3), 'retained' => round($equity - $paidIn, 3),

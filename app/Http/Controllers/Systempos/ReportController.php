@@ -146,7 +146,8 @@ class ReportController extends Base
                 ['  المخزون (بالتكلفة)', self::m($d['assets']['inventory'])], ['  ديون على العملاء (آجل)', self::m($d['assets']['receivables'])], ['إجمالي الأصول', self::m($d['assets']['total'])],
                 ['الالتزامات', ''], ['  ديون الموردين', self::m($d['liabilities']['suppliers'])], ['  مصاريف مستحقة', self::m($d['liabilities']['expenses_due'])],
                 ['إجمالي الالتزامات', self::m($d['liabilities']['total'])],
-                ['صافي قيمة المحل (رأس المال الحالي)', self::m($d['equity']['net_worth'])]];
+                ['رأس المال (البضاعة بسعر التكلفة بدون الربح)', self::m($d['equity']['capital'] ?? $d['inventory']['cost_value'])],
+                ['صافي قيمة المحل (الفلوس + البضاعة + الديون − الالتزامات)', self::m($d['equity']['net_worth'])]];
 
             return Export::as($f, 'balance-'.$d['as_of'], 'الميزانية ورأس المال', ['البند', 'د.ك'], $rows, [], 'حتى '.$d['as_of']);
         }
