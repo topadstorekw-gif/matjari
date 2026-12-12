@@ -12,7 +12,7 @@
         'status' => ['حالة الدفع', 'Payment status'], 'paid_s' => ['مدفوعة', 'PAID'], 'due_s' => ['غير مدفوعة', 'UNPAID'], 'part_s' => ['مدفوعة جزئياً', 'PARTIALLY PAID'], 'void_s' => ['ملغاة', 'VOID'],
         'item' => ['المنتج', 'Item'], 'qty' => ['الكمية', 'Qty'], 'price' => ['سعر الوحدة', 'Unit price'], 'disc' => ['الخصم', 'Discount'], 'total' => ['المجموع', 'Amount'],
         'subtotal' => ['المجموع الفرعي', 'Subtotal'], 'discount' => ['خصم الفاتورة', 'Discount'], 'rounding' => ['التقريب', 'Rounding'], 'grand' => ['الإجمالي', 'Total'],
-        'payments' => ['المدفوعات', 'Payments'], 'change' => ['الباقي للعميل', 'Change'], 'due' => ['المتبقي على العميل', 'Balance due'], 'kwd' => ['د.ك', 'KWD'],
+        'payments' => ['المدفوعات', 'Payments'], 'change' => ['الباقي للعميل', 'Change'], 'due' => ['المتبقي على العميل', 'Balance due'], 'paid' => ['المدفوع', 'Amount paid'], 'pay_type' => ['نوع الدفع', 'Payment type'], 'unpaid' => ['لم يُدفع شيء بعد', 'Nothing paid yet'], 'kwd' => ['د.ك', 'KWD'],
         'note' => ['ملاحظات', 'Notes'], 'terms' => ['الشروط والسياسة', 'Terms & policy'], 'serial' => ['IMEI / سيريال', 'IMEI / S/N'], 'warranty' => ['الكفالة', 'Warranty'],
         'months' => ['شهر', 'months'], 'from' => ['من', 'from'], 'to' => ['إلى', 'to'], 'refund' => ['مرتجع', 'Returned'], 'scan' => ['امسح لعرض الفاتورة', 'Scan to view'],
         'thanks' => ['شكراً لتعاملكم معنا', 'Thank you for your business'], 'tax' => ['الرقم الضريبي', 'Tax No.'],
@@ -30,7 +30,9 @@
     $cust = $sale['customer'] ?? null;
     [$stKey, $stColor, $stBg] = $sale['status'] === 'void' ? ['void_s', '#b91c1c', '#fee2e2']
         : ($sale['due'] > 0.0005 ? ($sale['paid'] > 0.0005 ? ['part_s', '#b45309', '#fef3c7'] : ['due_s', '#b91c1c', '#fee2e2']) : ['paid_s', '#047857', '#d1fae5']);
-    $pays = array_values(array_filter($sale['payments'], fn ($p) => ! in_array($p['method'], ['credit'], true) && ! ($p['method'] === 'cod' && $p['amount'] <= 0)));
+    $pays = array_values(array_filter($sale['payments'], fn ($p) => ! in_array($p['method'], ['credit', 'cod'], true)));
+    $hasCod = collect($sale['payments'])->contains(fn ($p) => $p['method'] === 'cod');
+    $payType = $hasCod ? 'cod' : ($sale['due'] > 0.0005 ? 'credit' : null);
     $isPdf = ! empty($pdf);
 @endphp
 <!DOCTYPE html>
@@ -171,14 +173,15 @@
 
     <table style="margin-top:5mm"><tr>
       <td style="width:52%;padding-{{ $end }}:6mm">
-        @if (count($pays))
           <div class="lbl" style="margin-bottom:3px">{{ $t('payments') }}</div>
           <table class="kv">
-            @foreach ($pays as $p)
+            @forelse ($pays as $p)
               <tr><td class="k">{{ $mname($p['method']) }}</td><td class="ltr" style="text-align:{{ $end }}">{{ $m($p['amount']) }}</td></tr>
-            @endforeach
+            @empty
+              <tr><td class="k">{{ $t('unpaid') }}</td><td class="ltr" style="text-align:{{ $end }}">0.000</td></tr>
+            @endforelse
+            @if ($payType)<tr><td class="k">{{ $t('pay_type') }}</td><td style="text-align:{{ $end }}"><b>{{ $mname($payType) }}</b></td></tr>@endif
           </table>
-        @endif
         @if ($sale['note'])<div class="note"><b>{{ $t('note') }}:</b> {{ $sale['note'] }}</div>@endif
       </td>
       <td>
@@ -187,8 +190,9 @@
           @if ($sale['discount'] > 0)<tr><td>{{ $t('discount') }}</td><td class="v">− {{ $m($sale['discount']) }}</td></tr>@endif
           @if ($sale['rounding'] != 0)<tr><td>{{ $t('rounding') }}</td><td class="v">{{ $m($sale['rounding']) }}</td></tr>@endif
           <tr class="g"><td>{{ $t('grand') }}</td><td class="v">{{ $m($sale['total']) }} {{ $t('kwd') }}</td></tr>
+          <tr><td>{{ $t('paid') }}</td><td class="v">{{ $m($sale['paid']) }} {{ $t('kwd') }}</td></tr>
           @if ($sale['change'] > 0)<tr><td>{{ $t('change') }}</td><td class="v">{{ $m($sale['change']) }}</td></tr>@endif
-          @if ($sale['due'] > 0)<tr class="due"><td>{{ $t('due') }}</td><td class="v">{{ $m($sale['due']) }} {{ $t('kwd') }}</td></tr>@endif
+          <tr class="{{ $sale['due'] > 0.0005 ? 'due' : '' }}"><td>{{ $t('due') }}</td><td class="v">{{ $m($sale['due']) }} {{ $t('kwd') }}</td></tr>
         </table>
       </td>
     </tr></table>

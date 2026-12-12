@@ -7,14 +7,18 @@
         'invoice' => ['فاتورة', 'Invoice'], 'date' => ['التاريخ', 'Date'], 'cashier' => ['الكاشير', 'Cashier'], 'customer' => ['العميل', 'Customer'], 'address' => ['عنوان التوصيل', 'Delivery address'],
         'item' => ['الصنف', 'Item'], 'qty' => ['الكمية', 'Qty'], 'price' => ['السعر', 'Price'], 'total' => ['المجموع', 'Total'],
         'subtotal' => ['المجموع الفرعي', 'Subtotal'], 'discount' => ['الخصم', 'Discount'], 'rounding' => ['التقريب', 'Rounding'], 'grand' => ['الإجمالي', 'Grand total'],
-        'paid' => ['المدفوع', 'Paid'], 'change' => ['الباقي للعميل', 'Change'], 'due' => ['المتبقي (آجل)', 'Balance due'], 'tendered' => ['المستلم', 'Tendered'],
+        'paid' => ['المدفوع', 'Paid'], 'change' => ['الباقي للعميل', 'Change'], 'due' => ['المتبقي على العميل', 'Balance due'], 'method' => ['طريقة الدفع', 'Payment method'], 'pay_type' => ['نوع الدفع', 'Payment type'], 'unpaid' => ['لم يُدفع', 'Not paid'], 'status' => ['الحالة', 'Status'], 'paid_s' => ['مدفوعة', 'Paid'], 'due_s' => ['غير مدفوعة', 'Unpaid'], 'part_s' => ['مدفوعة جزئياً', 'Partially paid'], 'tendered' => ['المستلم', 'Tendered'],
         'void' => ['فاتورة ملغاة', 'VOID'], 'note' => ['ملاحظة', 'Note'], 'kwd' => ['د.ك', 'KWD'], 'tax' => ['الرقم الضريبي', 'Tax No.'],
         'quote' => ['عرض سعر', 'Quotation'], 'deposit' => ['عربون', 'Deposit'], 'refund' => ['مرتجع', 'Refund'], 'scan' => ['امسح لعرض الفاتورة', 'Scan to view invoice'],
         'debt' => ['تحصيل آجل', 'Debt payment'], 'reserve' => ['حجز', 'Reservation'], 'special' => ['طلب خاص', 'Special order'], 'later' => ['استلام لاحقاً', 'Pick up later'],
         'delivery' => ['توصيل', 'Delivery'], 'warranty' => ['الكفالة', 'Warranty'], 'serial' => ['IMEI / سيريال', 'IMEI / S/N'], 'w_from' => ['بداية الكفالة', 'Warranty start'], 'w_to' => ['نهاية الكفالة', 'Warranty end'],
         'months' => ['شهر', 'months'],
     ];
-    $methods = ['cash' => ['كاش', 'Cash'], 'knet' => ['كي نت', 'KNET'], 'card' => ['بطاقة', 'Card'], 'bank' => ['تحويل', 'Bank'], 'link' => ['رابط دفع', 'Pay link'], 'credit' => ['آجل', 'Credit']];
+    $methods = ['cash' => ['كاش', 'Cash'], 'knet' => ['كي نت', 'KNET'], 'card' => ['بطاقة', 'Card'], 'bank' => ['تحويل', 'Bank'], 'link' => ['رابط دفع', 'Pay link'], 'credit' => ['آجل', 'Credit'], 'cod' => ['عند الاستلام', 'Cash on delivery']];
+    // نوع الدفع: عند الاستلام / آجل (من سطر cod أو credit) — والدفعات الحقيقية فقط في القائمة
+    $hasCod = collect($sale['payments'])->contains(fn ($p) => $p['method'] === 'cod');
+    $payType = $hasCod ? 'cod' : ($sale['due'] > 0.0005 ? 'credit' : null);
+    $pays = array_values(array_filter($sale['payments'], fn ($p) => ! in_array($p['method'], ['credit', 'cod'], true)));
     $t = function ($k) use ($L, $lang) { $v = $L[$k] ?? [$k, $k]; return $lang === 'en' ? $v[1] : ($lang === 'both' ? $v[0].' / '.$v[1] : $v[0]); };
     $m = fn ($v) => number_format((float) $v, 3);
     $mname = function ($k) use ($methods, $lang) { $v = $methods[$k] ?? [$k, $k]; return $lang === 'en' ? $v[1] : ($lang === 'both' ? $v[0].' / '.$v[1] : $v[0]); };
@@ -46,7 +50,9 @@
   th { font-weight: 700; border-bottom: 1px solid #000; font-size: .9em; }
   .n { text-align: end; white-space: nowrap; direction: ltr; unicode-bidi: plaintext; }
   .it small { display: block; color: #333; }
+  .tot { width: 100%; }
   .tot td { padding: 1px 0; }
+  .tot td.n { text-align: {{ $dir === 'rtl' ? 'left' : 'right' }}; }
   .grand td { font-size: 1.3em; font-weight: 800; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0; }
   .void { border: 3px solid #c00; color: #c00; font-weight: 800; font-size: 1.4em; padding: 4px; margin: 6px 0; transform: rotate(-4deg); text-align: center; }
   .qr { width: 110px; margin: 6px auto 0; } .qr svg { width: 100%; height: auto; display: block; }
@@ -61,7 +67,6 @@
 <body>
 <div class="rc">
   <div class="c">
-    @if ($r['show_logo'] && $store['logo'])<img class="logo" src="{{ $store['logo'] }}" alt="">@endif
     <h1>{!! $txt(e($store['name']), e($store['name_en'])) !!}</h1>
     @if ($r['header_ar'] || $r['header_en'])<div class="muted">{!! $txt(nl2br(e($r['header_ar'])), nl2br(e($r['header_en']))) !!}</div>@endif
     @if ($r['address_ar'] || $r['address_en'])<div class="muted">{!! $txt(e($r['address_ar']), e($r['address_en'])) !!}</div>@endif
@@ -106,13 +111,17 @@
     @if ($sale['discount'] > 0)<tr><td>{{ $t('discount') }}</td><td class="n">− {{ $m($sale['discount']) }}</td></tr>@endif
     @if ($sale['rounding'] != 0)<tr><td>{{ $t('rounding') }}</td><td class="n">{{ $m($sale['rounding']) }}</td></tr>@endif
     <tr class="grand"><td>{{ $t('grand') }}</td><td class="n">{{ $m($sale['total']) }} {{ $t('kwd') }}</td></tr>
-    @foreach ($sale['payments'] as $p)
-      @if ($p['method'] !== 'credit')
-      <tr><td>{{ $mname($p['method']) }}@if($p['kind'] === 'deposit') ({{ $t('deposit') }})@elseif($p['kind'] === 'debt') ({{ $t('debt') }})@elseif($p['kind'] === 'refund') ({{ $t('refund') }})@endif</td><td class="n">{{ $m($p['amount']) }}</td></tr>
-      @endif
-    @endforeach
+    <tr><td colspan="2" style="padding-top:5px"><b>{{ $t('method') }}</b></td></tr>
+    @forelse ($pays as $p)
+      <tr><td>&nbsp;· {{ $mname($p['method']) }}@if($p['kind'] === 'deposit') ({{ $t('deposit') }})@elseif($p['kind'] === 'debt') ({{ $t('debt') }})@elseif($p['kind'] === 'refund') ({{ $t('refund') }})@endif</td><td class="n">{{ $m($p['amount']) }}</td></tr>
+    @empty
+      <tr><td>&nbsp;· {{ $t('unpaid') }}</td><td class="n">0.000</td></tr>
+    @endforelse
+    @if ($payType)<tr><td>{{ $t('pay_type') }}</td><td class="n"><b>{{ $mname($payType) }}</b></td></tr>@endif
+    <tr><td><b>{{ $t('paid') }}</b></td><td class="n"><b>{{ $m($sale['paid']) }}</b></td></tr>
     @if ($sale['change'] > 0)<tr><td>{{ $t('change') }}</td><td class="n">{{ $m($sale['change']) }}</td></tr>@endif
-    @if ($sale['due'] > 0)<tr><td><b>{{ $t('due') }}</b></td><td class="n"><b>{{ $m($sale['due']) }}</b></td></tr>@endif
+    <tr><td><b>{{ $t('due') }}</b></td><td class="n"><b>{{ $m($sale['due']) }}</b></td></tr>
+    @if ($sale['status'] !== 'void')<tr><td>{{ $t('status') }}</td><td class="n"><b>{{ $t($sale['due'] > 0.0005 ? ($sale['paid'] > 0.0005 ? 'part_s' : 'due_s') : 'paid_s') }}</b></td></tr>@endif
   </table>
   @if ($sale['note'])<hr><div>{{ $t('note') }}: {{ $sale['note'] }}</div>@endif
   @if ($r['policy_ar'] || $r['policy_en'])<hr><div class="muted" style="font-size:.85em">{!! $txt(nl2br(e($r['policy_ar'])), nl2br(e($r['policy_en']))) !!}</div>@endif
