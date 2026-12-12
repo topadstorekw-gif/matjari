@@ -228,6 +228,7 @@
         ${tgl('alerts.sale_push', 'إشعار لكل بيعة على تطبيق الآيفون', '', c.alerts.sale_push)}${tgl('alerts.whatsapp', 'التنبيهات على واتساب أيضاً', 'لأرقام التاجر', c.alerts.whatsapp)}</div></div>
       <div class="card"><h3>💬 رسائل واتساب</h3>
         ${fl('تذكير الآجل', `<textarea name="wa.debt">${esc(c.wa.debt)}</textarea>`, '{name} {amount} {store}')}
+        ${fl('رسالة الشكر بعد التحصيل', `<textarea name="wa.paid">${esc(c.wa.paid || '')}</textarea>`, '{name} {amount} {status} {store} — {status} = «الفاتورة مدفوعة بالكامل» أو «المتبقي عليك»')}
 </div>
       ${S.boot.admin.role === 'owner' ? `<div class="card"><h3>🔒 قفل الشهر</h3>${fl('قفل العمليات حتى نهاية شهر', `<input type="month" name="locked_until" value="${c.locked_until ? c.locked_until.slice(0, 7) : ''}">`, 'بعد القفل لا يمكن تعديل أو حذف المصاريف والفواتير والدفعات في الأشهر المقفلة. للمالك فقط.')}</div>` : ''}
       <div class="actbar"><button class="btn" type="submit">حفظ الإعدادات</button></div></form>`;

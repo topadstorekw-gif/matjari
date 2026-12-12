@@ -175,16 +175,40 @@ class CustomerController extends Base
         $d = $request->validate(['method' => ['required', 'in:cash,knet,card,bank,link'], 'amount' => ['required', 'numeric', 'gt:0']], ['amount.*' => 'اكتب المبلغ.']);
         $left = round((float) $d['amount'], 3);
         $ctx = $this->ctx($request);
+        $touched = [];
         foreach (DB::table('pos_sales')->where('customer_id', $id)->where('status', 'completed')->whereRaw('total - refunded - paid > 0.0005')->orderBy('completed_at')->pluck('id') as $sid) {
             if ($left <= 0) {
                 break;
             }
             $left = round($left - Sales::payDebt((int) $sid, $d['method'], $left, $ctx), 3);
+            $touched[] = (int) $sid;
         }
         $paid = round((float) $d['amount'] - $left, 3);
         $paid > 0 || abort(422, 'لا يوجد مبلغ مستحق على العميل.');
 
-        return response()->json(['message' => 'تم تحصيل '.number_format($paid, 3).' د.ك'.($left > 0 ? ' (الباقي '.number_format($left, 3).' أكثر من الدين)' : ''), 'paid' => $paid]);
+        return response()->json(['message' => 'تم تحصيل '.number_format($paid, 3).' د.ك'.($left > 0 ? ' (الباقي '.number_format($left, 3).' أكثر من الدين)' : ''), 'paid' => $paid,
+            'sale_ids' => $touched, 'due_left' => self::dueOf($id)]);
+    }
+
+    private static function dueOf(int $id): float
+    {
+        return round((float) DB::table('pos_sales')->where('customer_id', $id)->where('status', 'completed')->selectRaw('COALESCE(SUM(GREATEST(total - refunded - paid,0)),0) as d')->value('d'), 3);
+    }
+
+    /** POST systempos/customers/{id}/thanks {amount, sale_ids?[], pdf?: bool, paper?} — رسالة شكر بعد تحصيل الآجل (مع الفواتير أو بدونها) */
+    public function thanks(Request $request, int $id, WhatsApp $wa): JsonResponse
+    {
+        $c = DB::table('pos_customers')->find($id) ?? abort(404, 'العميل غير موجود.');
+        $d = $request->validate(['amount' => ['required', 'numeric', 'gt:0'], 'sale_ids' => ['array', 'max:20'], 'sale_ids.*' => ['integer'], 'pdf' => ['boolean'], 'paper' => ['nullable', 'in:80,a4']]);
+        $due = self::dueOf($id);
+        $status = $due > 0.0005 ? 'المتبقي عليك: '.number_format($due, 3).' د.ك' : 'حسابك لدينا مسدَّد بالكامل ✅';
+        $sales = $request->boolean('pdf')
+            ? DB::table('pos_sales')->whereIn('id', $d['sale_ids'] ?? [])->where('customer_id', $id)->orderBy('id')->pluck('id')->map(fn ($s) => Sales::present((int) $s))->all()
+            : [];
+        $r = SaleController::sendThanks($wa, $c->phone, $c->name, (float) $d['amount'], $status, $sales, $d['paper'] ?? '80');
+        $r['sent'] && Sales::activity('thanks', 'customer', $id, ['amount' => (float) $d['amount']], $this->ctx($request));
+
+        return response()->json($r);
     }
 
     /** POST systempos/customers/{id}/remind — تذكير بالمبلغ المستحق على واتساب (60) */

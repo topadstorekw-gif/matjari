@@ -364,6 +364,32 @@ class SystemposSellTest extends TestCase
         $this->assertSame(0, DB::table('pos_customers')->count());
     }
 
+    public function test_thanks_message_after_collecting(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $id = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 2]], 'customer' => ['phone' => '55123456', 'name' => 'سالم'],
+            'payments' => [['method' => 'credit']], 'unpaid' => true])->assertCreated()->json('sale.id');
+        $this->postJson(self::API.'/sales/'.$id.'/pay', ['method' => 'cash', 'amount' => 20])->assertOk()->assertJsonPath('sale.due', 0);
+        // واتساب غير مربوط ← رابط جاهز فيه نص الشكر ورابط الفاتورة (مع الفاتورة) أو بدونه
+        $r = $this->postJson(self::API.'/sales/'.$id.'/thanks', ['amount' => 20, 'pdf' => true, 'paper' => 'a4'])->assertOk()->assertJsonPath('sent', false);
+        $txt = urldecode((string) $r->json('wa_link'));
+        $this->assertStringContainsString('wa.me/96555123456', $txt);
+        $this->assertStringContainsString('20.000', $txt);
+        $this->assertStringContainsString('مدفوعة بالكامل', $txt);
+        $this->assertStringContainsString('paper=a4', $txt);
+        $txt2 = urldecode((string) $this->postJson(self::API.'/sales/'.$id.'/thanks', ['amount' => 20, 'pdf' => false])->assertOk()->json('wa_link'));
+        $this->assertStringNotContainsString('/r/', $txt2);
+        // تحصيل آجل العميل ← sale_ids + المتبقي، ورسالة الشكر للعميل
+        $id2 = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 3]], 'customer' => ['phone' => '55123456'],
+            'payments' => [['method' => 'credit']], 'unpaid' => true])->assertCreated()->json('sale.id');
+        $cid = DB::table('pos_customers')->where('phone', '96555123456')->value('id');
+        $p = $this->postJson(self::API.'/customers/'.$cid.'/pay', ['method' => 'knet', 'amount' => 10])->assertOk()->assertJsonPath('sale_ids', [$id2]);
+        $this->assertEquals(20, $p->json('due_left'));
+        $t = urldecode((string) $this->postJson(self::API.'/customers/'.$cid.'/thanks', ['amount' => 10, 'sale_ids' => [$id2], 'pdf' => true])->assertOk()->json('wa_link'));
+        $this->assertStringContainsString('المتبقي عليك: 20.000', $t);
+    }
+
     public function test_sell_screen_all_products_and_brand_filter(): void
     {
         $this->actingAs($this->admin(), 'admin');

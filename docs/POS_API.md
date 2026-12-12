@@ -190,6 +190,8 @@
 | `POST sales/{id}/void {reason}` | إلغاء فاتورة مكتملة (مشرف) يرجع المخزون والمبلغ |
 | `DELETE sales/{id}` | **المالك فقط:** حذف نهائي «من الجذور»: يعكس صافي حركات المخزون المسجّلة عليها ثم يحذفها، ويحذف الدفعات وقيود pos_ledger والأصناف والفاتورة، ويحذف أرقامها التسلسلية (المستلمة من شراء ترجع `in_stock`)؛ يبقى سطر `delete` في سجل النشاط (يرفض الأشهر المقفلة) |
 | `POST sales/{id}/pay {method, amount, ref?}` | تحصيل آجل |
+| `POST sales/{id}/thanks {amount, phone?, pdf?: bool, paper?: 80\|a4}` | رسالة «تم استلام المبلغ، شكراً لك» بعد التحصيل (مع PDF الفاتورة أو نص فقط) ← `{sent}` أو `{wa_link}` |
+| `POST customers/{id}/thanks {amount, sale_ids?[], pdf?, paper?}` | نفسها لتحصيل آجل العميل (`customers/{id}/pay` يرجع `sale_ids`, `due_left`) |
 | `POST sales/bulk-delete {ids[]} \| {all: true, q?, status?, pay?, from?, to?}` | **المالك:** حذف نهائي جماعي (نفس فلتر القائمة مع all) ← `{deleted, failed, message}` |
 | `POST sales/{id}/whatsapp {phone?, paper?: 80\|a4}` | إرسال الفاتورة (PDF بالحجم المختار إن أمكن، والرابط يحمل `?paper=a4`) ← `{sent}` أو `{wa_link}` لفتح واتساب يدوياً. `phone` رقم دولي كامل (مع رمز الدولة) |
 | `GET sales/{id}/pdf?paper=a4` | PDF (80mm أو A4) |

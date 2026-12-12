@@ -219,13 +219,49 @@
       });
     });
   }
+  // بعد التحصيل: رسالة «تم استلام المبلغ، شكراً لك» للعميل — مع الفاتورة أو رسالة فقط
+  function thanksSheet(o) {
+    let pdf = true, paper = S.thxPaper || '80';
+    const full = !(o.due > 0.0005);
+    const sh = sheet({ title: 'تم التحصيل ✓', body: `<div class="done-box"><div class="done-ic">${P.icon('<path d="M5 12l5 5L20 7"/>')}</div>
+        <div class="pay-total"><span>تم استلام</span><b>${money(o.amount)}</b><small>د.ك</small></div>
+        <p class="${full ? 'pos' : 'neg'}"><b>${full ? (o.number ? 'الفاتورة ' + esc(o.number) + ' صارت مدفوعة بالكامل ✅' : 'الحساب مسدَّد بالكامل ✅') : 'المتبقي: ' + money(o.due) + ' د.ك'}</b></p></div>
+      <div class="wa-box" data-wab>
+        <div class="wa-h">${X.wa}<b>إرسال رسالة للعميل: «تم الدفع، شكراً لك»</b></div>
+        <div class="seg sm" data-pdf><button type="button" data-v="1" class="on">📄 مع الفاتورة${o.many ? ' (الفواتير)' : ''}</button><button type="button" data-v="0">💬 رسالة فقط</button></div>
+        <div class="seg sm" data-paper><button type="button" data-pp="80" class="${paper === '80' ? 'on' : ''}">🧾 إيصال 80mm</button><button type="button" data-pp="a4" class="${paper === 'a4' ? 'on' : ''}">📄 ورقة A4</button></div>
+        ${phoneField('tphone', o.phone || '')}
+        <div class="wa-st" data-wst hidden></div>
+        <button type="button" class="btn wa-btn full" data-send>${X.wa} إرسال الرسالة</button></div>`,
+      foot: '<button class="btn o full" data-x>تخطي</button>' });
+    const box = $('[data-wab]', sh.el), st = $('[data-wst]', box);
+    $$('[data-pdf] button', box).forEach(b => b.onclick = () => { pdf = b.dataset.v === '1'; $$('[data-pdf] button', box).forEach(x => x.classList.toggle('on', x === b)); $('[data-paper]', box).hidden = !pdf; });
+    $$('[data-pp]', box).forEach(b => b.onclick = () => { paper = S.thxPaper = b.dataset.pp; $$('[data-pp]', box).forEach(x => x.classList.toggle('on', x === b)); });
+    $('[data-x]', sh.el).onclick = () => sh.close();
+    const status = (h, c) => { st.hidden = false; st.className = 'wa-st ' + (c || ''); st.innerHTML = h; };
+    $('[data-send]', box).onclick = e => busy(e.currentTarget, async () => {
+      const phone = phoneValue(box, 'tphone');
+      if (!phone) { status('اكتب رقم جوال العميل', 'err'); return; }
+      status('جاري الإرسال…');
+      try {
+        const r = await Api.post(o.url, { amount: o.amount, phone, pdf, paper, sale_ids: o.sale_ids });
+        if (r.sent) { status('✓ ' + esc(r.message), 'ok'); $('[data-x]', sh.el).textContent = 'تم'; return; }
+        status(`${esc(r.message)} <a class="btn sm wa-btn" href="${esc(r.wa_link)}" target="_blank" rel="noopener">فتح واتساب</a>`);
+        if (r.wa_link) window.open(r.wa_link, '_blank');
+      } catch (er) { status(esc(er.fields?.phone?.[0] || er.message || 'تعذّر الإرسال'), 'err'); }
+    });
+  }
   function payDebt(s, done) {
     const sh = sheet({ title: 'تحصيل ' + (s.number || ''), body: `<form class="f"><div class="pay-total"><span>المتبقي</span><b>${money(s.due)}</b><small>د.ك</small></div>
       ${fl('المبلغ', `<input name="amount" type="number" step="0.001" min="0" inputmode="decimal" value="${s.due}">`)}
       ${fl('طريقة الدفع', '<select name="method"><option value="cash">كاش</option><option value="knet">كي نت</option><option value="card">بطاقة</option><option value="bank">تحويل بنكي</option><option value="link">رابط دفع</option></select>')}
       ${fl('مرجع (اختياري)', '<input name="ref" maxlength="60">')}</form>`, foot: '<button class="btn g" data-ok>تحصيل</button>' });
     $('[data-ok]', sh.el).onclick = e => busy(e.target, async () => {
-      try { const r = await Api.post(`sales/${s.id}/pay`, formData($('form', sh.el))); toast(r.message, 'ok'); sh.close(); done(); } catch (er) { fieldErrors($('form', sh.el), er); }
+      try {
+        const fd = formData($('form', sh.el));
+        const r = await Api.post(`sales/${s.id}/pay`, fd); sh.close(); done();
+        thanksSheet({ url: `sales/${s.id}/thanks`, phone: s.customer?.phone, amount: +fd.amount, due: r.sale?.due ?? 0, number: s.number });
+      } catch (er) { fieldErrors($('form', sh.el), er); }
     });
   }
 
@@ -344,7 +380,12 @@
       const s = sheet({ title: 'تحصيل آجل ' + (c.name || ''), body: `<form class="f"><div class="pay-total"><span>المستحق</span><b>${money(c.due)}</b><small>د.ك</small></div>
         ${fl('المبلغ', `<input name="amount" type="number" step="0.001" min="0" value="${c.due}" inputmode="decimal">`, 'يُوزَّع على أقدم الفواتير أولاً')}
         ${fl('طريقة الدفع', '<select name="method"><option value="cash">كاش</option><option value="knet">كي نت</option><option value="card">بطاقة</option><option value="bank">تحويل بنكي</option><option value="link">رابط دفع</option></select>')}</form>`, foot: '<button class="btn g" data-ok>تحصيل</button>' });
-      $('[data-ok]', s.el).onclick = e => busy(e.target, async () => { try { const r = await Api.post(`customers/${id}/pay`, formData($('form', s.el))); toast(r.message, 'ok'); s.close(); go('customer/' + id); } catch (er) { fieldErrors($('form', s.el), er); } });
+      $('[data-ok]', s.el).onclick = e => busy(e.target, async () => {
+        try {
+          const r = await Api.post(`customers/${id}/pay`, formData($('form', s.el))); s.close(); go('customer/' + id);
+          thanksSheet({ url: `customers/${id}/thanks`, phone: c.phone, amount: r.paid, due: r.due_left, sale_ids: r.sale_ids, many: (r.sale_ids || []).length > 1 });
+        } catch (er) { fieldErrors($('form', s.el), er); }
+      });
     });
     $('[data-remind]', v)?.addEventListener('click', e => busy(e.currentTarget, async () => { try { const r = await Api.post(`customers/${id}/remind`, {}); if (r.wa_link) window.open(r.wa_link, '_blank'); toast(r.message, r.sent ? 'ok' : ''); } catch (er) { fail(er); } }));
     $('[data-st]', v).onclick = async () => {

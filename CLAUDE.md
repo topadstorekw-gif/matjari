@@ -194,5 +194,6 @@
 - ✅ تقارير الشركة: «المستحق غير مدفوع» تحت المصاريف (← #pos/customers/due)، «الأكثر ربحاً» الجديد ← #pos/product-sales/{id} (GET reports/product-sales)، وإصلاح الرجوع من #pos/product/{id} (location.replace).
 - ✅ بعد البيع: صندوق واتساب في «تم البيع» (حجم 80mm/A4 + رقم برمز الدولة + إرسال تلقائي، `POST sales/{id}/whatsapp {phone, paper}`) بدون فتح الفاتورة؛ قالب A4 جديد pos-invoice-a4 (`?paper=a4` في /r و PDF)؛ رمز الدولة في حقول جوال العملاء (phoneField/phoneValue في core.js).
 - ✅ الفاتورتان (pos-receipt 80mm و pos-invoice-a4): الإجمالي + طريقة الدفع + نوع الدفع (آجل/عند الاستلام) + المدفوع + الباقي + المتبقي + الحالة؛ إيصال 80mm بدون شعار.
+- ✅ بعد التحصيل: رسالة شكر واتساب (مع الفاتورة/بدون) — sales/{id}/thanks و customers/{id}/thanks، نص wa.paid.
 - ✅ حذف جماعي (المالك): sales/bulk-delete و customers/bulk-delete + DELETE customers/{id} (الفواتير تبقى)؛ تصميم جديد لصفحة عملاء المحل والآجل.
 - ✅ رأس المال = البضاعة بسعر التكلفة بدون الربح (equity.capital في reports/capital)؛ المعادلة الكاملة = «صافي قيمة المحل» (net_worth).

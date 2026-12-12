@@ -103,6 +103,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::post('sales/{id}/pay', [Sales::class, 'pay'])->whereNumber('id');
     Route::post('sales/{id}/return', [Sales::class, 'returnItems'])->whereNumber('id');
     Route::post('sales/{id}/whatsapp', [Sales::class, 'whatsapp'])->whereNumber('id')->middleware('throttle:30,1,poswa');
+    Route::post('sales/{id}/thanks', [Sales::class, 'thanks'])->whereNumber('id')->middleware('throttle:30,1,poswa');
 
     // المرحلة 8: البحث الشامل (178) والبحث بالصورة (44)
     Route::get('search', [Search::class, 'search'])->middleware('throttle:120,1,possearch2');
@@ -118,6 +119,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('customers/{id}/statement', [Customers::class, 'statement'])->whereNumber('id');
     Route::post('customers/{id}/pay', [Customers::class, 'pay'])->whereNumber('id');
     Route::post('customers/{id}/remind', [Customers::class, 'remind'])->whereNumber('id')->middleware('throttle:20,1,poswa');
+    Route::post('customers/{id}/thanks', [Customers::class, 'thanks'])->whereNumber('id')->middleware('throttle:20,1,poswa');
 
     // ===== المصاريف و«تقارير الشركة» والإعدادات (المالك والمدير) =====
     Route::middleware('admin.role:owner,manager')->group(function () {

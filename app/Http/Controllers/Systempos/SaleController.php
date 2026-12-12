@@ -345,6 +345,53 @@ class SaleController extends Base
         return response()->json(['message' => 'تم إرسال الفاتورة على واتساب.', 'sent' => true]);
     }
 
+    /**
+     * POST systempos/sales/{id}/thanks {amount, phone?, pdf?: bool, paper?: 80|a4}
+     * رسالة «تم استلام المبلغ، شكراً لك» بعد التحصيل — مع الفاتورة (PDF) أو رسالة فقط.
+     */
+    public function thanks(Request $request, int $id, WhatsApp $wa): JsonResponse
+    {
+        $d = $request->validate(['amount' => ['required', 'numeric', 'gt:0'], 'phone' => ['nullable', 'string', 'max:30'], 'pdf' => ['boolean'], 'paper' => ['nullable', 'in:80,a4']]);
+        $sale = Sales::present($id);
+        $phone = Sales::phone($d['phone'] ?? null) ?? ($sale['customer']['phone'] ?? null);
+        $phone || throw \Illuminate\Validation\ValidationException::withMessages(['phone' => 'اكتب رقم جوال العميل.']);
+        $status = $sale['due'] > 0.0005
+            ? 'المتبقي على الفاتورة '.$sale['number'].': '.number_format($sale['due'], 3).' د.ك'
+            : 'الفاتورة '.$sale['number'].' مدفوعة بالكامل ✅';
+        $r = self::sendThanks($wa, $phone, $sale['customer']['name'] ?? null, (float) $d['amount'], $status, $request->boolean('pdf') ? [$sale] : [], $d['paper'] ?? '80');
+        $r['sent'] && Sales::activity('thanks', 'sale', $id, ['phone' => $phone, 'pdf' => $request->boolean('pdf')], $this->ctx($request));
+
+        return response()->json($r);
+    }
+
+    /** إرسال رسالة الشكر (+ فواتير PDF اختيارياً) — مشتركة بين الفاتورة والعميل */
+    public static function sendThanks(WhatsApp $wa, string $phone, ?string $name, float $amount, string $status, array $sales, string $paper): array
+    {
+        $store = Sales::receiptStore();
+        $text = WhatsApp::fill(PosConfig::get()['wa']['paid'] ?? "تم استلام مبلغ {amount} د.ك\n{status}\nشكراً لك", [
+            'name' => $name ?: 'عميلنا العزيز', 'amount' => number_format($amount, 3), 'status' => $status, 'store' => $store['name']]);
+        $q = $paper === 'a4' ? '?paper=a4' : '';
+        $links = collect($sales)->map(fn ($s) => '🧾 '.$s['number'].': '.$s['receipt_url'].$q)->implode("\n");
+        $withLinks = $text.($links ? "\n\n".$links : '');
+        $manual = 'https://wa.me/'.$phone.'?text='.rawurlencode($withLinks);
+        if (! $wa->configured()) {
+            return ['message' => 'افتح واتساب لإرسال الرسالة.', 'wa_link' => $manual, 'sent' => false];
+        }
+        if ($sales && $wa->canSendDocuments()) {
+            $err = $wa->sendText($phone, $text);
+            foreach (array_slice($sales, 0, 10) as $s) {
+                $err ??= $wa->sendDocument($phone, ReceiptController::pdfBytes($s, null, $paper), ($s['number'] ?: 'receipt').'.pdf', 'الفاتورة '.$s['number']);
+            }
+        } else {
+            $err = $wa->sendText($phone, $withLinks);
+        }
+        if ($err) {
+            return ['message' => $err.' — تستطيع الإرسال يدوياً.', 'wa_link' => $manual, 'sent' => false];
+        }
+
+        return ['message' => $sales ? 'تم إرسال رسالة الشكر مع الفاتورة.' : 'تم إرسال رسالة الشكر للعميل.', 'sent' => true];
+    }
+
     /** GET systempos/sales/{id}/pdf */
     public function pdf(Request $request, int $id): Response
     {
