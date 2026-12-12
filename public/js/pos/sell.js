@@ -24,7 +24,7 @@
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const custCard = (c, hint) => c
-    ? `<span class="cu-av">${esc((c.name || 'ع').trim().charAt(0))}</span><span class="cu-tx"><b>${esc(c.name || 'عميل')}</b><small dir="ltr">+${esc(c.phone)}</small></span>${c.due > 0 ? `<span class="badge r">عليه ${money(c.due)}</span>` : ''}<span class="cu-go">تغيير</span>`
+    ? `<span class="cu-av">${esc((c.name || 'ع').trim().charAt(0))}</span><span class="cu-tx"><b>${esc(c.name || 'عميل')}</b><small dir="ltr">+${esc(c.phone)}</small>${c.address ? `<small class="cu-ad">📍 ${esc(c.address)}</small>` : ''}</span>${c.due > 0 ? `<span class="badge r">عليه ${money(c.due)}</span>` : ''}<span class="cu-go">تغيير</span>`
     : `<span class="cu-av">${X.user}</span><span class="cu-tx"><b>إضافة عميل</b><small>${hint}</small></span><span class="cu-go">＋ اختيار</span>`;
   const img = p => p && p.image ? `<img src="/${esc(p.image)}" alt="" loading="lazy">` : `<span class="ph">${esc((p?.name || '؟').trim().charAt(0))}</span>`;
 
@@ -70,7 +70,7 @@
   const payload = (t = tab()) => ({
     items: t.lines.map(l => ({ variant_id: l.variant_id, qty: l.qty, price: l.unit != null && l.unit !== '' ? Number(l.unit) : undefined, discount: Number(l.discount) || 0, note: l.note || undefined, serials: l.serials?.length ? l.serials : undefined })),
     discount: t.discount || 0, discount_reason: t.discount_reason || undefined, note: t.note || undefined,
-    customer: t.customer ? { phone: t.customer.phone, name: t.customer.name } : undefined, held_id: t.held_id || undefined,
+    customer: t.customer ? { phone: t.customer.phone, name: t.customer.name, address: t.customer.address || undefined } : undefined, held_id: t.held_id || undefined,
   });
 
   function addProduct(p, qty, serial, fromScan) {
@@ -346,13 +346,14 @@
       <div data-res class="cs-res"><p class="cs-tip">ابدأ بكتابة رقم الجوال — النتائج تظهر مباشرة</p></div>
     </div>`, foot: `${t.customer ? '<button class="btn o" data-rm>إزالة العميل</button>' : ''}<button class="btn o" data-x>إغلاق</button>` });
     const box = $('.cs', s.el), q = $('[name=q]', box), res = $('[data-res]', box);
-    const done = c => { t.customer = { phone: c.phone, name: c.name || '', id: c.id || null, due: c.due || 0 }; save(); renderCart(); s.close(); onDone && onDone(); };
+    const done = c => { t.customer = { phone: c.phone, name: c.name || '', id: c.id || null, due: c.due || 0, address: c.address || '' }; save(); renderCart(); s.close(); onDone && onDone(); };
     const fullPhone = d => d.length === 8 ? '965' + d : d.replace(/^00/, '');
     const row = c => `<button type="button" class="cs-row" data-id="${c.id}"><span class="cu-av">${esc((c.name || 'ع').trim().charAt(0))}</span>
-      <span class="cs-tx"><b>${esc(c.name || 'عميل')}</b><small dir="ltr">+${esc(c.phone)}</small></span>
+      <span class="cs-tx"><b>${esc(c.name || 'عميل')}</b><small dir="ltr">+${esc(c.phone)}</small>${c.address ? `<small class="cs-ad">📍 ${esc(c.address)}</small>` : ''}</span>
       ${c.due > 0 ? `<span class="badge r">عليه ${money(c.due)}</span>` : c.count ? `<span class="badge">${int(c.count)} فاتورة</span>` : ''}<span class="cs-pick">اختيار</span></button>`;
     const addForm = d => `<div class="cs-new"><div class="cs-new-h">${X.user}<span><b>العميل غير موجود</b><small>أضفه الآن برقم <span dir="ltr">+${esc(fullPhone(d))}</span></small></span></div>
       ${fl('اسم العميل', '<input name="nm" maxlength="150" placeholder="اختياري">')}
+      ${fl('عنوان التوصيل', '<textarea name="ad" rows="2" maxlength="500" placeholder="اختياري — المنطقة، القطعة، الشارع، المنزل"></textarea>', 'يظهر في الفاتورة')}
       <button type="button" class="btn" data-new>＋ إضافة العميل</button></div>`;
     let seq = 0, list = [];
     const look = debounce(async () => {
@@ -374,7 +375,7 @@
           nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nb.click(); } };
           nb.onclick = () => busy(nb, async () => {
             try {
-              const r2 = await Api.post('customers', { phone: fullPhone(d), name: nm.value.trim() || undefined });
+              const r2 = await Api.post('customers', { phone: fullPhone(d), name: nm.value.trim() || undefined, address: $('[name=ad]', res).value.trim() || undefined });
               toast('تمت إضافة العميل'); done({ ...r2.customer, phone: r2.customer.phone || fullPhone(d) });
             } catch (e) { fail(e); }
           });

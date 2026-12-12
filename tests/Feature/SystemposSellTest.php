@@ -329,6 +329,25 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/sell/products?brand='.$b)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.variant_id', $v1);
     }
 
+    public function test_customer_delivery_address_on_invoice(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $c = $this->postJson(self::API.'/customers', ['phone' => '55667788', 'name' => 'أحمد', 'address' => 'السالمية، قطعة 5، شارع 10، منزل 3'])->assertOk()
+            ->assertJsonPath('customer.address', 'السالمية، قطعة 5، شارع 10، منزل 3')->json('customer');
+        $this->getJson(self::API.'/customers?q=5566')->assertOk()->assertJsonPath('customers.0.address', 'السالمية، قطعة 5، شارع 10، منزل 3');
+        $sale = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'customer' => ['phone' => '55667788'],
+            'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated()->json('sale');
+        $this->assertSame('السالمية، قطعة 5، شارع 10، منزل 3', $sale['customer']['address']);
+        $this->get(parse_url($sale['receipt_url'], PHP_URL_PATH))->assertOk()->assertSee('عنوان التوصيل')->assertSee('السالمية، قطعة 5');
+        // تغيير العنوان من البيع يحدّث العميل، والفاتورة القديمة تبقى بعنوانها
+        $s2 = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'customer' => ['phone' => '55667788', 'address' => 'حولي'],
+            'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated()->json('sale');
+        $this->assertSame('حولي', $s2['customer']['address']);
+        $this->assertSame('حولي', DB::table('pos_customers')->where('id', $c['id'])->value('address'));
+        $this->getJson(self::API.'/sales/'.$sale['id'])->assertOk()->assertJsonPath('sale.customer.address', 'السالمية، قطعة 5، شارع 10، منزل 3');
+    }
+
     public function test_unpaid_in_shop_and_paid_on_delivery(): void
     {
         $this->actingAs($this->admin(), 'admin');

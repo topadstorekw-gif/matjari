@@ -92,8 +92,9 @@ class Sales
     }
 
     /** يجد عميل المحل بالجوال أو ينشئه (190). عملاء المحل منفصلون تماماً عن حسابات المتجر (customers) */
-    public static function customer(?string $phone, ?string $name = null): ?object
+    public static function customer(?string $phone, ?string $name = null, ?string $address = null): ?object
     {
+        $address = $address !== null ? (mb_substr(trim($address), 0, 500) ?: null) : null;
         $ph = self::phone($phone);
         if (! $ph) {
             return null;
@@ -101,13 +102,17 @@ class Sales
         $c = DB::table('pos_customers')->where('phone', $ph)->first();
         $name = $name !== null ? trim($name) : null;
         if (! $c) {
-            $id = DB::table('pos_customers')->insertGetId(['phone' => $ph, 'name' => $name ?: null, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('pos_customers')->insertGetId(['phone' => $ph, 'name' => $name ?: null, 'address' => $address, 'created_at' => now(), 'updated_at' => now()]);
 
             return DB::table('pos_customers')->find($id);
         }
         if ($name && $name !== $c->name) {
             DB::table('pos_customers')->where('id', $c->id)->update(['name' => $name, 'updated_at' => now()]);
             $c->name = $name;
+        }
+        if ($address && $address !== ($c->address ?? null)) {
+            DB::table('pos_customers')->where('id', $c->id)->update(['address' => $address, 'updated_at' => now()]);
+            $c->address = $address;
         }
 
         return $c;
@@ -320,13 +325,13 @@ class Sales
 
         return DB::transaction(function () use ($in, $ctx, $cfg) {
             $b = self::build($in, $ctx);
-            $cust = self::customer($in['customer']['phone'] ?? null, $in['customer']['name'] ?? null);
+            $cust = self::customer($in['customer']['phone'] ?? null, $in['customer']['name'] ?? null, $in['customer']['address'] ?? null);
             // «غير مدفوع» من شاشة الدفع (unpaid) يسمح بالدين على العميل حتى لو خيار الآجل مخفي
             $p = self::payments($in['payments'] ?? [], $b['total'], ! empty($in['unpaid']) || ((bool) $cust && $cfg['sell']['credit']), false, (bool) $cust || ! empty($in['unpaid']));
             $now = now();
             $row = [
                 'status' => 'completed', 'kind' => 'sale', 'customer_id' => $cust->id ?? null, 'customer_name' => $cust->name ?? (trim((string) ($in['customer']['name'] ?? '')) ?: null),
-                'customer_phone' => $cust->phone ?? null, 'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null,
+                'customer_phone' => $cust->phone ?? null, 'customer_address' => $cust->address ?? null, 'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null,
                 'register' => $ctx['register'] ?? 'main',
                 'subtotal' => $b['subtotal'], 'discount' => $b['discount'], 'discount_reason' => ($in['discount_reason'] ?? null) ?: null, 'rounding' => $b['rounding'],
                 'total' => $b['total'], 'paid' => $p['paid'], 'change_given' => $p['change'], 'cost_total' => $b['cost'],
@@ -650,7 +655,7 @@ class Sales
         $due = $s->status === 'completed' ? round(max(0, (float) $s->total - (float) $s->refunded - (float) $s->paid), 3) : 0;
         $out = [
             'id' => (int) $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind, 'kind_label' => self::KINDS[$s->kind] ?? $s->kind,
-            'customer' => $s->customer_id || $s->customer_phone ? ['id' => $s->customer_id, 'name' => $s->customer_name, 'phone' => $s->customer_phone] : ($s->customer_name ? ['name' => $s->customer_name] : null),
+            'customer' => $s->customer_id || $s->customer_phone ? ['id' => $s->customer_id, 'name' => $s->customer_name, 'phone' => $s->customer_phone, 'address' => $s->customer_address ?? null] : ($s->customer_name ? ['name' => $s->customer_name] : null),
             'cashier' => $s->cashier ?: $s->admin, 'register' => $s->register,
             'subtotal' => (float) $s->subtotal, 'discount' => (float) $s->discount, 'discount_reason' => $s->discount_reason, 'rounding' => (float) $s->rounding,
             'total' => (float) $s->total, 'paid' => (float) $s->paid, 'change' => (float) $s->change_given, 'refunded' => (float) $s->refunded, 'due' => $due,

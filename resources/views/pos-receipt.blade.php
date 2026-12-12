@@ -4,7 +4,7 @@
     $lang = $lang ?? ($r['lang'] === 'both' ? 'both' : ($sale['lang'] ?: $r['lang']));
     $paper = $paper ?? $r['paper'];
     $L = [
-        'invoice' => ['فاتورة', 'Invoice'], 'date' => ['التاريخ', 'Date'], 'cashier' => ['الكاشير', 'Cashier'], 'customer' => ['العميل', 'Customer'],
+        'invoice' => ['فاتورة', 'Invoice'], 'date' => ['التاريخ', 'Date'], 'cashier' => ['الكاشير', 'Cashier'], 'customer' => ['العميل', 'Customer'], 'address' => ['عنوان التوصيل', 'Delivery address'],
         'item' => ['الصنف', 'Item'], 'qty' => ['الكمية', 'Qty'], 'price' => ['السعر', 'Price'], 'total' => ['المجموع', 'Total'],
         'subtotal' => ['المجموع الفرعي', 'Subtotal'], 'discount' => ['الخصم', 'Discount'], 'rounding' => ['التقريب', 'Rounding'], 'grand' => ['الإجمالي', 'Grand total'],
         'paid' => ['المدفوع', 'Paid'], 'change' => ['الباقي للعميل', 'Change'], 'due' => ['المتبقي (آجل)', 'Balance due'], 'tendered' => ['المستلم', 'Tendered'],
@@ -74,7 +74,8 @@
     <tr><td>{{ $t('invoice') }}</td><td class="n"><b>{{ $sale['number'] ?: '#'.$sale['id'] }}</b></td></tr>
     <tr><td>{{ $t('date') }}</td><td class="n">{{ $at }}</td></tr>
     @if ($r['show_cashier'] && $sale['cashier'])<tr><td>{{ $t('cashier') }}</td><td class="n">{{ $sale['cashier'] }}</td></tr>@endif
-    @if ($r['show_customer'] && $sale['customer'])<tr><td>{{ $t('customer') }}</td><td class="n">{{ $sale['customer']['name'] ?? '' }} @if(!empty($sale['customer']['phone']))<span dir="ltr">{{ '+'.$sale['customer']['phone'] }}</span>@endif</td></tr>@endif
+    @if ($r['show_customer'] && $sale['customer'])<tr><td>{{ $t('customer') }}</td><td class="n">{{ $sale['customer']['name'] ?? '' }} @if(!empty($sale['customer']['phone']))<span dir="ltr">{{ '+'.$sale['customer']['phone'] }}</span>@endif</td></tr>
+    @if (!empty($sale['customer']['address']))<tr><td>{{ $t('address') }}</td><td class="n" style="white-space:normal">{{ $sale['customer']['address'] }}</td></tr>@endif @endif
   </table>
   <hr>
   <table>

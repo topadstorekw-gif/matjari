@@ -164,7 +164,7 @@
         <div class="inv-head-t"><span>الإجمالي</span><b>${money(s.total)}</b><small>د.ك</small></div>
       </div>
       <div class="inv-cols">
-        <div class="card inv-cust">${s.customer ? `<span class="inv-av">${esc(initials(s.customer.name || s.customer.phone))}</span><span class="tx"><b>${esc(s.customer.name || 'عميل')}</b><small dir="ltr">+${esc(s.customer.phone || '')}</small></span>${s.customer.id ? `<button class="btn o sm" data-go="customer/${s.customer.id}">ملف العميل</button>` : ''}`
+        <div class="card inv-cust">${s.customer ? `<span class="inv-av">${esc(initials(s.customer.name || s.customer.phone))}</span><span class="tx"><b>${esc(s.customer.name || 'عميل')}</b><small dir="ltr">+${esc(s.customer.phone || '')}</small>${s.customer.address ? `<small>📍 ${esc(s.customer.address)}</small>` : ''}</span>${s.customer.id ? `<button class="btn o sm" data-go="customer/${s.customer.id}">ملف العميل</button>` : ''}`
           : `<span class="inv-av anon">${X.users}</span><span class="tx"><b>عميل نقدي</b><small>بدون بيانات عميل</small></span>`}</div>
         <div class="card inv-money">
           <div><span>المدفوع</span><b>${money(s.paid)}</b></div>
@@ -242,7 +242,7 @@
   }
   function customerForm(c, done) {
     const s = sheet({ title: c ? 'تعديل العميل' : 'عميل جديد', body: `<form class="f">${fl('رقم الجوال', `<input name="phone" type="tel" dir="ltr" required value="${esc(c ? '+' + c.phone : '')}">`)}
-      ${fl('الاسم', `<input name="name" maxlength="150" value="${esc(c?.name || '')}">`)}${fl('البريد', `<input name="email" type="email" dir="ltr" value="${esc(c?.email || '')}">`)}
+      ${fl('الاسم', `<input name="name" maxlength="150" value="${esc(c?.name || '')}">`)}${fl('عنوان التوصيل', `<textarea name="address" rows="2" maxlength="500" placeholder="المنطقة، القطعة، الشارع، المنزل…">${esc(c?.address || '')}</textarea>`, 'يظهر في فواتير العميل')}${fl('البريد', `<input name="email" type="email" dir="ltr" value="${esc(c?.email || '')}">`)}
       ${fl('ملاحظات', `<textarea name="notes" maxlength="1000">${esc(c?.notes || '')}</textarea>`, 'تظهر للكاشير عند اختيار العميل')}</form>`, foot: '<button class="btn" data-ok>حفظ</button>' });
     $('[data-ok]', s.el).onclick = e => busy(e.target, async () => {
       try { const r = await Api.post('customers', { ...formData($('form', s.el)), id: c?.id }); toast(r.message, 'ok'); s.close(); done(r.customer); } catch (er) { fieldErrors($('form', s.el), er); }
@@ -260,7 +260,7 @@
         <div class="kpi"><span>إجمالي المشتريات</span><b>${money(c.total_spent)}</b><small>د.ك</small></div>
         <div class="kpi"><span>المحل</span><b>${int(c.pos.count)}</b><small>${money(c.pos.total)} د.ك</small></div>
         <div class="kpi"><span>آخر شراء</span><b>${c.pos.last ? dt(c.pos.last) : '—'}</b><small>&nbsp;</small></div></div>
-      <div class="card" style="margin-top:12px"><div class="kv"><div><span>الجوال</span><b dir="ltr"><a href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a></b></div>${c.email ? `<div><span>البريد</span><b>${esc(c.email)}</b></div>` : ''}
+      <div class="card" style="margin-top:12px"><div class="kv"><div><span>الجوال</span><b dir="ltr"><a href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a></b></div>${c.address ? `<div><span>عنوان التوصيل</span><b>${esc(c.address)}</b></div>` : ''}${c.email ? `<div><span>البريد</span><b>${esc(c.email)}</b></div>` : ''}
         
         ${c.notes ? `<div><span>ملاحظات</span><b>${esc(c.notes)}</b></div>` : ''}</div></div>
       <div class="actbar wrap">${c.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button><button class="btn o" data-remind>تذكير واتساب</button>' : ''}<button class="btn o" data-st>كشف الحساب</button><a class="btn o" href="https://wa.me/${esc(c.phone)}" target="_blank">${X.wa} محادثة</a></div>

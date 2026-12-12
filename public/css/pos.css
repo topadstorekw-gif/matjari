@@ -711,3 +711,5 @@ html.pz-full { overflow: hidden; }
 .pz .cs-new-h svg { background: #2563eb; padding: 9px; box-sizing: border-box; }
 .pz .cs-new-h span { display: grid; } .pz .cs-new-h b { color: #1e3a8a; } .pz .cs-new-h small { color: #64748b; }
 .pz .cs-new .btn { background: #2563eb; border-color: #2563eb; color: #fff; width: 100%; }
+.pz .cust.has .cu-tx small.cu-ad { direction: rtl; text-align: start; }
+.pz .cs-tx small.cs-ad { text-align: start; }

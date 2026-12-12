@@ -19,7 +19,7 @@ class CustomerController extends Base
         $sales = DB::table('pos_sales')->where('customer_id', $c->id)->where('status', 'completed');
         $s = (clone $sales)->selectRaw('COUNT(*) as n, COALESCE(SUM(total - refunded),0) as t, COALESCE(SUM(GREATEST(total - refunded - paid,0)),0) as due, MAX(completed_at) as last')->first();
         $out = [
-            'id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'email' => $c->email, 'notes' => $c->notes, 'created_at' => $c->created_at,
+            'id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'email' => $c->email, 'address' => $c->address ?? null, 'notes' => $c->notes, 'created_at' => $c->created_at,
             'pos' => ['count' => (int) $s->n, 'total' => round((float) $s->t, 3), 'last' => $s->last],
             'total_spent' => round((float) $s->t, 3),
             'due' => round((float) $s->due, 3),
@@ -68,7 +68,7 @@ class CustomerController extends Base
         $page = max(1, $request->integer('page', 1));
         $rows = $q->orderByDesc($request->boolean('due') ? 'd.due' : 'c.updated_at')->forPage($page, 40)->get(['c.*', 'd.due', 'd.spent', 'd.n', 'd.last']);
 
-        return response()->json(['customers' => $rows->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'due' => round((float) $c->due, 3),
+        return response()->json(['customers' => $rows->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'address' => $c->address ?? null, 'due' => round((float) $c->due, 3),
             'spent' => round((float) $c->spent, 3), 'count' => (int) $c->n, 'last' => $c->last]),
             'total' => $total, 'due_total' => round($sumDue, 3), 'page' => $page, 'pages' => max(1, (int) ceil($total / 40))]);
     }
@@ -85,10 +85,11 @@ class CustomerController extends Base
     public function save(Request $request): JsonResponse
     {
         $d = $request->validate(['phone' => ['required', 'string', 'max:20'], 'name' => ['nullable', 'string', 'max:150'], 'email' => ['nullable', 'email', 'max:150'],
-            'notes' => ['nullable', 'string', 'max:500']], ['phone.*' => 'اكتب رقم الجوال.']);
+            'address' => ['nullable', 'string', 'max:500'], 'notes' => ['nullable', 'string', 'max:500']], ['phone.*' => 'اكتب رقم الجوال.']);
         Sales::phone($d['phone']) || abort(422, 'رقم الجوال غير صحيح.');
         $c = Sales::customer($d['phone'], $d['name'] ?? null);
-        DB::table('pos_customers')->where('id', $c->id)->update(array_filter(['email' => $d['email'] ?? null, 'notes' => $d['notes'] ?? null], fn ($v) => $v !== null) + ['updated_at' => now()]);
+        DB::table('pos_customers')->where('id', $c->id)->update(array_filter(['email' => $d['email'] ?? null, 'notes' => $d['notes'] ?? null], fn ($v) => $v !== null)
+            + ($request->has('address') ? ['address' => trim((string) ($d['address'] ?? '')) ?: null] : []) + ['updated_at' => now()]);
 
         return response()->json(['message' => 'تم حفظ العميل.', 'customer' => $this->profile(DB::table('pos_customers')->find($c->id))]);
     }
