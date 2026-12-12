@@ -27,7 +27,7 @@
     function render() {
       list.innerHTML = rows.length ? `<div class="list">${rows.map(r => `<div class="li"><label style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
           <input type="checkbox" data-c="${r.variant_id}" ${pick.has(r.variant_id) ? 'checked' : ''} style="width:20px;height:20px;flex:none">
-          <span class="tx"><b>${esc(r.name)}</b><small><span>المتوفر ${int(r.stock)}</span>${r.incoming ? `<span class="badge b">قادم ${int(r.incoming)}</span>` : ''}${r.reserved ? `<span>محجوز ${int(r.reserved)}</span>` : ''}
+          <span class="tx"><b>${esc(r.name)}</b><small><span>المتوفر ${int(r.stock)}</span>${r.incoming ? `<span class="badge b">قادم ${int(r.incoming)}</span>` : ''}
             <span>يُباع ${r.per_day} يومياً</span>${r.days_left !== null ? `<span class="badge ${r.days_left <= 7 ? 'r' : 'y'}">يكفي ${int(r.days_left)} يوم</span>` : ''}${r.supplier ? `<span>${esc(r.supplier)}</span>` : ''}</small></span></label>
           <span class="end"><input type="number" min="1" inputmode="numeric" data-q="${r.variant_id}" value="${pick.get(r.variant_id) ?? r.suggest}" style="width:72px;height:38px;border:1px solid var(--line);border-radius:10px;text-align:center;background:var(--card)"><small>اطلب</small></span></div>`).join('')}</div>`
         : emptyState('لا يوجد ما يحتاج طلباً الآن 👍', X.bulb);
@@ -126,7 +126,7 @@
         ${edit ? `<div class="card"><h3>إضافة مقاسات أو ألوان</h3><div class="f2">${fl('المقاسات', `<input data-sizes placeholder="S, M, L, XL" value="">`, 'افصل بفاصلة')}${fl('الألوان', `<input data-colors placeholder="أحمر، أسود" value="">`)}</div>
           <button class="btn o" data-make style="margin-top:8px">${I.plus} إنشاء الخيارات</button></div>` : ''}
         ${g.variants.length > 1 || g.sizes.length || g.colors.length ? `<div class="card"><h3>الكميات</h3><div class="tbl-wrap"><table class="tbl grid-t"><thead><tr><th></th>${colors.map(c => `<th>${esc(c ?? '—')}</th>`).join('')}</tr></thead><tbody>
-          ${sizes.map(sz => `<tr><th>${esc(sz ?? '—')}</th>${colors.map(co => { const x = cell(sz, co); return `<td>${x ? `<input type="number" min="0" inputmode="numeric" data-st="${x.id}" value="${x.stock}" ${edit ? '' : 'disabled'} aria-label="الكمية ${esc(x.name || '')}">${x.is_main ? '<small>★</small>' : ''}${x.reserved ? `<small>محجوز ${int(x.reserved)}</small>` : ''}` : '<span class="muted">—</span>'}</td>`; }).join('')}</tr>`).join('')}
+          ${sizes.map(sz => `<tr><th>${esc(sz ?? '—')}</th>${colors.map(co => { const x = cell(sz, co); return `<td>${x ? `<input type="number" min="0" inputmode="numeric" data-st="${x.id}" value="${x.stock}" ${edit ? '' : 'disabled'} aria-label="الكمية ${esc(x.name || '')}">${x.is_main ? '<small>★</small>' : ''}` : '<span class="muted">—</span>'}</td>`; }).join('')}</tr>`).join('')}
           </tbody></table></div>
           <details class="pz-det" style="margin-top:10px"><summary>الباركود والسعر لكل خيار</summary><div class="list flat">${g.variants.map(x => `<div class="li"><span class="tx"><b>${esc(x.name || 'الأساسي')}${x.is_main ? ' ★' : ''}</b><small dir="ltr">${esc(x.sku)}</small></span>
             <span class="end" style="flex-direction:row;gap:6px"><input data-bc="${x.id}" dir="ltr" value="${esc(x.barcode || '')}" placeholder="باركود" ${edit ? '' : 'disabled'} style="width:130px;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card)">

@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Systempos;
 
 use App\Services\Systempos\Export;
-use App\Services\Systempos\Money;
 use App\Services\Systempos\PosConfig;
 use App\Services\Systempos\Reports;
-use App\Services\WhatsApp;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ReportController extends Base
 {
-    private const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'credit' => 'آجل', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'balance' => 'رصيد العميل', 'courier' => 'كاش مع المندوب'];
+    private const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'credit' => 'آجل', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'balance' => 'رصيد العميل'];
 
     private function range(Request $request, int $defDays = 0): array
     {
@@ -130,52 +128,6 @@ class ReportController extends Base
         return response()->json(['from' => $from, 'to' => $to] + $d);
     }
 
-    /** GET systempos/reports/day?date=&shift_id= (117 تقرير نهاية اليوم Z) */
-    public function day(Request $request, Reports $r): Response
-    {
-        $date = $this->date($request->query('date')) ?? self::today();
-        $shift = $request->integer('shift_id') ?: null;
-        $d = $r->day($date, $shift);
-        if ($f = $request->query('format')) {
-            $rows = [['عدد الفواتير', $d['sales']['count']], ['عدد القطع', $d['sales']['items']], ['إجمالي المبيعات', self::m($d['sales']['total'])],
-                ['الخصومات', self::m($d['sales']['discount'])], ['التقريب', self::m($d['sales']['rounding'])], ['المرتجع', self::m($d['sales']['refunded'])], ['آجل غير مدفوع', self::m($d['sales']['credit'])]];
-            foreach ($d['methods'] as $m) {
-                $rows[] = ['الدفع: '.(self::METHODS[$m['method']] ?? $m['method']), self::m($m['amount'])];
-            }
-            foreach ($d['cash_moves'] as $m) {
-                $rows[] = ['الدرج: '.$m['label'], self::m($m['amount'])];
-            }
-            $rows[] = ['فواتير ملغاة', $d['voids']['count'].' ('.self::m($d['voids']['total']).')'];
-            if ($d['profit']) {
-                $rows[] = ['الطلبات الأونلاين', $d['online']['count'].' ('.self::m($d['online']['total']).')'];
-                $rows[] = ['الربح الإجمالي', self::m($d['profit']['gross_profit'])];
-                $rows[] = ['صافي الربح', self::m($d['profit']['net_profit'])];
-            }
-
-            return Export::as($f, "z-report-{$date}", 'تقرير نهاية اليوم (Z)', ['البند', 'القيمة'], $rows, [], $shift ? 'وردية #'.$shift : $date);
-        }
-
-        return response()->json($d + ['method_names' => self::METHODS]);
-    }
-
-    /** GET systempos/reports/cashflow?from=&to=&account_id= (176) */
-    public function cashflow(Request $request, Reports $r): Response
-    {
-        [$from, $to] = $this->range($request, 29);
-        $d = $r->cashflow($from, $to, $request->integer('account_id') ?: null);
-        if ($f = $request->query('format')) {
-            $rows = $d['by_type']->map(fn ($x) => [$x['label'], self::m($x['in']), self::m($x['out'])])->all();
-            $rows[] = ['الإجمالي', self::m($d['in']), self::m($d['out'])];
-            foreach ($d['accounts'] as $a) {
-                $rows[] = ['حساب '.$a['name'].' (افتتاحي '.self::m($a['opening']).' ← ختامي '.self::m($a['closing']).')', self::m($a['in']), self::m($a['out'])];
-            }
-
-            return Export::as($f, "cashflow-{$from}-{$to}", 'التدفق النقدي', ['البند', 'داخل', 'خارج'], $rows, ['الصافي' => self::m($d['net'])], "من {$from} إلى {$to}");
-        }
-
-        return response()->json($d);
-    }
-
     /** GET systempos/reports/capital?as_of= (112 رأس المال الحالي، 177 الميزانية) */
     public function capital(Request $request, Reports $r): Response
     {
@@ -184,62 +136,13 @@ class ReportController extends Base
             $rows = [['الأصول', ''], ...array_map(fn ($a) => ['  '.$a['name'], self::m($a['balance'])], $d['assets']['accounts']),
                 ['  المخزون (بالتكلفة)', self::m($d['assets']['inventory'])], ['  ديون على العملاء (آجل)', self::m($d['assets']['receivables'])], ['إجمالي الأصول', self::m($d['assets']['total'])],
                 ['الالتزامات', ''], ['  ديون الموردين', self::m($d['liabilities']['suppliers'])], ['  مصاريف مستحقة', self::m($d['liabilities']['expenses_due'])],
-                ['  عرابين وحجوزات العملاء', self::m($d['liabilities']['deposits'])], ['إجمالي الالتزامات', self::m($d['liabilities']['total'])],
-                ['حقوق المالك', ''], ['  رأس المال المدفوع', self::m($d['equity']['paid_in'])], ['  الأرباح المحتجزة', self::m($d['equity']['retained'])],
+                ['إجمالي الالتزامات', self::m($d['liabilities']['total'])],
                 ['صافي قيمة المحل (رأس المال الحالي)', self::m($d['equity']['net_worth'])]];
 
             return Export::as($f, 'balance-'.$d['as_of'], 'الميزانية ورأس المال', ['البند', 'د.ك'], $rows, [], 'حتى '.$d['as_of']);
         }
 
         return response()->json($d);
-    }
-
-    /** POST systempos/reports/daily/send {date?} — إرسال التقرير اليومي على واتساب الآن (118) */
-    public function sendDaily(Request $request, Reports $r, WhatsApp $wa): Response
-    {
-        $date = $this->date($request->input('date')) ?? self::today();
-        $nums = PosConfig::get()['daily_report']['numbers'] ?: app(\App\Services\Settings::class)->get('notifications')['merchant_numbers'];
-        $nums || abort(422, 'أضف رقم واتساب للتقرير في الإعدادات.');
-        $text = $r->dailyText($date);
-        $errors = [];
-        foreach ($nums as $n) {
-            ($e = $wa->sendText($n, $text)) && $errors[] = $e;
-        }
-        if ($errors && count($errors) === count($nums)) {
-            return response()->json(['error' => ['message' => $errors[0]], 'text' => $text], 422);
-        }
-
-        return response()->json(['message' => 'تم إرسال التقرير.', 'text' => $text]);
-    }
-
-    /** يُستدعى كل دقيقة (systempos:daily) أو عند فتح نقطة البيع: يرسل التقرير اليومي مرة واحدة بعد الوقت المحدد */
-    public static function runDaily(): bool
-    {
-        try {
-            $cfg = PosConfig::get();
-            $dr = $cfg['daily_report'];
-            $now = now('Asia/Kuwait');
-            $today = $now->toDateString();
-            if (! $dr['enabled'] || $cfg['daily_sent'] === $today || $now->format('H:i') < $dr['time']) {
-                return false;
-            }
-            if (! \Illuminate\Support\Facades\Cache::add('pos.daily.'.$today, 1, 600)) {
-                return false;
-            }
-            PosConfig::set(['daily_sent' => $today]);
-            $nums = $dr['numbers'] ?: app(\App\Services\Settings::class)->get('notifications')['merchant_numbers'];
-            $text = (new Reports)->dailyText($today);
-            $wa = app(WhatsApp::class);
-            foreach ($nums as $n) {
-                $wa->sendText($n, $text);
-            }
-
-            return true;
-        } catch (\Throwable $e) {
-            report($e);
-
-            return false;
-        }
     }
 
     /** POST systempos/orders/{id}/delivery-cost {delivery_cost} — تكلفة التوصيل الفعلية لطلب أونلاين (160) */
@@ -252,18 +155,6 @@ class ReportController extends Base
         $this->audit($request, 'order.delivery_cost', 'order', $id, $d);
 
         return response()->json(['message' => 'تم حفظ تكلفة التوصيل.']);
-    }
-
-    /** GET systempos/reports/accounts-export — حركة الفلوس (128) */
-    public function ledgerExport(Request $request): Response
-    {
-        [$from, $to] = $this->range($request, 29);
-        $rows = DB::table('pos_ledger as l')->join('pos_accounts as a', 'a.id', '=', 'l.account_id')->whereBetween('l.entry_date', [$from, $to])
-            ->when($request->integer('account_id'), fn ($w, $v) => $w->where('l.account_id', $v))
-            ->orderBy('l.entry_date')->orderBy('l.id')->limit(20000)->get(['l.*', 'a.name as account'])
-            ->map(fn ($r) => [$r->entry_date, $r->account, Money::TYPES[$r->type] ?? $r->type, $r->note, self::m($r->amount)])->all();
-
-        return Export::as($request->query('format', 'csv'), "ledger-{$from}-{$to}", 'حركة الفلوس', ['التاريخ', 'الحساب', 'النوع', 'البيان', 'المبلغ'], $rows, [], "من {$from} إلى {$to}");
     }
 
     /** GET systempos/reports/expenses-export (128) */

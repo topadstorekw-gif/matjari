@@ -42,7 +42,7 @@ class Reports
     {
         [$a, $b] = self::utc($from, $to);
 
-        return DB::table('pos_sales as s')->where('s.status', 'completed')->whereNotIn('s.kind', ['quote'])->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
+        return DB::table('pos_sales as s')->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
     }
 
     /** الطلبات الأونلاين التي تدخل الأرباح في الفترة */
@@ -269,12 +269,6 @@ class Reports
         return round((float) DB::table('pos_sales')->where('status', 'completed')->selectRaw('COALESCE(SUM(GREATEST(total - refunded - paid, 0)),0) as d')->value('d'), 3);
     }
 
-    /** عرابين وحجوزات مدفوعة لم تُسلَّم بعد (التزام على المحل) */
-    public static function deposits(): float
-    {
-        return round((float) DB::table('pos_sales')->where('status', 'open')->sum('paid'), 3);
-    }
-
     /** رأس المال الحالي (112) والميزانية (177) */
     public function capital(?string $asOf = null): array
     {
@@ -285,9 +279,8 @@ class Reports
         $recv = self::receivables();
         $supDues = round(collect(SupplierController::openPurchases(null))->sum('remaining'), 3);
         $dueExp = round((float) DB::table('pos_expenses')->where('status', 'due')->sum('amount'), 3);
-        $deposits = self::deposits();
         $assets = $cashTotal + $inv['cost_value'] + $recv;
-        $liab = $supDues + $dueExp + $deposits;
+        $liab = $supDues + $dueExp;
         $ownerIn = (float) DB::table('pos_ledger')->where('type', 'owner_deposit')->where('entry_date', '<=', $asOf)->sum('amount');
         $ownerOut = -(float) DB::table('pos_ledger')->where('type', 'owner_withdraw')->where('entry_date', '<=', $asOf)->sum('amount');
         $opening = (float) DB::table('pos_accounts')->sum('opening_balance');
@@ -297,7 +290,7 @@ class Reports
         return [
             'as_of' => $asOf,
             'assets' => ['cash' => $cashTotal, 'accounts' => $cash, 'inventory' => $inv['cost_value'], 'receivables' => $recv, 'total' => round($assets, 3)],
-            'liabilities' => ['suppliers' => $supDues, 'expenses_due' => $dueExp, 'deposits' => $deposits, 'total' => round($liab, 3)],
+            'liabilities' => ['suppliers' => $supDues, 'expenses_due' => $dueExp, 'total' => round($liab, 3)],
             'equity' => [
                 'net_worth' => round($equity, 3),
                 'opening' => round($opening, 3), 'owner_deposits' => round($ownerIn, 3), 'owner_withdrawals' => round($ownerOut, 3),
@@ -307,79 +300,43 @@ class Reports
         ];
     }
 
-    /** التدفق النقدي (176): الداخل والخارج حسب النوع والحساب */
-    public function cashflow(string $from, string $to, ?int $accountId = null): array
-    {
-        $q = DB::table('pos_ledger')->whereBetween('entry_date', [$from, $to])->when($accountId, fn ($w) => $w->where('account_id', $accountId));
-        $byType = (clone $q)->groupBy('type')->selectRaw('type, SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END) as inflow, SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END) as outflow')->get()
-            ->map(fn ($r) => ['type' => $r->type, 'label' => Money::TYPES[$r->type] ?? $r->type, 'in' => round((float) $r->inflow, 3), 'out' => round((float) $r->outflow, 3)])->values();
-        $prev = Carbon::parse($from)->subDay()->toDateString();
-        $accounts = collect(Money::balances(null, true))->when($accountId, fn ($c) => $c->where('id', $accountId))->map(function ($a) use ($from, $to, $prev) {
-            $before = (float) $a['opening_balance'] + (float) DB::table('pos_ledger')->where('account_id', $a['id'])->where('entry_date', '<=', $prev)->sum('amount');
-            $in = (float) DB::table('pos_ledger')->where('account_id', $a['id'])->whereBetween('entry_date', [$from, $to])->where('amount', '>', 0)->sum('amount');
-            $out = -(float) DB::table('pos_ledger')->where('account_id', $a['id'])->whereBetween('entry_date', [$from, $to])->where('amount', '<', 0)->sum('amount');
-
-            return ['id' => $a['id'], 'name' => $a['name'], 'opening' => round($before, 3), 'in' => round($in, 3), 'out' => round($out, 3), 'closing' => round($before + $in - $out, 3)];
-        })->values();
-        $kd = 'entry_date';
-        $days = (clone $q)->groupBy($kd)->orderBy($kd)->selectRaw("{$kd} as d, SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END) as i, SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END) as o")->get()
-            ->map(fn ($r) => ['date' => $r->d, 'in' => round((float) $r->i, 3), 'out' => round((float) $r->o, 3)]);
-
-        return [
-            'from' => $from, 'to' => $to, 'by_type' => $byType, 'accounts' => $accounts, 'days' => $days,
-            'in' => round($byType->sum('in'), 3), 'out' => round($byType->sum('out'), 3), 'net' => round($byType->sum('in') - $byType->sum('out'), 3),
-        ];
-    }
-
-    /** ملخص يوم (117: تقرير نهاية اليوم Z) أو وردية */
-    public function day(string $date, ?int $shiftId = null): array
+    /** ملخص يوم (لشاشة «اليوم» والتقرير اليومي على واتساب) */
+    public function day(string $date): array
     {
         [$a, $b] = self::utc($date, $date);
-        $sales = DB::table('pos_sales')->where('status', 'completed')->where('kind', '!=', 'quote')
-            ->when($shiftId, fn ($q) => $q->where('shift_id', $shiftId), fn ($q) => $q->where('completed_at', '>=', $a)->where('completed_at', '<', $b));
+        $sales = DB::table('pos_sales')->where('status', 'completed')->where('completed_at', '>=', $a)->where('completed_at', '<', $b);
         $s = (clone $sales)->selectRaw('COUNT(*) as n, COALESCE(SUM(total),0) as total, COALESCE(SUM(discount),0) as discount, COALESCE(SUM(rounding),0) as rounding,
             COALESCE(SUM(refunded),0) as refunded, COALESCE(SUM(GREATEST(total - refunded - paid,0)),0) as credit')->first();
         $items = (int) DB::table('pos_sale_items')->whereIn('sale_id', (clone $sales)->select('id'))->sum('qty');
-        $pay = DB::table('pos_sale_payments')->when($shiftId, fn ($q) => $q->where('shift_id', $shiftId), fn ($q) => $q->where('created_at', '>=', $a)->where('created_at', '<', $b))
+        $pay = DB::table('pos_sale_payments')->where('created_at', '>=', $a)->where('created_at', '<', $b)
             ->groupBy('method', 'kind')->selectRaw('method, kind, SUM(amount) as amount, SUM(fee) as fee, COUNT(*) as n')->get();
         $methods = [];
         foreach ($pay as $p) {
             $m = &$methods[$p->method];
-            $m ??= ['method' => $p->method, 'amount' => 0.0, 'count' => 0, 'fee' => 0.0, 'sales' => 0.0, 'debts' => 0.0, 'deposits' => 0.0, 'refunds' => 0.0];
+            $m ??= ['method' => $p->method, 'amount' => 0.0, 'count' => 0, 'fee' => 0.0, 'sales' => 0.0, 'debts' => 0.0, 'refunds' => 0.0];
             $m['amount'] += (float) $p->amount;
             $m['count'] += (int) $p->n;
             $m['fee'] += (float) $p->fee;
-            $key = ['payment' => 'sales', 'debt' => 'debts', 'deposit' => 'deposits', 'refund' => 'refunds'][$p->kind] ?? 'sales';
+            $key = ['payment' => 'sales', 'debt' => 'debts', 'refund' => 'refunds'][$p->kind] ?? 'sales';
             $m[$key] += (float) $p->amount;
             unset($m);
         }
-        $voids = DB::table('pos_sales')->where('status', 'void')
-            ->when($shiftId, fn ($q) => $q->where('shift_id', $shiftId), fn ($q) => $q->where('voided_at', '>=', $a)->where('voided_at', '<', $b))
+        $voids = DB::table('pos_sales')->where('status', 'void')->where('voided_at', '>=', $a)->where('voided_at', '<', $b)
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(total),0) as t')->first();
-        $cashAcc = Money::accountFor('cash');
-        $cashQ = DB::table('pos_ledger')->where('account_id', $cashAcc)->whereNotIn('type', ['sale', 'sale_void', 'debt_payment', 'deposit', 'refund']);
-        if ($shiftId) {
-            $sh = DB::table('pos_shifts')->find($shiftId);
-            $cashQ->where('created_at', '>=', $sh->opened_at)->where('created_at', '<=', $sh->closed_at ?? now());
-        } else {
-            $cashQ->where('entry_date', $date);
-        }
-        $cashMoves = $cashQ->groupBy('type')->selectRaw('type, SUM(amount) as a')->pluck('a', 'type');
-        $profit = $shiftId ? null : $this->profit($date, $date, false);
-        $online = $shiftId ? null : (clone $this->onlineOrders($date, $date))->selectRaw('COUNT(*) as n, COALESCE(SUM(o.total),0) as t')->first();
+        $profit = $this->profit($date, $date, false);
+        $online = (clone $this->onlineOrders($date, $date))->selectRaw('COUNT(*) as n, COALESCE(SUM(o.total),0) as t')->first();
         $top = DB::table('pos_sale_items')->whereIn('sale_id', (clone $sales)->select('id'))->groupBy('product_id')
             ->selectRaw('product_id, MAX(name) as name, SUM(qty) as qty, SUM(line_total) as total')->orderByDesc('qty')->limit(5)->get();
 
         return [
-            'date' => $date, 'shift_id' => $shiftId,
+            'date' => $date,
             'sales' => ['count' => (int) $s->n, 'total' => round((float) $s->total, 3), 'items' => $items, 'discount' => round((float) $s->discount, 3),
                 'rounding' => round((float) $s->rounding, 3), 'refunded' => round((float) $s->refunded, 3), 'credit' => round((float) $s->credit, 3),
                 'average' => $s->n ? round((float) $s->total / $s->n, 3) : 0],
             'methods' => array_values(array_map(fn ($m) => array_map(fn ($v) => is_float($v) ? round($v, 3) : $v, $m), $methods)),
             'cash_sales' => round((float) ($methods['cash']['amount'] ?? 0), 3),
-            'cash_moves' => collect($cashMoves)->map(fn ($v, $k) => ['type' => $k, 'label' => Money::TYPES[$k] ?? $k, 'amount' => round((float) $v, 3)])->values(),
             'voids' => ['count' => (int) $voids->n, 'total' => round((float) $voids->t, 3)],
-            'online' => $online ? ['count' => (int) $online->n, 'total' => round((float) $online->t, 3)] : null,
+            'online' => ['count' => (int) $online->n, 'total' => round((float) $online->t, 3)],
             'profit' => $profit,
             'top' => $top,
         ];
@@ -415,7 +372,7 @@ class Reports
             'date' => $today, 'today' => $t, 'yesterday' => ['revenue' => $y['revenue'], 'net_profit' => $y['net_profit'], 'orders' => $y['orders'], 'gross_profit' => $y['gross_profit']],
             'hours' => array_map(fn ($v) => round($v, 3), $hours), 'top' => $top,
             'recent' => $recent->concat($recentOn)->sortByDesc('at')->take(8)->values(),
-            'methods' => $day['methods'], 'open_shift' => DB::table('pos_shifts')->where('status', 'open')->count(),
+            'methods' => $day['methods'],
             'receivables' => self::receivables(), 'expenses_due' => $dueExp,
             'low_stock' => DB::table('product_variants')->where('is_active', true)->where('stock_qty', '>', 0)->whereColumn('stock_qty', '<=', 'low_stock_threshold')->count(),
         ];
@@ -429,7 +386,7 @@ class Reports
         [$a, $b] = self::utc($from, $to);
         $who = 'COALESCE(u.name, ad.name, \'—\')';
         $base = fn () => DB::table('pos_sales as s')->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as ad', 'ad.id', '=', 's.admin_id');
-        $done = $base()->where('s.status', 'completed')->where('s.kind', '!=', 'quote')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
+        $done = $base()->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
         $cashiers = (clone $done)->groupBy('s.pos_user_id', 's.admin_id')
             ->selectRaw("s.pos_user_id, s.admin_id, MAX({$who}) as name, COUNT(*) as n, SUM(s.total) as total, SUM(s.discount) as discount, SUM(s.refunded) as refunded,
                 SUM(s.total - s.refunded - s.cost_total) as profit, SUM(CASE WHEN s.discount > 0 THEN 1 ELSE 0 END) as discounted")
@@ -483,31 +440,5 @@ class Reports
         ];
     }
 
-    /** نص التقرير اليومي لواتساب (118) */
-    public function dailyText(string $date): string
-    {
-        $d = $this->day($date);
-        $p = $d['profit'];
-        $store = app(\App\Services\Settings::class)->get('store')['name_ar'] ?? '';
-        $m = fn ($v) => number_format((float) $v, 3);
-        $lines = ["📊 تقرير يوم {$date}".($store ? " — {$store}" : ''), ''];
-        $lines[] = "🛒 مبيعات المحل: {$m($d['sales']['total'])} د.ك ({$d['sales']['count']} فاتورة)";
-        $lines[] = "🌐 الطلبات الأونلاين: {$m($p['online']['revenue'])} د.ك ({$p['online']['count']} طلب)";
-        $lines[] = "💰 إجمالي المبيعات: {$m($p['revenue'])} د.ك";
-        $lines[] = "📈 الربح الإجمالي: {$m($p['gross_profit'])} د.ك";
-        $lines[] = "🧾 المصاريف: {$m($p['expenses'])} د.ك";
-        $lines[] = "✅ صافي الربح: {$m($p['net_profit'])} د.ك";
-        if ($d['methods']) {
-            $lines[] = '';
-            $names = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'credit' => 'آجل', 'bank' => 'تحويل', 'link' => 'رابط دفع', 'balance' => 'رصيد'];
-            foreach ($d['methods'] as $x) {
-                $lines[] = '• '.($names[$x['method']] ?? $x['method']).": {$m($x['amount'])}";
-            }
-        }
-        if ($d['voids']['count']) {
-            $lines[] = "⚠️ فواتير ملغاة: {$d['voids']['count']} ({$m($d['voids']['total'])} د.ك)";
-        }
 
-        return implode("\n", $lines);
-    }
 }

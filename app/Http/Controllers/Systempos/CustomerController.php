@@ -18,16 +18,14 @@ class CustomerController extends Base
     {
         $sales = DB::table('pos_sales')->where('customer_id', $c->id)->where('status', 'completed');
         $s = (clone $sales)->selectRaw('COUNT(*) as n, COALESCE(SUM(total - refunded),0) as t, COALESCE(SUM(GREATEST(total - refunded - paid,0)),0) as due, MAX(completed_at) as last')->first();
-        $open = DB::table('pos_sales')->where('customer_id', $c->id)->where('status', 'open')->selectRaw('COUNT(*) as n, COALESCE(SUM(paid),0) as p')->first();
         $out = [
             'id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'email' => $c->email, 'notes' => $c->notes, 'created_at' => $c->created_at,
             'pos' => ['count' => (int) $s->n, 'total' => round((float) $s->t, 3), 'last' => $s->last],
             'total_spent' => round((float) $s->t, 3),
             'due' => round((float) $s->due, 3),
-            'open_orders' => ['count' => (int) $open->n, 'paid' => round((float) $open->p, 3)],
         ];
         if ($full) {
-            $out['sales'] = DB::table('pos_sales')->where('customer_id', $c->id)->whereIn('status', ['completed', 'void', 'open'])->orderByDesc('id')->limit(50)
+            $out['sales'] = DB::table('pos_sales')->where('customer_id', $c->id)->whereIn('status', ['completed', 'void'])->orderByDesc('id')->limit(50)
                 ->get(['id', 'number', 'status', 'kind', 'total', 'paid', 'refunded', 'completed_at', 'created_at'])
                 ->map(fn ($r) => ['id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'kind' => $r->kind, 'kind_label' => Sales::KINDS[$r->kind] ?? $r->kind,
                     'total' => (float) $r->total, 'due' => $r->status === 'completed' ? round(max(0, $r->total - $r->refunded - $r->paid), 3) : 0, 'at' => $r->completed_at ?: $r->created_at]);

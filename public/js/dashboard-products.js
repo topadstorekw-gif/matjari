@@ -556,7 +556,7 @@
     tg('peSerial', !!p?.track_serial);
     $('peWarranty').value = p?.warranty_months ?? '';
     // المحجوز للعملاء والقادم في أوامر الشراء والخيارات (مقاسات/ألوان)
-    const info = p ? [p.reserved_qty ? `محجوز للعملاء: ${p.reserved_qty}` : '', p.incoming_qty ? `قادم في أوامر الشراء: ${p.incoming_qty}` : '', p.options ? `${p.options + 1} خيارات (مقاسات/ألوان) — الكمية أعلاه للخيار الأساسي` : ''].filter(Boolean) : [];
+    const info = p ? [p.incoming_qty ? `قادم في أوامر الشراء: ${p.incoming_qty}` : '', p.options ? `${p.options + 1} خيارات (مقاسات/ألوان) — الكمية أعلاه للخيار الأساسي` : ''].filter(Boolean) : [];
     $('pePosInfo').textContent = info.join(' · ');
     $('pePosInfo').hidden = !info.length;
     $('peGrid').hidden = !p || !canEdit;

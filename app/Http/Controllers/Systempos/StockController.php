@@ -24,7 +24,7 @@ class StockController extends Base
         $cover = max(7, min(180, $request->integer('cover', 30)));
         $since = now()->subDays($days);
         $pos = DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')
-            ->whereIn('s.status', ['completed', 'open'])->where('s.kind', '!=', 'quote')->whereNotNull('i.variant_id')
+            ->where('s.status', 'completed')->whereNotNull('i.variant_id')
             ->whereRaw('COALESCE(s.completed_at, s.created_at) >= ?', [$since])
             ->groupBy('i.variant_id')->selectRaw('i.variant_id, SUM(i.qty - i.returned_qty) as n')->pluck('n', 'variant_id');
         $web = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
@@ -39,7 +39,7 @@ class StockController extends Base
         $rows = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->where('p.is_service', false)->where('v.is_active', true)
             ->where(fn ($w) => $w->whereIn('v.id', array_keys($sold) ?: [0])->orWhereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
-            ->get(['v.id', 'v.product_id', 'p.name_ar', 'v.name_ar as variant', 'v.sku', 'v.barcode', 'v.stock_qty', 'v.reserved_qty', 'v.low_stock_threshold', 'v.cost']);
+            ->get(['v.id', 'v.product_id', 'p.name_ar', 'v.name_ar as variant', 'v.sku', 'v.barcode', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost']);
         $incoming = PurchaseController::incomingQty();
         // آخر مورد وآخر سعر شراء لكل متغير
         $last = DB::table('pos_purchase_items as i')->join('pos_purchases as pu', 'pu.id', '=', 'i.purchase_id')->leftJoin('pos_suppliers as s', 's.id', '=', 'pu.supplier_id')
@@ -60,7 +60,7 @@ class StockController extends Base
             $l = $last[$r->id] ?? null;
             $out[] = [
                 'variant_id' => (int) $r->id, 'product_id' => (int) $r->product_id, 'name' => $r->name_ar.($r->variant ? ' — '.$r->variant : ''),
-                'sku' => $r->sku, 'barcode' => $r->barcode, 'stock' => $stock, 'reserved' => (int) $r->reserved_qty, 'incoming' => $inc,
+                'sku' => $r->sku, 'barcode' => $r->barcode, 'stock' => $stock, 'incoming' => $inc,
                 'sold' => $s, 'per_day' => round($rate, 2), 'days_left' => $rate > 0 ? (int) floor($stock / $rate) : null,
                 'suggest' => $suggest, 'supplier_id' => $l->supplier_id ?? null, 'supplier' => $l->supplier ?? null,
             ] + ($seesCost ? ['last_cost' => $l ? (float) $l->unit_cost : ($r->cost !== null ? (float) $r->cost : null)] : []);
@@ -224,7 +224,7 @@ class StockController extends Base
             'colors' => $vs->pluck('option2')->filter(fn ($x) => $x !== null)->unique()->values(),
             'variants' => $vs->map(fn ($v) => [
                 'id' => (int) $v->id, 'size' => $v->option1, 'color' => $v->option2, 'name' => $v->name_ar, 'sku' => $v->sku, 'barcode' => $v->barcode,
-                'price' => (float) $v->price, 'stock' => (int) $v->stock_qty, 'reserved' => (int) ($v->reserved_qty ?? 0),
+                'price' => (float) $v->price, 'stock' => (int) $v->stock_qty,
                 'is_active' => (bool) $v->is_active, 'is_main' => $v->id === $mainId,
             ])->values(),
             'total' => (int) $vs->sum('stock_qty'),

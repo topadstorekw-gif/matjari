@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PosOrders
 {
-    public const STATUS_SQL = "CASE WHEN s.status = 'open' THEN 'processing' WHEN s.status = 'void' THEN 'cancelled'
+    public const STATUS_SQL = "CASE WHEN s.status = 'void' THEN 'cancelled'
         WHEN s.refunded > 0 AND s.refunded >= s.total THEN 'refunded' ELSE 'completed' END";
 
     public static function query(string $q = '', string $status = ''): Builder
@@ -21,7 +21,7 @@ class PosOrders
         $like = '%'.addcslashes($q, '%_\\').'%';
 
         return DB::table('pos_sales as s')
-            ->whereIn('s.status', ['open', 'completed', 'void'])->where('s.kind', '!=', 'quote')
+            ->whereIn('s.status', ['completed', 'void'])
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('s.number', 'like', $like)->orWhere('s.customer_name', 'like', $like)
                 ->when(strlen($digits) >= 3, fn ($y) => $y->orWhere('s.customer_phone', 'like', "%$digits%"))))
             ->when($status !== '', fn ($w) => $w->whereRaw(self::STATUS_SQL.' = ?', [$status]));

@@ -37,7 +37,7 @@ class SearchController extends Base
             ->where(fn ($w) => $w->where('number', 'like', $like)->orWhere('customer_name', 'like', $like)->when($phone, fn ($x) => $x->orWhere('customer_phone', 'like', $phone)))
             ->orderByDesc('id')->limit(6)->get(['id', 'number', 'customer_name', 'customer_phone', 'total', 'status', 'kind', 'created_at']);
         $g[] = ['key' => 'sales', 'label' => 'فواتير المحل', 'items' => $sales->map(fn ($r) => ['title' => ($r->number ?: '#'.$r->id).($r->customer_name ? ' · '.$r->customer_name : ''),
-            'sub' => ['completed' => 'مكتملة', 'void' => 'ملغاة', 'open' => 'مفتوحة'][$r->status] ?? $r->status, 'amount' => (float) $r->total, 'at' => $r->created_at, 'href' => '#pos/sale/'.$r->id])];
+            'sub' => ['completed' => 'مكتملة', 'void' => 'ملغاة'][$r->status] ?? $r->status, 'amount' => (float) $r->total, 'at' => $r->created_at, 'href' => '#pos/sale/'.$r->id])];
 
         if (! $staff) {
             $orders = DB::table('orders')->where(fn ($w) => $w->where('order_number', 'like', $like)->orWhere('customer_name', 'like', $like)->orWhere('customer_email', 'like', $like)

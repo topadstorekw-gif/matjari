@@ -185,15 +185,6 @@ class PurchaseController extends Base
                     'phone' => preg_replace('/\D/', '', (string) $o->customer_phone), 'items' => $o->names, 'link' => '#orders/'.$o->id];
             }
         }
-        $sales = DB::table('pos_sales as s')->join('pos_sale_items as i', 'i.sale_id', '=', 's.id')
-            ->where('s.status', 'open')->whereIn('s.kind', ['special', 'reserve', 'later'])->whereIn('i.product_id', $productIds)
-            ->groupBy('s.id', 's.number', 's.customer_name', 's.customer_phone')
-            ->get(['s.id', 's.number', 's.customer_name', 's.customer_phone', DB::raw('GROUP_CONCAT(i.name SEPARATOR "، ") as names')]);
-        foreach ($sales as $x) {
-            $out[] = ['type' => 'sale', 'id' => (int) $x->id, 'number' => $x->number, 'customer' => $x->customer_name,
-                'phone' => preg_replace('/\D/', '', (string) $x->customer_phone), 'items' => $x->names, 'link' => '#pos/sale/'.$x->id];
-        }
-
         return $out;
     }
 

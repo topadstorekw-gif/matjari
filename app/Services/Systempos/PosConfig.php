@@ -20,8 +20,6 @@ class PosConfig
         // الطلبات الأونلاين في الأرباح (159): all = كل الطلبات غير الملغية، completed = المكتملة فقط
         'online_profit' => 'all',
         // التقرير اليومي على واتساب (118)
-        'daily_report' => ['enabled' => false, 'time' => '23:30', 'numbers' => []],
-        'daily_sent' => null,
         // التقريب (53): none | 0.005 | 0.010 | 0.050 | 0.100 ، nearest | down
         'rounding' => ['step' => 'none', 'mode' => 'nearest'],
         // البيع بأقل من التكلفة (64): block = ممنوع (المدير يتجاوز بسبب) | warn = تنبيه | allow
@@ -41,7 +39,7 @@ class PosConfig
         // الكاشير والأمان (129–131، 167، 204، 205)
         'pin' => ['required' => false, 'idle_minutes' => 10],
         // تنبيه المالك (132) وإشعار لكل بيعة (144)
-        'alerts' => ['discount_pct' => 20, 'drawer_diff' => 1, 'void' => true, 'below_cost' => true, 'sale_push' => true, 'whatsapp' => false],
+        'alerts' => ['discount_pct' => 20, 'void' => true, 'below_cost' => true, 'sale_push' => true, 'whatsapp' => false],
         // البيع (31–38)
         'sell' => ['big_touch' => false, 'show_images' => true, 'quick' => [], 'credit' => true, 'require_customer_credit' => true],
         // المحل: أسعار مختلفة عن الموقع (66)
@@ -55,9 +53,6 @@ class PosConfig
         // واتساب
         'wa' => [
             'debt' => "مرحباً {name}\nنذكّرك بالمبلغ المستحق لدى {store}: {amount} د.ك\nشكراً لك",
-            'courier' => "مرحباً {name}\nطلبك رقم {number} مع المندوب {courier} في الطريق إليك 🚚\nالمبلغ المطلوب: {amount} د.ك",
-            'ready' => "مرحباً {name}\nطلبك رقم {number} جاهز للاستلام من المحل ✅\n{store}",
-            'arrived' => "مرحباً {name}\nوصل المنتج الذي طلبته: {product}\n{store}",
         ],
     ];
 
@@ -70,7 +65,7 @@ class PosConfig
     {
         $merged = array_replace_recursive(self::get(), $value);
         // القوائم تُستبدل كاملة (لا تُدمج بالفهرس)
-        foreach ([['daily_report', 'numbers'], ['sell', 'quick']] as [$a, $b]) {
+        foreach ([['sell', 'quick']] as [$a, $b]) {
             if (isset($value[$a][$b])) {
                 $merged[$a][$b] = array_values($value[$a][$b]);
             }

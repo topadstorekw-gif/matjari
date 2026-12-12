@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Systempos;
 
 use App\Services\Systempos\PosConfig;
-use App\Services\Systempos\Orders;
 use App\Services\Systempos\Sales;
 use App\Services\WhatsApp;
 use Illuminate\Http\JsonResponse;
@@ -38,12 +37,10 @@ class SaleController extends Base
             'methods' => Sales::METHODS, 'kinds' => Sales::KINDS,
             'best' => $best,
             'held' => DB::table('pos_sales')->where('status', 'held')->count(),
-            'shift' => DB::table('pos_shifts')->where('status', 'open')->where('register', $ctx['register'])->orderByDesc('id')->first(['id', 'number', 'opening_cash', 'opened_at']),
             'supervisor' => $ctx['supervisor'], 'sees_cost' => $sees,
             'categories' => DB::table('categories')->where('is_active', true)->orderBy('sort_order')->orderBy('name_ar')->get(['id', 'name_ar as name', 'parent_id']),
             'whatsapp' => app(WhatsApp::class)->configured(), 'whatsapp_docs' => app(WhatsApp::class)->canSendDocuments(),
             'store' => Sales::receiptStore(),
-            'couriers' => DB::table('pos_couriers')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'phone', 'fee']),
         ]);
     }
 
@@ -106,18 +103,12 @@ class SaleController extends Base
     /** POST systempos/sales — إتمام البيع */
     public function store(Request $request): JsonResponse
     {
-        if (in_array($request->input('kind', 'sale'), ['reserve', 'special', 'later', 'delivery', 'quote'], true)) {
-            return app(OrderKindsController::class)->create($request);   // المرحلة 4
-        }
         $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:300'], 'items.*.variant_id' => ['required', 'integer'], 'items.*.qty' => ['required', 'integer', 'min:1'],
             'payments' => ['nullable', 'array', 'max:6'], 'discount' => ['nullable', 'numeric', 'min:0'], 'note' => ['nullable', 'string', 'max:500'],
             'customer.phone' => ['nullable', 'string', 'max:20'], 'customer.name' => ['nullable', 'string', 'max:150'], 'client_ref' => ['nullable', 'string', 'max:40'],
         ], ['items.*' => 'الفاتورة فارغة.']);
         $id = Sales::complete($request->all(), $this->ctx($request));
-        if ($q = $request->integer('quote_id')) {
-            Orders::markConverted($q, $id);   // عرض سعر تحوّل لفاتورة (86)
-        }
 
         return response()->json(['message' => 'تم البيع.', 'sale' => Sales::present($id, $this->seesCost($request))], 201);
     }
@@ -173,7 +164,7 @@ class SaleController extends Base
         return response()->json(['message' => 'تم حذف الفاتورة المعلّقة.']);
     }
 
-    /** GET systempos/sales?q=&status=&date=&customer_id=&shift_id=&due=1&page= — آخر الفواتير (38) */
+    /** GET systempos/sales?q=&status=&date=&customer_id=&due=1&page= — آخر الفواتير (38) */
     public function index(Request $request): JsonResponse
     {
         $q = DB::table('pos_sales as s')->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as a', 'a.id', '=', 's.admin_id')
@@ -181,7 +172,6 @@ class SaleController extends Base
             ->when($request->query('status'), fn ($w, $v) => $w->where('s.status', $v))
             ->when($request->query('kind'), fn ($w, $v) => $w->where('s.kind', $v))
             ->when($request->integer('customer_id'), fn ($w, $v) => $w->where('s.customer_id', $v))
-            ->when($request->integer('shift_id'), fn ($w, $v) => $w->where('s.shift_id', $v))
             ->when($request->boolean('due'), fn ($w) => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid > 0.0005'))
             ->when($request->query('date'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v))->where('s.created_at', '<', MovementController::kwt($v, true)))
             ->when(trim((string) $request->query('q')), function ($w, $v) {

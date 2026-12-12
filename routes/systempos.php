@@ -11,20 +11,16 @@
 use App\Http\Controllers\Systempos\CashierController as Cashiers;
 use App\Http\Controllers\Systempos\CountController as Counts;
 use App\Http\Controllers\Systempos\CustomerController as Customers;
-use App\Http\Controllers\Systempos\DeliveryController as Delivery;
 use App\Http\Controllers\Systempos\ExpenseController as Expenses;
 use App\Http\Controllers\Systempos\MoneyController as Money;
 use App\Http\Controllers\Systempos\MovementController as Movements;
-use App\Http\Controllers\Systempos\OrderKindsController as Kinds;
 use App\Http\Controllers\Systempos\OverviewController as Overview;
-use App\Http\Controllers\Systempos\PriceController as Prices;
 use App\Http\Controllers\Systempos\ProductController as Products;
 use App\Http\Controllers\Systempos\PurchaseController as Purchases;
 use App\Http\Controllers\Systempos\ReportController as Reports;
 use App\Http\Controllers\Systempos\SaleController as Sales;
 use App\Http\Controllers\Systempos\SearchController as Search;
 use App\Http\Controllers\Systempos\SettingsController as PosSettings;
-use App\Http\Controllers\Systempos\ShiftController as Shifts;
 use App\Http\Controllers\Systempos\StockController as Stock;
 use App\Http\Controllers\Systempos\SupplierController as Suppliers;
 use Illuminate\Support\Facades\Route;
@@ -116,34 +112,9 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::post('sales/{id}/return', [Sales::class, 'returnItems'])->whereNumber('id');
     Route::post('sales/{id}/whatsapp', [Sales::class, 'whatsapp'])->whereNumber('id')->middleware('throttle:30,1,poswa');
 
-    // المرحلة 4: الحجز والعربون والاستلام من المحل والتوصيل وعروض الأسعار
-    Route::get('pickups', [Kinds::class, 'index']);
-    Route::get('quotes', [Kinds::class, 'quotes']);
-    Route::post('sales/{id}/deposit', [Kinds::class, 'deposit'])->whereNumber('id');
-    Route::post('sales/{id}/ready', [Kinds::class, 'ready'])->whereNumber('id')->middleware('throttle:30,1,poswa');
-    Route::post('sales/{id}/deliver', [Kinds::class, 'deliver'])->whereNumber('id');
-    Route::post('pickups/online/{id}/ready', [Kinds::class, 'onlineReady'])->whereNumber('id')->middleware('throttle:30,1,poswa');
-    Route::post('pickups/online/{id}/picked', [Kinds::class, 'onlinePicked'])->whereNumber('id');
-    Route::get('couriers', [Kinds::class, 'couriers']);
-    Route::middleware('admin.role:owner,manager')->group(function () {
-        Route::post('couriers', [Kinds::class, 'saveCourier']);
-        Route::post('prices/preview', [Prices::class, 'preview']);
-        Route::post('prices/apply', [Prices::class, 'apply'])->middleware('throttle:20,1,posprice');
-        Route::get('prices/batches', [Prices::class, 'batches']);
-        Route::post('prices/batches/{id}/undo', [Prices::class, 'undo'])->whereNumber('id');
-        Route::post('labels/shelf', [Prices::class, 'shelf']);
-    });
-
     // المرحلة 8: البحث الشامل (178) والبحث بالصورة (44)
     Route::get('search', [Search::class, 'search'])->middleware('throttle:120,1,possearch2');
     Route::post('search/image', [Search::class, 'image'])->middleware('throttle:20,1,posimg');
-
-    // المرحلة 7: التوصيل (138–142، 157)
-    Route::get('deliveries', [Delivery::class, 'index']);
-    Route::get('couriers/{id}', [Delivery::class, 'show'])->whereNumber('id');
-    Route::post('sales/{id}/out', [Delivery::class, 'out'])->whereNumber('id')->middleware('throttle:30,1,poswa');
-    Route::post('sales/{id}/proof', [Delivery::class, 'proof'])->whereNumber('id')->middleware('throttle:30,1,posproof');
-    Route::post('couriers/{id}/settle', [Delivery::class, 'settle'])->whereNumber('id')->middleware('admin.role:owner,manager');
 
     // العملاء (87، 190، 60)
     Route::get('customers/lookup', [Customers::class, 'lookup']);
@@ -154,23 +125,9 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::post('customers/{id}/pay', [Customers::class, 'pay'])->whereNumber('id');
     Route::post('customers/{id}/remind', [Customers::class, 'remind'])->whereNumber('id')->middleware('throttle:20,1,poswa');
 
-    // الورديات (54، 208)
-    Route::get('shifts/current', [Shifts::class, 'current']);
-    Route::post('shifts/open', [Shifts::class, 'open']);
-    Route::post('shifts/drawer', [Shifts::class, 'drawer']);
-    Route::post('shifts/close-day', [Shifts::class, 'closeDay']);
-    Route::post('shifts/{id}/close', [Shifts::class, 'close'])->whereNumber('id');
-    Route::get('shifts', [Shifts::class, 'index']);
-    Route::get('shifts/{id}', [Shifts::class, 'show'])->whereNumber('id');
-
-    // ===== المرحلة 2: الفلوس والأرباح (المالك والمدير) =====
+    // ===== المصاريف و«تقارير الشركة» والإعدادات (المالك والمدير) =====
     Route::middleware('admin.role:owner,manager')->group(function () {
         Route::get('accounts', [Money::class, 'index']);
-        Route::post('accounts', [Money::class, 'store']);
-        Route::post('accounts/{id}', [Money::class, 'update'])->whereNumber('id');
-        Route::get('ledger', [Money::class, 'ledger']);
-        Route::post('money', [Money::class, 'move']);
-        Route::delete('ledger/{id}', [Money::class, 'destroy'])->whereNumber('id')->middleware('admin.role:owner');
 
         Route::get('expenses', [Expenses::class, 'index']);
         Route::post('expenses', [Expenses::class, 'store']);
@@ -184,13 +141,9 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::get('reports/today', [Reports::class, 'todayReport']);
         Route::get('reports/breakdown', [Reports::class, 'breakdown']);
         Route::get('reports/invoices', [Reports::class, 'invoices']);
-        Route::get('reports/day', [Reports::class, 'day']);
         Route::get('reports/control', [Reports::class, 'control']);
-        Route::get('reports/cashflow', [Reports::class, 'cashflow']);
         Route::get('reports/capital', [Reports::class, 'capital']);
-        Route::get('reports/ledger-export', [Reports::class, 'ledgerExport']);
         Route::get('reports/expenses-export', [Reports::class, 'expensesExport']);
-        Route::post('reports/daily/send', [Reports::class, 'sendDaily'])->middleware('throttle:10,1,posdaily');
         Route::post('orders/{id}/delivery-cost', [Reports::class, 'deliveryCost'])->whereNumber('id');
 
         Route::get('settings', [PosSettings::class, 'show']);

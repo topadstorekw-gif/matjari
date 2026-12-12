@@ -402,7 +402,7 @@ class ProductController extends Base
             'price' => $v ? (float) ($sale ? $v->compare_at_price : $v->price) : 0,
             'sale_price' => $sale ? (float) $v->price : null,
             'selling_price' => $v ? (float) $v->price : 0,
-            'pos_price' => isset($v->pos_price) && $v->pos_price !== null ? (float) $v->pos_price : null, 'reserved' => (int) ($v->reserved_qty ?? 0),
+            'pos_price' => isset($v->pos_price) && $v->pos_price !== null ? (float) $v->pos_price : null,
             'stock' => (int) ($v->stock_qty ?? 0), 'low_stock_threshold' => (int) ($v->low_stock_threshold ?? 5),
             'category_id' => $p->category_id, 'brand_id' => $p->brand_id,
             'is_visible' => (bool) $p->is_visible, 'in_dashboard' => (bool) ($p->in_dashboard ?? true), 'is_service' => (bool) ($p->is_service ?? false),

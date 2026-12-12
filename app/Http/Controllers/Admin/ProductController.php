@@ -431,7 +431,7 @@ class ProductController extends Controller
         ] + (\App\Services\Systempos\Inventory::ready() && $v ? [
             'barcode' => $v->barcode, 'pos_price' => $v->pos_price !== null ? (float) $v->pos_price : null,
             'cost' => $seesCost && $v->cost !== null ? (float) $v->cost : null, 'sees_cost' => $seesCost,
-            'is_service' => (bool) $p->is_service, 'in_dashboard' => (bool) $p->in_dashboard, 'reserved_qty' => (int) ($v->reserved_qty ?? 0),
+            'is_service' => (bool) $p->is_service, 'in_dashboard' => (bool) $p->in_dashboard,
             'warranty_months' => $p->warranty_months ?? null, 'track_serial' => (bool) ($p->track_serial ?? false),
             'incoming_qty' => \App\Http\Controllers\Systempos\PurchaseController::incomingQty([(int) $v->id])[$v->id] ?? 0,
             'options' => DB::table('product_variants')->where('product_id', $id)->count() - 1,

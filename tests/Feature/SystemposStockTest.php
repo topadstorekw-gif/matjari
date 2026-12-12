@@ -42,16 +42,12 @@ class SystemposStockTest extends TestCase
         $this->get(parse_url($po['share_url'], PHP_URL_PATH))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get('/po/'.str_repeat('a', 24))->assertNotFound();
 
-        // طلب خاص لعميل ينتظر البضاعة
         $vid = (int) DB::table('product_variants')->where('product_id', $p['id'])->value('id');
-        $this->postJson(self::API.'/sales', ['kind' => 'special', 'items' => [['name' => 'جوال مثل الموجود', 'price' => 100, 'qty' => 1]], 'customer' => ['phone' => '55512345', 'name' => 'فهد'],
-            'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated();
-        DB::table('pos_sale_items')->whereNull('product_id')->update(['product_id' => $p['id']]);
 
         $line = $po['items'][0]['id'];
         $this->postJson(self::API.'/purchases/'.$po['id'].'/receive', ['lines' => [['id' => $line, 'serials' => ['A1', 'A2', 'A3']]]])->assertStatus(422);
         $r = $this->postJson(self::API.'/purchases/'.$po['id'].'/receive', ['lines' => [['id' => $line, 'serials' => ['IMEI-1', 'IMEI-2'], 'expiry_date' => now()->addDays(20)->toDateString()]]])
-            ->assertOk()->assertJsonPath('purchase.status', 'received')->assertJsonPath('waiting.0.customer', 'فهد');
+            ->assertOk()->assertJsonPath('purchase.status', 'received')->assertJsonPath('waiting', []);
         $this->assertSame(['IMEI-1', 'IMEI-2'], $r->json('purchase.items.0.serials'));
         $this->assertSame(2, DB::table('pos_serials')->where('status', 'in_stock')->count());
         $this->getJson(self::API.'/expiry?days=30')->assertOk()->assertJsonPath('items.0.qty', 2);

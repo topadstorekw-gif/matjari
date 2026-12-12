@@ -16,9 +16,6 @@ class OverviewController extends Base
     {
         $a = $request->user('admin');
         $store = $settings->get('store');
-        if (Inventory::complete()) {
-            dispatch(fn () => ReportController::runDaily())->afterResponse();
-        }
         $manage = in_array($a->role, ['owner', 'manager'], true);
 
         return response()->json([

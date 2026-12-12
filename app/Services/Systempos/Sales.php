@@ -20,7 +20,7 @@ class Sales
 {
     public const METHODS = ['cash' => 'كاش', 'knet' => 'كي نت', 'card' => 'بطاقة', 'bank' => 'تحويل بنكي', 'link' => 'رابط دفع', 'credit' => 'آجل'];
 
-    public const KINDS = ['sale' => 'بيع', 'quote' => 'عرض سعر', 'reserve' => 'حجز لعميل', 'special' => 'طلب خاص', 'later' => 'ادفع الآن واستلم لاحقاً', 'delivery' => 'بيع مع توصيل'];
+    public const KINDS = ['sale' => 'بيع'];
 
     /** الجوال بصيغة دولية بدون +: 8 أرقام = الكويت */
     public static function phone(?string $p): ?string
@@ -55,7 +55,7 @@ class Sales
 
     public const VARIANT_COLS = ['v.id as variant_id', 'v.product_id', 'p.name_ar', 'p.name_en', 'v.name_ar as variant_name', 'v.sku', 'v.barcode', 'v.price', 'v.pos_price',
         'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'v.is_active', 'p.is_service', 'p.is_visible', 'p.category_id', 'im.url as image',
-        'v.reserved_qty', 'p.track_serial', 'p.warranty_months'];
+        'p.track_serial', 'p.warranty_months'];
 
     public static function variantRow(object $r, bool $seesCost, ?array $cfg = null): array
     {
@@ -65,7 +65,7 @@ class Sales
             'price' => self::price($r, $cfg), 'web_price' => (float) $r->price, 'compare_at' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
             'stock' => (int) $r->stock_qty, 'low_stock' => (int) $r->low_stock_threshold, 'is_service' => (bool) $r->is_service,
             'is_visible' => (bool) $r->is_visible, 'image' => $r->image ? ltrim($r->image, '/') : null,
-            'reserved' => (int) ($r->reserved_qty ?? 0), 'track_serial' => (bool) ($r->track_serial ?? false), 'warranty_months' => $r->warranty_months ?? null,
+            'track_serial' => (bool) ($r->track_serial ?? false), 'warranty_months' => $r->warranty_months ?? null,
         ];
         $out['min_price'] = $r->cost !== null ? (float) $r->cost : null;   // للتحقق من البيع بخسارة في الواجهة
         if ($seesCost) {
@@ -110,21 +110,6 @@ class Sales
         }
 
         return $c;
-    }
-
-    /** الوردية المفتوحة لنقطة البيع (تُفتح تلقائياً برصيد 0 إن لم توجد) */
-    public static function shift(array $ctx): int
-    {
-        $reg = $ctx['register'] ?? 'main';
-        $id = DB::table('pos_shifts')->where('status', 'open')->where('register', $reg)->orderByDesc('id')->value('id');
-        if ($id) {
-            return (int) $id;
-        }
-        $id = DB::table('pos_shifts')->insertGetId(['register' => $reg, 'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null,
-            'opening_cash' => 0, 'opened_at' => now(), 'note' => 'فُتحت تلقائياً مع أول بيعة']);
-        DB::table('pos_shifts')->where('id', $id)->update(['number' => Inventory::number('pos_shifts', 'SH', $id)]);
-
-        return $id;
     }
 
     /**
@@ -264,7 +249,7 @@ class Sales
     }
 
     /** يسجّل الدفعات (pos_sale_payments + pos_ledger) */
-    public static function recordPayments(int $saleId, array $pays, array $ctx, int $shiftId, string $kind = 'payment', ?string $number = null): void
+    public static function recordPayments(int $saleId, array $pays, array $ctx, string $kind = 'payment', ?string $number = null): void
     {
         $cfg = PosConfig::get();
         foreach ($pays as $p) {
@@ -275,7 +260,7 @@ class Sales
             $fee = $kind === 'refund' ? 0 : PosConfig::fee($p['method'], (float) $p['amount'], $cfg);
             DB::table('pos_sale_payments')->insert([
                 'sale_id' => $saleId, 'method' => $p['method'], 'amount' => $p['amount'], 'tendered' => $p['tendered'] ?? null, 'fee' => $fee,
-                'account_id' => $acc, 'shift_id' => $shiftId, 'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null,
+                'account_id' => $acc, 'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null,
                 'ref' => $p['ref'] ?? null, 'kind' => $kind, 'created_at' => now(),
             ]);
             $type = ['payment' => 'sale', 'debt' => 'debt_payment', 'deposit' => 'deposit', 'refund' => 'refund'][$kind] ?? 'sale';
@@ -331,12 +316,11 @@ class Sales
             $b = self::build($in, $ctx);
             $cust = self::customer($in['customer']['phone'] ?? null, $in['customer']['name'] ?? null);
             $p = self::payments($in['payments'] ?? [], $b['total'], (bool) $cust && $cfg['sell']['credit']);
-            $shift = self::shift($ctx);
             $now = now();
             $row = [
                 'status' => 'completed', 'kind' => 'sale', 'customer_id' => $cust->id ?? null, 'customer_name' => $cust->name ?? (trim((string) ($in['customer']['name'] ?? '')) ?: null),
                 'customer_phone' => $cust->phone ?? null, 'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null,
-                'shift_id' => $shift, 'register' => $ctx['register'] ?? 'main',
+                'register' => $ctx['register'] ?? 'main',
                 'subtotal' => $b['subtotal'], 'discount' => $b['discount'], 'discount_reason' => ($in['discount_reason'] ?? null) ?: null, 'rounding' => $b['rounding'],
                 'total' => $b['total'], 'paid' => $p['paid'], 'change_given' => $p['change'], 'cost_total' => $b['cost'],
                 'note' => isset($in['note']) ? mb_substr((string) $in['note'], 0, 500) : null, 'lang' => in_array($in['lang'] ?? 'ar', ['ar', 'en'], true) ? ($in['lang'] ?? 'ar') : 'ar',
@@ -355,9 +339,9 @@ class Sales
             self::sellSerials($id, $b['lines'], true);
             DB::table('pos_sale_items')->insert(self::itemRows($id, $b['lines']));
             self::moveStock($b['lines'], -1, 'pos_sale', $id, $num, $ctx['admin_id'] ?? null);
-            self::recordPayments($id, $p['pays'], $ctx, $shift, 'payment', $num);
+            self::recordPayments($id, $p['pays'], $ctx, 'payment', $num);
             if ($p['due'] > 0) {
-                DB::table('pos_sale_payments')->insert(['sale_id' => $id, 'method' => 'credit', 'amount' => $p['due'], 'fee' => 0, 'shift_id' => $shift,
+                DB::table('pos_sale_payments')->insert(['sale_id' => $id, 'method' => 'credit', 'amount' => $p['due'], 'fee' => 0,
                     'pos_user_id' => $ctx['pos_user_id'] ?? null, 'admin_id' => $ctx['admin_id'] ?? null, 'kind' => 'payment', 'created_at' => now()]);
             }
             self::activity('sale', 'sale', $id, ['number' => $num, 'total' => $b['total'], 'discount' => $b['discount'], 'credit' => $p['due']], $ctx);
@@ -465,27 +449,22 @@ class Sales
     {
         DB::transaction(function () use ($id, $reason, $ctx) {
             $s = DB::table('pos_sales')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
-            in_array($s->status, ['completed', 'open'], true) || abort(422, 'لا يمكن إلغاء هذه الفاتورة.');
+            $s->status === 'completed' || abort(422, 'لا يمكن إلغاء هذه الفاتورة.');
             PosConfig::locked(substr((string) $s->completed_at ?: (string) $s->created_at, 0, 10)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
             $lines = DB::table('pos_sale_items')->where('sale_id', $id)->get()->map(fn ($l) => ['variant_id' => $l->variant_id, 'qty' => $l->qty - $l->returned_qty,
                 'is_service' => $l->is_service, 'name' => $l->name, 'unit_cost' => $l->unit_cost])->all();
-            $reserving = $s->status === 'open' && in_array($s->kind, Orders::RESERVING, true);
-            if ($s->kind !== 'quote' && ($s->status === 'completed' || $reserving)) {
-                self::moveStock($lines, 1, $reserving ? 'unreserve' : 'pos_void', $id, $s->number, $ctx['admin_id'] ?? null);
-            }
-            if ($reserving) {
-                Orders::reserved($lines, -1);
+            if ($s->status === 'completed') {
+                self::moveStock($lines, 1, 'pos_void', $id, $s->number, $ctx['admin_id'] ?? null);
             }
             // المبالغ المحصّلة ترجع للعميل (حركة سالبة بنفس الطريقة)
             $paid = DB::table('pos_sale_payments')->where('sale_id', $id)->where('method', '!=', 'credit')->groupBy('method')->selectRaw('method, SUM(amount) as a')->pluck('a', 'method');
-            $shift = self::shift($ctx);
             $refunds = [];
             foreach ($paid as $m => $a) {
                 if ((float) $a > 0) {
                     $refunds[] = ['method' => $m, 'amount' => -round((float) $a, 3)];
                 }
             }
-            self::recordPayments($id, $refunds, $ctx, $shift, 'refund', $s->number);
+            self::recordPayments($id, $refunds, $ctx, 'refund', $s->number);
             DB::table('pos_ledger')->where('ref_type', 'sale')->where('ref_id', $id)->where('type', 'refund')->update(['type' => 'sale_void']);
             DB::table('pos_serials')->where('sale_id', $id)->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
             DB::table('pos_sales')->where('id', $id)->update(['status' => 'void', 'void_reason' => mb_substr($reason, 0, 300), 'voided_by' => $ctx['admin_id'] ?? null,
@@ -554,7 +533,7 @@ class Sales
             $due = max(0, round((float) $s->total - (float) $s->refunded - (float) $s->paid, 3));
             $cash = round(max(0, $amount - $due), 3);   // الجزء الذي يُرجع فعلاً (الباقي يُسقط من الآجل)
             if ($cash > 0) {
-                self::recordPayments($id, [['method' => $method, 'amount' => -$cash]], $ctx, self::shift($ctx), 'refund', $s->number);
+                self::recordPayments($id, [['method' => $method, 'amount' => -$cash]], $ctx, 'refund', $s->number);
             }
             DB::table('pos_sales')->where('id', $id)->update(['refunded' => DB::raw('refunded + '.$amount), 'paid' => DB::raw('paid - '.$cash), 'updated_at' => now()]);
             self::activity('return', 'sale', $id, ['number' => $s->number, 'total' => $amount, 'refund' => $cash, 'items' => $names, 'damaged_loss' => round($loss, 3), 'reason' => $reason], $ctx);
@@ -576,7 +555,7 @@ class Sales
             $due > 0 || abort(422, 'لا يوجد مبلغ مستحق على هذه الفاتورة.');
             $amount = round(min($amount, $due), 3);
             in_array($method, ['cash', 'knet', 'card', 'bank', 'link'], true) || abort(422, 'طريقة دفع غير صحيحة.');
-            self::recordPayments($id, [['method' => $method, 'amount' => $amount, 'ref' => $ref]], $ctx, self::shift($ctx), 'debt', $s->number);
+            self::recordPayments($id, [['method' => $method, 'amount' => $amount, 'ref' => $ref]], $ctx, 'debt', $s->number);
             DB::table('pos_sales')->where('id', $id)->update(['paid' => DB::raw('paid + '.$amount), 'updated_at' => now()]);
             self::activity('debt_payment', 'sale', $id, ['amount' => $amount, 'method' => $method], $ctx);
 
@@ -600,7 +579,7 @@ class Sales
         $out = [
             'id' => (int) $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind, 'kind_label' => self::KINDS[$s->kind] ?? $s->kind,
             'customer' => $s->customer_id || $s->customer_phone ? ['id' => $s->customer_id, 'name' => $s->customer_name, 'phone' => $s->customer_phone] : ($s->customer_name ? ['name' => $s->customer_name] : null),
-            'cashier' => $s->cashier ?: $s->admin, 'register' => $s->register, 'shift_id' => $s->shift_id,
+            'cashier' => $s->cashier ?: $s->admin, 'register' => $s->register,
             'subtotal' => (float) $s->subtotal, 'discount' => (float) $s->discount, 'discount_reason' => $s->discount_reason, 'rounding' => (float) $s->rounding,
             'total' => (float) $s->total, 'paid' => (float) $s->paid, 'change' => (float) $s->change_given, 'refunded' => (float) $s->refunded, 'due' => $due,
             'saved' => (float) ($meta['saved'] ?? 0), 'note' => $s->note, 'label' => $s->label, 'lang' => $s->lang, 'meta' => $meta,
@@ -614,7 +593,7 @@ class Sales
                 'note' => $i->note, 'image' => $i->image ? ltrim($i->image, '/') : null,
                 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'warranty_until' => $i->warranty_until ?? null,
             ], $seesCost ? ['unit_cost' => $i->unit_cost !== null ? (float) $i->unit_cost : null] : []))->all(),
-            'payments' => $pays->map(fn ($p) => ['id' => (int) $p->id, 'method' => $p->method, 'method_label' => self::METHODS[$p->method] ?? ($p->method === 'courier' ? 'كاش مع المندوب' : $p->method), 'amount' => (float) $p->amount,
+            'payments' => $pays->map(fn ($p) => ['id' => (int) $p->id, 'method' => $p->method, 'method_label' => self::METHODS[$p->method] ?? $p->method, 'amount' => (float) $p->amount,
                 'tendered' => $p->tendered !== null ? (float) $p->tendered : null, 'kind' => $p->kind, 'ref' => $p->ref, 'at' => $p->created_at, 'cashier' => $p->cashier])->all(),
         ];
         if ($seesCost) {
@@ -622,16 +601,6 @@ class Sales
             $out['cost'] = round($cost, 3);
             $out['profit'] = round((float) $s->total - (float) $s->refunded - $cost, 3);
         }
-        if (property_exists($s, 'pickup_status')) {   // المرحلة 4
-            $meta = json_decode((string) $s->meta, true) ?: [];
-            $out += ['pickup_status' => $s->pickup_status, 'pickup_label' => Orders::PICKUP[$s->pickup_status] ?? null, 'due_date' => $s->due_date,
-                'delivery' => json_decode((string) $s->delivery, true), 'delivery_fee' => (float) $s->delivery_fee, 'ready_at' => $s->ready_at,
-                'delivered_at' => $s->delivered_at, 'out_at' => $s->out_at ?? null,
-                'proof' => \App\Http\Controllers\Systempos\DeliveryController::proofUrls(json_decode((string) ($s->proof ?? ''), true) ?: null), 'left' => $s->status === 'open' ? round((float) $s->total - (float) $s->paid, 3) : 0.0,
-                'converted_to' => $meta['converted_to'] ?? null, 'converted_from' => $meta['converted_from'] ?? null,
-                'courier' => $s->courier_id ? DB::table('pos_couriers')->where('id', $s->courier_id)->first(['id', 'name', 'phone']) : null];
-        }
-
         return $out;
     }
 

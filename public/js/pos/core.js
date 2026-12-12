@@ -566,10 +566,10 @@
   }
   // طلبات تنتظر البضاعة (10): واتساب لكل عميل
   function waitingSheet(list) {
-    const s = sheet({ title: 'عملاء ينتظرون هذه البضاعة', body: `<p class="small muted">وصلت بضاعة عليها طلبات حجز. أبلغ العملاء:</p><div class="list flat">${list.map(w => {
+    const s = sheet({ title: 'عملاء ينتظرون هذه البضاعة', body: `<p class="small muted">وصلت بضاعة عليها طلبات حجز مسبق من المتجر. أبلغ العملاء:</p><div class="list flat">${list.map(w => {
       const msg = `مرحباً ${w.customer || ''}، وصلت بضاعتك (${w.items}) — طلب ${w.number}. نتشرف بزيارتك.`;
-      return `<div class="li"><span class="tx"><b>${esc(w.customer || 'عميل')}</b><small><span dir="ltr">${esc(w.number || '')}</span><span>${esc(w.items)}</span><span>${w.type === 'order' ? 'طلب المتجر (حجز مسبق)' : 'طلب المحل'}</span></small></span>
-        <span class="end">${w.phone ? `<a class="btn o sm" href="https://wa.me/${esc(w.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">واتساب</a>` : ''}<a class="btn o sm" href="${w.type === 'order' ? esc(w.link) : '#pos/sale/' + w.id}">فتح</a></span></div>`;
+      return `<div class="li"><span class="tx"><b>${esc(w.customer || 'عميل')}</b><small><span dir="ltr">${esc(w.number || '')}</span><span>${esc(w.items)}</span><span>طلب المتجر (حجز مسبق)</span></small></span>
+        <span class="end">${w.phone ? `<a class="btn o sm" href="https://wa.me/${esc(w.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">واتساب</a>` : ''}<a class="btn o sm" href="${esc(w.link)}">فتح</a></span></div>`;
     }).join('')}</div>`, foot: '<button class="btn full" data-x>تم</button>' });
     $('[data-x]', s.el).onclick = () => s.close();
   }
@@ -893,7 +893,7 @@
         after = n.id;
       }
     },
-    hooks: { home: [], init: [], sale: [] },
+    hooks: { home: [], init: [] },
   };
   async function start() {
     {

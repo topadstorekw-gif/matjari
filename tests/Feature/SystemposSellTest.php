@@ -71,7 +71,7 @@ class SystemposSellTest extends TestCase
         // تقرير اليوم + التصدير
         $this->getJson(self::API.'/reports/today')->assertOk();
         $this->get(self::API.'/reports/profit?format=csv')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-        $this->get(self::API.'/reports/day?format=pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->getJson(self::API.'/reports/day')->assertNotFound();
     }
 
     public function test_discount_needs_reason_below_cost_blocked_and_rounding(): void
@@ -131,7 +131,7 @@ class SystemposSellTest extends TestCase
         $this->assertSame(0, DB::table('pos_sales')->where('status', 'held')->count());
     }
 
-    public function test_pin_cashier_role_and_shift_close(): void
+    public function test_pin_cashier_role(): void
     {
         $this->actingAs($this->admin(), 'admin');
         $v = $this->variant();
@@ -144,27 +144,21 @@ class SystemposSellTest extends TestCase
         $h = ['X-POS-User' => $tok];
         $this->getJson(self::API.'/sell/boot', $h)->assertOk()->assertJsonPath('sees_cost', false);
         $this->getJson(self::API.'/reports/profit', $h)->assertStatus(403);
-        $this->postJson(self::API.'/shifts/open', ['opening_cash' => 50], $h)->assertCreated();
         $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'payments' => [['method' => 'cash', 'amount' => 10]]], $h)->assertCreated()
             ->assertJsonPath('sale.cashier', 'سارة');
         // الكاشير لا يلغي
         $sid = DB::table('pos_sales')->value('id');
         $this->postJson(self::API."/sales/{$sid}/void", ['reason' => 'تجربة'], $h)->assertStatus(403);
-        $this->postJson(self::API.'/shifts/drawer', ['type' => 'cash_out', 'amount' => 5, 'note' => 'شراء ماء'], $h)->assertOk();
-        $cur = $this->getJson(self::API.'/shifts/current', $h)->assertOk()->json('shift');
-        $this->assertEquals(55, $cur['expected']);   // 50 + 10 − 5
-        $this->postJson(self::API."/shifts/{$cur['id']}/close", ['counted_cash' => 54], $h)->assertOk()->assertJsonPath('difference', -1);
-        $this->assertTrue((bool) DB::table('pos_activity')->where('action', 'alert.drawer')->exists());
+        $this->getJson(self::API.'/shifts/current', $h)->assertNotFound();
     }
 
-    public function test_expenses_accounts_owner_money_and_net_profit(): void
+    public function test_expenses_and_net_profit(): void
     {
         $this->actingAs($this->admin(), 'admin');
         $accs = collect($this->getJson(self::API.'/accounts')->json('accounts'));
         $cash = $accs->firstWhere('kind', 'cash')['id'];
         $bank = $accs->firstWhere('kind', 'bank')['id'];
-        $this->postJson(self::API.'/money', ['type' => 'owner_deposit', 'amount' => 1000, 'account_id' => $bank])->assertCreated();
-        $this->postJson(self::API.'/money', ['type' => 'transfer', 'amount' => 100, 'account_id' => $bank, 'to_account_id' => $cash])->assertCreated();
+        $this->postJson(self::API.'/money', ['type' => 'owner_deposit', 'amount' => 1000, 'account_id' => $bank])->assertNotFound();
         $cat = DB::table('pos_expense_categories')->value('id');
         $this->postJson(self::API.'/expenses', ['title' => 'إيجار', 'amount' => 300, 'category_id' => $cat, 'account_id' => $bank])->assertCreated();
         $due = $this->postJson(self::API.'/expenses', ['title' => 'كهرباء', 'amount' => 40, 'status' => 'due', 'due_date' => now()->subDay()->toDateString(), 'repeat' => 'monthly'])
@@ -173,13 +167,13 @@ class SystemposSellTest extends TestCase
         $this->postJson(self::API."/expenses/{$due}/pay", ['account_id' => $cash])->assertOk()->assertJsonStructure(['next_id']);
         $this->assertSame(1, DB::table('pos_expenses')->where('status', 'due')->count());   // المستحق القادم
         $b = collect($this->getJson(self::API.'/accounts')->json('accounts'))->keyBy('id');
-        $this->assertEquals(600, $b[$bank]['balance']);
-        $this->assertEquals(60, $b[$cash]['balance']);
+        $this->assertEquals(-300, $b[$bank]['balance']);
+        $this->assertEquals(-40, $b[$cash]['balance']);
         $p = $this->getJson(self::API.'/reports/profit')->assertOk();
         $this->assertEquals(-340, $p->json('net_profit'));
         $cap = $this->getJson(self::API.'/reports/capital')->assertOk();
-        $cap->assertJsonPath('equity.owner_deposits', 1000);
-        $this->getJson(self::API.'/reports/cashflow')->assertOk()->assertJsonPath('net', 660);
+        $cap->assertJsonPath('liabilities.expenses_due', 40);
+        $this->getJson(self::API.'/reports/cashflow')->assertNotFound();
         $this->getJson(self::API.'/expense-categories')->assertOk();
     }
 
