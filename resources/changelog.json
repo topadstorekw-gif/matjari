@@ -13,7 +13,7 @@
         "نقطة البيع: «غير مدفوع» ما يفتح نافذة إضافة العميل — العميل اختياري"
       ],
       "migration": true,
-      "commit": ""
+      "commit": "40d91df"
     },
     {
       "id": "store-2026-12-12-customer-live-search",
