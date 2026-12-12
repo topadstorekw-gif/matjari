@@ -13,7 +13,7 @@
         "نص الرسالة تقدر تعدله من إعدادات نقطة البيع ← رسائل واتساب"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "e929aca"
     },
     {
       "id": "store-2026-12-13-bulk-delete-customers",
