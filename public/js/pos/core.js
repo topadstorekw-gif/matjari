@@ -1,5 +1,5 @@
 // نقطة البيع والمخزون داخل لوحة التحكم — النواة (تُحمَّل عند أول فتح من public/js/dashboard-pos.js)
-// الأدوات المشتركة (Api, sheet, toast…) + المخزون: الرئيسية، المشتريات، الموردين، الجرد، الحركة، الملصقات.
+// الأدوات المشتركة (Api, sheet, toast…) + المخزون: الرئيسية، المشتريات، الموردين، الحركة، الملصقات.
 // المنتجات نفسها تُدار من صفحة «المنتجات» في اللوحة. الواجهات: /api/admin/systempos/* (routes/systempos.php)
 (function () {
   'use strict';
@@ -158,15 +158,14 @@
   const NAV = [
     { id: 'home', label: 'المخزون', ic: I.home, tab: true },
     { id: 'purchases', label: 'المشتريات', ic: I.cart, tab: true, can: 'purchases' },
-    { id: 'counts', label: 'الجرد', ic: I.clip, tab: true },
     { id: 'suppliers', label: 'الموردين', ic: I.truck, can: 'suppliers' },
     { id: 'movements', label: 'حركة المخزون', ic: I.move },
     { id: 'labels', label: 'ملصقات الباركود', ic: I.tag, can: 'edit_products' },
   ];
   // الشاشات الإضافية (البيع، الأرباح، المصاريف…) تُسجَّل من الملفات pos-*.js عبر POS.view و POS.nav
   const VIEWS = {};
-  const DETAIL = ['product', 'purchase', 'supplier', 'count'];
-  const TOP = { home: 'home', product: 'products', purchase: 'purchases', supplier: 'suppliers', count: 'counts' };
+  const DETAIL = ['product', 'purchase', 'supplier'];
+  const TOP = { home: 'home', product: 'products', purchase: 'purchases', supplier: 'suppliers' };
   const FULL = new Set();   // شاشات بدون عنوان علوي (شاشة البيع)
   const allowed = n => (!n.can || S.can[n.can]) && (!S.pinUser || S.pinUser.role !== 'cashier' || n.cashier);
   // عناصر «نقطة البيع» في القائمة الجانبية للوحة (ثابتة في dashboard.html): نُخفي غير المسموح
@@ -204,7 +203,7 @@
     const v = $('#pzView');
     v.innerHTML = '';
     window.scrollTo(0, 0);
-    const views = { home: Home, purchases: Purchases, purchase: Purchase, suppliers: Suppliers, supplier: Supplier, counts: Counts, count: Count, movements: Movements, labels: Labels, ...VIEWS };
+    const views = { home: Home, purchases: Purchases, purchase: Purchase, suppliers: Suppliers, supplier: Supplier, movements: Movements, labels: Labels, ...VIEWS };
     const fn = views[name] || (S.pinUser?.role === 'cashier' && VIEWS.sell) || Home;
     const n = NAV.find(x => x.id === top);
     if (n && !allowed(n)) {
@@ -254,7 +253,7 @@
         <button class="kpi" data-filter=""><span>المنتجات</span><b>${int(d.products)}</b><small>${int(d.pos_only)} للمحل فقط</small></button>
         <button class="kpi ${d.low ? 'warn' : ''}" data-filter="low"><span>مخزون منخفض</span><b>${int(d.low)}</b><small>منتج</small></button>
         <button class="kpi ${d.out ? 'bad' : ''}" data-filter="out"><span>نفدت الكمية</span><b>${int(d.out)}</b><small>منتج</small></button>
-        <button class="kpi" data-go="counts"><span>جرد مفتوح</span><b>${int(d.open_counts)}</b><small>${S.can.purchases ? int(d.draft_purchases) + ' فاتورة شراء مسودة' : ''}</small></button>
+        ${S.can.purchases ? `<button class="kpi" data-go="purchases"><span>فواتير شراء مسودة</span><b>${int(d.draft_purchases)}</b><small>فاتورة</small></button>` : ''}
       </div>
       ${val && val.missing_cost ? `<div class="banner warn" style="margin:12px 0 0">${int(val.missing_cost)} منتج بدون تكلفة — قيمة المخزون والأرباح لن تكون دقيقة. <a href="#" data-filter="no_cost">أكمل التكلفة</a></div>` : ''}
       <div class="sec-t">اختصارات</div>
@@ -298,7 +297,7 @@
 
   function stockForm(p) {
     const s = sheet({ title: 'تعديل الكمية — ' + p.name_ar, body: `<form class="f">
-        <p class="muted small">الكمية الحالية: <b>${int(p.stock)}</b>. للتعديل الكبير استخدم «الجرد».</p>
+        <p class="muted small">الكمية الحالية: <b>${int(p.stock)}</b></p>
         <div class="chips"><button type="button" class="chip on" data-m="add">إضافة</button><button type="button" class="chip" data-m="subtract">خصم</button><button type="button" class="chip" data-m="set">ضبط على رقم</button></div>
         ${fl('الكمية', '<input name="qty" type="number" inputmode="numeric" min="0" required>')}
         ${fl('السبب (يظهر في حركة المخزون)', '<input name="note" maxlength="300" required placeholder="مثال: وجدنا كرتون إضافي">')}
@@ -379,7 +378,7 @@
     $('[data-save]', s.el).onclick = save;
   }
 
-  // اختيار منتج (فاتورة الشراء، الجرد، الملصقات)
+  // اختيار منتج (فاتورة الشراء، الملصقات)
   function pickProduct({ title = 'اختر منتجاً', onPick, allowNew = true }) {
     const s = sheet({ title, wide: true, body: `<div class="toolbar"><label class="search">${I.search}<input type="search" placeholder="ابحث بالاسم أو الباركود" enterkeyhint="search"></label><button class="ib" data-scan>${I.scan}</button></div>
       ${allowNew && S.can.edit_products ? `<button class="btn o sm" data-new style="margin-bottom:10px">${I.plus} منتج جديد</button>` : ''}<div data-res>${skeleton(4)}</div>` });
@@ -685,124 +684,6 @@
     }));
   }
 
-  // ===== الجرد =====
-  async function Counts(v, _, __, alive) {
-    setTitle('الجرد');
-    topBtn(`${I.plus}<span>جرد جديد</span>`, newCount);
-    v.innerHTML = skeleton(4);
-    const d = await Api.get('counts');
-    if (!alive()) return;
-    v.innerHTML = `<div class="card"><p class="small muted">ابدأ جرداً ثم امسح المنتجات بكاميرا الجوال (كل مسحة = قطعة) أو اكتب الكمية. عند «الاعتماد» تتحدث الكميات وتُسجَّل الفروقات، وتُؤخذ نسخة احتياطية قبلها.</p></div>
-      <div style="margin-top:12px">${d.counts.length ? `<div class="list">${d.counts.map(c => `<button class="li" data-go="count/${c.id}"><span class="tx"><b><span dir="ltr">${esc(c.number)}</span> · ${esc(c.title || c.kind_label)}</b>
-        <small><span class="badge ${c.status === 'open' ? 'y' : c.status === 'applied' ? 'g' : 'r'}">${c.status_label}</span><span>${esc(c.kind_label)}</span><span>${int(c.items)} منتج</span><span>${dt(c.created_at)}</span>${c.admin ? `<span>${esc(c.admin)}</span>` : ''}</small></span></button>`).join('')}</div>` : emptyState('لا يوجد جرد بعد.', I.clip)}</div>`;
-  }
-  function newCount() {
-    const s = sheet({ title: 'جرد جديد', body: `<form class="f">
-        <div class="menu" style="gap:8px">
-          ${[['partial', 'جرد جزئي', 'لقسم أو رف أو مجموعة منتجات — المنتجات غير المعدودة لا تتغير.'], ['surprise', 'جرد مفاجئ لقسم', 'كل منتجات القسم تُعد من الصفر، والعادّ لا يرى الكمية في النظام حتى الاعتماد.'], ['full', 'جرد شامل', 'كل المحل — يمكنك تصفير المنتجات التي لم تُعد عند الاعتماد.'], ['opening', 'جرد افتتاحي', 'أول مرة: الكمية + التكلفة لكل منتج، حتى يُحسب رأس المال من البداية.']]
-            .map(([k, t, d], i) => `<label class="tgl"><span class="tx"><b>${t}</b><small>${d}</small></span><input type="radio" name="kind" value="${k}" ${i === 0 ? 'checked' : ''} style="position:static;opacity:1;pointer-events:auto;width:22px;height:22px"></label>`).join('')}
-        </div>
-        <div data-cat hidden>${fl('القسم', '<select name="category_id"><option value="">اختر القسم</option></select>')}</div>
-        ${fl('اسم الجرد (اختياري)', '<input name="title" maxlength="150" placeholder="مثال: رف الإكسسوارات">')}
-      </form>`, foot: '<button class="btn full" data-save>ابدأ الجرد</button>' });
-    const f = $('form', s.el);
-    let catsLoaded = false;
-    $$('[name=kind]', f).forEach(r => r.onchange = async () => {
-      const sur = f.querySelector('[name=kind]:checked').value === 'surprise';
-      $('[data-cat]', f).hidden = !sur;
-      if (sur && !catsLoaded) {
-        catsLoaded = true;
-        try { const c = await Api.get('/api/admin/categories'); f.category_id.innerHTML += (c.categories || []).map(x => `<option value="${x.id}">${esc(x.name || x.name_ar)}</option>`).join(''); } catch (e) { fail(e); }
-      }
-    });
-    $('[data-save]', s.el).onclick = () => busy($('[data-save]', s.el), async () => {
-      const kind = f.querySelector('[name=kind]:checked').value;
-      if (kind === 'surprise' && !f.category_id.value) return toast('اختر القسم', 'err');
-      try {
-        const r = await Api.post('counts', kind === 'surprise' ? { kind: 'partial', category_id: +f.category_id.value, blind: true, title: f.title.value.trim() } : { kind, title: f.title.value.trim() });
-        s.close(); go('count/' + r.count.id);
-      } catch (e) { fail(e); }
-    });
-  }
-  async function Count(v, id, _, alive) {
-    v.innerHTML = skeleton(4);
-    let c = (await Api.get('counts/' + id)).count;
-    if (!alive()) return;
-    setTitle((c.title || c.kind_label) + ' ' + c.number);
-    const open = c.status === 'open';
-    const sees = S.can.see_cost;
-    const opening = c.kind === 'opening';
-    const scanOne = async code => {
-      const r = await Api.post(`counts/${c.id}/items`, { code, add: 1 });
-      c = r.count; renderLines();
-      return `${r.item.name}: ${int(r.item.counted)}`;
-    };
-    if (open) S.onScan = { fn: scanOne, continuous: true };
-    v.innerHTML = `
-      <div class="card"><div class="row"><span class="badge ${open ? 'y' : c.status === 'applied' ? 'g' : 'r'}">${c.status_label}</span><span class="muted small">${esc(c.kind_label)} · ${dt(c.created_at)}${c.admin ? ' · ' + esc(c.admin) : ''}</span></div>
-        ${c.backup_name ? `<p class="small muted" style="margin-top:6px">نسخة احتياطية قبل الاعتماد: <span dir="ltr">${esc(c.backup_name)}</span></p>` : ''}</div>
-      ${open ? `<div class="count-hero" style="margin-top:12px"><button class="btn" data-scan>${I.scan} امسح بالكاميرا</button><button class="btn o" data-add>${I.search} أضف منتجاً</button></div>` : ''}
-      <div class="grid" style="margin-top:12px" data-totals></div>
-      <div class="sec-t">المنتجات المعدودة</div><div data-lines></div>
-      ${open ? `<div class="actbar">${S.can.apply_count ? '<button class="btn g" data-apply>✓ اعتماد الجرد</button>' : '<p class="muted small">المالك أو المدير يعتمد الجرد.</p>'}<button class="btn d" data-cancel>إلغاء</button></div>` : ''}`;
-    function renderLines() {
-      const t = c.totals;
-      if (c.blind) {
-        $('[data-totals]', v).innerHTML = `<div class="kpi"><span>منتجات القسم</span><b>${int(c.items)}</b></div><div class="kpi"><span>تم عدّها</span><b>${int(t.counted)}</b></div><p class="hint" style="grid-column:1/-1">جرد مفاجئ: الكمية في النظام تظهر بعد الاعتماد. المنتج غير المعدود يُعتبر صفراً.</p>`;
-      } else $('[data-totals]', v).innerHTML = `<div class="kpi"><span>منتجات معدودة</span><b>${int(c.items)}</b></div><div class="kpi good"><span>زيادة</span><b>${signed(t.plus)}</b></div><div class="kpi bad"><span>نقص</span><b>${int(t.minus)}</b></div>`
-        + (sees ? `<div class="kpi ${t.value < 0 ? 'bad' : 'good'}"><span>قيمة الفرق</span><b>${money(t.value)}</b><small>د.ك</small></div>` : `<div class="kpi"><span>مطابق</span><b>${int(t.matched)}</b></div>`);
-      const box = $('[data-lines]', v);
-      box.innerHTML = c.lines.length ? `<div class="list">${c.lines.map(l => `<div class="li"><span class="tx"><b>${esc(l.name)}</b><small>${l.system === null ? '' : `<span>في النظام ${int(l.system)}</span>${l.diff ? `<span class="badge ${l.diff > 0 ? 'g' : 'r'}" dir="ltr">${signed(l.diff)}</span>` : '<span class="badge">مطابق</span>'}`}${l.barcode ? `<span dir="ltr">${esc(l.barcode)}</span>` : ''}</small>
-          ${open && opening && sees ? `<label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px">التكلفة <input type="number" inputmode="decimal" step="0.001" min="0" data-cost="${l.product_id}" value="${l.unit_cost ?? ''}" style="width:100px;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card)"></label>` : ''}</span>
-          <span class="end">${open ? `<span class="stepper"><button data-dec="${l.product_id}">−</button><input type="number" inputmode="numeric" min="0" value="${l.counted}" data-set="${l.product_id}"><button data-inc="${l.product_id}">+</button></span>` : `<b>${int(l.counted)}</b><small>معدود</small>`}</span></div>`).join('')}</div>`
-        : emptyState(open ? 'امسح أول منتج للبدء.' : 'لا توجد منتجات.', I.clip);
-      if (!open) return;
-      const setCount = async (pid, body) => { try { c = (await Api.post(`counts/${c.id}/items`, { product_id: +pid, ...body })).count; renderLines(); } catch (e) { fail(e); } };
-      $$('[data-inc]', box).forEach(b => b.onclick = () => setCount(b.dataset.inc, { add: 1 }));
-      $$('[data-dec]', box).forEach(b => b.onclick = () => setCount(b.dataset.dec, { add: -1 }));
-      $$('[data-set]', box).forEach(i => i.onchange = () => setCount(i.dataset.set, { counted: Math.max(0, parseInt(i.value, 10) || 0) }));
-      $$('[data-cost]', box).forEach(i => i.onchange = () => {
-        const l = c.lines.find(x => String(x.product_id) === i.dataset.cost);
-        setCount(i.dataset.cost, { counted: l.counted, unit_cost: i.value === '' ? null : i.value });
-      });
-    }
-    renderLines();
-    if (!open) return;
-    $('[data-scan]', v).onclick = () => scan({ title: 'جرد: امسح كل قطعة', continuous: true, onCode: scanOne });
-    $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً للجرد', allowNew: false, onPick: p => {
-      const s = sheet({ title: p.name, body: `<form class="f">${fl('الكمية المعدودة', `<input name="counted" type="number" inputmode="numeric" min="0" value="${c.blind ? '' : p.stock ?? 0}">`, c.blind ? '' : 'في النظام: ' + int(p.stock))}
-        ${opening && sees ? fl('التكلفة للقطعة', `<input name="unit_cost" type="number" inputmode="decimal" step="0.001" min="0" value="${p.cost ?? ''}">`) : ''}</form>`, foot: '<button class="btn full" data-save>حفظ</button>' });
-      const save = () => busy($('[data-save]', s.el), async () => {
-        const f = formData($('form', s.el));
-        try { c = (await Api.post(`counts/${c.id}/items`, { product_id: p.id, counted: parseInt(f.counted, 10) || 0, ...(f.unit_cost !== undefined && f.unit_cost !== '' ? { unit_cost: f.unit_cost } : {}) })).count; s.close(); renderLines(); } catch (e) { fail(e); }
-      });
-      $('form', s.el).onsubmit = e => { e.preventDefault(); save(); };
-      $('[data-save]', s.el).onclick = save;
-    } });
-    $('[data-cancel]', v).onclick = async () => {
-      if (!await confirmBox('إلغاء الجرد؟ لن تتغير أي كمية.', 'إلغاء الجرد', true)) return;
-      try { await Api.post(`counts/${c.id}/cancel`); toast('تم الإلغاء', 'ok'); go('counts'); } catch (e) { fail(e); }
-    };
-    $('[data-apply]', v)?.addEventListener('click', () => {
-      const s = sheet({ title: 'اعتماد الجرد', body: `<form class="f">
-          <p>سيتم ضبط كمية <b>${int(c.items)}</b> منتج على المعدود، وتسجيل الفروقات في حركة المخزون.</p>
-          ${tgl('backup', 'نسخة احتياطية قبل الاعتماد', 'يُنصح بها — للرجوع إذا حصل خطأ.', true)}
-          ${c.kind === 'full' ? tgl('zero_missing', 'تصفير المنتجات غير المعدودة', 'كل منتج له كمية في النظام ولم يُعد يصبح صفراً.', false) : ''}
-        </form>`, foot: '<button class="btn g full" data-ok>✓ اعتماد</button>' });
-      $('[data-ok]', s.el).onclick = () => busy($('[data-ok]', s.el), async () => {
-        const f = formData($('form', s.el));
-        const send = async (force) => Api.post(`counts/${c.id}/apply`, { ...f, force });
-        try {
-          const r = await send(false); s.close(); toast(r.message, 'ok'); route();
-        } catch (e) {
-          if (e.fields?.backup && await confirmBox(esc(e.message) + '<br>تعتمد بدون نسخة احتياطية؟', 'اعتماد بدون نسخة', true)) {
-            try { const r = await Api.post(`counts/${c.id}/apply`, { ...f, backup: false }); s.close(); toast(r.message, 'ok'); route(); } catch (e2) { fail(e2); }
-          } else fail(e);
-        }
-      });
-    });
-  }
-
   // ===== حركة المخزون =====
   async function Movements(v, _, __, alive) {
     setTitle('حركة المخزون');
@@ -878,7 +759,7 @@
     const n = NAV.find(x => x.id === (current() || 'home'));
     setTitle(n ? n.label : 'قريباً');
     v.innerHTML = `<div class="card" style="text-align:center;padding:30px 16px">${n ? n.ic : ''}<h3 style="justify-content:center;margin-top:8px">${esc(n ? n.label : '')} — ${esc(n?.soon || 'قريباً')}</h3>
-      <p class="muted">هذه الشاشة ضمن المراحل القادمة من نقطة البيع. المرحلة الحالية: المخزون والتكلفة والمشتريات والموردين والجرد.</p></div>`;
+      <p class="muted">هذه الشاشة ضمن المراحل القادمة من نقطة البيع. المرحلة الحالية: المخزون والتكلفة والمشتريات والموردين.</p></div>`;
   }
 
   // ===== واجهة للملفات الإضافية (pos-money.js, pos-sell.js, pos-more.js) =====

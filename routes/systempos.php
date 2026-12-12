@@ -9,7 +9,6 @@
  */
 
 use App\Http\Controllers\Systempos\CashierController as Cashiers;
-use App\Http\Controllers\Systempos\CountController as Counts;
 use App\Http\Controllers\Systempos\CustomerController as Customers;
 use App\Http\Controllers\Systempos\ExpenseController as Expenses;
 use App\Http\Controllers\Systempos\MoneyController as Money;
@@ -86,13 +85,6 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('products/{id}/grid', [Stock::class, 'grid'])->whereNumber('id');
 
     // الجرد: الكل يعدّ، والاعتماد للمالك والمدير
-    Route::get('counts', [Counts::class, 'index']);
-    Route::post('counts', [Counts::class, 'store']);
-    Route::get('counts/{id}', [Counts::class, 'show'])->whereNumber('id');
-    Route::post('counts/{id}/items', [Counts::class, 'item'])->whereNumber('id')->middleware('throttle:600,1,poscount');
-    Route::delete('counts/{id}/items/{variant}', [Counts::class, 'removeItem'])->whereNumber(['id', 'variant']);
-    Route::post('counts/{id}/cancel', [Counts::class, 'cancel'])->whereNumber('id');
-    Route::post('counts/{id}/apply', [Counts::class, 'apply'])->whereNumber('id')->middleware(['admin.role:owner,manager', 'throttle:10,1,posapply']);
     // ===== المرحلة 3: شاشة البيع =====
     Route::get('sell/boot', [Sales::class, 'boot']);
     Route::get('sell/products', [Sales::class, 'products'])->middleware('throttle:300,1,possearch');

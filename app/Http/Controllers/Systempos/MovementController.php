@@ -44,7 +44,6 @@ class MovementController extends Base
     {
         $ref = match ($m->ref_type) {
             'purchase' => DB::table('pos_purchases')->where('id', $m->ref_id)->value('number'),
-            'count' => DB::table('pos_stock_counts')->where('id', $m->ref_id)->value('number'),
             'order' => DB::table('orders')->where('id', $m->ref_id)->value('order_number'),
             default => null,
         };

@@ -48,7 +48,6 @@ class OverviewController extends Base
             'pos_only' => DB::table('products')->where('is_visible', false)->count(),
             'low' => (clone $v)->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold')->count(),
             'out' => (clone $v)->where('v.stock_qty', 0)->count(),
-            'open_counts' => DB::table('pos_stock_counts')->where('status', 'open')->count(),
             'draft_purchases' => DB::table('pos_purchases')->where('status', 'draft')->count(),
             'recent' => DB::table('pos_stock_movements as m')->leftJoin('products as p', 'p.id', '=', 'm.product_id')->leftJoin('admins as a', 'a.id', '=', 'm.admin_id')
                 ->orderByDesc('m.id')->limit(8)->get(['m.*', 'p.name_ar as product', 'a.name as admin'])->map(fn ($m) => MovementController::row($m, $seesCost)),

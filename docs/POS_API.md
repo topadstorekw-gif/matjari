@@ -38,7 +38,7 @@
 الشاشة الرئيسية.
 ```json
 {
-  "ready": true, "products": 120, "pos_only": 8, "low": 5, "out": 2, "open_counts": 1, "draft_purchases": 0,
+  "ready": true, "products": 120, "pos_only": 8, "low": 5, "out": 2, "draft_purchases": 0,
   "recent": [ /* حركة مخزون (انظر الشكل أدناه) آخر 8 */ ],
   "value": { "cost_value": 4520.5, "retail_value": 7900, "expected_profit": 3379.5, "units": 860, "items": 112, "missing_cost": 6 },
   "dues": { "total": 130, "overdue": 0, "soon": [ /* فواتير غير مسددة لها موعد */ ] }
@@ -154,25 +154,10 @@
 ---
 
 ## الجرد
-
-| الطريقة | المسار | الوصف |
-|---|---|---|
-| GET | `counts` | آخر 100 جرد |
-| POST | `counts` | `{kind: opening\|full\|partial, title?}` (حتى 5 جرود مفتوحة) |
-| GET | `counts/{id}` | ← `{count: {..., lines: [{variant_id, product_id, name, barcode, sku, system, counted, diff, unit_cost?, diff_value?}], totals: {plus, minus, matched, value?}}}` |
-| POST | `counts/{id}/items` | `{code}` أو `{product_id}` + (`add: 1` للمسح المتكرر، أو `counted: 12` للضبط، `unit_cost` للافتتاحي) ← `{item: {name, counted, system}, count}` |
-| DELETE | `counts/{id}/items/{variant_id}` | حذف سطر |
-| POST | `counts/{id}/apply` | `{backup: true, zero_missing?: false, force?}` اعتماد (مالك/مدير) ← `{count, stats: {up, down, zeroed}, backup, message}` |
-| POST | `counts/{id}/cancel` | إلغاء |
-
-- المسح بالكاميرا: أرسل `POST counts/{id}/items {code, add: 1}` لكل مسحة (الـ throttle يسمح 600/دقيقة).
-- إذا فشلت النسخة الاحتياطية: 422 مع `fields.backup` ← اسأل المستخدم ثم أعد الطلب بـ `backup: false`.
-- `zero_missing` للجرد الشامل فقط: كل منتج لم يُعد يصبح صفراً.
-
----
+حُذف بطلب المالك (واجهات `counts*` ترجع 404، والجدولان محذوفان).
 
 ## ملاحظات لتطبيق الآيفون
-- **المسح:** استخدم الكاميرا (AVFoundation / `mobile_scanner` في Flutter) وأرسل النص إلى `products/lookup` أو `counts/{id}/items` أو أضفه لفاتورة الشراء.
+- **المسح:** استخدم الكاميرا (AVFoundation / `mobile_scanner` في Flutter) وأرسل النص إلى `products/lookup` أو أضفه لفاتورة الشراء.
 - **منتج غير موجود بعد المسح:** اعرض «إضافة منتج جديد بهذا الباركود» وافتح نموذج `POST products` مع `barcode` معبأ.
 - **الطباعة:** `POST labels` يعطي البيانات؛ ارسم الباركود (EAN-13 إذا كان 13 رقماً صحيحاً، وإلا Code128) كما في `public/js/pos/barcode.js`.
 
@@ -230,8 +215,6 @@
 | `GET reports/profit?from=&to=` | `{pos{}, online{}, revenue, cogs, gross_profit, fees, expenses, expenses_by_category, net_profit, margin, net_margin, missing_cost, days[]}` — رسوم الشحن/التوصيل لا تدخل في الربح (لا تُضاف ولا تُخصم) |
 | `GET reports/breakdown?from=&to=&by=product\|category\|brand\|source` | `{rows[{name, qty, revenue, cost, profit, margin, color red\|yellow\|green, share}], margin_colors}` |
 | `GET reports/invoices?from=&to=&source=all\|pos\|online&page=` | ربح كل فاتورة/طلب |
-| `GET reports/capital` | الميزانية ورأس المال: `assets {cash, accounts[], inventory, receivables, total}`، `liabilities {suppliers, expenses_due, total}`، `equity.net_worth`، `inventory {cost_value, retail_value, units, …}` |
-| `GET accounts` | الحسابات (للقوائم فقط؛ لا إدارة لها) `{accounts[{id,name,kind,balance,...}], total, kinds}` |
 | `GET expenses?status=paid\|due\|overdue&category_id=&from=&to=&page=` | `{expenses, sum, due{total, overdue, soon}}` |
 | `POST expenses` (multipart مع `image`) · `POST expenses/{id}` · `DELETE expenses/{id}` | `{title, amount, category_id?, spent_on, status paid\|due, due_date?, account_id, repeat none\|weekly\|monthly\|yearly, note?, image?, remove_image?}` |
 | `POST expenses/{id}/pay {account_id, paid_on?, amount?}` | دفع مستحق (+ إنشاء التالي للمتكرر) |
@@ -241,7 +224,7 @@
 إشعارات الآيفون الجديدة (APNs): `pos_sale` (كل بيعة، اختياري) و `pos_alert` (خصم كبير، إلغاء، بيع بخسارة).
 
 ## المرحلة 4 — حُذفت
-كل واجهات الحجز/الاستلام/التوصيل/المناديب/عروض الأسعار/الأسعار بالجملة/ملصقات الرف (`pickups`, `quotes`, `couriers`, `deliveries`, `prices/*`, `labels/shelf`, `sales/{id}/deposit|ready|deliver|out|proof`, `shifts*`, `ledger`, `money`, `reports/day`, `reports/cashflow`, `reports/daily/send`, `incoming`, `reorder`) حُذفت وترجع 404. `POST sales` يقبل البيع العادي فقط.
+كل واجهات الحجز/الاستلام/التوصيل/المناديب/عروض الأسعار/الأسعار بالجملة/ملصقات الرف (`pickups`, `quotes`, `couriers`, `deliveries`, `prices/*`, `labels/shelf`, `sales/{id}/deposit|ready|deliver|out|proof`, `shifts*`, `ledger`, `money`, `reports/day`, `reports/cashflow`, `reports/daily/send`, `incoming`, `reorder`, `counts*`) حُذفت وترجع 404. `POST sales` يقبل البيع العادي فقط.
 
 ## المرحلة 5: الشراء الذكي والأرقام التسلسلية والضمان والمقاسات
 
@@ -255,7 +238,6 @@
 | GET | `products/{id}/grid` · POST `products/{id}/grid` `{option1[], option2[]}` · POST `products/{id}/grid/cells` `{cells:[{id, stock, price, barcode, is_active}]}` | شبكة الخيارات |
 
 - `sales` بنود: `serials[]` (إلزامي بعدد الكمية للمنتج `track_serial`) — الرد فيه `serials` و `warranty_until` لكل سطر.
-- `counts` POST: `{category_id, blind}` ← جرد مفاجئ (الكمية المتوقعة والفرق مخفية حتى الإغلاق).
 - منتج اللوحة (`admin/products`): `track_serial`, `warranty_months`، والرد فيه `incoming_qty`, `options`. القائمة فيها `cost` و`sees_cost` للمالك/المدير.
 - `PATCH admin/products/{id}/quick {price, sale_price?, cost?, stock_qty}` (مالك/مدير) — التحرير السريع؛ يسجّل حركة المخزون وسجل السعر. **لا يوجد سعر محل منفصل**: سعر البيع في المحل = سعر المتجر.
 - `settings/public.low_stock_max` (1–20، افتراضي 5).

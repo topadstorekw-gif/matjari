@@ -130,34 +130,14 @@ class SystemposTest extends TestCase
         $this->assertEquals(4.0, (float) $v->cost);
     }
 
-    public function test_stock_count_apply_with_scan(): void
+    public function test_stock_counts_removed(): void
     {
         $this->actingAs($this->admin(), 'admin');
-        $code = '2001234567893';
-        $p = $this->product(['barcode' => $code]);   // في النظام 5
-        $c = $this->postJson(self::API.'/counts', ['kind' => 'partial'])->assertCreated()->json('count');
-        // مسح 3 مرات = 3
-        foreach (range(1, 3) as $i) {
-            $this->postJson(self::API."/counts/{$c['id']}/items", ['code' => $code])->assertOk();
-        }
-        $this->getJson(self::API."/counts/{$c['id']}")->assertJsonPath('count.lines.0.counted', 3)->assertJsonPath('count.lines.0.diff', -2);
-        $this->postJson(self::API."/counts/{$c['id']}/items", ['code' => 'nope'])->assertStatus(422);
-        $this->postJson(self::API."/counts/{$c['id']}/apply", ['backup' => false])->assertOk()->assertJsonPath('stats.down', 1);
-        $this->assertSame(3, (int) DB::table('product_variants')->where('id', $p['variant_id'])->value('stock_qty'));
-        $this->postJson(self::API."/counts/{$c['id']}/items", ['code' => $code])->assertStatus(422);   // معتمد
-        $this->getJson(self::API.'/movements?type=count')->assertJsonPath('movements.0.change', -2);
-    }
-
-    public function test_opening_count_sets_cost(): void
-    {
-        $this->actingAs($this->admin(), 'admin');
-        $p = $this->postJson(self::API.'/products', ['name_ar' => 'كفر', 'price' => 3])->assertCreated()->json('product');
-        $c = $this->postJson(self::API.'/counts', ['kind' => 'opening'])->json('count');
-        $this->postJson(self::API."/counts/{$c['id']}/items", ['product_id' => $p['id'], 'counted' => 20, 'unit_cost' => 1.25])->assertOk();
-        $this->postJson(self::API."/counts/{$c['id']}/apply", ['backup' => false])->assertOk();
-        $v = DB::table('product_variants')->find($p['variant_id']);
-        $this->assertSame(20, (int) $v->stock_qty);
-        $this->assertEquals(1.25, (float) $v->cost);
+        $this->getJson(self::API.'/counts')->assertNotFound();
+        $this->postJson(self::API.'/counts', ['kind' => 'partial'])->assertNotFound();
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('pos_stock_counts'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('pos_stock_count_items'));
+        $this->getJson(self::API.'/overview')->assertOk()->assertJsonMissingPath('open_counts');
     }
 
     public function test_staff_cannot_see_cost_or_manage(): void
@@ -173,10 +153,6 @@ class SystemposTest extends TestCase
         $this->postJson(self::API.'/products', ['name_ar' => 'x', 'price' => 1])->assertForbidden();
         $this->getJson(self::API.'/suppliers')->assertForbidden();
         $this->getJson(self::API.'/inventory/value')->assertForbidden();
-        // الموظف يعدّ لكن لا يعتمد
-        $c = $this->postJson(self::API.'/counts', ['kind' => 'partial'])->assertCreated()->json('count');
-        $this->postJson(self::API."/counts/{$c['id']}/items", ['product_id' => $p['id'], 'counted' => 1])->assertOk();
-        $this->postJson(self::API."/counts/{$c['id']}/apply", ['backup' => false])->assertForbidden();
     }
 
     public function test_service_has_no_stock_and_dashboard_edits_are_logged(): void

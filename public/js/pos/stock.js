@@ -93,5 +93,5 @@
   P.nav([
     { id: 'serials', label: 'الأرقام التسلسلية والضمان', ic: X.sn, cashier: true },
     { id: 'expiry', label: 'تاريخ الانتهاء', ic: X.clock },
-  ], 'counts');
+  ], 'purchases');
 })();

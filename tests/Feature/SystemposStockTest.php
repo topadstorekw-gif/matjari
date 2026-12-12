@@ -101,7 +101,7 @@ class SystemposStockTest extends TestCase
         $this->getJson(self::API.'/reorder')->assertNotFound();
     }
 
-    public function test_size_color_grid_and_blind_category_count(): void
+    public function test_size_color_grid(): void
     {
         $cat = DB::table('categories')->insertGetId(['slug' => 'tshirts', 'name_ar' => 'تيشيرتات', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $p = $this->product(['name_ar' => 'تيشيرت', 'price' => 5, 'stock_qty' => 3, 'category_ids' => [$cat], 'category_id' => $cat]);
@@ -116,16 +116,6 @@ class SystemposStockTest extends TestCase
         $this->getJson('/api/admin/products/'.$p['id'])->assertOk()->assertJsonPath('product.stock_qty', 3)->assertJsonPath('product.options', 3);
         // البيع بباركود الخيار
         $this->getJson(self::API.'/sell/lookup?code=TSHIRT-L-BLK')->assertOk()->assertJsonPath('product.variant', 'L / أسود');
-
-        // جرد مفاجئ للقسم: كل الخيارات مضافة بصفر، والكمية في النظام مخفية حتى الاعتماد
-        $c = $this->postJson(self::API.'/counts', ['kind' => 'partial', 'category_id' => $cat])->assertCreated()->json('count');
-        $this->assertTrue($c['blind']);
-        $this->assertSame(4, $c['items']);
-        $this->assertNull($c['lines'][0]['system']);
-        $c = $this->postJson(self::API.'/counts/'.$c['id'].'/items', ['code' => 'TSHIRT-L-BLK', 'counted' => 6])->assertOk()->assertJsonPath('item.system', null)->json('count');
-        $c = $this->postJson(self::API.'/counts/'.$c['id'].'/apply', ['backup' => false])->assertOk()->json('count');
-        $this->assertFalse($c['blind']);
-        $this->assertSame(0, (int) DB::table('product_variants')->where('product_id', $p['id'])->sum('stock_qty') - 6);
     }
 
     public function test_low_stock_limit_setting_is_public(): void

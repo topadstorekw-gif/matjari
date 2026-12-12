@@ -70,7 +70,7 @@
     customer: t.customer ? { phone: t.customer.phone, name: t.customer.name } : undefined, held_id: t.held_id || undefined,
   });
 
-  function addProduct(p, qty, serial) {
+  function addProduct(p, qty, serial, fromScan) {
     qty = qty || T.pendingQty || 1;
     T.pendingQty = null;
     const t = tab();
@@ -86,7 +86,7 @@
     if (serial) { const l = ex || t.lines[0]; l.serials = [...(l.serials || []), serial]; }
     save();
     renderCart(true);
-    beep();
+    if (serial || fromScan) beep();   // صوت المسح فقط، لا صوت عند الضغط على منتج
   }
   let actx;
   function beep() { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 1200; g.gain.value = .05; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .06); } catch (e) {} }
@@ -99,7 +99,7 @@
     const r = await Api.get('sell/lookup?' + qs({ code }));
     if (!r.product) { toast('لا يوجد منتج بهذا الباركود: ' + code, 'err'); return null; }
     const sn = r.product.serial;
-    addProduct(r.product, sn ? 1 : qty, sn ? sn.serial : null);
+    addProduct(r.product, sn ? 1 : qty, sn ? sn.serial : null, true);
     return null;
   }
 
