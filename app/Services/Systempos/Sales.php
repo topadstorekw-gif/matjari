@@ -438,9 +438,12 @@ class Sales
             PosConfig::locked(substr((string) $s->completed_at ?: (string) $s->created_at, 0, 10)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
             $lines = DB::table('pos_sale_items')->where('sale_id', $id)->get()->map(fn ($l) => ['variant_id' => $l->variant_id, 'qty' => $l->qty - $l->returned_qty,
                 'is_service' => $l->is_service, 'name' => $l->name, 'unit_cost' => $l->unit_cost])->all();
-            $stockOut = $s->kind !== 'special' && ! ($s->kind === 'quote');
-            if ($stockOut && ($s->status === 'completed' || in_array($s->kind, ['reserve', 'later', 'delivery'], true))) {
-                self::moveStock($lines, 1, 'pos_void', $id, $s->number, $ctx['admin_id'] ?? null);
+            $reserving = $s->status === 'open' && in_array($s->kind, Orders::RESERVING, true);
+            if ($s->kind !== 'quote' && ($s->status === 'completed' || $reserving)) {
+                self::moveStock($lines, 1, $reserving ? 'unreserve' : 'pos_void', $id, $s->number, $ctx['admin_id'] ?? null);
+            }
+            if ($reserving) {
+                Orders::reserved($lines, -1);
             }
             // المبالغ المحصّلة ترجع للعميل (حركة سالبة بنفس الطريقة)
             $paid = DB::table('pos_sale_payments')->where('sale_id', $id)->where('method', '!=', 'credit')->groupBy('method')->selectRaw('method, SUM(amount) as a')->pluck('a', 'method');
@@ -517,13 +520,13 @@ class Sales
             $out['cost'] = round($cost, 3);
             $out['profit'] = round((float) $s->total - (float) $s->refunded - $cost, 3);
         }
-        if (Schema::hasColumn('pos_sales', 'deliver')) {
-            $out['deliver'] = json_decode((string) ($s->deliver ?? ''), true);
-        }
-        foreach (['pickup_status', 'deposit_due', 'due_date', 'converted_from', 'courier_id'] as $c) {
-            if (property_exists($s, $c)) {
-                $out[$c] = $s->{$c};
-            }
+        if (property_exists($s, 'pickup_status')) {   // المرحلة 4
+            $meta = json_decode((string) $s->meta, true) ?: [];
+            $out += ['pickup_status' => $s->pickup_status, 'pickup_label' => Orders::PICKUP[$s->pickup_status] ?? null, 'due_date' => $s->due_date,
+                'delivery' => json_decode((string) $s->delivery, true), 'delivery_fee' => (float) $s->delivery_fee, 'ready_at' => $s->ready_at,
+                'delivered_at' => $s->delivered_at, 'left' => $s->status === 'open' ? round((float) $s->total - (float) $s->paid, 3) : 0.0,
+                'converted_to' => $meta['converted_to'] ?? null, 'converted_from' => $meta['converted_from'] ?? null,
+                'courier' => $s->courier_id ? DB::table('pos_couriers')->where('id', $s->courier_id)->first(['id', 'name', 'phone']) : null];
         }
 
         return $out;

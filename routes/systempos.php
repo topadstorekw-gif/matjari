@@ -14,7 +14,9 @@ use App\Http\Controllers\Systempos\CustomerController as Customers;
 use App\Http\Controllers\Systempos\ExpenseController as Expenses;
 use App\Http\Controllers\Systempos\MoneyController as Money;
 use App\Http\Controllers\Systempos\MovementController as Movements;
+use App\Http\Controllers\Systempos\OrderKindsController as Kinds;
 use App\Http\Controllers\Systempos\OverviewController as Overview;
+use App\Http\Controllers\Systempos\PriceController as Prices;
 use App\Http\Controllers\Systempos\ProductController as Products;
 use App\Http\Controllers\Systempos\PurchaseController as Purchases;
 use App\Http\Controllers\Systempos\ReportController as Reports;
@@ -97,6 +99,24 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::post('sales/{id}/void', [Sales::class, 'void'])->whereNumber('id');
     Route::post('sales/{id}/pay', [Sales::class, 'pay'])->whereNumber('id');
     Route::post('sales/{id}/whatsapp', [Sales::class, 'whatsapp'])->whereNumber('id')->middleware('throttle:30,1,poswa');
+
+    // المرحلة 4: الحجز والعربون والاستلام من المحل والتوصيل وعروض الأسعار
+    Route::get('pickups', [Kinds::class, 'index']);
+    Route::get('quotes', [Kinds::class, 'quotes']);
+    Route::post('sales/{id}/deposit', [Kinds::class, 'deposit'])->whereNumber('id');
+    Route::post('sales/{id}/ready', [Kinds::class, 'ready'])->whereNumber('id')->middleware('throttle:30,1,poswa');
+    Route::post('sales/{id}/deliver', [Kinds::class, 'deliver'])->whereNumber('id');
+    Route::post('pickups/online/{id}/ready', [Kinds::class, 'onlineReady'])->whereNumber('id')->middleware('throttle:30,1,poswa');
+    Route::post('pickups/online/{id}/picked', [Kinds::class, 'onlinePicked'])->whereNumber('id');
+    Route::get('couriers', [Kinds::class, 'couriers']);
+    Route::middleware('admin.role:owner,manager')->group(function () {
+        Route::post('couriers', [Kinds::class, 'saveCourier']);
+        Route::post('prices/preview', [Prices::class, 'preview']);
+        Route::post('prices/apply', [Prices::class, 'apply'])->middleware('throttle:20,1,posprice');
+        Route::get('prices/batches', [Prices::class, 'batches']);
+        Route::post('prices/batches/{id}/undo', [Prices::class, 'undo'])->whereNumber('id');
+        Route::post('labels/shelf', [Prices::class, 'shelf']);
+    });
 
     // العملاء (87، 190، 60)
     Route::get('customers/lookup', [Customers::class, 'lookup']);

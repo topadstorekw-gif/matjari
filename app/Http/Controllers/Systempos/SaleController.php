@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Systempos;
 
 use App\Services\Systempos\PosConfig;
+use App\Services\Systempos\Orders;
 use App\Services\Systempos\Sales;
 use App\Services\WhatsApp;
 use Illuminate\Http\JsonResponse;
@@ -99,16 +100,18 @@ class SaleController extends Base
     /** POST systempos/sales — إتمام البيع */
     public function store(Request $request): JsonResponse
     {
+        if (in_array($request->input('kind', 'sale'), ['reserve', 'special', 'later', 'delivery', 'quote'], true)) {
+            return app(OrderKindsController::class)->create($request);   // المرحلة 4
+        }
         $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:300'], 'items.*.variant_id' => ['required', 'integer'], 'items.*.qty' => ['required', 'integer', 'min:1'],
             'payments' => ['nullable', 'array', 'max:6'], 'discount' => ['nullable', 'numeric', 'min:0'], 'note' => ['nullable', 'string', 'max:500'],
             'customer.phone' => ['nullable', 'string', 'max:20'], 'customer.name' => ['nullable', 'string', 'max:150'], 'client_ref' => ['nullable', 'string', 'max:40'],
         ], ['items.*' => 'الفاتورة فارغة.']);
-        $in = $request->all();
-        if (in_array($in['kind'] ?? 'sale', ['reserve', 'special', 'later', 'delivery', 'quote'], true) && class_exists(OrderKindsController::class)) {
-            return app(OrderKindsController::class)->create($request);
+        $id = Sales::complete($request->all(), $this->ctx($request));
+        if ($q = $request->integer('quote_id')) {
+            Orders::markConverted($q, $id);   // عرض سعر تحوّل لفاتورة (86)
         }
-        $id = Sales::complete($in, $this->ctx($request));
 
         return response()->json(['message' => 'تم البيع.', 'sale' => Sales::present($id, $this->seesCost($request))], 201);
     }

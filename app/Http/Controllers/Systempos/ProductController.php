@@ -95,6 +95,7 @@ class ProductController extends Base
                 'price' => $sale ? $d['sale_price'] : $d['price'],
                 'compare_at_price' => $sale ? $d['price'] : null,
                 'cost' => $seesCost ? $d['cost'] : null,
+                'pos_price' => $d['pos_price'] ?? null,
                 'stock_qty' => 0,
                 'low_stock_threshold' => $d['low_stock_threshold'] ?? 5,
                 'created_at' => now(), 'updated_at' => now(),
@@ -138,7 +139,7 @@ class ProductController extends Base
                 'compare_at_price' => $sale ? $d['price'] : null,
                 'low_stock_threshold' => $d['low_stock_threshold'] ?? $v->low_stock_threshold,
                 'updated_at' => now(),
-            ] + ($d['sku'] ? ['sku' => $d['sku']] : []) + ($seesCost && array_key_exists('cost', $d) ? ['cost' => $d['cost']] : []);
+            ] + ($d['sku'] ? ['sku' => $d['sku']] : []) + (array_key_exists('pos_price', $d) && request()->has('pos_price') ? ['pos_price' => $d['pos_price']] : []) + ($seesCost && array_key_exists('cost', $d) ? ['cost' => $d['cost']] : []);
             DB::table('product_variants')->where('id', $v->id)->update($upd);
             Inventory::compareVariant($v, (int) $v->id, 'systempos', 'manual');
             if (! empty($d['category_id']) && ! DB::table('category_product')->where('product_id', $id)->where('category_id', $d['category_id'])->exists()) {
@@ -264,7 +265,7 @@ class ProductController extends Base
             'name_en' => trim((string) $request->input('name_en')) ?: null,
             'sku' => trim((string) $request->input('sku')) ?: null,
             'barcode' => preg_replace('/\s+/', '', (string) $request->input('barcode')) ?: null,
-            'sale_price' => $num('sale_price'), 'cost' => $num('cost'),
+            'sale_price' => $num('sale_price'), 'cost' => $num('cost'), 'pos_price' => $num('pos_price'),
         ]);
         $d = $request->validate([
             'name_ar' => ['required', 'string', 'max:200'],
@@ -272,6 +273,7 @@ class ProductController extends Base
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
             'cost' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'pos_price' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'sku' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
             'barcode' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/'],
             'stock_qty' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -357,7 +359,7 @@ class ProductController extends Base
         return $code;
     }
 
-    private function flushStore(): void
+    public static function flushStore(): void
     {
         Cache::forget('sitemap.xml');
         \App\Services\Merchant::forget();
@@ -393,6 +395,7 @@ class ProductController extends Base
             'price' => $v ? (float) ($sale ? $v->compare_at_price : $v->price) : 0,
             'sale_price' => $sale ? (float) $v->price : null,
             'selling_price' => $v ? (float) $v->price : 0,
+            'pos_price' => isset($v->pos_price) && $v->pos_price !== null ? (float) $v->pos_price : null, 'reserved' => (int) ($v->reserved_qty ?? 0),
             'stock' => (int) ($v->stock_qty ?? 0), 'low_stock_threshold' => (int) ($v->low_stock_threshold ?? 5),
             'category_id' => $p->category_id, 'brand_id' => $p->brand_id,
             'is_visible' => (bool) $p->is_visible, 'in_dashboard' => (bool) ($p->in_dashboard ?? true), 'is_service' => (bool) ($p->is_service ?? false),
