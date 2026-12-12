@@ -251,6 +251,7 @@ class Settings
                 'standard_enabled' => true, 'standard_price' => 2, 'standard_eta' => 'خلال 24 ساعة',
                 'free_over' => null,
                 'min_order' => null,      // حد أدنى لقيمة المنتجات (د.ك)، null = بدون
+                'courier_cost' => 3,      // أجرة المندوب على المتجر لكل طلب (لا تظهر للعميل) — DeliveryCost
             ],
             'countries' => [
                 'SA' => ['enabled' => true, 'first_kg' => 4, 'per_kg' => 1.5, 'eta' => 'خلال 3-5 أيام عمل', 'free_over' => null, 'min_order' => null],

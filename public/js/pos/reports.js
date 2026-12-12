@@ -27,6 +27,7 @@
       const parts = [['cash', 'الفلوس', a.cash], ['stock', 'البضاعة (بالتكلفة)', a.inventory], ['recv', 'ديون لك على العملاء', a.receivables]];
       const ptot = parts.reduce((x, y) => x + Math.max(0, y[2]), 0) || 1;
       const other = p.fees;
+      const dl = p.delivery || { count: 0, charged: 0, cost: 0, net: 0 }, op = p.gross_profit + (dl.net || 0);   // التوصيل: الرسوم − أجرة المندوب
       const rev = Math.max(p.revenue, 0.001);
       const w = x => Math.min(100, Math.max(0, Math.abs(x) / rev * 100)).toFixed(1);
       const step = (sign, label, val, cls, hint) => `<div class="rp-step ${cls}"><span class="rp-sign">${sign}</span><span class="rp-lbl">${label}${hint ? `<small>${hint}</small>` : ''}</span>
@@ -78,9 +79,10 @@
         <div class="card rp-card">
           <h3>📈 كيف طلع الربح؟ <small class="muted">للفترة المختارة</small></h3>
           <div class="rp-wf">
-            ${step('', 'المبيعات', p.revenue, 'rev', `المحل ${money(p.pos.revenue)} · أونلاين ${money(p.online.revenue)}`)}
+            ${step('', 'المبيعات', p.revenue, 'rev', `المحل ${money(p.pos.revenue)} · أونلاين ${money(p.online.revenue)}${dl.charged ? ` · توصيل ${money(dl.charged)}` : ''}`)}
             ${step('−', 'تكلفة البضاعة المباعة', p.cogs, 'minus', 'كم دفعت أنت على البضاعة اللي انباعت')}
-            ${step('=', 'الربح من البضاعة', p.gross_profit, 'mid', `هامش ${pct(p.margin)}`)}
+            ${dl.count ? step('−', 'أجرة المندوب والشحن', dl.cost, 'minus', `${int(dl.count)} طلب · صافي التوصيل ${dl.net < 0 ? '−' : ''}${money(Math.abs(dl.net))}`) : ''}
+            ${step('=', dl.count ? 'الربح من البضاعة والتوصيل' : 'الربح من البضاعة', op, 'mid', `هامش البضاعة ${pct(p.margin)}`)}
             ${step('−', 'المصاريف', p.expenses, 'minus', 'إيجار، رواتب، كهرباء…')}
             ${other > 0.0005 ? step('−', 'عمولات الدفع', other, 'minus', 'كي نت والبطاقات') : ''}
             ${step('=', 'صافي الربح', p.net_profit, p.net_profit < 0 ? 'loss' : 'net', `هامش ${pct(p.net_margin)}`)}
@@ -203,6 +205,7 @@
         const p = await Api.get('reports/profit?' + qs(rp()));
         if (!alive()) return;
         const line = (l, val, cls = '', sub = '') => `<div class="${cls}"><span>${l}${sub ? ` <small class="muted">${sub}</small>` : ''}</span><b dir="ltr">${money(val)}</b></div>`;
+        const dl = p.delivery || { count: 0, charged: 0, cost: 0, net: 0 };
         body.innerHTML = `
           <div class="grid">
             <div class="kpi"><span>المبيعات</span><b>${money(p.revenue)}</b><small>${int(p.orders)} فاتورة/طلب · متوسط ${money(p.average)}</small></div>
@@ -215,14 +218,17 @@
           <div class="card" style="margin-top:12px"><h3>${X.receipt} قائمة الدخل ${exportBtns()}</h3><div class="tot">
             ${line('مبيعات المحل', p.pos.revenue, '', int(p.pos.count) + ' فاتورة')}
             ${line('مبيعات الموقع والتطبيق', p.online.revenue, '', int(p.online.count) + ' طلب')}
+            ${dl.count ? line('رسوم التوصيل من العملاء', dl.charged, '', int(dl.count) + ' طلب') : ''}
             ${line('إجمالي المبيعات', p.revenue, 'big')}
             ${line('تكلفة البضاعة المباعة', -p.cogs)}
-            ${line('الربح الإجمالي', p.gross_profit, 'big')}
+            ${line('الربح من البضاعة', p.gross_profit, 'big')}
+            ${dl.count ? line('🛵 أجرة المندوب وشركات الشحن', -dl.cost, '', 'لا تظهر للعملاء') + line('صافي التوصيل', dl.net, dl.net < 0 ? 'neg' : '') : ''}
             ${line('عمولات كي نت والبطاقات', -p.fees)}
             ${p.expenses_by_category.map(c => line('مصروف: ' + esc(c.name), -c.amount)).join('')}
             ${line('صافي الربح', p.net_profit, 'big ' + (p.net_profit < 0 ? 'neg' : 'pos-plus'))}
           </div></div>
           <div class="grid g3" style="margin-top:12px">
+            ${dl.count ? `<div class="card"><h3>🛵 التوصيل</h3><div class="tot">${line('رسوم من العملاء', dl.charged)}${line('أجرة المندوب/الشحن', -dl.cost)}${line('الصافي', dl.net, 'big ' + (dl.net < 0 ? 'neg' : 'pos-plus'))}</div><p class="muted small">${int(dl.count)} طلب · الطلبات القديمة بدون أجرة لا تدخل هنا</p></div>` : ''}
             <div class="card"><h3>المحل</h3><div class="tot">${line('المبيعات', p.pos.revenue)}${line('التكلفة', p.pos.cost)}${line('الربح', p.pos.profit)}${line('الخصومات', p.pos.discount)}</div></div>
             <div class="card"><h3>أونلاين</h3><div class="tot">${line('المبيعات', p.online.revenue)}${line('التكلفة', p.online.cost)}${line('الربح', p.online.profit)}${line('الخصومات', p.online.discount)}</div></div>
             <div class="card"><h3>المصاريف حسب التصنيف</h3>${p.expenses_by_category.length ? `<div class="tot">${p.expenses_by_category.map(c => line(esc(c.name), c.amount)).join('')}</div>` : '<p class="muted small">لا توجد مصاريف.</p>'}</div>

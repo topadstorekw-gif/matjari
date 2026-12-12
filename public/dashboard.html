@@ -238,6 +238,13 @@
                 <label class="chk-row" id="osNotifyRow"><input type="checkbox" id="osNotify"> <span>إرسال رقم التتبع للعميل الآن</span></label>
                 <div class="or-ship-acts"><button type="submit" class="btn" id="osSave">حفظ معلومات الشحن</button><button type="button" class="link danger" id="osClear" hidden>حذف</button></div>
               </form>
+              <form class="card or-dcost" id="orDCost" novalidate hidden>
+                <h3>🛵 أجرة التوصيل عليك</h3>
+                <p class="hint">ما يأخذه المندوب أو شركة الشحن لهذا الطلب. لا تظهر للعميل، وتنخصم من الأرباح فقط.</p>
+                <dl class="or-sum" id="odcSum"></dl>
+                <div class="fld"><label for="odcVal">الأجرة (د.ك)</label><input class="fi ltr" id="odcVal" type="number" min="0" step="0.001" inputmode="decimal" placeholder="غير محسوبة"><small class="ferr" data-err="delivery_cost"></small></div>
+                <div class="or-ship-acts"><button type="submit" class="btn" id="odcSave">حفظ الأجرة</button><button type="button" class="link" id="odcDef" hidden></button></div>
+              </form>
               <form class="card or-status" id="orStatusForm" novalidate>
                 <h3>تحديث حالة الطلب</h3>
                 <div class="fld"><label for="orStatus">الحالة الجديدة</label><select class="fi" id="orStatus"></select><small class="ferr" data-err="status"></small></div>
@@ -755,6 +762,7 @@
                 </div>
                 <div class="fld sh-free"><label for="shKwFree">توصيل مجاني للطلبات فوق (د.ك) <span class="opt">(اختياري)</span></label><input class="fi ltr" id="shKwFree" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.free_over" placeholder="بدون"><small class="ferr" data-err="shipping.kw.standard_enabled"></small></div>
                 <div class="fld sh-free"><label for="shKwMin">الحد الأدنى للطلب (د.ك) <span class="opt">(اختياري)</span></label><input class="fi ltr" id="shKwMin" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.min_order" placeholder="بدون"><small class="hint">لا يكتمل الطلب إذا كانت قيمة المنتجات أقل منه.</small><small class="ferr"></small></div>
+                <div class="fld sh-free sh-cost"><label for="shKwCourier">🛵 أجرة المندوب عليك لكل طلب (د.ك)</label><input class="fi ltr" id="shKwCourier" type="number" min="0" step="0.001" inputmode="decimal" name="shipping.kw.courier_cost" placeholder="غير محسوبة"><small class="hint">لا تظهر للعميل. تنخصم من الأرباح فقط، وتنحفظ على كل طلب جديد (تغييرها لا يغيّر الطلبات القديمة).</small><small class="ferr"></small></div>
               </div>
             </div>
 

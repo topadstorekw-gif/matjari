@@ -455,8 +455,12 @@
     // مكان الدفع (المحل / عند الاستلام) + الحالة (مدفوع / غير مدفوع) + طريقة الدفع — تبدأ كل مرة «في المحل + مدفوع»
     let where = 'shop', paid = true;
     let method = ['cash', 'knet', 'card', 'split'].includes(T.prefs.method) ? T.prefs.method : 'cash';
-    const total = tt.total;
-    const notes = [1, 5, 10, 20].map(n => Math.ceil(total / n) * n).filter((v, i, a) => v > total && a.indexOf(v) === i).slice(0, 4);
+    // التوصيل مع «عند الاستلام»: الرسوم على العميل تُضاف للإجمالي، وأجرة المندوب للأرباح فقط (لا تظهر للعميل)
+    const dDef = T.boot.delivery || T.boot.settings.delivery || { fee: 0, cost: null };
+    let dlvOn = T.prefs.dlv !== false;
+    const base = tt.total;
+    let total = base;
+    const notes = [1, 5, 10, 20].map(n => Math.ceil(base / n) * n).filter((v, i, a) => v > base && a.indexOf(v) === i).slice(0, 4);
     const s = sheet({ title: 'الدفع', wide: true, body: `<div class="paybox">
       <div class="pay-total"><span data-tl>المطلوب</span><b data-tb>${money(total)}</b><small>د.ك${tt.saved > 0 ? ` · وفّر العميل ${money(tt.saved)}` : ''}</small></div>
       <div class="pay-opts">
@@ -465,6 +469,12 @@
       </div>
       <div class="seg" data-ms>${methods.map(([k, l]) => `<button type="button" data-m="${k}" class="${k === method ? 'on' : ''}">${l}</button>`).join('')}</div>
       <form class="f" data-f>
+        <div class="dlv-box" data-dlv hidden>
+        <div class="dlv-h">${tgl('dlv_on', '🛵 توصيل مع مندوب', 'رسوم التوصيل تنضاف على الفاتورة', dlvOn)}</div>
+        <div class="f2" data-dlvf>${fl('رسوم التوصيل على العميل', `<input name="dlv_fee" type="number" step="0.001" min="0" inputmode="decimal" value="${dDef.fee ?? 0}">`, 'تظهر في الفاتورة')}
+          ${fl('أجرة المندوب عليك', `<input name="dlv_cost" type="number" step="0.001" min="0" inputmode="decimal" value="${dDef.cost ?? ''}" placeholder="0">`, 'لا تظهر للعميل — تنخصم من الأرباح')}</div>
+        <div class="dlv-net" data-dlvnet></div>
+      </div>
         <div data-cash>${fl('المبلغ المستلم', `<input name="tendered" type="number" step="0.001" min="0" inputmode="decimal" placeholder="${money(total)}">`)}
           <div class="notes"><button type="button" class="btn o" data-n="${total}">المبلغ بالضبط</button>${notes.map(n => `<button type="button" class="btn o" data-n="${n}">${n}</button>`).join('')}</div>
           <div class="change" data-change></div></div>
@@ -492,9 +502,22 @@
         ? 'تُحفظ الفاتورة <b>مستحقة</b> حتى الدفع عند الاستلام، ثم اضغط «تحصيل» في صفحة الفاتورة فتصبح مدفوعة.' + (t.customer ? '' : '<br><small class="muted">إضافة العميل اختيارية.</small>')
         : 'تُحفظ الفاتورة <b>مستحقة</b> وتُحصَّل لاحقاً من صفحة الفاتورة.' + (t.customer ? '' : '<br><small class="muted">إضافة العميل اختيارية.</small>');
       $('[data-ok]', s.el).textContent = paid ? (where === 'cod' ? 'إتمام البيع (عند الاستلام — مدفوع)' : 'إتمام البيع') : 'حفظ الفاتورة (غير مدفوعة)';
+      $('[data-dlv]', s.el).hidden = where !== 'cod';
       calc();
     };
+    const dlv = () => where === 'cod' && dlvOn;
     const calc = () => {
+      dlvOn = f.dlv_on.checked;
+      $('[data-dlvf]', s.el).hidden = !dlvOn;
+      const fee = dlv() ? r3(+f.dlv_fee.value || 0) : 0, cost = r3(+f.dlv_cost.value || 0);
+      total = r3(base + fee);
+      $('[data-tb]', s.el).textContent = money(total);
+      $('[data-tl]', s.el).textContent = fee > 0 ? `المطلوب (منها توصيل ${money(fee)})` : 'المطلوب';
+      const net = r3(fee - cost);
+      $('[data-dlvnet]', s.el).innerHTML = dlv() ? `<span>صافي التوصيل لك</span><b class="${net < 0 ? 'neg' : 'pos'}">${net < 0 ? '−' : ''}${money(Math.abs(net))}</b>` : '';
+      $('[data-dlvnet]', s.el).hidden = !dlv();
+      const exact = $('[data-n]', f); if (exact) exact.dataset.n = total;
+      f.tendered.placeholder = money(total);
       const ten = f.tendered.value === '' ? total : +f.tendered.value;
       const ch = r3(ten - total);
       $('[data-change]', f).innerHTML = ten < total ? `<span class="neg">ناقص ${money(total - ten)}</span>` : `<span>الباقي للعميل</span><b>${money(ch)}</b>`;
@@ -526,9 +549,11 @@
         payments = ['cash', 'knet', 'card'].map(m => ({ method: m, amount: r3(f['sp_' + m].value) })).filter(p => p.amount > 0);
         if (credit && payments.reduce((a, p) => a + p.amount, 0) < total - 0.0005) payments.push({ method: 'credit' });
       }
+      if (where === 'cod') T.prefs.dlv = dlvOn;
       T.prefs.method = method; T.prefs.print = f.print.checked; T.prefs.wa = f.wa.checked; savePrefs();
       t.note = f.note.value.trim();
-      const body = { ...payload(t), payments, client_ref: t.ref, lang: T.prefs.lang || 'ar', unpaid: !paid || undefined, cod: where === 'cod' || undefined };
+      const body = { ...payload(t), payments, client_ref: t.ref, lang: T.prefs.lang || 'ar', unpaid: !paid || undefined, cod: where === 'cod' || undefined,
+        delivery: dlv() ? { enabled: true, fee: r3(+f.dlv_fee.value || 0), cost: f.dlv_cost.value === '' ? 0 : r3(f.dlv_cost.value) } : undefined };
       try {
         const r = await submitSale(body);
         if (!r) return;

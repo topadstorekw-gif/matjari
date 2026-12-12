@@ -142,6 +142,12 @@ class OrderController extends Controller
                 'note' => $h->note, 'admin' => $h->admin, 'at' => $h->created_at]),
             'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at, 'channel' => substr($e->action, 6)]),
             'carriers' => \App\Services\Shipment::options(),
+            // أجرة التوصيل على المتجر (المالك والمدير فقط) — لا تظهر للعميل
+            'delivery_cost' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) && property_exists($o, 'delivery_cost')
+                ? ['value' => $o->delivery_cost !== null ? (float) $o->delivery_cost : null, 'fee' => (float) $o->shipping_fee,
+                    'net' => $o->delivery_cost !== null ? round((float) $o->shipping_fee - (float) $o->delivery_cost, 3) : null,
+                    'default' => \App\Services\DeliveryCost::forOrder((string) $o->shipping_country, ! empty((json_decode((string) $o->shipping_address, true) ?: [])['pickup']))]
+                : null,
             // IP والجهاز وسجل الزيارات للمالك والمدير فقط (مثل صفحة تتبع النشاط)؛ الموظف يرى المنصة والقناة فقط
             'origin' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) ? \App\Services\OrderOrigin::present($o)
                 : array_intersect_key(\App\Services\OrderOrigin::present($o), array_flip(['platform', 'platform_label', 'channel', 'channel_label'])),
@@ -261,6 +267,19 @@ class OrderController extends Controller
         return response()->json($this->show($id)->getData(true) + ['message' => $msg]);
     }
 
+    /** PUT admin/orders/{id}/delivery-cost {delivery_cost|null} — أجرة المندوب/شركة الشحن لهذا الطلب فقط (المالك والمدير) */
+    public function deliveryCost(Request $request, int $id): JsonResponse
+    {
+        $d = $request->validate(['delivery_cost' => ['present', 'nullable', 'numeric', 'min:0', 'max:10000']], ['delivery_cost.*' => 'أجرة التوصيل غير صحيحة.']);
+        $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
+        $v = $d['delivery_cost'] === null || $d['delivery_cost'] === '' ? null : round((float) $d['delivery_cost'], 3);
+        DB::table('orders')->where('id', $id)->update(['delivery_cost' => $v, 'updated_at' => now()]);
+        $this->log($request, 'order.delivery_cost', $id, ['from' => $o->delivery_cost, 'to' => $v]);
+
+        return response()->json(['message' => 'تم حفظ أجرة التوصيل.', 'delivery_cost' => ['value' => $v, 'fee' => (float) $o->shipping_fee,
+            'net' => $v !== null ? round((float) $o->shipping_fee - $v, 3) : null]]);
+    }
+
     private function shipmentRules(): array
     {
         return [
@@ -375,6 +394,7 @@ class OrderController extends Controller
             'items.*.price' => ['required', 'numeric', 'min:0', 'max:100000'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'shipping_fee' => ['required', 'numeric', 'min:0', 'max:10000'],
+            'delivery_cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10000'],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'delivery_label' => ['nullable', 'string', 'max:60'],
             'delivery_eta' => ['nullable', 'string', 'max:60'],
@@ -394,6 +414,7 @@ class OrderController extends Controller
             'items.*.qty.*' => 'الكمية غير صحيحة.',
             'items.*.price.*' => 'السعر غير صحيح.',
             'shipping_fee.*' => 'رسوم التوصيل غير صحيحة.',
+            'delivery_cost.*' => 'أجرة التوصيل غير صحيحة.',
             'discount.*' => 'الخصم غير صحيح.',
         ]);
     }
@@ -471,6 +492,14 @@ class OrderController extends Controller
                     'admin_notes' => trim((string) ($d['admin_notes'] ?? '')) ?: null,
                     'updated_at' => now(),
                 ];
+                // أجرة المندوب/شركة الشحن: تُرسل من نموذج الطلب، وإلا تبقى القديمة (أو من الإعدادات للطلب الجديد)
+                if (\App\Support\Has::column('orders', 'delivery_cost')) {
+                    if (array_key_exists('delivery_cost', $d)) {
+                        $row['delivery_cost'] = $d['delivery_cost'] === null || $d['delivery_cost'] === '' ? null : round((float) $d['delivery_cost'], 3);
+                    } elseif (! $id) {
+                        $row['delivery_cost'] = \App\Services\DeliveryCost::forOrder($country);
+                    }
+                }
                 if ($id) {
                     DB::table('orders')->where('id', $id)->update($row);
                     DB::table('order_items')->where('order_id', $id)->delete();

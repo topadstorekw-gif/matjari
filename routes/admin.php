@@ -58,6 +58,7 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('orders', [AdminOrders::class, 'store']);
     Route::post('orders/{id}', [AdminOrders::class, 'update'])->whereNumber('id');
     Route::delete('orders/{id}', [AdminOrders::class, 'destroy'])->whereNumber('id');
+    Route::put('orders/{id}/delivery-cost', [AdminOrders::class, 'deliveryCost'])->whereNumber('id');
 });
 Route::get('product-page', [AdminProductPage::class, 'show']);
 Route::put('product-page', [AdminProductPage::class, 'update'])->middleware('admin.role:owner,manager');

@@ -196,6 +196,7 @@
 | `POST sales/bulk-delete {ids[]} \| {all: true, q?, status?, pay?, from?, to?}` | **المالك:** حذف نهائي جماعي (نفس فلتر القائمة مع all) ← `{deleted, failed, message}` |
 | `POST sales/{id}/whatsapp {phone?, paper?: 80\|a4}` | إرسال الفاتورة (PDF بالحجم المختار إن أمكن، والرابط يحمل `?paper=a4`) ← `{sent}` أو `{wa_link}` لفتح واتساب يدوياً. `phone` رقم دولي كامل (مع رمز الدولة) |
 | `GET sales/{id}/pdf?paper=a4` | PDF (80mm أو A4) |
+| **التوصيل مع «عند الاستلام»** | `POST sales` مع `cod: true` يقبل `delivery: {enabled: true, fee, cost?}` — `fee` رسوم على العميل تُضاف إلى `total` وتظهر في الإيصال، `cost` أجرة المندوب على المحل (فارغة = من الإعدادات `shipping.kw.courier_cost`) لا تظهر للعميل. `sell/boot` ‏`settings.delivery {fee, cost}` = القيم الافتراضية. الفاتورة: `delivery_fee` للكل، `delivery_cost` و`profit` (بعد الأجرة) لمن يرى التكلفة. `reports/profit` ‏`delivery {count, charged, cost, net}`. الطلبات الأونلاين: `orders.delivery_cost` يُحفظ عند الطلب، ويُعدّل بـ `PUT /api/admin/orders/{id}/delivery-cost {delivery_cost}` (المالك/المدير) |
 | الإيصال العام | `GET /r/{key}?print=1&paper=80\|58\|a4&lang=ar\|en\|both` و `/r/{key}/pdf?paper=a4` — `paper=a4` يعرض قالب A4 (`pos-invoice-a4`) |
 
 ## العملاء والآجل

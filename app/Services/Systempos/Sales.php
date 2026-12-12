@@ -324,6 +324,11 @@ class Sales
 
         return DB::transaction(function () use ($in, $ctx, $cfg) {
             $b = self::build($in, $ctx);
+            // «عند الاستلام» مع توصيل: رسوم التوصيل على العميل تُضاف للإجمالي، وأجرة المندوب تُحفظ للأرباح فقط
+            $dlv = self::delivery($in);
+            if ($dlv['delivery_fee']) {
+                $b['total'] = round($b['total'] + $dlv['delivery_fee'], 3);
+            }
             $cust = self::customer($in['customer']['phone'] ?? null, $in['customer']['name'] ?? null, $in['customer']['address'] ?? null);
             // «غير مدفوع» من شاشة الدفع (unpaid) يسمح بالدين على العميل حتى لو خيار الآجل مخفي
             $p = self::payments($in['payments'] ?? [], $b['total'], ! empty($in['unpaid']) || ((bool) $cust && $cfg['sell']['credit']), false, (bool) $cust || ! empty($in['unpaid']));
@@ -338,7 +343,7 @@ class Sales
                 'receipt_key' => Str::lower(Str::random(24)), 'client_ref' => ($in['client_ref'] ?? null) ?: null,
                 'meta' => json_encode(['saved' => $b['saved'], 'below_cost' => $b['below'], 'list_total' => $b['list_total']], JSON_UNESCAPED_UNICODE),
                 'completed_at' => $now, 'updated_at' => $now,
-            ];
+            ] + (\App\Support\Has::column('pos_sales', 'delivery_fee') ? $dlv : []);
             if (! empty($in['held_id']) && ($held = DB::table('pos_sales')->where('id', $in['held_id'])->where('status', 'held')->lockForUpdate()->first())) {
                 DB::table('pos_sales')->where('id', $held->id)->update($row);
                 DB::table('pos_sale_items')->where('sale_id', $held->id)->delete();
@@ -364,6 +369,32 @@ class Sales
 
             return $id;
         });
+    }
+
+    /**
+     * التوصيل في فاتورة المحل (فقط مع «عند الاستلام»): delivery {fee: رسوم على العميل, cost: أجرة المندوب على المحل}.
+     * الأجرة الفارغة تُؤخذ من الإعدادات (DeliveryCost::courier) وقت البيع، فتغيير الإعدادات لا يغيّر الفواتير القديمة.
+     */
+    public static function delivery(array $in): array
+    {
+        $d = $in['delivery'] ?? null;
+        if (empty($in['cod']) || ! is_array($d) || empty($d['enabled'])) {
+            return ['delivery_fee' => null, 'delivery_cost' => null];
+        }
+        $num = function ($v, string $field) {
+            if ($v === null || $v === '') {
+                return null;
+            }
+            if (! is_numeric($v) || $v < 0 || $v > 10000) {
+                throw ValidationException::withMessages([$field => 'المبلغ غير صحيح.']);
+            }
+
+            return round((float) $v, 3);
+        };
+        $fee = $num($d['fee'] ?? null, 'delivery.fee') ?? 0.0;
+        $cost = array_key_exists('cost', $d) ? $num($d['cost'], 'delivery.cost') : null;
+
+        return ['delivery_fee' => $fee, 'delivery_cost' => $cost ?? \App\Services\DeliveryCost::courier() ?? 0.0];
     }
 
     /** صفوف pos_sale_items بدون الحقول المؤقتة (_stock, _serials, _track) */
@@ -661,6 +692,7 @@ class Sales
             'cashier' => $s->cashier ?: $s->admin, 'register' => $s->register,
             'subtotal' => (float) $s->subtotal, 'discount' => (float) $s->discount, 'discount_reason' => $s->discount_reason, 'rounding' => (float) $s->rounding,
             'total' => (float) $s->total, 'paid' => (float) $s->paid, 'change' => (float) $s->change_given, 'refunded' => (float) $s->refunded, 'due' => $due,
+            'delivery_fee' => isset($s->delivery_fee) ? (float) $s->delivery_fee : null,
             'saved' => (float) ($meta['saved'] ?? 0), 'note' => $s->note, 'label' => $s->label, 'lang' => $s->lang, 'meta' => $meta,
             'created_at' => $s->created_at, 'completed_at' => $s->completed_at,
             'void' => $s->status === 'void' ? ['reason' => $s->void_reason, 'by' => $s->voided_by_name, 'at' => $s->voided_at] : null,
@@ -679,7 +711,9 @@ class Sales
         if ($seesCost) {
             $cost = $items->sum(fn ($i) => ($i->qty - $i->returned_qty) * (float) ($i->unit_cost ?? 0));
             $out['cost'] = round($cost, 3);
-            $out['profit'] = round((float) $s->total - (float) $s->refunded - $cost, 3);
+            // الربح = المبيعات (مع رسوم التوصيل) − تكلفة القطع − أجرة المندوب
+            $out['delivery_cost'] = isset($s->delivery_cost) ? (float) $s->delivery_cost : null;
+            $out['profit'] = round((float) $s->total - (float) $s->refunded - $cost - (float) ($s->delivery_cost ?? 0), 3);
         }
         return $out;
     }

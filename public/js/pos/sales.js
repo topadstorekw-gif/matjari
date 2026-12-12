@@ -78,7 +78,7 @@
         <div class="kpi inv-k1"><span>المبيعات</span><b>${money(m.total)}</b><small>د.ك · بعد المرتجع</small></div>
         <div class="kpi"><span>عدد الفواتير</span><b>${int(m.count)}</b><small>${m.voids ? int(m.voids) + ' ملغاة' : 'بدون ملغاة'}</small></div>
         <div class="kpi"><span>متوسط الفاتورة</span><b>${money(m.average)}</b><small>د.ك</small></div>
-        ${'profit' in m ? `<div class="kpi ${m.profit < 0 ? 'bad' : 'good'}"><span>الأرباح</span><b>${money(m.profit)}</b><small>د.ك · المبيعات − التكلفة</small></div>` : ''}
+        ${'profit' in m ? `<div class="kpi ${m.profit < 0 ? 'bad' : 'good'}"><span>الأرباح</span><b>${money(m.profit)}</b><small>د.ك · المبيعات − التكلفة${m.delivery_cost ? ' − أجرة المندوب' : ''}</small></div>` : ''}
         <div class="kpi ${m.due > 0 ? 'bad' : 'good'}"><span>مستحق على العملاء</span><b>${money(m.due)}</b><small>د.ك · غير مدفوع</small></div>`;
       $('[data-sum]', v).classList.toggle('n5', 'profit' in m);
     }
@@ -166,7 +166,7 @@
     const cost = s.items.reduce((a, i) => a + (i.unit_cost || 0) * (i.qty - i.returned_qty), 0);
     const [cls, lbl] = invState(s);
     const at = s.completed_at || s.created_at;
-    const profit = s.total - s.refunded - cost;
+    const profit = 'profit' in s ? s.profit : s.total - s.refunded - cost;   // يشمل رسوم التوصيل − أجرة المندوب
     v.innerHTML = `
       ${s.void ? `<div class="banner bad">ملغاة: ${esc(s.void.reason)} — ${esc(s.void.by || '')} ${dt(s.void.at)}</div>` : ''}
       <div class="inv-head ${cls}">
@@ -181,7 +181,8 @@
           <div><span>المدفوع</span><b>${money(s.paid)}</b></div>
           ${s.due > 0 ? `<div class="neg"><span>مستحق على العميل${s.payments.some(p => p.method === 'cod') ? ' (عند الاستلام)' : ''}</span><b>${money(s.due)}</b></div>` : ''}
           ${s.change > 0 ? `<div><span>الباقي للعميل</span><b>${money(s.change)}</b></div>` : ''}
-          ${sees ? `<div class="${profit < 0 ? 'neg' : 'pos'}"><span>الربح</span><b>${money(profit)}</b></div>` : ''}
+          ${sees && s.delivery_cost != null ? `<div><span>🛵 أجرة المندوب (عليك)</span><b class="neg">−${money(s.delivery_cost)}</b></div>` : ''}
+          ${sees ? `<div class="${profit < 0 ? 'neg' : 'pos'}"><span>الربح${s.delivery_cost != null ? ' بعد التوصيل' : ''}</span><b>${money(profit)}</b></div>` : ''}
         </div>
       </div>
       <div class="card"><h3>الأصناف <small class="muted">${int(s.items.reduce((a, i) => a + i.qty, 0))} قطعة</small></h3>
@@ -190,6 +191,7 @@
             <small><span>${int(i.qty)} × ${money(i.unit_price)}</span>${i.unit_price < i.list_price ? `<s>${money(i.list_price)}</s>` : ''}${i.discount > 0 ? `<span class="badge y">خصم ${money(i.discount)}</span>` : ''}${i.returned_qty ? `<span class="badge y">مرتجع ${int(i.returned_qty)}</span>` : ''}${i.note ? `<span>📝 ${esc(i.note)}</span>` : ''}${i.serials?.length ? `<span>🔢 IMEI / سيريال: <b dir="ltr">${i.serials.map(esc).join('، ')}</b></span>` : ''}${i.warranty_until ? `<span class="badge ${i.warranty_until >= today() ? 'g' : ''}">🛡 كفالة${i.warranty_months ? ' ' + int(i.warranty_months) + ' شهر' : ''} · من ${dOnly(i.warranty_start)} إلى ${dOnly(i.warranty_until)}${i.warranty_until >= today() ? '' : ' (منتهية)'}</span>` : ''}${sees && i.unit_cost != null ? `<span class="muted">تكلفة ${money(i.unit_cost)}</span>` : ''}</small></span>
           <b class="inv-lt">${money(i.line_total)}</b></div>`).join('')}</div>
         <div class="tot inv-tot">${s.discount ? `<div><span>المجموع</span><b>${money(s.subtotal)}</b></div><div><span>خصم ${s.discount_reason ? '(' + esc(s.discount_reason) + ')' : ''}</span><b class="neg">−${money(s.discount)}</b></div>` : ''}
+          ${s.delivery_fee ? `<div><span>المنتجات</span><b>${money(s.total - s.delivery_fee)}</b></div><div><span>🛵 التوصيل</span><b>${money(s.delivery_fee)}</b></div>` : ''}
           ${s.rounding ? `<div><span>تقريب</span><b>${money(s.rounding)}</b></div>` : ''}${s.refunded ? `<div><span>مرتجع</span><b class="neg">−${money(s.refunded)}</b></div>` : ''}<div class="big"><span>الإجمالي</span><b>${money(s.total)} <small>د.ك</small></b></div></div></div>
       <div class="card"><h3>المدفوعات</h3>${s.payments.length ? `<div class="inv-pays">${s.payments.map(p => `<div class="inv-payrow"><span class="ic">${PAY_IC[p.method] || '💰'}</span><span class="tx"><b>${esc(p.method_label)}${p.kind !== 'payment' ? ` <small class="muted">(${({ debt: 'تحصيل آجل', refund: 'مرتجع' })[p.kind] || p.kind})</small>` : ''}</b><small>${dt(p.at)}${p.ref ? ' · ' + esc(p.ref) : ''}</small></span><b class="${p.amount < 0 ? 'neg' : ''}">${money(p.amount)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مدفوعات.</p>'}
         ${s.note ? `<p class="inv-note">📝 ${esc(s.note)}</p>` : ''}</div>

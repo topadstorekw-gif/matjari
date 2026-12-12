@@ -107,9 +107,10 @@
   </table>
   <hr>
   <table class="tot">
-    @if ($sale['discount'] > 0 || $sale['rounding'] != 0)<tr><td>{{ $t('subtotal') }}</td><td class="n">{{ $m($sale['subtotal']) }}</td></tr>@endif
+    @if ($sale['discount'] > 0 || $sale['rounding'] != 0 || ($sale['delivery_fee'] ?? 0) > 0)<tr><td>{{ $t('subtotal') }}</td><td class="n">{{ $m($sale['subtotal']) }}</td></tr>@endif
     @if ($sale['discount'] > 0)<tr><td>{{ $t('discount') }}</td><td class="n">− {{ $m($sale['discount']) }}</td></tr>@endif
     @if ($sale['rounding'] != 0)<tr><td>{{ $t('rounding') }}</td><td class="n">{{ $m($sale['rounding']) }}</td></tr>@endif
+    @if (($sale['delivery_fee'] ?? 0) > 0)<tr><td>{{ $t('delivery') }}</td><td class="n">{{ $m($sale['delivery_fee']) }}</td></tr>@endif
     <tr class="grand"><td>{{ $t('grand') }}</td><td class="n">{{ $m($sale['total']) }} {{ $t('kwd') }}</td></tr>
     <tr><td colspan="2" style="padding-top:5px"><b>{{ $t('method') }}</b></td></tr>
     @forelse ($pays as $p)

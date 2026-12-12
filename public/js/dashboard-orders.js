@@ -113,6 +113,19 @@
         <b class="or-itotal">${kwd(i.total)}</b>
       </div>`).join('');
     $('orTotals').innerHTML = sumHtml(o.subtotal, o.discount, o.shipping_fee, o.total, o.coupon);
+    // أجرة التوصيل على المتجر (المالك والمدير فقط)
+    const dc = o.delivery_cost;
+    $('orDCost').hidden = !dc;
+    if (dc) {
+      $('odcVal').value = dc.value === null ? '' : dc.value;
+      $('odcVal').disabled = $('odcSave').disabled = !canEdit;
+      $('odcSum').innerHTML = `<div><dt>رسوم التوصيل من العميل</dt><dd>${kwd(dc.fee)}</dd></div>` + (dc.value === null
+        ? '<div><dt>الأجرة</dt><dd class="mut">غير محسوبة (لا تدخل الأرباح)</dd></div>'
+        : `<div><dt>أجرة المندوب/الشحن</dt><dd>− ${kwd(dc.value)}</dd></div><div class="t"><dt>صافي التوصيل</dt><dd style="color:${dc.net < 0 ? '#dc2626' : '#16a34a'}">${kwd(dc.net)}</dd></div>`);
+      const def = $('odcDef');
+      def.hidden = !canEdit || dc.default === null || dc.default === undefined || dc.default === dc.value;
+      def.textContent = `استخدم الأجرة من الإعدادات (${kwd(dc.default ?? 0)})`;
+    }
     // العميل والعنوان
     $('orCustomer').innerHTML = `<b>${esc(o.customer.name)}</b><br><a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a>` +
       (o.customer.email ? `<br><a href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a>` : '<br><small class="or-warn">لا يوجد بريد — لن تصل الإشعارات</small>') +
@@ -253,6 +266,18 @@
     try { const r = await Api.put(`admin/orders/${current.id}/shipment`, { shipment: null }); current = r.order; draw(); msg($('orVMsg'), '✓ ' + r.message, 'ok'); }
     catch (err) { msg($('orVMsg'), err.message, 'err'); }
   });
+  async function saveDCost(v) {
+    const btn = $('odcSave'), el = $('orDCost').querySelector('[data-err=delivery_cost]');
+    el.textContent = ''; btn.disabled = true;
+    try {
+      const r = await Api.put(`admin/orders/${current.id}/delivery-cost`, { delivery_cost: v });
+      current.delivery_cost = { ...current.delivery_cost, ...r.delivery_cost }; draw();
+      msg($('orVMsg'), '✓ ' + r.message, 'ok');
+    } catch (err) { el.textContent = err.fields?.delivery_cost?.[0] || err.message; }
+    finally { btn.disabled = !canEdit; }
+  }
+  $('orDCost').addEventListener('submit', e => { e.preventDefault(); if (canEdit) saveDCost($('odcVal').value === '' ? null : Number($('odcVal').value)); });
+  $('odcDef').addEventListener('click', () => saveDCost(current.delivery_cost.default));
   $('orBack').addEventListener('click', () => { current = null; show('list'); setHash('orders'); load(true); });
   $('orCustomer').addEventListener('click', e => { const b = e.target.closest('[data-customer]'); if (b) location.hash = 'customers/' + b.dataset.customer; });
 

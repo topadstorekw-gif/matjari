@@ -33,6 +33,8 @@ class SaleController extends Base
                 'rounding' => $cfg['rounding'], 'below_cost' => $cfg['below_cost'], 'receipt' => $cfg['receipt'], 'pin' => $cfg['pin'],
                 'credit' => (bool) $cfg['sell']['credit'], 'big_touch' => (bool) $cfg['sell']['big_touch'], 'show_images' => (bool) $cfg['sell']['show_images'],
                 'returns_days' => (int) $cfg['returns']['days'],
+                // التوصيل مع «عند الاستلام»: رسوم على العميل (سعر التوصيل العادي في الكويت) + أجرة المندوب
+                'delivery' => \App\Services\DeliveryCost::posDefaults(),
             ],
             'methods' => Sales::METHODS, 'kinds' => Sales::KINDS,
             'best' => $best,
@@ -233,17 +235,19 @@ class SaleController extends Base
         // ملخص الفترة (أول صفحة فقط): المبيعات المكتملة بعد المرتجع، العدد، الآجل غير المحصّل
         $sum = null;
         if ($page === 1) {
-            $r = (clone $q)->where('s.status', 'completed')->selectRaw('COUNT(*) as n, COALESCE(SUM(s.total - s.refunded),0) as net, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid, 0)),0) as due')->first();
+            $dc = \App\Support\Has::column('pos_sales', 'delivery_cost') ? 'COALESCE(SUM(s.delivery_cost),0)' : '0';
+            $r = (clone $q)->where('s.status', 'completed')->selectRaw('COUNT(*) as n, COALESCE(SUM(s.total - s.refunded),0) as net, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid, 0)),0) as due, '.$dc.' as dcost')->first();
             $voids = (clone $q)->where('s.status', 'void')->count();
             $sum = ['count' => (int) $r->n, 'total' => round((float) $r->net, 3), 'average' => $r->n ? round($r->net / $r->n, 3) : 0, 'due' => round((float) $r->due, 3), 'voids' => $voids];
-            if ($sees) {   // ربح كل الفواتير في الفلتر = صافي المبيعات − تكلفة القطع المباعة (بدون رسوم توصيل)
+            if ($sees) {   // ربح كل الفواتير في الفلتر = صافي المبيعات (مع رسوم التوصيل) − تكلفة القطع − أجرة المندوب
                 $cost = (float) self::costQuery()->whereIn('i.sale_id', (clone $q)->where('s.status', 'completed')->select('s.id'))->value('c');
                 $sum['cost'] = round($cost, 3);
-                $sum['profit'] = round((float) $r->net - $cost, 3);
+                $sum['delivery_cost'] = round((float) $r->dcost, 3);
+                $sum['profit'] = round((float) $r->net - $cost - (float) $r->dcost, 3);
             }
         }
         $rows = $q->orderByDesc('s.id')->forPage($page, 40)->get(['s.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
-            's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin']);
+            's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin', ...(\App\Support\Has::column('pos_sales', 'delivery_cost') ? ['s.delivery_cost'] : [])]);
         $ids = $rows->pluck('id');
         $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty'])->groupBy('sale_id');
         $methods = DB::table('pos_sale_payments')->whereIn('sale_id', $ids)->where('kind', 'payment')->where('amount', '>', 0)
@@ -258,7 +262,7 @@ class SaleController extends Base
             'count' => (int) ($items[$s->id] ?? collect())->sum('qty'), 'lines' => ($items[$s->id] ?? collect())->count(),
             'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values(),
             'cod' => isset($cods[$s->id]),
-            ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) ($costs[$s->id] ?? 0), 3) : 0] : [])),
+            ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) ($costs[$s->id] ?? 0) - (float) ($s->delivery_cost ?? 0), 3) : 0] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40)), 'summary' => $sum]);
     }
 

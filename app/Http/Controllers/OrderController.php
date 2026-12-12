@@ -250,7 +250,9 @@ class OrderController extends Controller
                     'customer_notes' => trim((string) ($d['notes'] ?? '')) ?: null,
                     'paid_at' => $status === 'completed' ? $now : null,
                     'created_at' => $now, 'updated_at' => $now,
-                ] + (\App\Support\Has::column('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []) + $origin);
+                ] + (\App\Support\Has::column('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []) + $origin
+                    // أجرة المندوب/شركة الشحن على المتجر من الإعدادات الحالية (تبقى ثابتة على هذا الطلب)
+                    + (\App\Support\Has::column('orders', 'delivery_cost') ? ['delivery_cost' => \App\Services\DeliveryCost::forOrder($country, $pickup)] : []));
                 OrderNumber::assign($orderId);
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $orderId], $items));
                 \App\Services\Systempos\Inventory::snapshotOrderCost($orderId);

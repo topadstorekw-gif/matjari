@@ -744,3 +744,9 @@ html.pz-full { overflow: hidden; }
 .pz .cu-ph { font-size: 13px; font-weight: 700; color: var(--fg); opacity: .8; text-align: end; justify-self: start; }
 .pz .pu-sel { display: grid; gap: 8px; }
 .pz .pu-sel .inv-row .li { flex: 1; min-width: 0; }
+
+/* التوصيل مع «عند الاستلام» في شاشة الدفع: رسوم على العميل + أجرة المندوب (لا تظهر للعميل) */
+.pz .dlv-box { display: grid; gap: 10px; padding: 12px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--soft); }
+.pz .dlv-box .f2 > * { min-width: 0; }
+.pz .dlv-net { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.pz .dlv-net b.pos { color: #16a34a; } .pz .dlv-net b.neg { color: #dc2626; }

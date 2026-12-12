@@ -11,7 +11,7 @@
         'bill_to' => ['فاتورة إلى', 'Bill to'], 'phone' => ['الجوال', 'Phone'], 'address' => ['عنوان التوصيل', 'Delivery address'], 'cash_customer' => ['عميل نقدي', 'Walk-in customer'],
         'status' => ['حالة الدفع', 'Payment status'], 'paid_s' => ['مدفوعة', 'PAID'], 'due_s' => ['غير مدفوعة', 'UNPAID'], 'part_s' => ['مدفوعة جزئياً', 'PARTIALLY PAID'], 'void_s' => ['ملغاة', 'VOID'],
         'item' => ['المنتج', 'Item'], 'qty' => ['الكمية', 'Qty'], 'price' => ['سعر الوحدة', 'Unit price'], 'disc' => ['الخصم', 'Discount'], 'total' => ['المجموع', 'Amount'],
-        'subtotal' => ['المجموع الفرعي', 'Subtotal'], 'discount' => ['خصم الفاتورة', 'Discount'], 'rounding' => ['التقريب', 'Rounding'], 'grand' => ['الإجمالي', 'Total'],
+        'subtotal' => ['المجموع الفرعي', 'Subtotal'], 'discount' => ['خصم الفاتورة', 'Discount'], 'rounding' => ['التقريب', 'Rounding'], 'delivery' => ['التوصيل', 'Delivery'], 'grand' => ['الإجمالي', 'Total'],
         'payments' => ['المدفوعات', 'Payments'], 'change' => ['الباقي للعميل', 'Change'], 'due' => ['المتبقي على العميل', 'Balance due'], 'paid' => ['المدفوع', 'Amount paid'], 'pay_type' => ['نوع الدفع', 'Payment type'], 'unpaid' => ['لم يُدفع شيء بعد', 'Nothing paid yet'], 'kwd' => ['د.ك', 'KWD'],
         'note' => ['ملاحظات', 'Notes'], 'terms' => ['الشروط والسياسة', 'Terms & policy'], 'serial' => ['IMEI / سيريال', 'IMEI / S/N'], 'warranty' => ['الكفالة', 'Warranty'],
         'months' => ['شهر', 'months'], 'from' => ['من', 'from'], 'to' => ['إلى', 'to'], 'refund' => ['مرتجع', 'Returned'], 'scan' => ['امسح لعرض الفاتورة', 'Scan to view'],
@@ -186,9 +186,10 @@
       </td>
       <td>
         <table class="tot">
-          @if ($sale['discount'] > 0 || $sale['rounding'] != 0)<tr><td>{{ $t('subtotal') }}</td><td class="v">{{ $m($sale['subtotal']) }}</td></tr>@endif
+          @if ($sale['discount'] > 0 || $sale['rounding'] != 0 || ($sale['delivery_fee'] ?? 0) > 0)<tr><td>{{ $t('subtotal') }}</td><td class="v">{{ $m($sale['subtotal']) }}</td></tr>@endif
           @if ($sale['discount'] > 0)<tr><td>{{ $t('discount') }}</td><td class="v">− {{ $m($sale['discount']) }}</td></tr>@endif
           @if ($sale['rounding'] != 0)<tr><td>{{ $t('rounding') }}</td><td class="v">{{ $m($sale['rounding']) }}</td></tr>@endif
+          @if (($sale['delivery_fee'] ?? 0) > 0)<tr><td>{{ $t('delivery') }}</td><td class="v">{{ $m($sale['delivery_fee']) }}</td></tr>@endif
           <tr class="g"><td>{{ $t('grand') }}</td><td class="v">{{ $m($sale['total']) }} {{ $t('kwd') }}</td></tr>
           <tr><td>{{ $t('paid') }}</td><td class="v">{{ $m($sale['paid']) }} {{ $t('kwd') }}</td></tr>
           @if ($sale['change'] > 0)<tr><td>{{ $t('change') }}</td><td class="v">{{ $m($sale['change']) }}</td></tr>@endif

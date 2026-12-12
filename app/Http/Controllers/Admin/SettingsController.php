@@ -183,12 +183,14 @@ class SettingsController extends Controller
             'shipping.kw.standard_price' => ['required_with:shipping', 'numeric', 'min:0', 'max:1000'],
             'shipping.kw.standard_eta' => ['nullable', 'string', 'max:60'],
             'shipping.kw.free_over' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'shipping.kw.courier_cost' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'shipping.countries' => ['required_with:shipping', 'array'],
             'shipping.countries.*.enabled' => ['required', 'boolean'],
             'shipping.countries.*.first_kg' => ['required', 'numeric', 'min:0', 'max:1000'],
             'shipping.countries.*.per_kg' => ['required', 'numeric', 'min:0', 'max:1000'],
             'shipping.countries.*.eta' => ['nullable', 'string', 'max:60'],
             'shipping.countries.*.free_over' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'shipping.countries.*.carrier_cost' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             // تنبيه خارج أوقات عمل التوصيل
             'delivery_hours' => ['sometimes', 'array'],
             'delivery_hours.enabled' => ['required_with:delivery_hours', 'boolean'],
@@ -248,11 +250,13 @@ class SettingsController extends Controller
                     'standard_enabled' => (bool) $sh['kw']['standard_enabled'], 'standard_price' => $num($sh['kw']['standard_price']), 'standard_eta' => trim((string) ($sh['kw']['standard_eta'] ?? '')),
                     'free_over' => $num($sh['kw']['free_over'] ?? null),
                     'min_order' => $num($sh['kw']['min_order'] ?? null) ?: null,
+                    'courier_cost' => array_key_exists('courier_cost', $sh['kw']) ? $num($sh['kw']['courier_cost']) : \App\Services\DeliveryCost::courier(),
                 ],
                 'countries' => array_map(fn ($c) => [
                     'enabled' => (bool) $c['enabled'], 'first_kg' => $num($c['first_kg']), 'per_kg' => $num($c['per_kg']),
                     'eta' => trim((string) ($c['eta'] ?? '')), 'free_over' => $num($c['free_over'] ?? null),
                     'min_order' => $num($c['min_order'] ?? null) ?: null,
+                    'carrier_cost' => $num($c['carrier_cost'] ?? null),
                 ], $countries),
             ]);
         }
