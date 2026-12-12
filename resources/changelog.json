@@ -10,7 +10,7 @@
         "حذف صفحة «تاريخ الانتهاء» من نقطة البيع وخانة التاريخ في استلام فاتورة الشراء"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "208b2ff"
     },
     {
       "id": "store-2026-12-13-invoice-imei-warranty",
