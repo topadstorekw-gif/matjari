@@ -45,8 +45,8 @@ foreach (['account', 'cart', 'checkout', 'order', 'search', 'track'] as $page) {
 }
 // صفحة Bio (روابط إنستغرام): بياناتها من لوحة التحكم ← الإعدادات ← صفحة Bio
 Route::get('links', [BioController::class, 'page']);
-// نقطة البيع (SYSTEMPOS): صفحة منفصلة، ملفاتها في public/SYSTEMPOS/ وواجهاتها في routes/systempos.php
-Route::get('systempos', [\App\Http\Controllers\Systempos\PageController::class, 'page']);
+// نقطة البيع والمخزون أصبحت داخل لوحة التحكم (#pos)، والرابط القديم يحوّل لها. الواجهات في routes/systempos.php
+Route::redirect('systempos', '/dashboard#pos/sell');
 // إيصال نقطة البيع (رابط سري من QR الإيصال أو واتساب)
 Route::get('r/{key}', [\App\Http\Controllers\Systempos\ReceiptController::class, 'show'])->where('key', '[a-z0-9]{24}')->middleware('throttle:60,1,receipt');
 Route::get('r/{key}/pdf', [\App\Http\Controllers\Systempos\ReceiptController::class, 'pdf'])->where('key', '[a-z0-9]{24}')->middleware('throttle:30,1,receipt');

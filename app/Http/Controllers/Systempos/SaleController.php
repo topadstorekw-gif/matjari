@@ -43,6 +43,7 @@ class SaleController extends Base
             'categories' => DB::table('categories')->where('is_active', true)->orderBy('sort_order')->orderBy('name_ar')->get(['id', 'name_ar as name', 'parent_id']),
             'whatsapp' => app(WhatsApp::class)->configured(), 'whatsapp_docs' => app(WhatsApp::class)->canSendDocuments(),
             'store' => Sales::receiptStore(),
+            'couriers' => DB::table('pos_couriers')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'phone', 'fee']),
         ]);
     }
 

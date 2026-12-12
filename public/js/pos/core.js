@@ -1,5 +1,6 @@
-// نقطة البيع (SYSTEMPOS) — تطبيق صفحة واحدة: المخزون والتكلفة والمشتريات والموردين والجرد
-// الواجهات: /api/admin/systempos/* (نفسها في تطبيق الآيفون تحت /api/mobile/admin/systempos/*) — التوثيق في SYSTEMPOS/API.md
+// نقطة البيع والمخزون داخل لوحة التحكم — النواة (تُحمَّل عند أول فتح من public/js/dashboard-pos.js)
+// الأدوات المشتركة (Api, sheet, toast…) + المخزون: الرئيسية، المشتريات، الموردين، الجرد، الحركة، الملصقات.
+// المنتجات نفسها تُدار من صفحة «المنتجات» في اللوحة. الواجهات: /api/admin/systempos/* (routes/systempos.php)
 (function () {
   'use strict';
   const $ = (s, el = document) => el.querySelector(s);
@@ -79,7 +80,7 @@
   function toast(msg, kind = '') {
     const t = document.createElement('div');
     t.className = 'toast ' + kind; t.textContent = msg;
-    const box = $('#toasts');
+    const box = $('#pzToasts');
     box.appendChild(t);
     while (box.children.length > 2) box.firstChild.remove();
     setTimeout(() => t.remove(), kind === 'err' ? 4000 : 2000);
@@ -93,22 +94,22 @@
     el.innerHTML = `<div class="sheet-h"><b>${esc(title)}</b><button class="ib" data-x aria-label="إغلاق">${I.x}</button></div><div class="sheet-b"></div>${foot ? `<div class="sheet-f">${foot}</div>` : ''}`;
     const b = $('.sheet-b', el);
     typeof body === 'string' ? (b.innerHTML = body) : b.appendChild(body);
-    $('#sheets').appendChild(el);
-    $('#shade').hidden = false;
+    $('#pzSheets').appendChild(el);
+    $('#pzShade').hidden = false;
     document.documentElement.classList.add('sheet-open');
     const s = { el, body: b, foot: $('.sheet-f', el), close };
     stack.push(s);
     function close() {
       if (!el.isConnected) return;
       el.remove(); stack.splice(stack.indexOf(s), 1);
-      if (!stack.length) { $('#shade').hidden = true; document.documentElement.classList.remove('sheet-open'); }
+      if (!stack.length) { $('#pzShade').hidden = true; document.documentElement.classList.remove('sheet-open'); }
       onClose && onClose();
     }
     $('[data-x]', el).onclick = close;
     setTimeout(() => { const f = $('input:not([type=checkbox]):not([type=file]),select,textarea', b); if (f && matchMedia('(min-width: 700px)').matches) f.focus(); }, 60);
     return s;
   }
-  $('#shade').addEventListener('click', () => stack.length && stack[stack.length - 1].close());
+  $('#pzShade').addEventListener('click', () => stack.length && stack[stack.length - 1].close());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && stack.length && !document.documentElement.classList.contains('scanning')) stack[stack.length - 1].close(); });
   function confirmBox(text, ok = 'تأكيد', danger = false) {
     return new Promise(res => {
@@ -155,8 +156,7 @@
 
   // ===== التنقل =====
   const NAV = [
-    { id: 'home', label: 'الرئيسية', ic: I.home, tab: true },
-    { id: 'products', label: 'المنتجات', ic: I.box, tab: true },
+    { id: 'home', label: 'المخزون', ic: I.home, tab: true },
     { id: 'purchases', label: 'المشتريات', ic: I.cart, tab: true, can: 'purchases' },
     { id: 'counts', label: 'الجرد', ic: I.clip, tab: true },
     { id: 'suppliers', label: 'الموردين', ic: I.truck, can: 'suppliers' },
@@ -169,49 +169,42 @@
   const TOP = { home: 'home', product: 'products', purchase: 'purchases', supplier: 'suppliers', count: 'counts' };
   const FULL = new Set();   // شاشات بدون عنوان علوي (شاشة البيع)
   const allowed = n => (!n.can || S.can[n.can]) && (!S.pinUser || S.pinUser.role !== 'cashier' || n.cashier);
+  // عناصر «نقطة البيع» في القائمة الجانبية للوحة (ثابتة في dashboard.html): نُخفي غير المسموح
   function buildNav() {
-    const items = NAV.filter(allowed);
-    $('#railNav').innerHTML = items.map(n => `<button data-go="${n.id}">${n.ic}<span>${n.label}</span>${n.soon ? `<span class="soon">${n.soon}</span>` : ''}</button>`).join('');
-    const tabs = items.filter(n => n.tab).slice(0, 4);
-    $('#tabs').innerHTML = tabs.map(n => `<button data-go="${n.id}">${n.ic}<span>${n.label}</span></button>`).join('') + `<button data-more>${I.more}<span>المزيد</span></button>`;
+    $$('[data-pos]').forEach(b => { const n = NAV.find(x => x.id === b.dataset.pos); if (n) b.hidden = !allowed(n); });
   }
   document.addEventListener('click', e => {
-    const g = e.target.closest('[data-go]');
-    if (g) { e.preventDefault(); go(g.dataset.go); return; }
-    if (e.target.closest('[data-more]')) moreMenu();
+    const g = e.target.closest('.pz [data-go]');
+    if (g) { e.preventDefault(); go(g.dataset.go); }
   });
-  function moreMenu() {
-    const tabIds = NAV.filter(allowed).filter(n => n.tab).slice(0, 4).map(n => n.id);
-    const items = NAV.filter(n => allowed(n) && !tabIds.includes(n.id));
-    const s = sheet({ title: 'المزيد', body: `<div class="menu">${items.map(n => `<button data-go="${n.id}">${n.ic}<span>${n.label}</span>${n.soon ? `<span class="soon">${n.soon}</span>` : ''}</button>`).join('')}
-      <a href="/dashboard">${I.dash}<span>لوحة تحكم المتجر</span></a></div>
-      <p class="muted small" style="margin-top:14px">${esc(S.boot?.admin?.name || '')} · ${esc(roleName(S.boot?.admin?.role))}</p>` });
-    $$('[data-go]', s.el).forEach(b => b.addEventListener('click', () => s.close()));
-  }
   const roleName = r => ({ owner: 'المالك', manager: 'مدير', staff: 'موظف' }[r] || '');
 
+  const current = () => { const h = decodeURIComponent(location.hash.slice(1)); return h.startsWith('pos/') ? h.slice(4) : ''; };
   function go(path) {
-    if (location.hash.slice(1) === path) route(); else location.hash = path;
+    if (current() === path) route(); else location.hash = 'pos/' + path;
   }
-  window.addEventListener('hashchange', route);
   let token = 0;
-  function route() {
-    const h = decodeURIComponent(location.hash.slice(1)) || 'home';
+  function route(path) {
+    const h = path || current() || 'home';
+    if (h.startsWith('product/')) { openProduct(h.split('/')[1]); return; }
     const [name, id, sub] = h.split('/');
     const t = ++token;
     while (stack.length) stack[stack.length - 1].close();
     S.onScan = null;
-    $('#topAct').innerHTML = '';
+    $('#pzAct').innerHTML = '';
     const top = TOP[name] || name;
-    $$('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === top));
+    $$('.side [data-pos]').forEach(b => b.classList.toggle('on', b.dataset.pos === top));
     const detail = DETAIL.includes(name);
-    document.documentElement.classList.toggle('full', FULL.has(name));
-    $('#backBtn').hidden = !detail;
-    $('#backBtn').onclick = () => history.length > 1 ? history.back() : go(top);
-    const v = $('#view');
+    const full = FULL.has(name);
+    $('#pos').classList.toggle('full', full);
+    document.documentElement.classList.toggle('pz-full', full);
+    $('#pzClose').hidden = !full;
+    $('#pzBack').hidden = !detail;
+    $('#pzBack').onclick = () => history.length > 1 ? history.back() : go(top);
+    const v = $('#pzView');
     v.innerHTML = '';
     window.scrollTo(0, 0);
-    const views = { home: Home, products: Products, product: Product, purchases: Purchases, purchase: Purchase, suppliers: Suppliers, supplier: Supplier, counts: Counts, count: Count, movements: Movements, labels: Labels, ...VIEWS };
+    const views = { home: Home, purchases: Purchases, purchase: Purchase, suppliers: Suppliers, supplier: Supplier, counts: Counts, count: Count, movements: Movements, labels: Labels, ...VIEWS };
     const fn = views[name] || (S.pinUser?.role === 'cashier' && VIEWS.sell) || Home;
     const n = NAV.find(x => x.id === top);
     if (n && !allowed(n)) {
@@ -220,8 +213,8 @@
     }
     Promise.resolve(fn(v, id, sub, () => t === token)).catch(e => { if (t === token) { v.innerHTML = emptyState(esc(e.message)); } });
   }
-  const setTitle = t => { $('#title').textContent = t; document.title = t + ' | نقطة البيع'; };
-  const topBtn = (html, fn) => { const b = document.createElement('button'); b.className = 'btn sm'; b.innerHTML = html; b.onclick = fn; $('#topAct').appendChild(b); return b; };
+  const setTitle = t => { $('#pzTitle').textContent = t; const tt = document.getElementById('ttl'); if (tt) tt.textContent = 'نقطة البيع'; };
+  const topBtn = (html, fn) => { const b = document.createElement('button'); b.className = 'btn sm'; b.innerHTML = html; b.onclick = fn; $('#pzAct').appendChild(b); return b; };
 
   // ===== المسح =====
   function scan(opts) { return PosScanner.open(opts); }
@@ -232,23 +225,23 @@
   // زر المسح في الأعلى: الصفحة الحالية تقرر ماذا تفعل، وإلا يفتح المنتج
   async function defaultScan(code) {
     const p = await lookup(code);
-    if (p) { go('product/' + p.id); return p.name; }
+    if (p) { openProduct(p.id); return p.name; }
     if (S.can.edit_products) {
-      setTimeout(async () => { if (await confirmBox(`الباركود <b dir="ltr">${esc(code)}</b> غير موجود. تضيف منتجاً جديداً به؟`, 'إضافة منتج')) productForm(null, { barcode: code }); }, 50);
+      setTimeout(async () => { if (await confirmBox(`الباركود <b dir="ltr">${esc(code)}</b> غير موجود. تضيف منتجاً جديداً به؟`, 'إضافة منتج')) openProduct(null, { barcode: code }); }, 50);
       return 'منتج جديد';
     }
     throw new Error('المنتج غير موجود');
   }
-  $('#scanBtn').onclick = () => scan({ title: 'مسح الباركود', continuous: !!S.onScan?.continuous, onCode: c => (S.onScan?.fn || defaultScan)(c) });
-  PosScanner.listenWedge(code => Promise.resolve((S.onScan?.fn || defaultScan)(code)).then(m => m && toast(m, 'ok')).catch(fail));
+  $('#pzScan').onclick = () => scan({ title: 'مسح الباركود', continuous: !!S.onScan?.continuous, onCode: c => (S.onScan?.fn || defaultScan)(c) });
+  PosScanner.listenWedge(code => $('#pos').hidden ? null : Promise.resolve((S.onScan?.fn || defaultScan)(code)).then(m => m && toast(m, 'ok')).catch(fail));
 
   // ===== الرئيسية =====
   async function Home(v, _, __, alive) {
-    setTitle('الرئيسية');
+    setTitle('المخزون');
     v.innerHTML = `<div class="grid">${'<div class="kpi skel" style="height:78px"></div>'.repeat(4)}</div>`;
     const d = await Api.get('overview');
     if (!alive()) return;
-    if (!d.ready) { $('#notReady').hidden = false; v.innerHTML = emptyState('شغّل «تحديث الآن» من لوحة التحكم أولاً.'); return; }
+    if (!d.ready) { $('#pzNotReady').hidden = false; v.innerHTML = emptyState('شغّل «تحديث الآن» من لوحة التحكم أولاً.'); return; }
     const val = d.value;
     v.innerHTML = `
       ${val ? `<div class="grid">
@@ -258,7 +251,7 @@
         <button class="kpi ${d.dues.overdue > 0 ? 'bad' : ''}" data-go="suppliers"><span>ديون الموردين</span><b>${money(d.dues.total)}</b><small>${d.dues.overdue > 0 ? 'متأخر ' + money(d.dues.overdue) : 'د.ك'}</small></button>
       </div>` : ''}
       <div class="grid" style="margin-top:10px">
-        <button class="kpi" data-go="products"><span>المنتجات</span><b>${int(d.products)}</b><small>${int(d.pos_only)} للمحل فقط</small></button>
+        <button class="kpi" data-filter=""><span>المنتجات</span><b>${int(d.products)}</b><small>${int(d.pos_only)} للمحل فقط</small></button>
         <button class="kpi ${d.low ? 'warn' : ''}" data-filter="low"><span>مخزون منخفض</span><b>${int(d.low)}</b><small>منتج</small></button>
         <button class="kpi ${d.out ? 'bad' : ''}" data-filter="out"><span>نفدت الكمية</span><b>${int(d.out)}</b><small>منتج</small></button>
         <button class="kpi" data-go="counts"><span>جرد مفتوح</span><b>${int(d.open_counts)}</b><small>${S.can.purchases ? int(d.draft_purchases) + ' فاتورة شراء مسودة' : ''}</small></button>
@@ -277,8 +270,8 @@
       ${d.recent.length ? `<div class="list">${d.recent.map(moveRow).join('')}</div>` : emptyState('لا توجد حركات بعد.', I.move)}
       <div data-home-extra></div>`;
     for (const h of window.POS.hooks.home) h($('[data-home-extra]', v), d);
-    $$('[data-filter]', v).forEach(b => b.onclick = e => { e.preventDefault(); S.productFilter = b.dataset.filter; go('products'); });
-    $('[data-act="new-product"]', v)?.addEventListener('click', () => productForm());
+    $$('[data-filter]', v).forEach(b => b.onclick = e => { e.preventDefault(); openProducts(b.dataset.filter); });
+    $('[data-act="new-product"]', v)?.addEventListener('click', () => openProduct());
     $('[data-act="new-count"]', v)?.addEventListener('click', newCount);
   }
   const moveRow = m => `<${m.product_id ? `button class="li" data-go="product/${m.product_id}"` : 'div class="li"'}>
@@ -286,7 +279,6 @@
       <div class="end"><b class="${m.change > 0 ? 'pos-plus' : 'neg'}" dir="ltr">${signed(m.change)}</b><small>الرصيد ${int(m.after)}</small></div></${m.product_id ? 'button' : 'div'}>`;
 
   // ===== المنتجات =====
-  const FILTERS = [['', 'الكل'], ['store', 'في المتجر'], ['pos_only', 'المحل فقط'], ['hidden_dash', 'مخفي من اللوحة'], ['low', 'منخفض'], ['out', 'نافد'], ['service', 'خدمات'], ['no_barcode', 'بدون باركود']];
   function qtyPill(p) {
     if (p.is_service) return '<span class="qty-pill svc">خدمة</span>';
     return `<span class="qty-pill ${p.stock === 0 ? 'out' : p.stock <= p.low_stock ? 'low' : ''}">${int(p.stock)}</span>`;
@@ -297,81 +289,12 @@
       <span class="tx"><b>${esc(p.name)}</b><small><span>${money(p.price)} د.ك</span>${p.cost != null ? `<span>تكلفة ${money(p.cost)}</span>` : ''}${pBadges(p)}${p.barcode ? `<span dir="ltr">${esc(p.barcode)}</span>` : ''}</small></span>
       <span class="end">${qtyPill(p)}</span></button>`;
 
-  async function Products(v, _, __, alive) {
-    setTitle('المنتجات');
-    if (S.can.edit_products) topBtn(`${I.plus}<span>منتج</span>`, () => productForm());
-    const filter = S.productFilter || ''; S.productFilter = '';
-    if (filter === 'no_cost') FILTERS.push(['no_cost', 'بدون تكلفة']);
-    v.innerHTML = `<div class="toolbar"><label class="search">${I.search}<input type="search" placeholder="ابحث بالاسم أو الباركود أو SKU" enterkeyhint="search"></label>
-      <button class="ib" data-scan aria-label="مسح">${I.scan}</button></div>
-      <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-      <div class="muted small" data-count style="margin:0 4px 8px"></div><div data-list>${skeleton(6)}</div>`;
-    let page = 1, f = filter, q = '';
-    const list = $('[data-list]', v);
-    async function load(more) {
-      if (!more) { page = 1; list.innerHTML = skeleton(6); }
-      const d = await Api.get('products?' + qs({ q, filter: f, page }));
-      if (!alive()) return;
-      $('[data-count]', v).textContent = `${int(d.total)} منتج`;
-      const html = d.products.map(p => productRow(p)).join('');
-      if (!more) list.innerHTML = d.products.length ? `<div class="list">${html}</div>` : emptyState(q ? 'لا توجد نتائج.' : 'لا توجد منتجات هنا.');
-      else $('.list', list).insertAdjacentHTML('beforeend', html);
-      $('.more', list)?.remove();
-      if (d.page < d.pages) {
-        list.insertAdjacentHTML('beforeend', '<button class="btn o more">تحميل المزيد</button>');
-        $('.more', list).onclick = e => busy(e.target, () => { page++; return load(true); });
-      }
-    }
-    $('input', v).addEventListener('input', debounce(e => { q = e.target.value.trim(); load().catch(fail); }, 300));
-    $$('.chip', v).forEach(c => c.onclick = () => { $$('.chip', v).forEach(x => x.classList.remove('on')); c.classList.add('on'); f = c.dataset.f; load().catch(fail); });
-    $('[data-scan]', v).onclick = () => $('#scanBtn').click();
-    await load();
+  // المنتجات تُدار من صفحة «المنتجات» في لوحة التحكم (نفس المحرر)
+  function openProduct(id, preset) {
+    try { if (preset) sessionStorage.setItem('pe-preset', JSON.stringify(preset)); else sessionStorage.removeItem('pe-preset'); } catch (e) {}
+    location.hash = 'products/' + (id || 'new');
   }
-
-  async function Product(v, id, _, alive) {
-    setTitle('المنتج');
-    v.innerHTML = skeleton(3);
-    const [{ product: p }, h] = await Promise.all([Api.get('products/' + id), Api.get('products/' + id + '/history')]);
-    if (!alive()) return;
-    setTitle(p.name_ar);
-    const sees = 'cost' in p;
-    const margin = sees && p.cost != null && p.selling_price > 0 ? Math.round((p.selling_price - p.cost) / p.selling_price * 100) : null;
-    if (S.can.edit_products) topBtn(`${I.edit}<span>تعديل</span>`, () => productForm(p));
-    v.innerHTML = `
-      <div class="card"><div class="p-head"><span class="th">${p.image ? `<img src="/${esc(p.image)}" alt="">` : esc(p.name_ar.charAt(0))}</span>
-        <div style="min-width:0"><h2>${esc(p.name_ar)}</h2><div class="row small" style="margin-top:4px">${pBadges(p)}${p.is_service ? '<span class="badge b">خدمة بدون مخزون</span>' : ''}${p.sku ? `<span class="muted" dir="ltr">SKU ${esc(p.sku)}</span>` : ''}</div></div></div>
-        <div class="kv" style="margin-top:14px">
-          <div><span>سعر البيع</span><b>${money(p.selling_price)}</b>${p.sale_price != null ? ` <s class="muted small">${money(p.price)}</s>` : ''}</div>
-          ${sees ? `<div><span>متوسط التكلفة</span><b>${p.cost != null ? money(p.cost) : '—'}</b></div>
-          <div><span>هامش الربح</span><b class="${margin == null ? '' : margin < 10 ? 'neg' : 'pos-plus'}">${margin == null ? '—' : margin + '%'}</b></div>` : ''}
-          <div><span>الكمية</span><b>${p.is_service ? '—' : int(p.stock)}</b></div>
-          ${sees && !p.is_service ? `<div><span>قيمة المخزون</span><b>${p.cost != null ? money(p.cost * p.stock) : '—'}</b></div>` : ''}
-          <div><span>تنبيه عند</span><b>${int(p.low_stock_threshold)}</b></div>
-        </div>
-        ${S.can.edit_products && !p.is_service ? `<div class="row" style="margin-top:12px"><button class="btn o sm" data-act="stock">± تعديل الكمية</button><button class="btn o sm" data-act="label">${I.print} ملصق</button>${p.store_url ? `<a class="btn o sm" href="${esc(p.store_url)}" target="_blank">عرض في المتجر ↗</a>` : ''}</div>` : ''}
-      </div>
-      ${S.can.edit_products ? `<div class="card f">
-        ${tgl('is_visible', 'يظهر في المتجر', 'إذا أوقفته: يُباع في المحل فقط ولا يظهر في الموقع والتطبيق، ويبقى محسوباً في المخزون ورأس المال.', p.is_visible)}
-        ${tgl('in_dashboard', 'يظهر في لوحة التحكم', 'إذا أوقفته: يظهر في نقطة البيع فقط ولا يظهر في قائمة منتجات لوحة تحكم المتجر.', p.in_dashboard)}
-      </div>` : ''}
-      <div class="card"><h3>الباركود</h3>${p.barcode ? `<div class="bc-box">${PosBarcode.svg(p.barcode)}</div><div dir="ltr" class="small muted" style="margin-top:6px;text-align:start">${esc(p.barcode)}</div>`
-        : `<p class="muted small">لا يوجد باركود لهذا المنتج.</p>${S.can.edit_products ? '<button class="btn o sm" data-act="gen" style="margin-top:8px">توليد باركود</button>' : ''}`}</div>
-      <div class="chips" style="margin-top:14px"><button class="chip on" data-tab="m">حركة المخزون</button><button class="chip" data-tab="p">سجل السعر والتكلفة</button></div>
-      <div data-tabs></div>`;
-    const renderTab = t => {
-      $('[data-tabs]', v).innerHTML = t === 'm'
-        ? (h.movements.length ? `<div class="list">${h.movements.map(m => moveRow({ ...m, product_id: null, product: m.type_label })).join('')}</div>` : emptyState('لا توجد حركات.', I.move))
-        : (h.prices.length ? `<div class="list">${h.prices.map(l => `<div class="li"><div class="tx"><b>${esc(l.field_label)}</b><small><span>${esc(l.source)}</span><span>${dt(l.at)}</span>${l.admin ? `<span>${esc(l.admin)}</span>` : ''}</small></div><div class="end"><b dir="ltr">${l.old == null ? '—' : money(l.old)} ← ${l.new == null ? '—' : money(l.new)}</b></div></div>`).join('')}</div>` : emptyState('لم يتغير السعر أو التكلفة.', I.tag));
-    };
-    renderTab('m');
-    $$('[data-tab]', v).forEach(c => c.onclick = () => { $$('[data-tab]', v).forEach(x => x.classList.toggle('on', x === c)); renderTab(c.dataset.tab); });
-    $$('.tgl input', v).forEach(inp => inp.onchange = async () => {
-      try { await Api.post(`products/${p.id}/flags`, { [inp.name]: inp.checked }); toast('تم الحفظ', 'ok'); } catch (e) { inp.checked = !inp.checked; fail(e); }
-    });
-    $('[data-act="stock"]', v)?.addEventListener('click', () => stockForm(p));
-    $('[data-act="label"]', v)?.addEventListener('click', () => { S.labelItems = [{ id: p.id, name: p.name_ar, qty: 1, price: p.selling_price }]; go('labels'); });
-    $('[data-act="gen"]', v)?.addEventListener('click', e => busy(e.target, async () => { await Api.post(`products/${p.id}/barcode`); toast('تم توليد الباركود', 'ok'); route(); }).catch(fail));
-  }
+  function openProducts(filter) { try { sessionStorage.setItem('p-filter', filter || ''); } catch (e) {} location.hash = 'products'; }
 
   function stockForm(p) {
     const s = sheet({ title: 'تعديل الكمية — ' + p.name_ar, body: `<form class="f">
@@ -449,7 +372,7 @@
       try {
         const r = await Api.post(isNew ? 'products' : 'products/' + p.id, body);
         s.close(); toast(r.message, 'ok');
-        if (onSaved) onSaved(r.product); else if (isNew) go('product/' + r.product.id); else route();
+        if (onSaved) onSaved(r.product); else openProduct(r.product.id);
       } catch (e) { fieldErrors(form, e); }
     });
     form.onsubmit = e => { e.preventDefault(); save(); };
@@ -885,7 +808,7 @@
       const r = await Api.post('labels', { items: items.map(i => ({ id: i.id, qty: i.qty })) });
       let area = $('#printArea');
       if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
-      area.className = opts.mode === 'a4' ? 'a4' : '';
+      area.className = 'pz' + (opts.mode === 'a4' ? ' a4' : '');
       area.innerHTML = r.labels.flatMap(l => Array(l.qty).fill(label(l, r.store))).join('');
       let pg = $('#pageStyle');
       if (!pg) { pg = document.createElement('style'); pg.id = 'pageStyle'; document.head.appendChild(pg); }
@@ -899,23 +822,16 @@
   }
 
   function Soon(v) {
-    const n = NAV.find(x => x.id === (location.hash.slice(1) || 'home'));
+    const n = NAV.find(x => x.id === (current() || 'home'));
     setTitle(n ? n.label : 'قريباً');
     v.innerHTML = `<div class="card" style="text-align:center;padding:30px 16px">${n ? n.ic : ''}<h3 style="justify-content:center;margin-top:8px">${esc(n ? n.label : '')} — ${esc(n?.soon || 'قريباً')}</h3>
       <p class="muted">هذه الشاشة ضمن المراحل القادمة من نقطة البيع. المرحلة الحالية: المخزون والتكلفة والمشتريات والموردين والجرد.</p></div>`;
   }
 
-  // ===== التشغيل =====
-  $('#themeBtn').onclick = () => {
-    const r = document.documentElement;
-    const dark = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-    r.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('pos-theme', r.dataset.theme); } catch (e) {}
-  };
   // ===== واجهة للملفات الإضافية (pos-money.js, pos-sell.js, pos-more.js) =====
   window.POS = {
     $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData,
-    emptyState, skeleton, NAV, go, route, setTitle, topBtn, scan, lookup, productRow, moveRow, pickProduct, productForm, roleName, buildNav, qtyPill,
+    emptyState, skeleton, NAV, go, route, current, setTitle, topBtn, scan, lookup, productRow, moveRow, pickProduct, productForm, openProduct, stockForm, roleName, buildNav, qtyPill, start,
     view(name, fn, o = {}) { VIEWS[name] = fn; if (o.detail) DETAIL.push(name); if (o.top) TOP[name] = o.top; if (o.full) FULL.add(name); },
     nav(items, after) {
       for (const n of items) {
@@ -924,24 +840,15 @@
         after = n.id;
       }
     },
-    hooks: { home: [], init: [] },
+    hooks: { home: [], init: [], sale: [] },
   };
-  function init() { start().catch(e => { $('#view').innerHTML = emptyState(esc(e.message)); }); }
-  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : setTimeout(init);
   async function start() {
     {
       S.boot = await Api.get('boot');
     }
     S.can = S.boot.can;
-    const st = S.boot.store;
-    $('#brandName').textContent = st.name || 'نقطة البيع';
-    if (st.logo) $('#brandMark').innerHTML = `<img src="/${esc(String(st.logo).replace(/^\//, ''))}" alt="">`;
-    $('#meName').textContent = S.boot.admin.name;
-    $('#meRole').textContent = roleName(S.boot.admin.role);
-    $('#meAv').textContent = (S.boot.admin.name || 'م').trim().charAt(0);
-    $('#notReady').hidden = S.boot.ready;
+    $('#pzNotReady').hidden = S.boot.ready;
     for (const h of window.POS.hooks.init) await h();
     buildNav();
-    route();
   }
 })();

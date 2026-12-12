@@ -32,11 +32,11 @@ class SystemposTest extends TestCase
             ->assertCreated()->json('product');
     }
 
-    public function test_page_requires_admin_and_hides_login_path(): void
+    public function test_old_page_redirects_to_dashboard_and_api_needs_admin(): void
     {
-        $this->get('/systempos')->assertOk()->assertSee('سجّل دخولك')->assertDontSee('systempos.js');
+        $this->get('/systempos')->assertRedirect('/dashboard#pos/sell');
+        $this->getJson(self::API.'/boot')->assertUnauthorized();
         $this->actingAs($this->admin(), 'admin');
-        $this->get('/systempos')->assertOk()->assertSee('SYSTEMPOS/pos.js', false)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->getJson(self::API.'/boot')->assertOk()->assertJsonPath('ready', true)->assertJsonPath('can.see_cost', true);
     }
 

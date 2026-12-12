@@ -1,4 +1,4 @@
-# SYSTEMPOS API — لتطبيق إدارة المتجر (ControlAppAdmin) والويب
+# نقطة البيع API — لتطبيق إدارة المتجر (ControlAppAdmin) ولوحة التحكم
 
 نفس الواجهات تعمل في مكانين بنفس الصلاحيات ونفس البيانات:
 
@@ -174,7 +174,7 @@
 ## ملاحظات لتطبيق الآيفون
 - **المسح:** استخدم الكاميرا (AVFoundation / `mobile_scanner` في Flutter) وأرسل النص إلى `products/lookup` أو `counts/{id}/items` أو أضفه لفاتورة الشراء.
 - **منتج غير موجود بعد المسح:** اعرض «إضافة منتج جديد بهذا الباركود» وافتح نموذج `POST products` مع `barcode` معبأ.
-- **الطباعة:** `POST labels` يعطي البيانات؛ ارسم الباركود (EAN-13 إذا كان 13 رقماً صحيحاً، وإلا Code128) كما في `public/SYSTEMPOS/barcode.js`.
+- **الطباعة:** `POST labels` يعطي البيانات؛ ارسم الباركود (EAN-13 إذا كان 13 رقماً صحيحاً، وإلا Code128) كما في `public/js/pos/barcode.js`.
 
 ---
 
@@ -252,3 +252,34 @@
 | `GET settings` · `PUT settings {...}` | إعدادات نقطة البيع (مفاتيح PosConfig؛ `locked_until` للمالك) |
 
 إشعارات الآيفون الجديدة (APNs): `pos_sale` (كل بيعة، اختياري) و `pos_alert` (خصم كبير، إلغاء، بيع بخسارة، فرق درج).
+
+## المرحلة 4: الطلبات المفتوحة والاستلام والتوصيل والأسعار
+
+### `POST sales` بأنواع إضافية (`kind`)
+| kind | المعنى | ملاحظات |
+|---|---|---|
+| `later` | ادفع/استلم لاحقاً من المحل | العميل إلزامي، `payments` اختياري (دفع جزئي)، `due_date` اختياري |
+| `delivery` | بيع مع توصيل | `delivery: {address*, area, phone, slot, notes}`، `courier_id`، `delivery_fee` (افتراضياً رسوم المندوب) |
+| `reserve` | حجز قطعة بعربون | تُخصم من المخزون + `reserved_qty` |
+| `special` | طلب خاص | البنود تقبل `{name, price, qty}` بدون `variant_id` |
+| `quote` | عرض سعر | بدون عميل إلزامي، بدون مخزون ولا دفع، رقم `QT-xxxxx`، `due_date` = صالح حتى |
+
+أي فاتورة (عادية أو من هذه الأنواع) تقبل `quote_id` ← يُسجَّل التحويل في العرض (`converted_to`) وفي الفاتورة (`converted_from`).
+الفاتورة المفتوحة ترجع: `pickup_status` (waiting|ready|delivered), `pickup_label`, `due_date`, `delivery`, `delivery_fee`, `courier {id,name,phone}`, `left`.
+
+| الطريقة | المسار | الجسم / الرد |
+|---|---|---|
+| GET | `pickups?status=all|waiting|ready&kind=later|reserve|delivery|special|online` | `orders[]` (src pos|online، items، left، courier، late) + `counts {waiting, ready, late, deposits}` |
+| GET | `quotes?q=&page=` | `quotes[]` (valid_until, expired, converted) |
+| POST | `sales/{id}/deposit` | `{payments:[{method, amount}]}` — دفعة/عربون |
+| POST | `sales/{id}/ready` | `{notify}` ← جاهز + واتساب (`wa_link` إن لم يكن الإرسال تلقائياً) |
+| POST | `sales/{id}/deliver` | `{payments[]}` ← تسليم وإتمام (الباقي غير المدفوع آجل) |
+| POST | `pickups/online/{id}/ready` | طلب أونلاين للاستلام من المحل جاهز + واتساب |
+| POST | `pickups/online/{id}/picked` | العميل استلم ← الطلب «مكتمل» (والدفع عند الاستلام مدفوع) |
+| GET | `couriers` | `couriers[] {id, name, phone, fee, is_active, open, to_collect}` |
+| POST | `couriers` (مالك/مدير) | `{id?, name, phone, fee, is_active}` |
+| POST | `prices/preview` / `prices/apply` (مالك/مدير) | `{field: price|pos_price, mode: pct|amount|set|margin|clear, value, round, scope: {category_id, brand_id, q, variant_ids[], on_sale, all}, title}` |
+| GET | `prices/batches` · POST `prices/batches/{id}/undo` | السجل والتراجع |
+| POST | `labels/shelf` | `{items:[{variant_id}]}` ← `labels[] {name, price, compare_at, url, qr (svg)}` |
+
+`GET sell/boot` يرجع أيضاً `couriers` (الفعّالين).

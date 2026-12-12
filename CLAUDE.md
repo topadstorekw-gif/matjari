@@ -15,7 +15,7 @@
   أسئلة المنتج، الاستلام من المحل، نافذة إعلانية، تحديث إجباري/صيانة، إحصاءات التطبيق، شاشة لا يوجد إنترنت، إلغاء الطلب، الإرجاع، الحجز المسبق،
   الحد الأدنى للطلب، مراقبة الموقع)، ثم 0.11.1 (شريط أمازون والتخفيضات بالوسط، العلامات تحت الأقسام، نسبة صورة المنتج، حركة زر السلة)،
   ثم 0.11.2 (خط Cairo، الشعار يملأ مربعه، زر إضافة أصفر أمازون 44).
-- **نقطة البيع SYSTEMPOS:** المراحل 1–3 مكتملة (المخزون، الأرباح والمصاريف، شاشة البيع والكاشير) — التفاصيل في SYSTEMPOS/README.md؛ المراحل 4–8 قيد العمل.
+- **نقطة البيع (SYSTEMPOS سابقاً):** مدموجة داخل لوحة التحكم (`/dashboard#pos/…`، زر «نقطة البيع» في الأعلى). المراحل 1–4 مكتملة — التفاصيل في docs/POS_README.md؛ المراحل 5–8 والطلبات الموحدة في قسم الطلبات قيد العمل (cloudai.md).
 - **المتجر:** آخر دفعة 92c394b (migration 2026_12_25_000001_questions_returns_preorder، اختبارات 80/80 ناجحة).
   **على المالك رفع التحديث والضغط «تحديث الآن»** وإلا لا تعمل الأسئلة/الإرجاع/الحجز المسبق.
 - **قواعد العمل:** الرد بالعربي ببساطة؛ لا APK/IPA إلا بطلب صريح (commit + push فقط)؛ مع كل تحديث مدخل في أول `resources/changelog.json`
@@ -167,14 +167,17 @@
   X-Device-Model X-OS-Version) و present() ← admin orders/{id} ‏order.origin (كامل للمالك والمدير؛ الموظف: platform/channel فقط). قائمة الطلبات: channel_label، فلتر
   ?channel= (android|ios|قناة)، channels (آخر 30 يوماً)، q=IP. اللوحة: بطاقة #orOrigin + #orChannel في dashboard-orders.js. واتساب غالباً بدون Referer ← «مباشر»
   إلا مع ?utm_source=whatsapp. اختبار OrderOriginTest.
-- **نقطة البيع SYSTEMPOS (المراحل 1–3 مكتملة):** الرابط topadstore.com/systempos (Systempos\PageController، صفحة resources/pages/systempos.html،
-  الملفات public/SYSTEMPOS/ pos.js pos.css scanner.js barcode.js + vendor/zxing). الخطة واختيار المالك في docs/POS_PLAN.md، والتقدّم في SYSTEMPOS/README.md،
-  والواجهات للآيفون في SYSTEMPOS/API.md (routes/systempos.php تحت admin/systempos ← /api/admin/systempos و /api/mobile/admin/systempos).
+- **نقطة البيع والمخزون (داخل لوحة التحكم، المراحل 1–4 مكتملة):** القسم #pos في dashboard.html + public/js/dashboard-pos.js (محمّل صغير: القائمة والتوجيه
+  `#pos/<صفحة>/<id>` وتحميل public/css/pos.css و public/js/pos/*.js عند أول فتح فقط). لا توجد صفحة /systempos (تحوّل إلى #pos/sell) ولا مجلد SYSTEMPOS.
+  المنتجات تُدار من صفحة منتجات اللوحة. الخطة docs/POS_PLAN.md، التقدّم docs/POS_README.md، الواجهات docs/POS_API.md
+  (routes/systempos.php تحت admin/systempos ← /api/admin/systempos و /api/mobile/admin/systempos).
   migration systempos_phase1: products.in_dashboard/is_service، product_variants.barcode، جداول pos_* (موردين، مشتريات، دفعات، حركات مخزون، جرد، سجل أسعار).
   App\Services\Systempos\Inventory (log/receive بمتوسط التكلفة/setQty/value). كل تغيير مخزون (طلبات المتجر/التطبيق/اللوحة) يُسجَّل في pos_stock_movements.
   products.is_visible=false = للمحل فقط (210)، in_dashboard=false = لا يظهر في لوحة التحكم (211). اختبار SystemposTest.
   المرحلة 2 (migration systempos_phase2): pos_accounts + pos_ledger (Money)، pos_expenses/categories، order_items.unit_cost، orders.delivery_cost؛ Reports/Export؛
   الإعدادات في Settings «systempos» (PosConfig). المرحلة 3 (systempos_phase3): pos_sales/items/payments، pos_customers، pos_users/sessions (PIN برأس X-POS-User،
-  Middleware PosCashier)، pos_shifts، pos_activity؛ Sales::complete، إيصال /r/{key}. الواجهة: pos.js قابل للتوسيع (window.POS.view/nav/hooks) + pos-money.js
-  pos-sell.js pos-sales.js. Inventory::LATEST = آخر جدول (يُحدَّث مع كل مرحلة جديدة). اختبار SystemposSellTest.
-  **مع كل مرحلة:** حدّث SYSTEMPOS/README.md و API.md و changelog.json.
+  Middleware PosCashier)، pos_shifts، pos_activity؛ Sales::complete، إيصال /r/{key}. الواجهة: js/pos/core.js قابل للتوسيع (window.POS.view/nav/hooks) + money.js
+  sell.js sales.js orders.js. Inventory::LATEST = آخر جدول (يُحدَّث مع كل مرحلة جديدة). اختبار SystemposSellTest.
+  المرحلة 4 (systempos_phase4): pos_sales.due_date/pickup_status/delivery/delivery_fee/courier_id، pos_couriers، product_variants.reserved_qty، orders.pickup_ready_at،
+  pos_price_batches؛ Services\Systempos\Orders + OrderKindsController + PriceController. اختبار SystemposOrdersTest.
+  **مع كل مرحلة:** حدّث docs/POS_README.md و docs/POS_API.md و changelog.json.

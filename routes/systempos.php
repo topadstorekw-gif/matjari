@@ -2,10 +2,10 @@
 
 /*
  * نقطة البيع (SYSTEMPOS) — الواجهات. هذا الملف يُحمَّل من routes/admin.php تحت البادئة systempos، فيعمل على:
- *  - /api/admin/systempos/*         صفحة /systempos على الويب (جلسة المدير + CSRF)
+ *  - /api/admin/systempos/*         نقطة البيع داخل لوحة التحكم (/dashboard#pos، جلسة المدير + CSRF)
  *  - /api/mobile/admin/systempos/*  تطبيق إدارة المتجر على الآيفون (توكن Bearer)
  * نفس الصلاحيات (admin.role) ونفس قاعدة البيانات والمخزون.
- * التوثيق الكامل: SYSTEMPOS/API.md
+ * التوثيق الكامل: docs/POS_API.md
  */
 
 use App\Http\Controllers\Systempos\CashierController as Cashiers;

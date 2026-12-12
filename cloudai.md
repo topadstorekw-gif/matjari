@@ -103,7 +103,12 @@
 - #10 حذف /systempos و public/SYSTEMPOS، تحديث التوثيق و changelog و CLAUDE.md، اختبارات كاملة + فحص المتصفح، commit + push.
 - بعدها: المراحل 5–8 داخل اللوحة.
 
-## آخر نقطة
-كنت أضيف pos_couriers إلى migration المرحلة 4 عندما قوطع العمل (التعديل لم يُكتب، وقاعدة البيانات متوقفة بسبب إعادة تشغيل الحاوية).
-الخطوة التالية: تشغيل MariaDB ← التحقق من migrate:status ← إضافة pos_couriers + courier_id ← مسارات المرحلة 4 ← اختبارات ← commit
-← ثم بدء الدمج في اللوحة (#8).
+## آخر نقطة (محدّث)
+- ✅ خلفية المرحلة 4 + المناديب (pos_couriers) + الدفع الجزئي للاستلام — commit 8172309.
+- ✅ الدمج في اللوحة (#8) + حذف /systempos و public/SYSTEMPOS و SYSTEMPOS/ (التوثيق نُقل إلى docs/POS_README.md و docs/POS_API.md) — commit «دمج نقطة البيع».
+  الملفات: public/js/dashboard-pos.js، public/js/pos/{core,money,sell,sales,orders,scanner,barcode}.js، public/css/pos.css، public/vendor/zxing/.
+  dashboard.js: TITLES.pos، window.DashView، fromHash يتجاهل pos، معالج [data-v] يتجاهل ما داخل .pz.
+- ⏳ التالي (#9): محرر منتجات اللوحة: dash:open لـ #products/new و #products/<id> + preset من sessionStorage 'pe-preset' (barcode) و 'p-filter'؛
+  حقول الباركود/التكلفة/سعر المحل/خدمة + سجل المخزون وتعديل الكمية؛ إظهار منتجات in_dashboard=false (فلتر)؛ ثم الطلبات الموحدة (with_pos=1) وإرسال الفاتورة.
+- ثم المراحل 5–8 داخل اللوحة (js/pos/*.js جديدة لكل مرحلة).
+- اختبار المتصفح: scratchpad/pz.cjs (كل الصفحات، جوال + كمبيوتر) و pzflow.cjs (توصيل مع مندوب) و dchk.cjs (باقي اللوحة).

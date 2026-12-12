@@ -1742,3 +1742,14 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .am-list h4 { margin: 0 0 6px; font-size: 14px; }
 .am-list ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 13px; }
 .am-list li b { color: var(--mut); font-weight: 600; margin-inline-start: 4px; }
+
+/* ===== نقطة البيع والمخزون: مجموعة القائمة وزر الشريط العلوي (باقي التصميم في css/pos.css يُحمَّل عند الفتح) ===== */
+.nav.pos-grp .caret { width: 16px; height: 16px; margin-inline-start: auto; transition: transform .2s; opacity: .7; }
+.nav.pos-grp.open .caret { transform: rotate(180deg); }
+.pos-sub { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px; padding-inline-start: 10px; border-inline-start: 1px solid #2f3b4b; margin-inline-start: 20px; }
+.nav.sub { padding: 8px 10px; font-size: 13px; color: #c3ccd6; }
+.nav.sub svg { width: 16px; height: 16px; }
+.top .pos-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 19px; background: var(--btn); border: 1px solid #fcd200; color: #0f1111; font-weight: 700; white-space: nowrap; flex: none; }
+.top .pos-btn:hover { background: #f7ca00; }
+.top .pos-btn svg { width: 19px; height: 19px; }
+@media (max-width: 700px) { .top .pos-btn { padding: 0; width: 38px; justify-content: center; } .top .pos-btn span { display: none; } }

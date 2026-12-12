@@ -12,7 +12,7 @@
   }).catch(() => {});
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', reviews: 'التقييمات', questions: 'أسئلة المنتجات', returns: 'الإرجاع والاستبدال', appmanage: 'التطبيق: تحكم وإحصاءات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', changelog: 'سجل التحديثات', settings: 'الإعدادات' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', reviews: 'التقييمات', questions: 'أسئلة المنتجات', returns: 'الإرجاع والاستبدال', appmanage: 'التطبيق: تحكم وإحصاءات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', changelog: 'سجل التحديثات', settings: 'الإعدادات', pos: 'نقطة البيع' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); document.documentElement.classList.remove('side-open'); }
   function view(v, el) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
@@ -26,9 +26,10 @@
     history.replaceState(null, '', v === 'home' || v === 'soon' ? location.pathname : '#' + v);
     window.scrollTo(0, 0);
   }
+  window.DashView = view;   // تستخدمه نقطة البيع (dashboard-pos.js)
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-v]');
-    if (b) {
+    if (b && !b.closest('.pz')) {   // عناصر نقطة البيع لها data-v خاص بها
       view(b.dataset.v, b.classList.contains('nav') ? b : null);
       // اختصار لقسم داخل الصفحة (مثل الشحن داخل الإعدادات، والبنر داخل واجهة المتجر)
       if (b.dataset.go) setTimeout(() => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
@@ -391,7 +392,7 @@
   // فتح صفحة مباشرة من الرابط، مثل dashboard.html#categories
   const fromHash = () => {
     const [v, sub] = location.hash.slice(1).split('/');
-    if (!TITLES[v]) return;
+    if (!TITLES[v] || v === 'pos') return;   // روابط #pos/… يتولاها dashboard-pos.js
     if ($(v).hidden) view(v, document.querySelector(`.nav[data-v="${v}"]`));
     // رابط مباشر لعنصر داخل الصفحة، مثل dashboard.html#orders/15
     if (sub) { history.replaceState(null, '', '#' + v + '/' + sub); document.dispatchEvent(new CustomEvent('dash:open', { detail: { view: v, id: sub } })); }

@@ -75,7 +75,7 @@
         ${s.status === 'completed' && P.repeatSale ? '<button class="btn o" data-rep>تكرار الفاتورة</button>' : ''}
         ${s.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button>' : ''}
         ${s.status === 'completed' && P.returnSale ? '<button class="btn o" data-ret>مرتجع</button>' : ''}
-        ${s.status === 'completed' || s.status === 'open' ? '<button class="btn d" data-void>إلغاء الفاتورة</button>' : ''}
+        ${(s.status === 'completed' || s.status === 'open') && s.kind !== 'quote' ? '<button class="btn d" data-void>إلغاء الفاتورة</button>' : ''}
       </div>`;
     $('[data-print]', v)?.addEventListener('click', () => P.printReceipt(s));
     $('[data-wa]', v)?.addEventListener('click', e => busy(e.currentTarget, () => P.sendWa(s.id, s.customer?.phone || null)));
@@ -88,6 +88,7 @@
         try { const r = await Api.post(`sales/${s.id}/void`, formData($('form', sh.el))); toast(r.message, 'ok'); sh.close(); go('sale/' + s.id); } catch (er) { fieldErrors($('form', sh.el), er); }
       });
     });
+    for (const h of P.hooks.sale) h(v, s);   // المرحلة 4: الاستلام والتوصيل وعرض السعر (orders.js)
   }
   function payDebt(s, done) {
     const sh = sheet({ title: 'تحصيل ' + (s.number || ''), body: `<form class="f"><div class="pay-total"><span>المتبقي</span><b>${money(s.due)}</b><small>د.ك</small></div>
