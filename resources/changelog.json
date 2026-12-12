@@ -11,7 +11,7 @@
         "إذا العميل غير موجود يظهر لك خيار «إضافة العميل» مع اسمه"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "c614c5d"
     },
     {
       "id": "store-2026-12-12-purchase-design-paid-unpaid",
