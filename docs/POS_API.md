@@ -301,3 +301,9 @@
 - `counts` POST: `{category_id, blind}` ← جرد مفاجئ (الكمية المتوقعة والفرق مخفية حتى الإغلاق).
 - منتج اللوحة (`admin/products`): `track_serial`, `warranty_months`، والرد فيه `incoming_qty`, `options`.
 - `settings/public.low_stock_max` (1–20، افتراضي 5).
+
+## المرحلة 6: الرقابة (مالك/مدير)
+`GET reports/control?from=&to=` ← `cashiers[] {name, count, total, average, discount, off_total, discounted, refunded, voids, voids_total, profit}`,
+`voids[] {id, number, total, void_reason, voided_at, cashier, voided_by}`, `refunds[]`, `activity[]` (held.delete, return, drawer),
+`discounts[] {number, cashier, list_total, total, off, pct, reason}`, `below[] {… items[{name, price, cost}], loss}`, `totals`.
+التصدير: `&format=csv|pdf&tab=cashiers|voids|discounts|below`.

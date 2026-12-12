@@ -62,7 +62,7 @@
   function bindExport(root, path, params) {
     $$('[data-exp]', root).forEach(b => b.onclick = () => window.open(BASE + path + '?' + qs({ ...params(), format: b.dataset.exp }), '_blank'));
   }
-  P.exportBtns = exportBtns; P.bindExport = bindExport;
+  P.exportBtns = exportBtns; P.bindExport = bindExport; P.rangeBar = rangeBar;
   function bars(values, labels, fmt = money) {
     const max = Math.max(...values.map(Math.abs), 0.001);
     return `<div class="bars">${values.map((v, i) => `<div class="bar" title="${esc(labels[i])}: ${fmt(v)}"><i style="height:${Math.max(2, Math.abs(v) / max * 100)}%" class="${v < 0 ? 'neg' : ''}"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;

@@ -106,6 +106,30 @@ class ReportController extends Base
         return response()->json(['from' => $from, 'to' => $to] + $r->invoices($from, $to, $src, max(1, $request->integer('page', 1))));
     }
 
+    /** GET systempos/reports/control?from=&to=&tab=cashiers|voids|below|discounts (المرحلة 6: 120، 121، 122) */
+    public function control(Request $request, Reports $r): Response
+    {
+        [$from, $to] = $this->range($request, 29);
+        $d = $r->control($from, $to);
+        if ($f = $request->query('format')) {
+            $dt = fn ($v) => $v ? Carbon::parse($v)->tz('Asia/Kuwait')->format('Y-m-d H:i') : '';
+            $sub = "من {$from} إلى {$to}";
+
+            return match ($request->query('tab')) {
+                'voids' => Export::as($f, "voids-{$from}-{$to}", 'الفواتير الملغاة', ['الرقم', 'التاريخ', 'الكاشير', 'ألغاها', 'المبلغ', 'السبب'],
+                    $d['voids']->map(fn ($x) => [$x['number'], $dt($x['voided_at']), $x['cashier'], $x['voided_by'], self::m($x['total']), $x['void_reason']])->all(), [], $sub),
+                'below' => Export::as($f, "below-cost-{$from}-{$to}", 'البيع بأقل من التكلفة', ['الرقم', 'التاريخ', 'الكاشير', 'المنتجات', 'الخسارة'],
+                    array_map(fn ($x) => [$x['number'], $dt($x['at']), $x['cashier'], implode('، ', array_column($x['items'], 'name')), self::m($x['loss'])], $d['below']), [], $sub),
+                'discounts' => Export::as($f, "discounts-{$from}-{$to}", 'البيع بأقل من السعر (الخصومات)', ['الرقم', 'التاريخ', 'الكاشير', 'السعر الأصلي', 'المدفوع', 'الخصم', '%', 'السبب'],
+                    array_map(fn ($x) => [$x['number'], $dt($x['at']), $x['cashier'], self::m($x['list_total']), self::m($x['total']), self::m($x['off']), $x['pct'], $x['reason']], $d['discounts']), [], $sub),
+                default => Export::as($f, "cashiers-{$from}-{$to}", 'مبيعات كل كاشير', ['الكاشير', 'الفواتير', 'المبيعات', 'متوسط الفاتورة', 'الخصومات', 'المرتجع', 'الملغاة', 'الربح'],
+                    $d['cashiers']->map(fn ($x) => [$x['name'], $x['count'], self::m($x['total']), self::m($x['average']), self::m($x['off_total']), self::m($x['refunded']), $x['voids'].' ('.self::m($x['voids_total']).')', self::m($x['profit'])])->all(), [], $sub),
+            };
+        }
+
+        return response()->json(['from' => $from, 'to' => $to] + $d);
+    }
+
     /** GET systempos/reports/day?date=&shift_id= (117 تقرير نهاية اليوم Z) */
     public function day(Request $request, Reports $r): Response
     {

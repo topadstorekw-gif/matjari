@@ -171,6 +171,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::get('reports/breakdown', [Reports::class, 'breakdown']);
         Route::get('reports/invoices', [Reports::class, 'invoices']);
         Route::get('reports/day', [Reports::class, 'day']);
+        Route::get('reports/control', [Reports::class, 'control']);
         Route::get('reports/cashflow', [Reports::class, 'cashflow']);
         Route::get('reports/capital', [Reports::class, 'capital']);
         Route::get('reports/ledger-export', [Reports::class, 'ledgerExport']);

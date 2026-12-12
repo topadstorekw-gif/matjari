@@ -421,6 +421,68 @@ class Reports
         ];
     }
 
+    /**
+     * تقارير الرقابة (المرحلة 6): مبيعات كل كاشير (120)، الفواتير الملغاة والمعدّلة (121)، البيع بأقل من السعر والخصومات (122).
+     */
+    public function control(string $from, string $to): array
+    {
+        [$a, $b] = self::utc($from, $to);
+        $who = 'COALESCE(u.name, ad.name, \'—\')';
+        $base = fn () => DB::table('pos_sales as s')->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as ad', 'ad.id', '=', 's.admin_id');
+        $done = $base()->where('s.status', 'completed')->where('s.kind', '!=', 'quote')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
+        $cashiers = (clone $done)->groupBy('s.pos_user_id', 's.admin_id')
+            ->selectRaw("s.pos_user_id, s.admin_id, MAX({$who}) as name, COUNT(*) as n, SUM(s.total) as total, SUM(s.discount) as discount, SUM(s.refunded) as refunded,
+                SUM(s.total - s.refunded - s.cost_total) as profit, SUM(CASE WHEN s.discount > 0 THEN 1 ELSE 0 END) as discounted")
+            ->orderByDesc('total')->get();
+        $voidQ = $base()->leftJoin('admins as vb', 'vb.id', '=', 's.voided_by')->where('s.status', 'void')->where('s.voided_at', '>=', $a)->where('s.voided_at', '<', $b);
+        $voidBy = (clone $voidQ)->groupBy('s.pos_user_id', 's.admin_id')->selectRaw('s.pos_user_id, s.admin_id, COUNT(*) as n, SUM(s.total) as t')->get();
+        $voids = (clone $voidQ)->orderByDesc('s.voided_at')->limit(200)
+            ->get(['s.id', 's.number', 's.total', 's.void_reason', 's.voided_at', 's.customer_name', DB::raw("{$who} as cashier"), 'vb.name as voided_by']);
+        $refunds = (clone $done)->where('s.refunded', '>', 0)->orderByDesc('s.completed_at')->limit(200)
+            ->get(['s.id', 's.number', 's.total', 's.refunded', 's.completed_at', DB::raw("{$who} as cashier")]);
+        $acts = DB::table('pos_activity as x')->leftJoin('pos_users as u', 'u.id', '=', 'x.pos_user_id')->leftJoin('admins as ad', 'ad.id', '=', 'x.admin_id')
+            ->whereIn('x.action', ['held.delete', 'return', 'drawer'])->where('x.created_at', '>=', $a)->where('x.created_at', '<', $b)
+            ->orderByDesc('x.id')->limit(200)->get(['x.id', 'x.action', 'x.details', 'x.created_at', 'x.ref_id', DB::raw("{$who} as cashier")])
+            ->map(fn ($r) => ['id' => $r->id, 'action' => $r->action, 'label' => ['held.delete' => 'حذف فاتورة معلّقة', 'return' => 'مرتجع', 'drawer' => 'فتح الدرج'][$r->action],
+                'details' => json_decode((string) $r->details, true) ?: [], 'at' => $r->created_at, 'ref_id' => $r->ref_id, 'cashier' => $r->cashier]);
+        $below = [];
+        $disc = [];
+        foreach ((clone $done)->where(fn ($w) => $w->where('s.discount', '>', 0)->orWhere('s.meta', 'like', '%"below_cost":[{%')->orWhereRaw('s.total < CAST(JSON_UNQUOTE(JSON_EXTRACT(s.meta, \'$.list_total\')) AS DECIMAL(12,3)) - 0.0005'))
+            ->orderByDesc('s.completed_at')->limit(500)
+            ->get(['s.id', 's.number', 's.total', 's.discount', 's.discount_reason', 's.cost_total', 's.meta', 's.completed_at', DB::raw("{$who} as cashier")]) as $r) {
+            $m = json_decode((string) $r->meta, true) ?: [];
+            $list = (float) ($m['list_total'] ?? $r->total);
+            $row = ['id' => $r->id, 'number' => $r->number, 'cashier' => $r->cashier, 'at' => $r->completed_at, 'total' => (float) $r->total, 'list_total' => round($list, 3),
+                'off' => round(max(0, $list - (float) $r->total), 3), 'pct' => $list > 0 ? round(max(0, $list - (float) $r->total) / $list * 100, 1) : 0, 'reason' => $r->discount_reason];
+            if (! empty($m['below_cost'])) {
+                $below[] = $row + ['items' => $m['below_cost'], 'loss' => round(array_sum(array_map(fn ($i) => max(0, ($i['cost'] ?? 0) - ($i['price'] ?? 0)), $m['below_cost'])), 3)];
+            }
+            if ($row['off'] > 0) {
+                $disc[] = $row;
+            }
+        }
+        $vb = $voidBy->keyBy(fn ($r) => $r->pos_user_id.'-'.$r->admin_id);
+        $rows = $cashiers->map(function ($c) use ($vb, $disc) {
+            $v = $vb[$c->pos_user_id.'-'.$c->admin_id] ?? null;
+
+            return ['pos_user_id' => $c->pos_user_id, 'admin_id' => $c->admin_id, 'name' => $c->name, 'count' => (int) $c->n, 'total' => round((float) $c->total, 3),
+                'average' => $c->n ? round((float) $c->total / $c->n, 3) : 0, 'discount' => round((float) $c->discount, 3), 'discounted' => (int) $c->discounted,
+                'refunded' => round((float) $c->refunded, 3), 'profit' => round((float) $c->profit, 3), 'voids' => (int) ($v->n ?? 0), 'voids_total' => round((float) ($v->t ?? 0), 3),
+                'off_total' => round(array_sum(array_map(fn ($d) => $d['cashier'] === $c->name ? $d['off'] : 0, $disc)), 3)];
+        })->values();
+
+        return [
+            'cashiers' => $rows,
+            'voids' => $voids->map(fn ($r) => (array) $r + ['total' => (float) $r->total])->values(),
+            'refunds' => $refunds,
+            'activity' => $acts,
+            'below' => $below,
+            'discounts' => $disc,
+            'totals' => ['voids' => $voids->count(), 'voids_total' => round($voids->sum('total'), 3), 'below' => count($below), 'below_loss' => round(array_sum(array_column($below, 'loss')), 3),
+                'discounts' => count($disc), 'off' => round(array_sum(array_column($disc, 'off')), 3), 'refunded' => round($refunds->sum('refunded'), 3)],
+        ];
+    }
+
     /** نص التقرير اليومي لواتساب (118) */
     public function dailyText(string $date): string
     {
