@@ -10,7 +10,7 @@
         "نافذة «تحرير سريع» في المنتجات فيها خانة رمز المنتج SKU — تعدّله بدون فتح التحرير الكامل"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "9cf1cde"
     },
     {
       "id": "store-2026-12-12-serials-force-cleanup",
