@@ -20,6 +20,7 @@
   };
   let canEdit = true, cats = [], brands = [], refsLoaded = false;
   let posReady = null, listPromise = null, seesCost = false;   // نقطة البيع مفعّلة (من استجابة القائمة)
+  let costSum = null;   // ملخص فلتر «فيها تكلفة»
 
   // ===== تحميل الأقسام والعلامات (للفلاتر والمحرر) =====
   async function loadRefs(force) {
@@ -54,7 +55,7 @@
     try {
       const r = await Api.get('admin/products?' + qs);
       if (token !== listToken) return;
-      rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true;
+      rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true; costSum = r.cost_summary || null;
       setPos(!!r.pos); seesCost = !!r.sees_cost;
       renderList();
       msg('');
@@ -79,7 +80,7 @@
             <button type="button" class="pname" data-act="edit">${esc(p.name)}</button>
             <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_service ? '<span class="ptag">خدمة</span>' : ''}</small>
           </div>
-          <div class="pprice"><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}</div>
+          <div class="pprice"><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}${seesCost && !p.is_service ? (p.cost > 0 ? `<small class="pcost">تكلفة ${kwd(p.cost)}</small>` : '<small class="pcost none">بدون تكلفة</small>') : ''}</div>
           <span class="pstock ${st}">${p.stock === 0 ? 'نفد' : p.stock}${st === 'low' ? ' · منخفض' : ''}</span>
           <div class="cact">
             <button type="button" class="tg${p.is_visible ? ' on' : ''}" role="switch" aria-checked="${p.is_visible}" data-act="visible" aria-label="إظهار ${esc(p.name)} في المتجر"${canEdit ? '' : ' disabled'}></button>
@@ -93,7 +94,7 @@
     }).join('');
     $('pEmpty').hidden = rows.length > 0;
     $('pEmpty').innerHTML = filtered() ? '<b>لا توجد منتجات مطابقة</b><p>غيّر البحث أو الفلاتر.</p>' : '<b>لا توجد منتجات بعد</b><p>اضغط «منتج جديد» لإضافة أول منتج.</p>';
-    $('pSum').textContent = total ? `${word(total)}${pages > 1 ? ` · صفحة ${page} من ${pages}` : ''}` : '';
+    $('pSum').innerHTML = total ? `${word(total)}${pages > 1 ? ` · صفحة ${page} من ${pages}` : ''}${costSum ? ` · ${costSum.units} قطعة · بالتكلفة <b>${kwd(costSum.cost_value)}</b> · بسعر البيع <b>${kwd(costSum.retail_value)}</b>` : ''}` : '';
     $('pPager').innerHTML = pages > 1 ? `
       <button type="button" class="btn o" data-page="${page - 1}"${page <= 1 ? ' disabled' : ''}>‹ السابق</button>
       <span>${page} / ${pages}</span>

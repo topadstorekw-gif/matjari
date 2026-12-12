@@ -160,6 +160,19 @@ class SystemposTest extends TestCase
         $this->assertSame(5, (int) DB::table('product_variants')->where('id', $p['variant_id'])->value('stock_qty'));
     }
 
+    public function test_products_filter_has_cost_with_summary(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $this->product(['in_dashboard' => true]);   // 5 × تكلفة 4، سعر 10
+        $this->product(['name_ar' => 'بدون تكلفة', 'cost' => null, 'in_dashboard' => true]);
+        $r = $this->getJson('/api/admin/products?filter=has_cost')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.cost', 4);
+        $this->assertEquals(['units' => 5, 'cost_value' => 20, 'retail_value' => 50], $r->json('cost_summary'));
+        $this->getJson('/api/admin/products?filter=no_cost')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('cost_summary', null);
+        // الموظف لا يرى ملخص التكلفة
+        $this->actingAs($this->admin('staff'), 'admin');
+        $this->getJson('/api/admin/products?filter=has_cost')->assertOk()->assertJsonPath('cost_summary', null);
+    }
+
     public function test_stock_counts_removed(): void
     {
         $this->actingAs($this->admin(), 'admin');

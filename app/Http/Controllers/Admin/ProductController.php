@@ -55,11 +55,16 @@ class ProductController extends Controller
             'hidden_dash' => $base->where('p.in_dashboard', false),
             'service' => $base->where('p.is_service', true),
             'no_cost' => $base->where('p.is_service', false)->whereNull('v.cost'),
+            'has_cost' => $base->where('p.is_service', false)->whereNotNull('v.cost')->where('v.cost', '>', 0),
             'no_barcode' => $base->where(fn ($x) => $x->whereNull('v.barcode')->orWhere('v.barcode', '')),
             default => null,
         };
 
         $total = (clone $base)->count();
+        // ملخص فلتر «فيها تكلفة» (لمن يرى التكلفة): القطع وقيمتها بالتكلفة وبسعر البيع
+        $costSum = $filter === 'has_cost' && $this->seesCost($request)
+            ? (clone $base)->selectRaw('COALESCE(SUM(v.stock_qty),0) as units, COALESCE(SUM(v.stock_qty * v.cost),0) as cost_value, COALESCE(SUM(v.stock_qty * v.price),0) as retail_value')->first()
+            : null;
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
@@ -79,6 +84,7 @@ class ProductController extends Controller
             ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])
               + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost,
+            'cost_summary' => $costSum ? ['units' => (int) $costSum->units, 'cost_value' => round((float) $costSum->cost_value, 3), 'retail_value' => round((float) $costSum->retail_value, 3)] : null,
         ]);
     }
 

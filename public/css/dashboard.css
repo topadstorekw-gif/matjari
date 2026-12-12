@@ -1789,3 +1789,5 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .qe-profit.ok b:first-of-type { color: #067d62; } .qe-profit.low b:first-of-type { color: #b7791f; } .qe-profit.neg b:first-of-type { color: var(--r); }
 .qe-profit .qe-sep { margin-inline-start: auto; } .qe-profit .qe-sep b { font-size: 14px; }
 @media (max-width: 480px) { .qedit .qe-grid { grid-template-columns: 1fr; } }
+.pprice .pcost { font-size: 11.5px; color: #067d62; font-weight: 700; white-space: nowrap; }
+.pprice .pcost.none { color: #b45309; font-weight: 600; }
