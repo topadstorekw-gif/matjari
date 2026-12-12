@@ -692,3 +692,22 @@ html.pz-full { overflow: hidden; }
 .pz .sell-tools .btn:hover { filter: brightness(1.07); }
 .pz .sell-tools .btn:active { transform: scale(.97); }
 .pz .sell-tools .badge { background: #fff; color: #dc2626; }
+/* نافذة العميل: بحث مباشر + إضافة */
+.pz .cs { display: grid; gap: 12px; }
+.pz .cs-search { display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 2px solid #93c5fd; border-radius: 14px; background: #fff; }
+.pz .cs-search:focus-within { border-color: #2563eb; box-shadow: 0 0 0 4px #dbeafe; }
+.pz .cs-search svg { width: 20px; height: 20px; color: #2563eb; flex: none; }
+.pz .cs-search input { flex: 1; border: 0; outline: 0; padding: 14px 0; font-size: 17px; background: transparent; min-width: 0; }
+.pz .cs-tip { color: var(--mut); text-align: center; padding: 18px 8px; font-size: 14px; margin: 0; }
+.pz .cs-list { display: grid; gap: 8px; }
+.pz .cs-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; text-align: start; width: 100%; cursor: pointer; }
+.pz .cs-row:hover { border-color: var(--g); background: #f0fdf4; }
+.pz .cs-row .cu-av, .pz .cs-new-h svg { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--g); color: #fff; font-weight: 800; flex: none; }
+.pz .cs-tx { flex: 1; min-width: 0; display: grid; }
+.pz .cs-tx b { font-size: 15px; } .pz .cs-tx small { color: var(--mut); text-align: end; }
+.pz .cs-pick { padding: 6px 12px; border-radius: 999px; background: var(--g); color: #fff; font-size: 12.5px; font-weight: 700; flex: none; }
+.pz .cs-new { display: grid; gap: 10px; padding: 14px; border: 1.5px dashed #93c5fd; background: #eff6ff; border-radius: 14px; }
+.pz .cs-new-h { display: flex; align-items: center; gap: 10px; }
+.pz .cs-new-h svg { background: #2563eb; padding: 9px; box-sizing: border-box; }
+.pz .cs-new-h span { display: grid; } .pz .cs-new-h b { color: #1e3a8a; } .pz .cs-new-h small { color: #64748b; }
+.pz .cs-new .btn { background: #2563eb; border-color: #2563eb; color: #fff; width: 100%; }

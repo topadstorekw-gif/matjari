@@ -341,40 +341,57 @@
   // ===== العميل من رقم الجوال (190، 36) =====
   function customerSheet(onDone) {
     const t = tab();
-    const s = sheet({ title: 'العميل', body: `<form class="f">
-      ${fl('رقم الجوال', `<input name="phone" type="tel" inputmode="tel" dir="ltr" value="${esc(t.customer?.phone ? '+' + t.customer.phone : '')}" placeholder="50000000">`, '8 أرقام للكويت، أو الرقم الدولي كاملاً')}
-      <div data-info></div>
-      ${fl('الاسم', `<input name="name" maxlength="150" value="${esc(t.customer?.name || '')}">`)}
-    </form>`, foot: `${t.customer ? '<button class="btn o" data-rm>إزالة العميل</button>' : ''}<button class="btn" data-ok>تم</button>` });
-    const f = $('form', s.el), info = $('[data-info]', f);
-    let prof = null;
+    const s = sheet({ title: 'العميل', body: `<div class="cs">
+      <label class="cs-search">${I.search}<input name="q" type="search" inputmode="tel" autocomplete="off" placeholder="اكتب رقم الجوال…" value="${esc(t.customer?.phone ? t.customer.phone.replace(/^965/, '') : '')}"></label>
+      <div data-res class="cs-res"><p class="cs-tip">ابدأ بكتابة رقم الجوال — النتائج تظهر مباشرة</p></div>
+    </div>`, foot: `${t.customer ? '<button class="btn o" data-rm>إزالة العميل</button>' : ''}<button class="btn o" data-x>إغلاق</button>` });
+    const box = $('.cs', s.el), q = $('[name=q]', box), res = $('[data-res]', box);
+    const done = c => { t.customer = { phone: c.phone, name: c.name || '', id: c.id || null, due: c.due || 0 }; save(); renderCart(); s.close(); onDone && onDone(); };
+    const fullPhone = d => d.length === 8 ? '965' + d : d.replace(/^00/, '');
+    const row = c => `<button type="button" class="cs-row" data-id="${c.id}"><span class="cu-av">${esc((c.name || 'ع').trim().charAt(0))}</span>
+      <span class="cs-tx"><b>${esc(c.name || 'عميل')}</b><small dir="ltr">+${esc(c.phone)}</small></span>
+      ${c.due > 0 ? `<span class="badge r">عليه ${money(c.due)}</span>` : c.count ? `<span class="badge">${int(c.count)} فاتورة</span>` : ''}<span class="cs-pick">اختيار</span></button>`;
+    const addForm = d => `<div class="cs-new"><div class="cs-new-h">${X.user}<span><b>العميل غير موجود</b><small>أضفه الآن برقم <span dir="ltr">+${esc(fullPhone(d))}</span></small></span></div>
+      ${fl('اسم العميل', '<input name="nm" maxlength="150" placeholder="اختياري">')}
+      <button type="button" class="btn" data-new>＋ إضافة العميل</button></div>`;
+    let seq = 0, list = [];
     const look = debounce(async () => {
-      const d = f.phone.value.replace(/\D/g, '');
-      if (d.length < 8) { info.innerHTML = ''; return; }
+      const v = q.value.trim(), d = v.replace(/\D/g, ''), my = ++seq;
+      if (v.length < 2 && d.length < 3) { res.innerHTML = '<p class="cs-tip">ابدأ بكتابة رقم الجوال — النتائج تظهر مباشرة</p>'; return; }
+      res.innerHTML = '<p class="cs-tip">جاري البحث…</p>';
       try {
-        const r = await Api.get('customers/lookup?' + qs({ phone: f.phone.value }));
-        if (r.customer) {
-          prof = r.customer;
-          if (!f.name.value) f.name.value = prof.name || '';
-          info.innerHTML = `<div class="card mini"><b>${esc(prof.name || 'عميل')}</b>
-            <div class="kv"><div><span>مشتريات المحل</span><b>${int(prof.pos.count)} · ${money(prof.pos.total)}</b></div>
-            ${prof.due > 0 ? `<div><span>عليه آجل</span><b class="neg">${money(prof.due)}</b></div>` : ''}</div>
-            ${prof.notes ? `<p class="small muted">${esc(prof.notes)}</p>` : ''}</div>`;
-        } else { prof = null; info.innerHTML = '<p class="small muted">عميل جديد — سيُحفظ مع الفاتورة.</p>'; }
-      } catch (e) { info.innerHTML = ''; }
-    }, 300);
-    f.phone.oninput = look;
-    if (f.phone.value) look();
-    $('[data-rm]', s.el)?.addEventListener('click', () => { t.customer = null; save(); renderCart(); s.close(); });
-    $('[data-ok]', s.el).onclick = () => {
-      const d = f.phone.value.replace(/\D/g, '');
-      if (!d) { t.customer = null; save(); renderCart(); s.close(); onDone && onDone(); return; }
-      if (d.length < 8) return fieldErrors(f, { fields: { phone: ['رقم غير صحيح.'] }, message: 'رقم الجوال غير صحيح.' });
-      const phone = d.length === 8 ? '965' + d : d.replace(/^00/, '');
-      t.customer = { phone, name: f.name.value.trim() || prof?.name || '', id: prof?.id || null, due: prof?.due || 0 };
-      save(); renderCart(); s.close(); onDone && onDone();
+        const r = await Api.get('customers?' + qs({ q: /^\+?[\d\s]+$/.test(v) ? d : v }));
+        if (my !== seq) return;
+        list = r.customers.slice(0, 8);
+        const exact = d.length >= 8 && list.some(c => c.phone === fullPhone(d) || c.phone.endsWith(d));
+        res.innerHTML = (list.length ? `<div class="cs-list">${list.map(row).join('')}</div>` : '')
+          + (d.length >= 8 && !exact ? addForm(d)
+            : !list.length ? `<p class="cs-tip">لا يوجد عميل — ${d.length ? 'أكمل رقم الجوال (8 أرقام) لإضافته' : 'ابحث برقم الجوال لإضافة عميل جديد'}</p>` : '');
+        $$('.cs-row', res).forEach(b => b.onclick = () => done(list.find(c => c.id === +b.dataset.id)));
+        const nb = $('[data-new]', res);
+        if (nb) {
+          const nm = $('[name=nm]', res);
+          nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nb.click(); } };
+          nb.onclick = () => busy(nb, async () => {
+            try {
+              const r2 = await Api.post('customers', { phone: fullPhone(d), name: nm.value.trim() || undefined });
+              toast('تمت إضافة العميل'); done({ ...r2.customer, phone: r2.customer.phone || fullPhone(d) });
+            } catch (e) { fail(e); }
+          });
+        }
+      } catch (e) { if (my === seq) res.innerHTML = ''; }
+    }, 250);
+    q.oninput = look;
+    q.onkeydown = e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (list.length === 1) return done(list[0]);
+      const nm = $('[name=nm]', res); if (nm) nm.focus();
     };
-    f.onsubmit = e => { e.preventDefault(); $('[data-ok]', s.el).click(); };
+    if (q.value) look();
+    setTimeout(() => q.focus(), 50);
+    $('[data-rm]', s.el)?.addEventListener('click', () => { t.customer = null; save(); renderCart(); s.close(); });
+    $('[data-x]', s.el).onclick = () => s.close();
   }
 
   // ===== تعليق الفاتورة واسترجاعها (31) =====
