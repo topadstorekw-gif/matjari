@@ -221,6 +221,13 @@ class SystemposSellTest extends TestCase
         $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'stock_qty' => -1])->assertStatus(422);
         // بدون خصم يُمسح سعر الخصم
         $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'sale_price' => '', 'cost' => 5, 'stock_qty' => 3])->assertOk()->assertJsonPath('product.sale_price', null);
+        // SKU من التحرير السريع: يتغير، والفارغ يبقيه، والمكرر/الرموز الغريبة مرفوضة
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'stock_qty' => 3, 'sku' => 'QE-SKU_1'])->assertOk()->assertJsonPath('product.sku', 'QE-SKU_1');
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'stock_qty' => 3, 'sku' => ''])->assertOk()->assertJsonPath('product.sku', 'QE-SKU_1');
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'stock_qty' => 3, 'sku' => 'سكو 1'])->assertStatus(422);
+        $other = DB::table('product_variants')->insertGetId(['product_id' => $pid, 'sku' => 'TAKEN-1', 'price' => 1, 'stock_qty' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'stock_qty' => 3, 'sku' => 'TAKEN-1'])->assertStatus(422);
+        DB::table('product_variants')->where('id', $other)->delete();
         // الموظف لا يعدّل المنتجات
         $this->actingAs($this->admin('staff'), 'admin');
         $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 1, 'stock_qty' => 3])->assertForbidden();

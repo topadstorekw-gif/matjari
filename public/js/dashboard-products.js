@@ -84,7 +84,7 @@
           <div class="cact">
             <button type="button" class="tg${p.is_visible ? ' on' : ''}" role="switch" aria-checked="${p.is_visible}" data-act="visible" aria-label="إظهار ${esc(p.name)} في المتجر"${canEdit ? '' : ' disabled'}></button>
             <a class="cbtn" href="/p/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" aria-label="عرض ${esc(p.name)} في المتجر" title="عرض في المتجر">${ICON.view}</a>
-            ${canEdit ? `<button type="button" class="cbtn" data-act="quick" aria-label="تحرير سريع: ${esc(p.name)}" title="تحرير سريع (السعر والتكلفة والكمية)">${ICON.edit}</button>
+            ${canEdit ? `<button type="button" class="cbtn" data-act="quick" aria-label="تحرير سريع: ${esc(p.name)}" title="تحرير سريع (السعر والتكلفة والكمية وSKU)">${ICON.edit}</button>
             <button type="button" class="cbtn" data-act="dup" aria-label="نسخ ${esc(p.name)}" title="نسخ">${ICON.copy}</button>
             <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(p.name)}" title="حذف">${ICON.del}</button>` : ''}
           </div>
@@ -199,6 +199,7 @@
           <div class="fld"><label for="qePrice">سعر البيع (د.ك)</label><input class="fi ltr" id="qePrice" type="number" inputmode="decimal" min="0" step="0.001" value="${price ?? ''}" required><small class="hint">نفس السعر في المتجر والمحل</small></div>
           <div class="fld"><label for="qeSale">سعر الخصم <span class="opt">(اختياري)</span></label><input class="fi ltr" id="qeSale" type="number" inputmode="decimal" min="0" step="0.001" value="${salePrice}" placeholder="بدون خصم"></div>
           ${seesCost ? `<div class="fld"><label for="qeCost">سعر التكلفة (د.ك)</label><input class="fi ltr" id="qeCost" type="number" inputmode="decimal" min="0" step="0.001" value="${p.cost ?? ''}" placeholder="0.000"></div>` : ''}
+          <div class="fld"><label for="qeSku">رمز المنتج SKU</label><input class="fi ltr" id="qeSku" maxlength="60" autocomplete="off" spellcheck="false" value="${esc(p.sku || '')}" placeholder="مثال: IPH15-128-BLK"><small class="hint">أحرف إنجليزية وأرقام و . _ - فقط</small></div>
           <div class="fld"><label for="qeQty">الكمية المتوفرة</label><div class="qe-qty"><button type="button" class="btn o" data-q="-1" aria-label="إنقاص">−</button><input class="fi ltr" id="qeQty" type="number" inputmode="numeric" min="0" step="1" value="${p.stock}"><button type="button" class="btn o" data-q="1" aria-label="زيادة">+</button></div></div>
         </div>
         ${seesCost ? '<div class="qe-profit" id="qeProfit"></div>' : ''}
@@ -222,7 +223,8 @@
     f.onsubmit = async e => {
       e.preventDefault();
       const m = v('qeMsg'), btn = f.querySelector('[type=submit]');
-      const body = { price: n('qePrice'), sale_price: n('qeSale'), stock_qty: n('qeQty') };
+      const body = { price: n('qePrice'), sale_price: n('qeSale'), stock_qty: n('qeQty'), sku: v('qeSku').value.trim() };
+      if (body.sku && !/^[A-Za-z0-9._-]+$/.test(body.sku)) { m.textContent = 'رمز SKU يقبل أحرفاً إنجليزية وأرقاماً و . _ - فقط.'; m.className = 'save-msg err'; return v('qeSku').focus(); }
       if (seesCost) body.cost = n('qeCost');
       if (body.price == null) { m.textContent = 'اكتب سعر البيع.'; m.className = 'save-msg err'; return v('qePrice').focus(); }
       if (body.stock_qty == null || body.stock_qty < 0 || !Number.isInteger(body.stock_qty)) { m.textContent = 'اكتب الكمية (رقم صحيح).'; m.className = 'save-msg err'; return v('qeQty').focus(); }
@@ -231,7 +233,7 @@
       try {
         const r = await Api.patch(`admin/products/${p.id}/quick`, body);
         const x = r.product, onSale = x.sale_price != null && x.sale_price !== '';
-        Object.assign(p, { price: onSale ? Number(x.sale_price) : Number(x.price), compare_at_price: onSale ? Number(x.price) : null, stock: x.stock_qty, cost: x.cost });
+        Object.assign(p, { price: onSale ? Number(x.sale_price) : Number(x.price), compare_at_price: onSale ? Number(x.price) : null, stock: x.stock_qty, cost: x.cost, sku: x.sku ?? p.sku });
         renderList(); qDlg.close(); msg('✓ تم حفظ «' + p.name + '»', 'ok');
       } catch (err) { m.textContent = err.message; m.className = 'save-msg err'; }
       finally { btn.disabled = false; }

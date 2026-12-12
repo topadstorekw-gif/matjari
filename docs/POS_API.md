@@ -240,7 +240,7 @@
 
 - `sales` بنود: `serials[]` (إلزامي بعدد الكمية للمنتج `track_serial`) — الرد فيه `serials` و `warranty_until` لكل سطر.
 - منتج اللوحة (`admin/products`): `track_serial`, `warranty_months`، والرد فيه `incoming_qty`, `options`. القائمة فيها `cost` و`sees_cost` للمالك/المدير.
-- `PATCH admin/products/{id}/quick {price, sale_price?, cost?, stock_qty}` (مالك/مدير) — التحرير السريع؛ يسجّل حركة المخزون وسجل السعر. **لا يوجد سعر محل منفصل**: سعر البيع في المحل = سعر المتجر.
+- `PATCH admin/products/{id}/quick {price, sale_price?, cost?, stock_qty, sku?}` (مالك/مدير) — التحرير السريع؛ يسجّل حركة المخزون وسجل السعر. `sku` (أحرف إنجليزية وأرقام و . _ -، فريد؛ الفارغ يبقي الحالي). **لا يوجد سعر محل منفصل**: سعر البيع في المحل = سعر المتجر.
 - `settings/public.low_stock_max` (1–20، افتراضي 5).
 
 ## المرحلة 6: الرقابة (مالك/مدير)

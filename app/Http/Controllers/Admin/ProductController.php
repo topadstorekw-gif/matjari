@@ -124,7 +124,8 @@ class ProductController extends Controller
     public function quick(Request $request, int $id): JsonResponse
     {
         DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
-        foreach (['sale_price', 'cost'] as $k) {
+        $request->merge(['sku' => trim((string) $request->input('sku'))]);
+        foreach (['sale_price', 'cost', 'sku'] as $k) {
             if ($request->has($k) && $request->input($k) === '') {
                 $request->merge([$k => null]);
             }
@@ -134,22 +135,28 @@ class ProductController extends Controller
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
             'stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'sku' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
         ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []), [
             'price.required' => 'اكتب سعر البيع.', 'price.numeric' => 'سعر البيع يجب أن يكون رقماً.',
             'sale_price.lt' => 'سعر الخصم يجب أن يكون أقل من السعر.',
             'stock_qty.required' => 'اكتب الكمية.', 'stock_qty.integer' => 'الكمية رقم صحيح بدون كسور.', 'stock_qty.min' => 'الكمية لا تقل عن صفر.',
             'cost.numeric' => 'التكلفة يجب أن تكون رقماً.',
+            'sku.regex' => 'رمز SKU يقبل أحرفاً إنجليزية وأرقاماً و . _ - فقط.', 'sku.max' => 'رمز SKU طويل جداً.',
         ]);
         $vid = DB::table('product_variants')->where('product_id', $id)->min('id') ?? abort(422, 'المنتج بدون سعر — افتح التحرير الكامل.');
+        if (! empty($d['sku']) && DB::table('product_variants')->where('sku', $d['sku'])->where('id', '!=', $vid)->exists()) {
+            throw ValidationException::withMessages(['sku' => 'رمز SKU مستخدم لمنتج آخر.']);
+        }
+        $skuUp = ! empty($d['sku']) ? ['sku' => $d['sku']] : [];
         $sale = isset($d['sale_price']);
-        DB::transaction(function () use ($vid, $d, $sale) {
+        DB::transaction(function () use ($vid, $d, $sale, $skuUp) {
             $before = DB::table('product_variants')->where('id', $vid)->lockForUpdate()->first();
             DB::table('product_variants')->where('id', $vid)->update([
                 'price' => $sale ? $d['sale_price'] : $d['price'],
                 'compare_at_price' => $sale ? $d['price'] : null,
                 'stock_qty' => (int) $d['stock_qty'],
                 'updated_at' => now(),
-            ] + array_intersect_key($d, ['cost' => 1]));
+            ] + $skuUp + array_intersect_key($d, ['cost' => 1]));
             \App\Services\Systempos\Inventory::compareVariant($before, (int) $vid, 'dashboard', 'dashboard');
         });
         DB::table('products')->where('id', $id)->update(['updated_at' => now()]);
@@ -157,7 +164,7 @@ class ProductController extends Controller
         \App\Services\Merchant::forget();
         Cache::forget(HomeSectionController::CACHE_KEY);
         Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);
-        $this->log($request, 'product.quick', $id, array_intersect_key($d, ['price' => 1, 'sale_price' => 1, 'stock_qty' => 1]));
+        $this->log($request, 'product.quick', $id, array_intersect_key($d, ['price' => 1, 'sale_price' => 1, 'stock_qty' => 1, 'sku' => 1]));
 
         return response()->json(['product' => $this->full($id, $seesCost), 'message' => 'تم الحفظ.']);
     }
