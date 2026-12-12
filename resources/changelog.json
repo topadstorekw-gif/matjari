@@ -11,7 +11,7 @@
         "مدة الكفالة، وتاريخ بداية الكفالة ونهايتها تظهر تحت المنتج في الفاتورة"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "e8b1257"
     },
     {
       "id": "store-2026-12-13-pos-customer-address",
