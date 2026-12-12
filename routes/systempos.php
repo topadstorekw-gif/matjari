@@ -23,6 +23,7 @@ use App\Http\Controllers\Systempos\PurchaseController as Purchases;
 use App\Http\Controllers\Systempos\RepairController as Repairs;
 use App\Http\Controllers\Systempos\ReportController as Reports;
 use App\Http\Controllers\Systempos\SaleController as Sales;
+use App\Http\Controllers\Systempos\SearchController as Search;
 use App\Http\Controllers\Systempos\SettingsController as PosSettings;
 use App\Http\Controllers\Systempos\ShiftController as Shifts;
 use App\Http\Controllers\Systempos\StockController as Stock;
@@ -113,6 +114,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('sales/{id}/pdf', [Sales::class, 'pdf'])->whereNumber('id');
     Route::post('sales/{id}/void', [Sales::class, 'void'])->whereNumber('id');
     Route::post('sales/{id}/pay', [Sales::class, 'pay'])->whereNumber('id');
+    Route::post('sales/{id}/return', [Sales::class, 'returnItems'])->whereNumber('id');
     Route::post('sales/{id}/whatsapp', [Sales::class, 'whatsapp'])->whereNumber('id')->middleware('throttle:30,1,poswa');
 
     // المرحلة 4: الحجز والعربون والاستلام من المحل والتوصيل وعروض الأسعار
@@ -132,6 +134,10 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::post('prices/batches/{id}/undo', [Prices::class, 'undo'])->whereNumber('id');
         Route::post('labels/shelf', [Prices::class, 'shelf']);
     });
+
+    // المرحلة 8: البحث الشامل (178) والبحث بالصورة (44)
+    Route::get('search', [Search::class, 'search'])->middleware('throttle:120,1,possearch2');
+    Route::post('search/image', [Search::class, 'image'])->middleware('throttle:20,1,posimg');
 
     // المرحلة 7: التوصيل (138–142، 157) والصيانة (99)
     Route::get('deliveries', [Delivery::class, 'index']);

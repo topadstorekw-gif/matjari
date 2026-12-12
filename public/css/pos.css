@@ -421,3 +421,26 @@ html.pz-full { overflow: hidden; }
 .pz .proof { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .pz .proof img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
 .pz .proof img.sg { object-fit: contain; }
+
+/* المرحلة 8: شاشة العميل (43) والاختصارات والمرتجع */
+.pz .cdisp { min-height: calc(100vh - 90px); display: flex; flex-direction: column; gap: 16px; }
+.pz .cdisp header { display: flex; align-items: center; gap: 12px; font-size: 22px; }
+.pz .cdisp header img { height: 56px; width: auto; border-radius: 10px; }
+.pz .cdisp footer { display: flex; justify-content: space-between; align-items: center; color: var(--mut); }
+.pz .cd-body { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.pz .cd-hi { font-size: 22px; font-weight: 700; }
+.pz .cd-lines { background: var(--card); border: 1px solid var(--line); border-radius: var(--rad); padding: 8px 16px; flex: 1; overflow: auto; max-height: 55vh; }
+.pz .cd-lines > div { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: clamp(16px, 2.2vw, 24px); }
+.pz .cd-lines > div:last-child { border-bottom: 0; }
+.pz .cd-lines .q { color: var(--mut); }
+.pz .cd-tot { background: var(--card); border: 1px solid var(--line); border-radius: var(--rad); padding: 14px 18px; font-size: clamp(16px, 2vw, 22px); }
+.pz .cd-tot > div { display: flex; justify-content: space-between; padding: 4px 0; }
+.pz .cd-tot .sv b { color: var(--ok, #0a7d5a); }
+.pz .cd-tot .big { font-size: clamp(26px, 5vw, 54px); font-weight: 800; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+.pz .cd-wel, .pz .cd-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+.pz .cd-wel h2, .pz .cd-done h2 { font-size: clamp(30px, 6vw, 64px); margin: 0; }
+.pz .cd-done .ok { width: 96px; height: 96px; border-radius: 50%; background: var(--ok, #0a7d5a); color: #fff; font-size: 56px; display: grid; place-items: center; }
+.pz .cd-big { font-size: clamp(36px, 8vw, 80px); font-weight: 800; }
+.pz .cd-ch { font-size: clamp(20px, 3vw, 32px); }
+.pz kbd, .sheet kbd { font: 600 12px/1 ui-monospace, monospace; background: var(--soft, #f3f4f6); border: 1px solid var(--line, #ddd); border-bottom-width: 2px; border-radius: 6px; padding: 4px 7px; white-space: nowrap; }
+.sheet .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 4px; }

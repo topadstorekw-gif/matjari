@@ -117,3 +117,4 @@
 - ✅ المرحلة 5 (migration 2026_12_30_000001_systempos_phase5، js/pos/stock.js، StockController، اختبار SystemposStockTest). التالي: المراحل 6–8.
 - ✅ المرحلة 6 (reports/control، js/pos/control.js، اختبار SystemposControlTest). التالي: المرحلة 7 (المناديب والصيانة).
 - ✅ المرحلة 7 (migration systempos_phase7، DeliveryController، RepairController، js/pos/delivery.js، اختبار SystemposDeliveryTest). التالي: المرحلة 8.
+- ✅ المرحلة 8 (SearchController، ImageSearch، Sales::returnItems، js/pos/extras.js، اختبار SystemposExtrasTest). **كل المراحل 1–8 مكتملة.**

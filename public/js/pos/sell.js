@@ -195,6 +195,7 @@
     $('[data-pay]', v).onclick = () => paySheet();
     $('[data-bar]', v).onclick = () => $('.sell', v).classList.toggle('show-cart');
     topBtn(`${X.tagp}<span>سعر</span>`, () => priceCheck());
+    if (P.openDisplay) topBtn(P.X8.tv, () => P.openDisplay()).title = 'شاشة العميل (Alt+D)';
     topBtn(`${X.big}`, () => { T.prefs.big = !document.documentElement.classList.contains('big-touch'); savePrefs(); document.documentElement.classList.toggle('big-touch', T.prefs.big); }).title = 'لمس كبير';
     if (T.pin?.required || S.pinUser) topBtn(`${X.lock}<span>${esc(S.pinUser?.name || 'قفل')}</span>`, () => lockNow());
     // اختصارات لوحة المفاتيح
@@ -252,6 +253,8 @@
     $('[data-pay]', root).disabled = !t.lines.length;
     $('[data-bar]', root).innerHTML = `<span>${I.cart} <b>${int(tt.count)}</b></span><span>الفاتورة</span><b>${money(tt.total)} د.ك</b>`;
     if (bump) { const b = $('[data-bar]', root); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+    P.display?.({ type: 'cart', lines: t.lines.map(l => { const u = l.unit != null && l.unit !== '' ? Number(l.unit) : l.price; return { name: l.name, variant: l.variant, qty: l.qty, total: r3(u * l.qty - (Number(l.discount) || 0)) }; }),
+      total: tt.total, disc: tt.disc, saved: tt.saved, count: tt.count, customer: t.customer?.name || null });
   }
 
   // ===== تعديل سطر: الكمية، السعر، الخصم، ملاحظة =====
@@ -548,6 +551,7 @@
     }
   }
   function done(sale, o) {
+    P.display?.({ type: 'done', total: sale.total, paid: sale.paid, change: sale.change, number: sale.number });
     // فاتورة جديدة مكان المكتملة
     T.tabs.splice(T.active, 1);
     if (!T.tabs.length) T.tabs.push(newTab());
@@ -593,6 +597,8 @@
   }
   P.printReceipt = printReceipt; P.sendWa = sendWa;
   // تكرار فاتورة سابقة (46) — يُستدعى من تفاصيل الفاتورة
+  // إضافة منتج للفاتورة من خارج شاشة البيع (البحث الشامل / بالصورة)
+  P.addToSale = async variantId => { const r = await Api.get('sell/lookup?' + qs({ variant_id: variantId })); if (!r.product) return toast('المنتج غير متوفر', 'err'); if (root?.isConnected) addProduct(r.product); else { tab().lines.push({ key: uid(), ...r.product, unit: null, qty: 1, discount: 0, note: '' }); save(); go('sell'); } };
   P.repeatSale = sale => {
     const nt = { ...newTab(), quote_id: sale.kind === 'quote' ? sale.id : null, label: sale.kind === 'quote' ? sale.number : '', customer: sale.customer?.phone ? { phone: sale.customer.phone, name: sale.customer.name || '' } : null,
       lines: sale.items.filter(i => i.variant_id).map(i => ({ key: uid(), variant_id: i.variant_id, product_id: i.product_id, name: i.name, variant: i.variant, price: i.list_price, unit: null, qty: i.qty - i.returned_qty, discount: 0, note: '', image: i.image, stock: 99999, is_service: i.is_service })).filter(l => l.qty > 0) };

@@ -71,7 +71,7 @@
   }
 
   // ===== الأرقام التسلسلية والضمان =====
-  async function Serials(v, _, __, alive) {
+  async function Serials(v, q0, __, alive) {
     setTitle('الأرقام التسلسلية والضمان');
     v.innerHTML = `<div class="toolbar"><label class="search">${I.search}<input type="search" dir="ltr" placeholder="Serial / IMEI" autofocus></label></div>
       <p class="hint" style="margin:6px 2px">ابحث برقم الجهاز لمعرفة متى بيع ولمن، وهل ما زال في الضمان.</p><div data-list>${skeleton(4)}</div>`;
@@ -88,7 +88,9 @@
     }
     $('input', v).addEventListener('input', debounce(e => load(e.target.value.trim()).catch(fail), 300));
     S.onScan = { fn: async c => { $('input', v).value = c; await load(c); return c; } };
-    await load('');
+    q0 = q0 ? decodeURIComponent(q0) : '';
+    $('input', v).value = q0;
+    await load(q0);
   }
 
   // ===== تاريخ الانتهاء =====

@@ -512,6 +512,75 @@ class Sales
         });
     }
 
+    /**
+     * مرتجع جزئي أو كامل لفاتورة مكتملة (76): السليم يرجع للمخزون، والتالف يُسجَّل «تالف» ولا يُباع.
+     * المبلغ بنسبة السعر بعد الخصم؛ يُخصم أولاً من الآجل المستحق ثم يُرجع للعميل بالطريقة المختارة.
+     * $items: [{item_id, qty, damaged}]
+     */
+    public static function returnItems(int $id, array $items, string $method, ?string $reason, array $ctx): array
+    {
+        return DB::transaction(function () use ($id, $items, $method, $reason, $ctx) {
+            $s = DB::table('pos_sales')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
+            $s->status === 'completed' || abort(422, 'المرتجع للفواتير المكتملة فقط.');
+            PosConfig::locked(now('Asia/Kuwait')->toDateString()) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
+            $days = (int) (PosConfig::get()['returns']['days'] ?? 14);
+            if ($days > 0 && $s->completed_at && now()->diffInDays($s->completed_at, true) > $days && ! ($ctx['supervisor'] ?? false)) {
+                abort(422, "مرّ أكثر من {$days} يوماً على الفاتورة — المرتجع يحتاج موافقة المدير.");
+            }
+            in_array($method, ['cash', 'knet', 'card', 'bank', 'link'], true) || abort(422, 'طريقة إرجاع المبلغ غير صحيحة.');
+            $rows = DB::table('pos_sale_items')->where('sale_id', $id)->get()->keyBy('id');
+            $sumLines = (float) $rows->sum('line_total');
+            $f = $sumLines > 0 ? (float) $s->total / $sumLines : 1.0;   // خصم الفاتورة والتقريب بالنسبة
+            $back = $dmg = $used = [];
+            $amount = 0.0;
+            $loss = 0.0;
+            $names = [];
+            foreach ($items as $k => $it) {
+                $row = $rows[(int) ($it['item_id'] ?? 0)] ?? throw ValidationException::withMessages(["items.$k" => 'الصنف ليس في هذه الفاتورة.']);
+                $q = (int) ($it['qty'] ?? 0);
+                if ($q <= 0) {
+                    continue;
+                }
+                $used[$row->id] = ($used[$row->id] ?? 0) + $q;
+                $used[$row->id] <= $row->qty - $row->returned_qty || throw ValidationException::withMessages(["items.$k" => 'الكمية أكبر من المتبقي: '.$row->name]);
+                $amount += round((float) $row->line_total / max(1, $row->qty) * $q * $f, 3);
+                $line = ['variant_id' => $row->variant_id, 'qty' => $q, 'is_service' => $row->is_service, 'name' => $row->name, 'unit_cost' => $row->unit_cost];
+                $back[] = $line;
+                if (! empty($it['damaged']) && $row->variant_id && ! $row->is_service) {
+                    $dmg[] = $line;
+                    $loss += $q * (float) ($row->unit_cost ?? 0);
+                }
+                DB::table('pos_sale_items')->where('id', $row->id)->increment('returned_qty', $q);
+                $names[] = $row->name.' × '.$q.(! empty($it['damaged']) ? ' (تالف)' : '');
+            }
+            $back || throw ValidationException::withMessages(['items' => 'اختر الأصناف المرتجعة.']);
+            $amount = round(min($amount, (float) $s->total - (float) $s->refunded), 3);
+            self::moveStock($back, 1, 'pos_return', $id, $s->number, $ctx['admin_id'] ?? null);
+            if ($dmg) {
+                self::moveStock($dmg, -1, 'damaged', $id, $s->number, $ctx['admin_id'] ?? null);
+            }
+            // الأرقام التسلسلية للأصناف المرتجعة
+            foreach ($back as $l) {
+                if ($l['variant_id']) {
+                    $sn = DB::table('pos_serials')->where('sale_id', $id)->where('variant_id', $l['variant_id'])->where('status', 'sold')->limit($l['qty'])->pluck('id');
+                    DB::table('pos_serials')->whereIn('id', $sn)->update(['status' => 'returned', 'updated_at' => now()]);
+                }
+            }
+            $due = max(0, round((float) $s->total - (float) $s->refunded - (float) $s->paid, 3));
+            $cash = round(max(0, $amount - $due), 3);   // الجزء الذي يُرجع فعلاً (الباقي يُسقط من الآجل)
+            if ($cash > 0) {
+                self::recordPayments($id, [['method' => $method, 'amount' => -$cash]], $ctx, self::shift($ctx), 'refund', $s->number);
+            }
+            DB::table('pos_sales')->where('id', $id)->update(['refunded' => DB::raw('refunded + '.$amount), 'paid' => DB::raw('paid - '.$cash), 'updated_at' => now()]);
+            self::activity('return', 'sale', $id, ['number' => $s->number, 'total' => $amount, 'refund' => $cash, 'items' => $names, 'damaged_loss' => round($loss, 3), 'reason' => $reason], $ctx);
+            if ($amount > 0 && PosConfig::get()['alerts']['void']) {
+                self::alert('مرتجع '.$s->number, self::who($ctx).': '.number_format($amount, 3).' د.ك — '.implode('، ', $names).($reason ? ' — '.$reason : ''), $id, $ctx, 'return');
+            }
+
+            return ['amount' => $amount, 'refund' => $cash, 'from_due' => round($amount - $cash, 3), 'damaged_loss' => round($loss, 3)];
+        });
+    }
+
     /** تحصيل مبلغ آجل لفاتورة (60) */
     public static function payDebt(int $id, string $method, float $amount, array $ctx, ?string $ref = null): float
     {

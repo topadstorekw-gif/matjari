@@ -73,6 +73,11 @@ class SaleController extends Base
     public function lookup(Request $request): JsonResponse
     {
         $code = trim((string) $request->query('code'));
+        if ($vid = $request->integer('variant_id')) {   // من البحث الشامل/بالصورة (المرحلة 8)
+            $r = Sales::variants()->where('v.id', $vid)->first(Sales::VARIANT_COLS);
+
+            return response()->json(['product' => $r ? Sales::variantRow($r, $this->seesCost($request)) : null]);
+        }
         if ($code === '') {
             return response()->json(['product' => null]);
         }
@@ -210,6 +215,17 @@ class SaleController extends Base
         Sales::void($id, $d['reason'], $this->ctx($request));
 
         return response()->json(['message' => 'تم إلغاء الفاتورة وإرجاع البضاعة والمبلغ.', 'sale' => Sales::present($id, $this->seesCost($request))]);
+    }
+
+    /** POST systempos/sales/{id}/return {items:[{item_id, qty, damaged}], method, reason} — المرتجع والتالف (76) */
+    public function returnItems(Request $request, int $id): JsonResponse
+    {
+        $d = $request->validate(['items' => ['required', 'array', 'min:1', 'max:200'], 'items.*.item_id' => ['required', 'integer'], 'items.*.qty' => ['required', 'integer', 'min:0', 'max:100000'],
+            'items.*.damaged' => ['nullable', 'boolean'], 'method' => ['nullable', 'in:cash,knet,card,bank,link'], 'reason' => ['nullable', 'string', 'max:300']]);
+        $r = Sales::returnItems($id, $d['items'], $d['method'] ?? 'cash', $d['reason'] ?? null, $this->ctx($request));
+
+        return response()->json(['message' => 'تم المرتجع: '.number_format($r['amount'], 3).' د.ك'.($r['refund'] > 0 ? ' (يُرجع للعميل '.number_format($r['refund'], 3).')' : '').($r['from_due'] > 0 ? ' — خُصم '.number_format($r['from_due'], 3).' من الآجل' : '').'.',
+            'sale' => Sales::present($id, $this->seesCost($request))] + $r);
     }
 
     /** POST systempos/sales/{id}/pay {method, amount} — تحصيل الآجل (60) */

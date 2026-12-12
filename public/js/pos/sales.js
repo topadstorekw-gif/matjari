@@ -74,7 +74,7 @@
         ${s.receipt_url ? `<button class="btn o" data-print>${I.print} طباعة</button><a class="btn o" href="${esc(s.receipt_url)}/pdf" target="_blank">PDF</a><button class="btn o" data-wa>${X.wa} واتساب</button>` : ''}
         ${s.status === 'completed' && P.repeatSale ? '<button class="btn o" data-rep>تكرار الفاتورة</button>' : ''}
         ${s.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button>' : ''}
-        ${s.status === 'completed' && P.returnSale ? '<button class="btn o" data-ret>مرتجع</button>' : ''}
+        ${s.status === 'completed' && P.returnSale && s.items.some(i => i.qty > i.returned_qty) ? '<button class="btn o" data-ret>مرتجع</button>' : ''}
         ${(s.status === 'completed' || s.status === 'open') && s.kind !== 'quote' ? '<button class="btn d" data-void>إلغاء الفاتورة</button>' : ''}
       </div>`;
     $('[data-print]', v)?.addEventListener('click', () => P.printReceipt(s));

@@ -325,3 +325,13 @@
 
 - `sales` بنوع `delivery` يقبل `due_date` = يوم التوصيل. الفاتورة ترجع `out_at` و `proof`.
 - `reports/profit` يرجع `repairs {count, revenue, cost, profit}` (الصيانة المسلّمة تدخل المبيعات والتكلفة).
+
+## المرحلة 8: البحث والمرتجع
+| الطريقة | المسار | الجسم / الرد |
+|---|---|---|
+| GET | `search?q=` | `groups[] {key: products|sales|orders|customers|repairs|serials|suppliers|purchases, label, items[] {title, sub, amount?, at?, href}}` (الكاشير بالـ PIN لا يرى الطلبات والموردين والمشتريات) |
+| POST | `search/image` (multipart `image`) | `products[] {product_id, variant_id, name, price, stock, image, score 0–100}` |
+| GET | `sell/lookup?variant_id=` | صف المنتج للبيع (لإضافته للفاتورة) |
+| POST | `sales/{id}/return` | `{items:[{item_id, qty, damaged}], method: cash|knet|card|bank|link, reason}` ← `amount, refund, from_due, damaged_loss, sale` |
+
+المرتجع: بنسبة سعر الصنف بعد الخصم، يُخصم أولاً من الآجل، السليم يرجع للمخزون (`pos_return`) والتالف يُسجَّل (`damaged`). بعد `returns.days` يحتاج مشرف.
