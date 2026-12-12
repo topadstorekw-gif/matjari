@@ -37,12 +37,10 @@ class Sales
         return strlen($d) >= 8 && strlen($d) <= 15 ? $d : null;
     }
 
-    /** سعر البيع في المحل (66): سعر المحل إن وُجد وإلا سعر الموقع */
+    /** سعر البيع في المحل = نفس سعر المتجر */
     public static function price(object $v, ?array $cfg = null): float
     {
-        $cfg ??= PosConfig::get();
-
-        return round((float) ($cfg['pos_prices'] && isset($v->pos_price) && $v->pos_price !== null ? $v->pos_price : $v->price), 3);
+        return round((float) $v->price, 3);
     }
 
     /** المتغيرات مع بيانات المنتج (للبحث والمسح والبيع) */
@@ -53,7 +51,7 @@ class Sales
                 ->whereRaw('im.id = (select id from product_images where product_id = p.id order by sort_order, id limit 1)'));
     }
 
-    public const VARIANT_COLS = ['v.id as variant_id', 'v.product_id', 'p.name_ar', 'p.name_en', 'v.name_ar as variant_name', 'v.sku', 'v.barcode', 'v.price', 'v.pos_price',
+    public const VARIANT_COLS = ['v.id as variant_id', 'v.product_id', 'p.name_ar', 'p.name_en', 'v.name_ar as variant_name', 'v.sku', 'v.barcode', 'v.price',
         'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'v.is_active', 'p.is_service', 'p.is_visible', 'p.category_id', 'im.url as image',
         'p.track_serial', 'p.warranty_months'];
 

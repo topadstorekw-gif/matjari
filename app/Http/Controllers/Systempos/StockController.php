@@ -98,7 +98,7 @@ class StockController extends Base
                     } while (DB::table('product_variants')->where('sku', $sku)->exists());
                     $vid = DB::table('product_variants')->insertGetId([
                         'product_id' => $id, 'sku' => $sku, 'name_ar' => $name, 'option1' => $sz, 'option2' => $co,
-                        'price' => $main->price, 'compare_at_price' => $main->compare_at_price, 'pos_price' => $main->pos_price, 'cost' => $main->cost,
+                        'price' => $main->price, 'compare_at_price' => $main->compare_at_price, 'cost' => $main->cost,
                         'stock_qty' => 0, 'low_stock_threshold' => $main->low_stock_threshold, 'weight_grams' => $main->weight_grams,
                         'is_active' => true, 'sort_order' => $n, 'created_at' => now(), 'updated_at' => now(),
                     ]);

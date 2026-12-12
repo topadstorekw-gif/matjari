@@ -1776,3 +1776,16 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .ptag.b { background: var(--bbg); color: var(--b); }
 .low-max { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--mut); }
 .low-max .fi { width: 64px; height: 32px; padding: 0 8px; text-align: center; }
+
+/* التحرير السريع للمنتج */
+.qedit .qe-prod { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.qedit .qe-prod b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qedit .qe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.qedit .qe-qty { display: flex; gap: 6px; }
+.qedit .qe-qty .btn { width: 42px; height: 42px; padding: 0; font-size: 20px; flex: none; }
+.qedit .qe-qty .fi { text-align: center; }
+.qe-profit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 12px 14px; border-radius: 10px; background: var(--soft); color: var(--mut); font-size: 13px; }
+.qe-profit b { font-size: 18px; color: var(--fg); }
+.qe-profit.ok b:first-of-type { color: #067d62; } .qe-profit.low b:first-of-type { color: #b7791f; } .qe-profit.neg b:first-of-type { color: var(--r); }
+.qe-profit .qe-sep { margin-inline-start: auto; } .qe-profit .qe-sep b { font-size: 14px; }
+@media (max-width: 480px) { .qedit .qe-grid { grid-template-columns: 1fr; } }

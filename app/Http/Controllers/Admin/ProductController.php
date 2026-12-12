@@ -63,8 +63,9 @@ class ProductController extends Controller
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', 'b.name as brand',
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost', 'c.name_ar as category', 'b.name as brand',
                 ...($pos ? ['v.barcode', 'p.in_dashboard', 'p.is_service'] : [])]);
+        $seesCost = $this->seesCost($request);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
         return response()->json([
@@ -75,8 +76,9 @@ class ProductController extends Controller
                 'category' => $r->category, 'brand' => $r->brand,
                 'is_visible' => (bool) $r->is_visible, 'is_featured' => (bool) $r->is_featured,
                 'image' => optional(($images[$r->id] ?? collect())->first())->url,
-            ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])),
-            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos,
+            ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])
+              + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : [])),
+            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost,
         ]);
     }
 
@@ -113,6 +115,51 @@ class ProductController extends Controller
         $this->log($request, 'product.update', $id, ['name' => $data['name_ar']]);
 
         return response()->json(['product' => $this->full($id, $this->seesCost($request)), 'message' => 'تم حفظ المنتج.']);
+    }
+
+    /**
+     * PATCH /api/admin/products/{id}/quick {price, sale_price?, cost?, stock_qty} — التحرير السريع من قائمة المنتجات (أيقونة القلم)
+     * السعر نفسه للمتجر والمحل. التكلفة للمالك والمدير فقط.
+     */
+    public function quick(Request $request, int $id): JsonResponse
+    {
+        DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
+        foreach (['sale_price', 'cost'] as $k) {
+            if ($request->has($k) && $request->input($k) === '') {
+                $request->merge([$k => null]);
+            }
+        }
+        $seesCost = $this->seesCost($request);
+        $d = $request->validate([
+            'price' => ['required', 'numeric', 'min:0', 'max:999999'],
+            'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
+            'stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []), [
+            'price.required' => 'اكتب سعر البيع.', 'price.numeric' => 'سعر البيع يجب أن يكون رقماً.',
+            'sale_price.lt' => 'سعر الخصم يجب أن يكون أقل من السعر.',
+            'stock_qty.required' => 'اكتب الكمية.', 'stock_qty.integer' => 'الكمية رقم صحيح بدون كسور.', 'stock_qty.min' => 'الكمية لا تقل عن صفر.',
+            'cost.numeric' => 'التكلفة يجب أن تكون رقماً.',
+        ]);
+        $vid = DB::table('product_variants')->where('product_id', $id)->min('id') ?? abort(422, 'المنتج بدون سعر — افتح التحرير الكامل.');
+        $sale = isset($d['sale_price']);
+        DB::transaction(function () use ($vid, $d, $sale) {
+            $before = DB::table('product_variants')->where('id', $vid)->lockForUpdate()->first();
+            DB::table('product_variants')->where('id', $vid)->update([
+                'price' => $sale ? $d['sale_price'] : $d['price'],
+                'compare_at_price' => $sale ? $d['price'] : null,
+                'stock_qty' => (int) $d['stock_qty'],
+                'updated_at' => now(),
+            ] + array_intersect_key($d, ['cost' => 1]));
+            \App\Services\Systempos\Inventory::compareVariant($before, (int) $vid, 'dashboard', 'dashboard');
+        });
+        DB::table('products')->where('id', $id)->update(['updated_at' => now()]);
+        \App\Services\StockAlerts::later([$id]);
+        \App\Services\Merchant::forget();
+        Cache::forget(HomeSectionController::CACHE_KEY);
+        Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);
+        $this->log($request, 'product.quick', $id, array_intersect_key($d, ['price' => 1, 'sale_price' => 1, 'stock_qty' => 1]));
+
+        return response()->json(['product' => $this->full($id, $seesCost), 'message' => 'تم الحفظ.']);
     }
 
     /** PATCH /api/admin/products/{id}/visible */
@@ -205,7 +252,7 @@ class ProductController extends Controller
         ]);
         // حقول نقطة البيع: تُحفظ فقط إن أُرسلت (تطبيق الإدارة القديم لا يرسلها فتبقى كما هي)
         $pos = \App\Services\Systempos\Inventory::ready();
-        foreach (['cost', 'pos_price'] as $k) {
+        foreach (['cost'] as $k) {
             if ($request->has($k) && $request->input($k) === '') {
                 $request->merge([$k => null]);
             }
@@ -248,7 +295,6 @@ class ProductController extends Controller
             'preorder_note' => ['nullable', 'string', 'max:150'],
         ] + ($pos ? [
             'barcode' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/'],
-            'pos_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999'],
             'is_service' => ['sometimes', 'boolean'],
             'in_dashboard' => ['sometimes', 'boolean'],
             'warranty_months' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:240'],
@@ -256,7 +302,6 @@ class ProductController extends Controller
         ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []) : []), [
             'barcode.regex' => 'الباركود يقبل أحرفاً إنجليزية وأرقاماً فقط.',
             'cost.numeric' => 'التكلفة يجب أن تكون رقماً.',
-            'pos_price.numeric' => 'سعر المحل يجب أن يكون رقماً.',
             'name_ar.required' => 'اكتب اسم المنتج.',
             'name_ar.max' => 'اسم المنتج طويل جداً (200 حرف كحد أقصى).',
             'slug.required' => 'اكتب رابط المنتج.',
@@ -339,7 +384,7 @@ class ProductController extends Controller
             'low_stock_threshold' => (int) ($d['low_stock_threshold'] ?? 5),
             'weight_grams' => isset($d['weight_kg']) && $d['weight_kg'] !== '' ? (int) round($d['weight_kg'] * 1000) : null,
             'updated_at' => now(),
-        ] + array_intersect_key($d, ['barcode' => 1, 'cost' => 1, 'pos_price' => 1]);
+        ] + array_intersect_key($d, ['barcode' => 1, 'cost' => 1]);
         $variantId = $new ? null : DB::table('product_variants')->where('product_id', $id)->min('id');
         if ($variantId) {
             $before = DB::table('product_variants')->find($variantId);
@@ -429,7 +474,7 @@ class ProductController extends Controller
             'preorder' => ! empty($p->preorder), 'preorder_note' => $p->preorder_note ?? null,
             'updated_at' => $p->updated_at,
         ] + (\App\Services\Systempos\Inventory::ready() && $v ? [
-            'barcode' => $v->barcode, 'pos_price' => $v->pos_price !== null ? (float) $v->pos_price : null,
+            'barcode' => $v->barcode,
             'cost' => $seesCost && $v->cost !== null ? (float) $v->cost : null, 'sees_cost' => $seesCost,
             'is_service' => (bool) $p->is_service, 'in_dashboard' => (bool) $p->in_dashboard,
             'warranty_months' => $p->warranty_months ?? null, 'track_serial' => (bool) ($p->track_serial ?? false),

@@ -43,7 +43,6 @@ class PosConfig
         // البيع (31–38)
         'sell' => ['big_touch' => false, 'show_images' => true, 'quick' => [], 'credit' => true, 'require_customer_credit' => true],
         // المحل: أسعار مختلفة عن الموقع (66)
-        'pos_prices' => true,
         // «باقي 2 فقط» في المتجر (197)
         'few_left' => ['enabled' => true, 'max' => 3],
         // قفل الشهر (166): لا تعديل على العمليات قبل هذا التاريخ (Y-m-d) — يُقفل حتى نهاية الشهر

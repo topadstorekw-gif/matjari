@@ -229,7 +229,7 @@ class SystemposTest extends TestCase
         $base = ['name_ar' => 'كيبل', 'price' => 5, 'stock_qty' => 3];
         $p = $this->postJson('/api/admin/products', $base + ['barcode' => '6281234567890', 'cost' => 2, 'pos_price' => 4.5, 'is_service' => false, 'in_dashboard' => true])
             ->assertCreated()->assertJsonPath('product.barcode', '6281234567890')->assertJsonPath('product.cost', 2)->json('product');
-        $this->assertEquals(4.5, $p['pos_price']);
+        $this->assertArrayNotHasKey('pos_price', $p);   // سعر المحل = سعر المتجر (حُذف سعر المحل المنفصل)
         // البحث بالباركود
         $this->getJson('/api/admin/products?q=6281234567890')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.barcode', '6281234567890');
         // باركود مكرر يُرفض

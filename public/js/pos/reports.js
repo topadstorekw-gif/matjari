@@ -8,7 +8,8 @@
   const X = P.X, pct = P.pct, dot = P.dot, trend = P.trend, bars = P.bars, rangeBar = P.rangeBar, exportBtns = P.exportBtns, bindExport = P.bindExport, methodName = P.methodName;
   const ic = P.icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>');
 
-  // ===== نظرة عامة: رأس المال والمخزون والمبيعات والأرباح =====
+  // ===== نظرة عامة: رأس المال والأرباح والمصاريف بلغة بسيطة =====
+  const fils = (part, whole) => whole > 0 ? Math.round(part / whole * 1000) : 0;
   async function Overview(v, alive) {
     v.innerHTML = '';
     v.appendChild(rangeBar(() => load().catch(fail)));
@@ -19,30 +20,64 @@
       const rp = { from: S.range[0], to: S.range[1] };
       const [c, p, top] = await Promise.all([Api.get('reports/capital'), Api.get('reports/profit?' + qs(rp)), Api.get('reports/breakdown?' + qs({ ...rp, by: 'product' }))]);
       if (!alive()) return;
-      const inv = c.inventory;
+      const inv = c.inventory, a = c.assets, l = c.liabilities;
+      const net = c.equity.net_worth;
+      // تركيبة ما تملكه (للشريط الملوّن)
+      const parts = [['cash', 'الفلوس', a.cash], ['stock', 'البضاعة (بالتكلفة)', a.inventory], ['recv', 'ديون لك على العملاء', a.receivables]];
+      const ptot = parts.reduce((x, y) => x + Math.max(0, y[2]), 0) || 1;
+      const other = p.delivery_cost + p.fees - p.shipping_income;
+      const rev = Math.max(p.revenue, 0.001);
+      const w = x => Math.min(100, Math.max(0, Math.abs(x) / rev * 100)).toFixed(1);
+      const step = (sign, label, val, cls, hint) => `<div class="rp-step ${cls}"><span class="rp-sign">${sign}</span><span class="rp-lbl">${label}${hint ? `<small>${hint}</small>` : ''}</span>
+        <span class="rp-bar"><i style="width:${w(val)}%"></i></span><b>${money(val)}</b></div>`;
+      const cats = p.expenses_by_category || [];
+      const cmax = Math.max(...cats.map(x => x.amount), 0.001);
       body.innerHTML = `
-        <div class="sec-t">رأس المال والمخزون <small class="muted">الآن</small></div>
-        <div class="grid">
-          <button class="kpi good" data-t="capital"><span>رأس المال الحالي</span><b>${money(c.equity.net_worth)}</b><small>الأصول − الالتزامات</small></button>
-          <button class="kpi" data-t="capital"><span>المخزون بالتكلفة</span><b>${money(inv.cost_value)}</b><small>${int(inv.units)} قطعة · ${int(inv.items)} صنف</small></button>
-          <button class="kpi" data-t="capital"><span>المخزون بسعر البيع</span><b>${money(inv.retail_value)}</b><small>ربح متوقع ${money(inv.expected_profit)}</small></button>
-          <button class="kpi" data-t="capital"><span>الفلوس</span><b>${money(c.assets.cash)}</b><small>كاش + كي نت + بنك</small></button>
+        <div class="rp-kpis">
+          <button class="rp-k cap" data-t="capital"><span>رأس المال الآن</span><b>${money(net)}</b><small>د.ك · قيمة المحل الصافية</small></button>
+          <button class="rp-k ${p.net_profit < 0 ? 'loss' : 'gain'}" data-t="profit"><span>صافي الربح</span><b>${money(p.net_profit)}</b><small>للفترة المختارة</small></button>
+          <button class="rp-k" data-t="invoices"><span>المبيعات</span><b>${money(p.revenue)}</b><small>${int(p.orders)} فاتورة وطلب</small></button>
+          <button class="rp-k exp" data-t="profit"><span>المصاريف</span><b>${money(p.expenses)}</b><small>للفترة المختارة</small></button>
         </div>
-        ${inv.missing_cost ? `<div class="banner warn" style="margin:10px 0 0">${int(inv.missing_cost)} منتج بدون تكلفة — قيمة المخزون والأرباح أقل دقة.</div>` : ''}
-        <div class="sec-t">المبيعات والأرباح <small class="muted">للفترة المختارة</small></div>
-        <div class="grid">
-          <button class="kpi" data-t="invoices"><span>المبيعات</span><b>${money(p.revenue)}</b><small>المحل ${int(p.pos.count)} · أونلاين ${int(p.online.count)}</small></button>
-          <button class="kpi good" data-t="profit"><span>الربح الإجمالي</span><b>${money(p.gross_profit)}</b><small>هامش ${pct(p.margin)}</small></button>
-          <button class="kpi" data-t="profit"><span>المصاريف</span><b>${money(p.expenses)}</b><small>+ توصيل وعمولات ${money(p.delivery_cost + p.fees)}</small></button>
-          <button class="kpi ${p.net_profit < 0 ? 'bad' : 'good'}" data-t="profit"><span>صافي الربح</span><b>${money(p.net_profit)}</b><small>هامش ${pct(p.net_margin)}</small></button>
+        ${inv.missing_cost ? `<div class="banner warn" style="margin:12px 0 0">⚠️ ${int(inv.missing_cost)} منتج بدون سعر تكلفة — أضف التكلفة من صفحة المنتجات (أيقونة القلم) حتى تكون الأرباح ورأس المال دقيقة.</div>` : ''}
+
+        <div class="card rp-card">
+          <h3>💼 رأس مالك الآن <small class="muted">كم يساوي محلك اليوم</small></h3>
+          <div class="rp-eq">
+            <div class="rp-side have"><h4>عندك</h4>
+              ${parts.map(([k, n, val]) => `<div><span><i class="dot ${k}"></i>${n}</span><b class="${val < 0 ? 'neg' : ''}">${money(val)}</b></div>`).join('')}
+              ${a.cash < 0 ? '<p class="rp-hint">الفلوس بالسالب: المصروف والمدفوع للموردين أكثر من المسجّل في الحسابات.</p>' : ''}
+              <div class="sum"><span>المجموع</span><b>${money(a.total)}</b></div></div>
+            <div class="rp-op">−</div>
+            <div class="rp-side owe"><h4>عليك</h4>
+              <div><span>ديون للموردين</span><b>${money(l.suppliers)}</b></div>
+              <div><span>مصاريف لم تُدفع بعد</span><b>${money(l.expenses_due)}</b></div>
+              <div class="sum"><span>المجموع</span><b>${money(l.total)}</b></div></div>
+            <div class="rp-op">=</div>
+            <div class="rp-res ${net < 0 ? 'neg' : ''}"><span>رأس المال</span><b>${money(net)}</b><small>د.ك</small></div>
+          </div>
+          <div class="rp-stack">${parts.map(([k, n, val]) => val > 0 ? `<i class="${k}" style="width:${(val / ptot * 100).toFixed(1)}%" title="${n}: ${money(val)}"></i>` : '').join('')}</div>
+          <p class="rp-note">📦 عندك <b>${int(inv.units)}</b> قطعة (${int(inv.items)} صنف). لو بعتها كلها بسعر البيع تجيب <b>${money(inv.retail_value)}</b> د.ك، يعني ربح متوقع <b class="pos">${money(inv.expected_profit)}</b> د.ك.</p>
         </div>
-        <div class="grid g3" style="margin-top:12px">
+
+        <div class="card rp-card">
+          <h3>📈 كيف طلع الربح؟ <small class="muted">للفترة المختارة</small></h3>
+          <div class="rp-wf">
+            ${step('', 'المبيعات', p.revenue, 'rev', `المحل ${money(p.pos.revenue)} · أونلاين ${money(p.online.revenue)}`)}
+            ${step('−', 'تكلفة البضاعة المباعة', p.cogs, 'minus', 'كم دفعت أنت على البضاعة اللي انباعت')}
+            ${step('=', 'الربح من البضاعة', p.gross_profit, 'mid', `هامش ${pct(p.margin)}`)}
+            ${step('−', 'المصاريف', p.expenses, 'minus', 'إيجار، رواتب، كهرباء…')}
+            ${Math.abs(other) > 0.0005 ? step(other > 0 ? '−' : '+', 'التوصيل وعمولات الدفع', Math.abs(other), other > 0 ? 'minus' : 'plus', 'بعد رسوم الشحن اللي دفعها العملاء') : ''}
+            ${step('=', 'صافي الربح', p.net_profit, p.net_profit < 0 ? 'loss' : 'net', `هامش ${pct(p.net_margin)}`)}
+          </div>
+          <p class="rp-note">${p.revenue > 0 ? (p.net_profit >= 0 ? `💡 من كل <b>1 دينار</b> مبيعات يبقى لك <b class="pos">${int(fils(p.net_profit, p.revenue))} فلس</b> صافي.` : `💡 المصاريف أكبر من الربح في هذه الفترة — خسارة <b class="neg">${money(-p.net_profit)}</b> د.ك.`) : 'لا توجد مبيعات في هذه الفترة.'}</p>
+        </div>
+
+        <div class="grid g3 rp-row">
+          <div class="card"><h3>🧾 المصاريف حسب النوع</h3>${cats.length ? `<div class="rp-cats">${cats.map(x => `<div><span>${esc(x.name)}</span><span class="rp-bar"><i style="width:${(x.amount / cmax * 100).toFixed(1)}%"></i></span><b>${money(x.amount)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مصاريف في هذه الفترة.</p>'}
+            <button class="btn o sm" style="margin-top:10px" data-go="expenses">إدارة المصاريف</button></div>
           <div class="card"><h3>${I.chart} المبيعات اليومية</h3>${p.days && p.days.length > 1 ? bars(p.days.map(d => d.revenue ?? d.profit), p.days.map(d => d.date.slice(8))) : '<p class="muted small">اختر فترة أطول من يوم لعرض الرسم.</p>'}</div>
-          <div class="card"><h3>${I.box} الأكثر مبيعاً</h3>${top.rows.length ? `<div class="tot">${top.rows.slice(0, 6).map(r => `<div><span>${esc(r.name)} <small class="muted">× ${int(r.qty)}</small></span><b>${money(r.revenue)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مبيعات في هذه الفترة.</p>'}</div>
-          <div class="card"><h3>${X.wallet} الديون</h3><div class="tot">
-            <div><span>على العملاء (آجل)</span><b>${money(c.assets.receivables)}</b></div>
-            <div><span>للموردين</span><b class="${c.liabilities.suppliers > 0 ? 'neg' : ''}">${money(c.liabilities.suppliers)}</b></div>
-            <div><span>مصاريف مستحقة</span><b class="${c.liabilities.expenses_due > 0 ? 'neg' : ''}">${money(c.liabilities.expenses_due)}</b></div></div></div>
+          <div class="card"><h3>${I.box} الأكثر ربحاً</h3>${top.rows.length ? `<div class="tot">${top.rows.slice().sort((x, y) => (y.profit ?? 0) - (x.profit ?? 0)).slice(0, 6).map(r => `<div><span>${esc(r.name)} <small class="muted">× ${int(r.qty)}</small></span><b class="${(r.profit ?? 0) < 0 ? 'neg' : ''}">${r.profit != null ? money(r.profit) : money(r.revenue)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مبيعات في هذه الفترة.</p>'}</div>
         </div>`;
       $$('[data-t]', body).forEach(b => b.onclick = () => go('reports/' + b.dataset.t));
     }

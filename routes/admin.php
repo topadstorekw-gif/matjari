@@ -148,6 +148,7 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('products', [AdminProducts::class, 'store']);
     Route::post('products/bulk', [AdminProducts::class, 'bulk']);
     Route::post('products/{id}', [AdminProducts::class, 'update'])->whereNumber('id');
+    Route::patch('products/{id}/quick', [AdminProducts::class, 'quick'])->whereNumber('id');
     Route::patch('products/{id}/visible', [AdminProducts::class, 'toggle'])->whereNumber('id');
     Route::post('products/{id}/duplicate', [AdminProducts::class, 'duplicate'])->whereNumber('id');
     Route::delete('products/{id}', [AdminProducts::class, 'destroy'])->whereNumber('id');

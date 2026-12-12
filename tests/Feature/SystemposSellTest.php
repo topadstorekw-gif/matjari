@@ -200,4 +200,43 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/reports/breakdown?by=category')->assertOk()->assertJsonPath('rows.0.profit', 12);
         $this->getJson(self::API.'/reports/invoices')->assertOk()->assertJsonPath('total', 1);
     }
+
+    public function test_quick_edit_price_cost_qty_and_same_price_in_shop(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $pid = (int) DB::table('product_variants')->where('id', $v)->value('product_id');
+        // القائمة فيها التكلفة للمالك
+        $this->getJson('/api/admin/products')->assertOk()->assertJsonPath('sees_cost', true)->assertJsonPath('products.0.cost', 4);
+        // التحرير السريع: السعر 12 بخصم 11، التكلفة 5، الكمية 7
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 12, 'sale_price' => 11, 'cost' => 5, 'stock_qty' => 7])->assertOk()
+            ->assertJsonPath('product.price', 12)->assertJsonPath('product.sale_price', 11)->assertJsonPath('product.cost', 5)->assertJsonPath('product.stock_qty', 7);
+        $this->assertSame('dashboard', DB::table('pos_stock_movements')->where('variant_id', $v)->orderByDesc('id')->value('type'));
+        $this->assertTrue(DB::table('pos_price_log')->where('variant_id', $v)->where('field', 'cost')->where('new_value', 5)->exists());
+        // سعر المحل = سعر المتجر
+        $this->getJson(self::API.'/sell/lookup?code=2001234567890')->assertOk()->assertJsonPath('product.price', 11);
+        // تحقق
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'sale_price' => 12, 'stock_qty' => 1])->assertStatus(422);
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'stock_qty' => -1])->assertStatus(422);
+        // بدون خصم يُمسح سعر الخصم
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 10, 'sale_price' => '', 'cost' => 5, 'stock_qty' => 3])->assertOk()->assertJsonPath('product.sale_price', null);
+        // الموظف لا يعدّل المنتجات
+        $this->actingAs($this->admin('staff'), 'admin');
+        $this->patchJson("/api/admin/products/{$pid}/quick", ['price' => 1, 'stock_qty' => 3])->assertForbidden();
+        $this->assertEquals(10, (float) DB::table('product_variants')->where('id', $v)->value('price'));
+    }
+
+    public function test_sales_list_summary_items_and_methods(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 2]], 'payments' => [['method' => 'knet', 'amount' => 20]]])->assertCreated();
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'customer' => ['phone' => '55123456', 'name' => 'أحمد'],
+            'payments' => [['method' => 'cash', 'amount' => 4], ['method' => 'credit']]])->assertCreated();
+        $r = $this->getJson(self::API.'/sales?from='.now('Asia/Kuwait')->toDateString().'&to='.now('Asia/Kuwait')->toDateString())->assertOk()
+            ->assertJsonPath('summary.count', 2)->assertJsonPath('summary.total', 30)->assertJsonPath('summary.due', 6)->assertJsonPath('summary.average', 15)
+            ->assertJsonPath('sales.0.items.0', 'سماعة بلوتوث')->assertJsonPath('sales.0.count', 1)->assertJsonPath('sales.1.methods', ['knet']);
+        $this->assertContains('cash', $r->json('sales.0.methods'));
+        $this->getJson(self::API.'/sales?from=2020-01-01&to=2020-01-02')->assertOk()->assertJsonPath('total', 0)->assertJsonPath('summary.count', 0);
+    }
 }

@@ -200,7 +200,7 @@
 | `POST sales/preview` | نفس جسم البيع ← `{subtotal, discount, rounding, total, below, saved}` |
 | `POST sales` | **إتمام البيع** — `{items:[{variant_id, qty, price?, discount?, note?}], discount?, discount_reason?, payments:[{method cash\|knet\|card\|bank\|link\|credit, amount, ref?}], customer?:{phone, name}, note?, client_ref, held_id?, override?, lang ar\|en}` ← `201 {sale}`. أي خصم أو سعر أقل يحتاج `discount_reason`. الكاش الزائد = الباقي `change`. `credit` يحتاج عميلاً. `client_ref` (نص فريد من الجهاز) يمنع تكرار الفاتورة عند إعادة الإرسال. البيع بأقل من التكلفة: `422 fields.below_cost` ← المشرف يعيد الإرسال بـ `override: true` |
 | `POST sales/hold` · `GET sales/held` · `DELETE sales/held/{id}` | الفواتير المعلّقة |
-| `GET sales?q=&status=completed\|void&due=1&date=&customer_id=&page=` | القائمة |
+| `GET sales?q=&status=completed\|void&due=1&date=&from=&to=&customer_id=&page=` | القائمة: كل فاتورة فيها `items` (أول 3 أسماء)، `count` (القطع)، `lines`، `methods[]`، `phone`؛ و`summary {count, total, average, due, voids}` في الصفحة الأولى |
 | `GET sales/{id}` | التفاصيل: البنود، المدفوعات، `due`، `receipt_url` (رابط عام للعميل)، `void` |
 | `POST sales/{id}/void {reason}` | إلغاء فاتورة مكتملة (مشرف) يرجع المخزون والمبلغ |
 | `POST sales/{id}/pay {method, amount, ref?}` | تحصيل آجل |
@@ -256,7 +256,8 @@
 
 - `sales` بنود: `serials[]` (إلزامي بعدد الكمية للمنتج `track_serial`) — الرد فيه `serials` و `warranty_until` لكل سطر.
 - `counts` POST: `{category_id, blind}` ← جرد مفاجئ (الكمية المتوقعة والفرق مخفية حتى الإغلاق).
-- منتج اللوحة (`admin/products`): `track_serial`, `warranty_months`، والرد فيه `incoming_qty`, `options`.
+- منتج اللوحة (`admin/products`): `track_serial`, `warranty_months`، والرد فيه `incoming_qty`, `options`. القائمة فيها `cost` و`sees_cost` للمالك/المدير.
+- `PATCH admin/products/{id}/quick {price, sale_price?, cost?, stock_qty}` (مالك/مدير) — التحرير السريع؛ يسجّل حركة المخزون وسجل السعر. **لا يوجد سعر محل منفصل**: سعر البيع في المحل = سعر المتجر.
 - `settings/public.low_stock_max` (1–20، افتراضي 5).
 
 ## المرحلة 6: الرقابة (مالك/مدير)

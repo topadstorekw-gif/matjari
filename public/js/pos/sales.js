@@ -1,4 +1,4 @@
-// نقطة البيع — المرحلة 3: الفواتير، العملاء والآجل، الورديات والدرج، الكاشيرية وسجل النشاط
+// نقطة البيع — الفواتير، العملاء والآجل، الكاشيرية وسجل النشاط
 (function () {
   'use strict';
   const P = window.POS;
@@ -20,33 +20,91 @@
   }
 
   // ===== الفواتير =====
+  const parseAt = s => new Date(/T|Z/.test(s) ? s : String(s).replace(' ', 'T') + 'Z');
+  const kwDay = s => parseAt(s).toLocaleDateString('en-CA', { timeZone: 'Asia/Kuwait' });
+  const kwTime = s => parseAt(s).toLocaleTimeString('ar-KW-u-nu-latn', { timeZone: 'Asia/Kuwait', hour: 'numeric', minute: '2-digit' });
+  const shiftDay = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const dayTitle = d => {
+    const t = today();
+    const name = new Date(d + 'T12:00:00').toLocaleDateString('ar-KW-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+    return d === t ? 'اليوم · ' + name : d === shiftDay(t, -1) ? 'أمس · ' + name : name;
+  };
+  const initials = n => { const w = String(n || '').replace(/^\+/, '').trim().split(/\s+/); return /^\d/.test(w[0] || '') ? '#' : (w[0]?.[0] || '') + (w[1]?.[0] || ''); };
+  const PAY_IC = { cash: '💵', knet: '💳', card: '💳', bank: '🏦', link: '🔗', credit: '📒', balance: '💰' };
+  const invState = s => s.status === 'void' ? ['void', 'ملغاة'] : s.due > 0 ? ['due', 'آجل ' + money(s.due)] : s.refunded > 0 ? ['ret', 'مرتجع ' + money(s.refunded)] : ['paid', 'مدفوعة'];
+  const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['week', '7 أيام'], ['month', 'هذا الشهر'], ['all', 'الكل']];
+  const periodRange = k => {
+    const t = today();
+    return { today: { from: t, to: t }, yesterday: { from: shiftDay(t, -1), to: shiftDay(t, -1) }, week: { from: shiftDay(t, -6), to: t },
+      month: { from: t.slice(0, 8) + '01', to: t }, all: { from: '', to: '' } }[k];
+  };
+
   async function Sales(v, _, __, alive) {
     setTitle('فواتير المحل');
-    let f = { status: '', due: '', date: '', q: '' }, page = 1;
-    v.innerHTML = `<div class="toolbar"><input type="search" class="search" placeholder="رقم الفاتورة أو اسم/جوال العميل" data-q></div>
-      <div class="chips">${[['', 'الكل'], ['today', 'اليوم'], ['due', 'آجل'], ['void', 'ملغاة']].map(([k, l]) => `<button class="chip ${k ? '' : 'on'}" data-f="${k}">${l}</button>`).join('')}</div>
+    let period = 'all', status = '', q = '', page = 1, lastDay = null, dayBox = null;
+    v.innerHTML = `<div class="inv-sum" data-sum>${skeleton(1)}</div>
+      <div class="inv-tools">
+        <label class="inv-search">${I.search || ''}<input type="search" placeholder="ابحث برقم الفاتورة أو اسم/جوال العميل" data-q></label>
+        <div class="seg sm" data-st>${[['', 'الكل'], ['due', 'آجل'], ['void', 'ملغاة']].map(([k, l]) => `<button type="button" data-s="${k}" class="${k ? '' : 'on'}">${l}</button>`).join('')}</div>
+      </div>
+      <div class="chips" data-pr>${PERIODS.map(([k, l]) => `<button class="chip ${k === period ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
       <div data-list>${skeleton(6)}</div>`;
     const list = $('[data-list]', v);
+    const card = x => {
+      const [cls, lbl] = invState(x);
+      const who = x.customer || 'عميل نقدي';
+      const meths = (x.methods.length ? x.methods : x.due > 0 ? ['credit'] : []).map(m => `<span class="inv-pay">${PAY_IC[m] || ''} ${esc(methodName(m))}</span>`).join('');
+      return `<button class="inv-card ${cls}" data-go="sale/${x.id}">
+        <span class="inv-av ${x.customer ? '' : 'anon'}">${x.customer ? esc(initials(x.customer)) : X.inv}</span>
+        <span class="inv-main">
+          <span class="inv-top"><b class="inv-who">${esc(who)}</b><span class="inv-no" dir="ltr">${esc(x.number || '—')}</span></span>
+          <span class="inv-items">${x.items.length ? x.items.map(esc).join('، ') + (x.lines > x.items.length ? ` <em>+${int(x.lines - x.items.length)}</em>` : '') : '—'}</span>
+          <span class="inv-meta"><span>🕒 ${kwTime(x.at)}</span><span>${int(x.count)} قطعة</span>${x.who ? `<span>👤 ${esc(x.who)}</span>` : ''}${meths}</span>
+        </span>
+        <span class="inv-end"><b>${money(x.total)}</b><small>د.ك</small><span class="inv-st ${cls}">${lbl}</span></span>
+      </button>`;
+    };
+    function sumBox(m) {
+      if (!m) return;
+      $('[data-sum]', v).innerHTML = `
+        <div class="kpi inv-k1"><span>المبيعات</span><b>${money(m.total)}</b><small>د.ك · بعد المرتجع</small></div>
+        <div class="kpi"><span>عدد الفواتير</span><b>${int(m.count)}</b><small>${m.voids ? int(m.voids) + ' ملغاة' : 'بدون ملغاة'}</small></div>
+        <div class="kpi"><span>متوسط الفاتورة</span><b>${money(m.average)}</b><small>د.ك</small></div>
+        <div class="kpi ${m.due > 0 ? 'bad' : 'good'}"><span>آجل غير محصّل</span><b>${money(m.due)}</b><small>د.ك</small></div>`;
+    }
+    function append(sales) {
+      let box = $('.inv-days', list);
+      for (const x of sales) {
+        const d = kwDay(x.at);
+        if (d !== lastDay) {
+          lastDay = d;
+          box.insertAdjacentHTML('beforeend', `<section class="inv-day"><h4><span>${dayTitle(d)}</span><small data-dt></small></h4><div class="inv-list"></div></section>`);
+          dayBox = box.lastElementChild;
+          dayBox._n = 0; dayBox._t = 0;
+        }
+        $('.inv-list', dayBox).insertAdjacentHTML('beforeend', card(x));
+        if (x.status === 'completed') { dayBox._n++; dayBox._t += x.total - x.refunded; }
+        $('[data-dt]', dayBox).textContent = `${int(dayBox._n)} فاتورة · ${money(dayBox._t)} د.ك`;
+      }
+    }
     async function load(more) {
-      if (!more) page = 1;
-      const d = await Api.get('sales?' + qs({ ...f, page }));
+      if (!more) { page = 1; lastDay = null; }
+      const r = periodRange(period);
+      const d = await Api.get('sales?' + qs({ q, page, status: status === 'void' ? 'void' : '', due: status === 'due' ? 1 : '', from: r.from, to: r.to }));
       if (!alive()) return;
-      const html = d.sales.map(s => `<button class="li" data-go="sale/${s.id}"><span class="tx"><b>${esc(s.number || '—')} ${s.status !== 'completed' ? badge(s.status) : ''} ${s.kind !== 'sale' ? `<span class="badge b">${esc(s.kind_label)}</span>` : ''}</b>
-        <small>${s.customer ? `<span>${esc(s.customer)}</span>` : ''}<span>${dt(s.at)}</span>${s.who ? `<span>${esc(s.who)}</span>` : ''}</small></span>
-        <span class="end"><b>${money(s.total)}</b>${s.due > 0 ? `<small class="neg">آجل ${money(s.due)}</small>` : s.refunded > 0 ? `<small>مرتجع ${money(s.refunded)}</small>` : '<small>د.ك</small>'}</span></button>`).join('');
-      if (!more) list.innerHTML = `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} فاتورة</div>` + (d.sales.length ? `<div class="list">${html}</div>` : emptyState('لا توجد فواتير.', X.inv));
-      else $('.list', list).insertAdjacentHTML('beforeend', html);
+      if (!more) {
+        sumBox(d.summary);
+        list.innerHTML = d.sales.length ? '<div class="inv-days"></div>' : emptyState(q ? 'لا توجد فواتير مطابقة للبحث.' : 'لا توجد فواتير في هذه الفترة.', X.inv);
+      }
+      if (d.sales.length) append(d.sales);
       pager(list, d, () => { page++; return load(true); });
     }
-    $('[data-q]', v).oninput = debounce(e => { f.q = e.target.value.trim(); load().catch(fail); }, 300);
-    $$('[data-f]', v).forEach(c => c.onclick = () => {
-      $$('[data-f]', v).forEach(x => x.classList.toggle('on', x === c));
-      const k = c.dataset.f;
-      f = { q: f.q, status: k === 'void' ? k : '', due: k === 'due' ? 1 : '', date: k === 'today' ? today() : '' };
-      load().catch(fail);
-    });
+    $('[data-q]', v).oninput = debounce(e => { q = e.target.value.trim(); load().catch(fail); }, 300);
+    $$('[data-p]', v).forEach(c => c.onclick = () => { period = c.dataset.p; $$('[data-p]', v).forEach(x => x.classList.toggle('on', x === c)); load().catch(fail); });
+    $$('[data-s]', v).forEach(c => c.onclick = () => { status = c.dataset.s; $$('[data-s]', v).forEach(x => x.classList.toggle('on', x === c)); load().catch(fail); });
     await load();
   }
+
   async function Sale(v, id, _, alive) {
     setTitle('فاتورة');
     v.innerHTML = skeleton(5);
@@ -55,21 +113,35 @@
     setTitle(s.number || 'فاتورة');
     const sees = s.items.some(i => 'unit_cost' in i);
     const cost = s.items.reduce((a, i) => a + (i.unit_cost || 0) * (i.qty - i.returned_qty), 0);
+    const [cls, lbl] = invState(s);
+    const at = s.completed_at || s.created_at;
+    const profit = s.total - s.refunded - cost;
     v.innerHTML = `
       ${s.void ? `<div class="banner bad">ملغاة: ${esc(s.void.reason)} — ${esc(s.void.by || '')} ${dt(s.void.at)}</div>` : ''}
-      <div class="grid">
-        <div class="kpi"><span>الإجمالي</span><b>${money(s.total)}</b><small>${badge(s.status)}</small></div>
-        <div class="kpi ${s.due > 0 ? 'bad' : 'good'}"><span>${s.due > 0 ? 'المتبقي (آجل)' : 'المدفوع'}</span><b>${money(s.due > 0 ? s.due : s.paid)}</b><small>${s.change > 0 ? 'الباقي للعميل ' + money(s.change) : 'د.ك'}</small></div>
-        ${sees ? `<div class="kpi good"><span>الربح</span><b>${money(s.total - s.refunded - cost)}</b><small>التكلفة ${money(cost)}</small></div>` : ''}
-        <div class="kpi"><span>العميل</span><b style="font-size:16px">${s.customer ? esc(s.customer.name || '') || '—' : '—'}</b><small dir="ltr">${s.customer?.phone ? '+' + esc(s.customer.phone) : ''}</small></div>
+      <div class="inv-head ${cls}">
+        <div class="inv-head-r"><span class="inv-st ${cls}">${lbl}</span><h2 dir="ltr">${esc(s.number || '—')}</h2>
+          <p>${dt(at)}${s.cashier ? ' · الكاشير ' + esc(s.cashier) : ''}</p></div>
+        <div class="inv-head-t"><span>الإجمالي</span><b>${money(s.total)}</b><small>د.ك</small></div>
       </div>
-      <div class="card" style="margin-top:12px"><h3>الأصناف</h3><div class="list flat">${s.items.map(i => `<div class="li"><span class="th">${i.image ? `<img src="/${esc(i.image)}" alt="">` : I.box}</span>
-        <span class="tx"><b>${esc(i.name)}</b><small>${i.variant ? `<span>${esc(i.variant)}</span>` : ''}<span>${int(i.qty)} × ${money(i.unit_price)}</span>${i.unit_price < i.list_price ? `<span><s>${money(i.list_price)}</s></span>` : ''}${i.discount > 0 ? `<span>خصم ${money(i.discount)}</span>` : ''}${i.returned_qty ? `<span class="badge y">مرتجع ${int(i.returned_qty)}</span>` : ''}${i.note ? `<span>📝 ${esc(i.note)}</span>` : ''}${i.serials?.length ? `<span dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</span>` : ''}${i.warranty_until ? `<span class="badge ${i.warranty_until >= today() ? 'g' : ''}">ضمان حتى ${dOnly(i.warranty_until)}</span>` : ''}${sees && i.unit_cost != null ? `<span>تكلفة ${money(i.unit_cost)}</span>` : ''}</small></span>
-        <span class="end"><b>${money(i.line_total)}</b></span></div>`).join('')}</div>
-        <div class="tot" style="margin-top:10px">${s.discount ? `<div><span>المجموع</span><b>${money(s.subtotal)}</b></div><div><span>خصم ${s.discount_reason ? '(' + esc(s.discount_reason) + ')' : ''}</span><b class="neg">−${money(s.discount)}</b></div>` : ''}
-        ${s.rounding ? `<div><span>تقريب</span><b>${money(s.rounding)}</b></div>` : ''}${s.refunded ? `<div><span>مرتجع</span><b class="neg">−${money(s.refunded)}</b></div>` : ''}<div class="big"><span>الإجمالي</span><b>${money(s.total)}</b></div></div></div>
-      <div class="card"><h3>المدفوعات</h3>${s.payments.length ? `<div class="tot">${s.payments.map(p => `<div><span>${esc(p.method_label)} ${p.kind !== 'payment' ? `<small class="muted">(${({ debt: 'تحصيل آجل', refund: 'مرتجع' })[p.kind] || p.kind})</small>` : ''} <small class="muted">${dt(p.at)}${p.ref ? ' · ' + esc(p.ref) : ''}</small></span><b class="${p.amount < 0 ? 'neg' : ''}">${money(p.amount)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مدفوعات.</p>'}</div>
-      <div class="card"><div class="kv"><div><span>الكاشير</span><b>${esc(s.cashier || '—')}</b></div><div><span>الجهاز</span><b>${esc(s.register || '—')}</b></div><div><span>التاريخ</span><b>${dt(s.completed_at || s.created_at)}</b></div>${s.note ? `<div><span>ملاحظة</span><b>${esc(s.note)}</b></div>` : ''}</div></div>
+      <div class="inv-cols">
+        <div class="card inv-cust">${s.customer ? `<span class="inv-av">${esc(initials(s.customer.name || s.customer.phone))}</span><span class="tx"><b>${esc(s.customer.name || 'عميل')}</b><small dir="ltr">+${esc(s.customer.phone || '')}</small></span>${s.customer.id ? `<button class="btn o sm" data-go="customer/${s.customer.id}">ملف العميل</button>` : ''}`
+          : `<span class="inv-av anon">${X.users}</span><span class="tx"><b>عميل نقدي</b><small>بدون بيانات عميل</small></span>`}</div>
+        <div class="card inv-money">
+          <div><span>المدفوع</span><b>${money(s.paid)}</b></div>
+          ${s.due > 0 ? `<div class="neg"><span>المتبقي (آجل)</span><b>${money(s.due)}</b></div>` : ''}
+          ${s.change > 0 ? `<div><span>الباقي للعميل</span><b>${money(s.change)}</b></div>` : ''}
+          ${sees ? `<div class="${profit < 0 ? 'neg' : 'pos'}"><span>الربح</span><b>${money(profit)}</b></div>` : ''}
+        </div>
+      </div>
+      <div class="card"><h3>الأصناف <small class="muted">${int(s.items.reduce((a, i) => a + i.qty, 0))} قطعة</small></h3>
+        <div class="inv-lines">${s.items.map(i => `<div class="inv-line"><span class="th">${i.image ? `<img src="/${esc(i.image)}" alt="">` : I.box}</span>
+          <span class="tx"><b>${esc(i.name)}${i.variant ? ` <small>${esc(i.variant)}</small>` : ''}</b>
+            <small><span>${int(i.qty)} × ${money(i.unit_price)}</span>${i.unit_price < i.list_price ? `<s>${money(i.list_price)}</s>` : ''}${i.discount > 0 ? `<span class="badge y">خصم ${money(i.discount)}</span>` : ''}${i.returned_qty ? `<span class="badge y">مرتجع ${int(i.returned_qty)}</span>` : ''}${i.note ? `<span>📝 ${esc(i.note)}</span>` : ''}${i.serials?.length ? `<span dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</span>` : ''}${i.warranty_until ? `<span class="badge ${i.warranty_until >= today() ? 'g' : ''}">ضمان حتى ${dOnly(i.warranty_until)}</span>` : ''}${sees && i.unit_cost != null ? `<span class="muted">تكلفة ${money(i.unit_cost)}</span>` : ''}</small></span>
+          <b class="inv-lt">${money(i.line_total)}</b></div>`).join('')}</div>
+        <div class="tot inv-tot">${s.discount ? `<div><span>المجموع</span><b>${money(s.subtotal)}</b></div><div><span>خصم ${s.discount_reason ? '(' + esc(s.discount_reason) + ')' : ''}</span><b class="neg">−${money(s.discount)}</b></div>` : ''}
+          ${s.rounding ? `<div><span>تقريب</span><b>${money(s.rounding)}</b></div>` : ''}${s.refunded ? `<div><span>مرتجع</span><b class="neg">−${money(s.refunded)}</b></div>` : ''}<div class="big"><span>الإجمالي</span><b>${money(s.total)} <small>د.ك</small></b></div></div></div>
+      <div class="card"><h3>المدفوعات</h3>${s.payments.length ? `<div class="inv-pays">${s.payments.map(p => `<div class="inv-payrow"><span class="ic">${PAY_IC[p.method] || '💰'}</span><span class="tx"><b>${esc(p.method_label)}${p.kind !== 'payment' ? ` <small class="muted">(${({ debt: 'تحصيل آجل', refund: 'مرتجع' })[p.kind] || p.kind})</small>` : ''}</b><small>${dt(p.at)}${p.ref ? ' · ' + esc(p.ref) : ''}</small></span><b class="${p.amount < 0 ? 'neg' : ''}">${money(p.amount)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مدفوعات.</p>'}
+        ${s.note ? `<p class="inv-note">📝 ${esc(s.note)}</p>` : ''}</div>
       <div class="actbar wrap">
         ${s.receipt_url ? `<button class="btn o" data-print>${I.print} طباعة</button><a class="btn o" href="${esc(s.receipt_url)}/pdf" target="_blank">PDF</a><button class="btn o" data-wa>${X.wa} واتساب</button>` : ''}
         ${s.status === 'completed' && P.repeatSale ? '<button class="btn o" data-rep>تكرار الفاتورة</button>' : ''}

@@ -210,7 +210,7 @@
         ${fl('طريقة التقريب', sel('rounding.mode', [['nearest', 'لأقرب قيمة'], ['down', 'للأسفل دائماً']], c.rounding.mode))}</div>
         ${fl('البيع بأقل من التكلفة', sel('below_cost', [['block', 'ممنوع (المشرف يتجاوز بسبب)'], ['warn', 'مسموح مع تنبيه المالك'], ['allow', 'مسموح']], c.below_cost))}
         <div class="f" style="margin-top:12px">${tgl('sell.credit', 'البيع بالآجل', 'يحتاج رقم جوال العميل', c.sell.credit)}${tgl('sell.show_images', 'صور المنتجات في شاشة البيع', '', c.sell.show_images)}
-        ${tgl('sell.big_touch', 'وضع اللمس الكبير', 'أزرار أكبر للآيباد والشاشات اللمسية', c.sell.big_touch)}${tgl('pos_prices', 'سعر المحل مختلف عن الموقع', 'يظهر حقل «سعر المحل» في المنتج', c.pos_prices)}</div>
+        ${tgl('sell.big_touch', 'وضع اللمس الكبير', 'أزرار أكبر للآيباد والشاشات اللمسية', c.sell.big_touch)}</div>
         ${fl('مدة المرتجع (أيام)', n('returns.days', c.returns.days, '1'))}</div>
       <div class="card"><h3>${X.receipt} الإيصال</h3><div class="f2">
         ${fl('الورق', sel('receipt.paper', [['80', 'حراري 80 ملم'], ['58', 'حراري 58 ملم'], ['a4', 'A4']], r.paper))}${fl('اللغة', sel('receipt.lang', [['ar', 'عربي'], ['en', 'English'], ['both', 'عربي + English']], r.lang))}

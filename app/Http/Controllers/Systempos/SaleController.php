@@ -174,6 +174,8 @@ class SaleController extends Base
             ->when($request->integer('customer_id'), fn ($w, $v) => $w->where('s.customer_id', $v))
             ->when($request->boolean('due'), fn ($w) => $w->where('s.status', 'completed')->whereRaw('s.total - s.refunded - s.paid > 0.0005'))
             ->when($request->query('date'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v))->where('s.created_at', '<', MovementController::kwt($v, true)))
+            ->when($request->query('from'), fn ($w, $v) => $w->where('s.created_at', '>=', MovementController::kwt($v)))
+            ->when($request->query('to'), fn ($w, $v) => $w->where('s.created_at', '<', MovementController::kwt($v, true)))
             ->when(trim((string) $request->query('q')), function ($w, $v) {
                 $ph = Sales::phone($v);
                 $w->where(fn ($x) => $x->where('s.number', 'like', "%{$v}%")->orWhere('s.customer_name', 'like', "%{$v}%")
@@ -181,14 +183,27 @@ class SaleController extends Base
             });
         $total = (clone $q)->count();
         $page = max(1, $request->integer('page', 1));
+        // ملخص الفترة (أول صفحة فقط): المبيعات المكتملة بعد المرتجع، العدد، الآجل غير المحصّل
+        $sum = null;
+        if ($page === 1) {
+            $r = (clone $q)->where('s.status', 'completed')->selectRaw('COUNT(*) as n, COALESCE(SUM(s.total - s.refunded),0) as net, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid, 0)),0) as due')->first();
+            $voids = (clone $q)->where('s.status', 'void')->count();
+            $sum = ['count' => (int) $r->n, 'total' => round((float) $r->net, 3), 'average' => $r->n ? round($r->net / $r->n, 3) : 0, 'due' => round((float) $r->due, 3), 'voids' => $voids];
+        }
         $rows = $q->orderByDesc('s.id')->forPage($page, 40)->get(['s.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
             's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin']);
-
+        $ids = $rows->pluck('id');
+        $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty'])->groupBy('sale_id');
+        $methods = DB::table('pos_sale_payments')->whereIn('sale_id', $ids)->where('kind', 'payment')->where('amount', '>', 0)
+            ->select('sale_id', 'method')->distinct()->get()->groupBy('sale_id');
         return response()->json(['sales' => $rows->map(fn ($s) => ['id' => $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind,
             'kind_label' => Sales::KINDS[$s->kind] ?? $s->kind, 'total' => (float) $s->total, 'paid' => (float) $s->paid, 'refunded' => (float) $s->refunded,
             'due' => $s->status === 'completed' ? round(max(0, $s->total - $s->refunded - $s->paid), 3) : 0, 'customer' => $s->customer_name ?: ($s->customer_phone ? '+'.$s->customer_phone : null),
-            'at' => $s->completed_at ?: $s->created_at, 'who' => $s->cashier ?: $s->admin]),
-            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40))]);
+            'phone' => $s->customer_phone, 'at' => $s->completed_at ?: $s->created_at, 'who' => $s->cashier ?: $s->admin,
+            'items' => ($items[$s->id] ?? collect())->take(3)->map(fn ($i) => $i->name)->values(),
+            'count' => (int) ($items[$s->id] ?? collect())->sum('qty'), 'lines' => ($items[$s->id] ?? collect())->count(),
+            'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values()]),
+            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40)), 'summary' => $sum]);
     }
 
     /** GET systempos/sales/{id} */

@@ -19,7 +19,7 @@
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   let canEdit = true, cats = [], brands = [], refsLoaded = false;
-  let posReady = null, listPromise = null;   // نقطة البيع مفعّلة (من استجابة القائمة)
+  let posReady = null, listPromise = null, seesCost = false;   // نقطة البيع مفعّلة (من استجابة القائمة)
 
   // ===== تحميل الأقسام والعلامات (للفلاتر والمحرر) =====
   async function loadRefs(force) {
@@ -55,7 +55,7 @@
       const r = await Api.get('admin/products?' + qs);
       if (token !== listToken) return;
       rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true;
-      setPos(!!r.pos);
+      setPos(!!r.pos); seesCost = !!r.sees_cost;
       renderList();
       msg('');
     } catch (e) { msg(e.message, 'err'); }
@@ -84,7 +84,7 @@
           <div class="cact">
             <button type="button" class="tg${p.is_visible ? ' on' : ''}" role="switch" aria-checked="${p.is_visible}" data-act="visible" aria-label="إظهار ${esc(p.name)} في المتجر"${canEdit ? '' : ' disabled'}></button>
             <a class="cbtn" href="/p/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" aria-label="عرض ${esc(p.name)} في المتجر" title="عرض في المتجر">${ICON.view}</a>
-            ${canEdit ? `<button type="button" class="cbtn" data-act="edit" aria-label="تعديل ${esc(p.name)}" title="تعديل">${ICON.edit}</button>
+            ${canEdit ? `<button type="button" class="cbtn" data-act="quick" aria-label="تحرير سريع: ${esc(p.name)}" title="تحرير سريع (السعر والتكلفة والكمية)">${ICON.edit}</button>
             <button type="button" class="cbtn" data-act="dup" aria-label="نسخ ${esc(p.name)}" title="نسخ">${ICON.copy}</button>
             <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(p.name)}" title="حذف">${ICON.del}</button>` : ''}
           </div>
@@ -165,6 +165,7 @@
     const act = b.dataset.act;
     if (act === 'edit') return openEditor(p.id);
     if (!canEdit) return;
+    if (act === 'quick') return quickEdit(p);
     if (act === 'visible') {
       b.disabled = true;
       try { const r = await Api.patch(`admin/products/${p.id}/visible`, { is_visible: !p.is_visible }); p.is_visible = !p.is_visible; renderList(); msg('✓ ' + r.message, 'ok'); }
@@ -182,6 +183,63 @@
     }
   });
   $('pAdd').addEventListener('click', () => openEditor(null));
+
+  // ===== التحرير السريع (أيقونة القلم): السعر والتكلفة والكمية — نفس السعر للمتجر والمحل =====
+  const qDlg = document.createElement('dialog');
+  qDlg.className = 'dlg dlg-sm qedit';
+  document.body.appendChild(qDlg);
+  function quickEdit(p) {
+    const sale = p.compare_at_price != null;
+    const price = sale ? p.compare_at_price : p.price, salePrice = sale ? p.price : '';
+    qDlg.innerHTML = `<form method="dialog" novalidate>
+      <div class="dlg-head"><h3>تحرير سريع</h3><button type="button" class="cbtn dlg-x" data-x aria-label="إغلاق">${ICON.x}</button></div>
+      <div class="dlg-body">
+        <div class="qe-prod"><span class="thumb cthumb">${p.image ? `<img src="${esc(p.image)}" alt="">` : ICON.img}</span><b>${esc(p.name)}</b></div>
+        <div class="qe-grid">
+          <div class="fld"><label for="qePrice">سعر البيع (د.ك)</label><input class="fi ltr" id="qePrice" type="number" inputmode="decimal" min="0" step="0.001" value="${price ?? ''}" required><small class="hint">نفس السعر في المتجر والمحل</small></div>
+          <div class="fld"><label for="qeSale">سعر الخصم <span class="opt">(اختياري)</span></label><input class="fi ltr" id="qeSale" type="number" inputmode="decimal" min="0" step="0.001" value="${salePrice}" placeholder="بدون خصم"></div>
+          ${seesCost ? `<div class="fld"><label for="qeCost">سعر التكلفة (د.ك)</label><input class="fi ltr" id="qeCost" type="number" inputmode="decimal" min="0" step="0.001" value="${p.cost ?? ''}" placeholder="0.000"></div>` : ''}
+          <div class="fld"><label for="qeQty">الكمية المتوفرة</label><div class="qe-qty"><button type="button" class="btn o" data-q="-1" aria-label="إنقاص">−</button><input class="fi ltr" id="qeQty" type="number" inputmode="numeric" min="0" step="1" value="${p.stock}"><button type="button" class="btn o" data-q="1" aria-label="زيادة">+</button></div></div>
+        </div>
+        ${seesCost ? '<div class="qe-profit" id="qeProfit"></div>' : ''}
+      </div>
+      <div class="dlg-foot"><span class="save-msg" id="qeMsg"></span><button type="button" class="btn o" data-full>التحرير الكامل</button><button type="submit" class="btn">حفظ</button></div>
+    </form>`;
+    const f = qDlg.querySelector('form'), v = id => qDlg.querySelector('#' + id);
+    const n = id => { const el = v(id); return !el || el.value.trim() === '' ? null : Number(el.value); };
+    const calc = () => {
+      if (!seesCost) return;
+      const sell = n('qeSale') ?? n('qePrice'), cost = n('qeCost'), box = v('qeProfit');
+      if (sell == null || cost == null) { box.innerHTML = '<span>اكتب سعر البيع والتكلفة لمعرفة ربح القطعة</span>'; box.className = 'qe-profit'; return; }
+      const pr = sell - cost, m = sell > 0 ? pr / sell * 100 : 0;
+      box.className = 'qe-profit ' + (pr < 0 ? 'neg' : m < 10 ? 'low' : 'ok');
+      box.innerHTML = `<span>ربح القطعة</span><b>${kwd(pr)}</b><small>${m.toFixed(1)}%</small>${n('qeQty') ? `<span class="qe-sep">قيمة المخزون بالتكلفة <b>${kwd(cost * n('qeQty'))}</b></span>` : ''}`;
+    };
+    f.addEventListener('input', calc);
+    qDlg.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { v('qeQty').value = Math.max(0, (Number(v('qeQty').value) || 0) + Number(b.dataset.q)); calc(); });
+    qDlg.querySelector('[data-x]').onclick = () => qDlg.close();
+    qDlg.querySelector('[data-full]').onclick = () => { qDlg.close(); openEditor(p.id); };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const m = v('qeMsg'), btn = f.querySelector('[type=submit]');
+      const body = { price: n('qePrice'), sale_price: n('qeSale'), stock_qty: n('qeQty') };
+      if (seesCost) body.cost = n('qeCost');
+      if (body.price == null) { m.textContent = 'اكتب سعر البيع.'; m.className = 'save-msg err'; return v('qePrice').focus(); }
+      if (body.stock_qty == null || body.stock_qty < 0 || !Number.isInteger(body.stock_qty)) { m.textContent = 'اكتب الكمية (رقم صحيح).'; m.className = 'save-msg err'; return v('qeQty').focus(); }
+      if (body.sale_price != null && body.sale_price >= body.price) { m.textContent = 'سعر الخصم يجب أن يكون أقل من السعر.'; m.className = 'save-msg err'; return v('qeSale').focus(); }
+      btn.disabled = true;
+      try {
+        const r = await Api.patch(`admin/products/${p.id}/quick`, body);
+        const x = r.product, onSale = x.sale_price != null && x.sale_price !== '';
+        Object.assign(p, { price: onSale ? Number(x.sale_price) : Number(x.price), compare_at_price: onSale ? Number(x.price) : null, stock: x.stock_qty, cost: x.cost });
+        renderList(); qDlg.close(); msg('✓ تم حفظ «' + p.name + '»', 'ok');
+      } catch (err) { m.textContent = err.message; m.className = 'save-msg err'; }
+      finally { btn.disabled = false; }
+    };
+    calc();
+    qDlg.showModal();
+    setTimeout(() => v('qePrice').select(), 50);
+  }
 
   // =====================================================================
   // المحرر
@@ -548,7 +606,6 @@
     if (!show) return;
     const pre = !p && posPreset ? posPreset : {};
     $('peBarcode').value = p?.barcode || pre.barcode || '';
-    $('pePosPrice').value = p?.pos_price ?? '';
     $('peCost').value = p?.cost ?? '';
     $('peCostWrap').hidden = p ? !p.sees_cost : !['owner', 'manager'].includes(window.AdminMe?.role);
     tg('peService', !!p?.is_service);
@@ -568,7 +625,7 @@
   }
   function posPayload(num) {
     if ($('pePos').hidden) return {};
-    const d = { barcode: $('peBarcode').value.trim(), pos_price: num($('pePosPrice').value), is_service: isOn('peService'), in_dashboard: isOn('peInDash'),
+    const d = { barcode: $('peBarcode').value.trim(), is_service: isOn('peService'), in_dashboard: isOn('peInDash'),
       track_serial: isOn('peSerial'), warranty_months: num($('peWarranty').value) };
     if (!$('peCostWrap').hidden) d.cost = num($('peCost').value);
     return d;
