@@ -35,9 +35,12 @@ class ProductController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $per = 25;
+        $pos = \App\Services\Systempos\Inventory::ready();
+        $filter = $pos ? (string) $request->query('filter', '') : '';
         $base = DB::table('products as p')
             ->leftJoin('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', "%$q%")->orWhere('p.name_en', 'like', "%$q%")->orWhere('v.sku', 'like', "%$q%")))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', "%$q%")->orWhere('p.name_en', 'like', "%$q%")->orWhere('v.sku', 'like', "%$q%")
+                ->when($pos, fn ($y) => $y->orWhere('v.barcode', $q))))
             ->when($request->filled('category'), fn ($w) => $w->where(fn ($x) => $x->where('p.category_id', $request->integer('category'))
                 ->orWhereExists(fn ($e) => $e->from('category_product')->whereColumn('product_id', 'p.id')->where('category_id', $request->integer('category')))))
             ->when($request->filled('brand'), fn ($w) => $w->where('p.brand_id', $request->integer('brand')))
@@ -45,14 +48,23 @@ class ProductController extends Controller
             ->when($request->query('status') === 'hidden', fn ($w) => $w->where('p.is_visible', false))
             ->when($request->query('stock') === 'out', fn ($w) => $w->where('v.stock_qty', 0))
             ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
-            // منتجات «نقطة البيع فقط» (أُضيفت من /systempos بخيار عدم الظهور في لوحة التحكم) لا تظهر هنا
-            ->when(\App\Services\Systempos\Inventory::ready(), fn ($w) => $w->where('p.in_dashboard', true));
+            // المنتجات المخفية من اللوحة (in_dashboard=false) تظهر فقط بفلتر «مخفي من اللوحة» أو عند البحث
+            ->when($pos && $filter !== 'hidden_dash' && $q === '', fn ($w) => $w->where('p.in_dashboard', true));
+        match ($filter) {
+            'pos_only' => $base->where('p.is_visible', false),
+            'hidden_dash' => $base->where('p.in_dashboard', false),
+            'service' => $base->where('p.is_service', true),
+            'no_cost' => $base->where('p.is_service', false)->whereNull('v.cost'),
+            'no_barcode' => $base->where(fn ($x) => $x->whereNull('v.barcode')->orWhere('v.barcode', '')),
+            default => null,
+        };
 
         $total = (clone $base)->count();
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', 'b.name as brand']);
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', 'b.name as brand',
+                ...($pos ? ['v.barcode', 'p.in_dashboard', 'p.is_service'] : [])]);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
         return response()->json([
@@ -63,15 +75,15 @@ class ProductController extends Controller
                 'category' => $r->category, 'brand' => $r->brand,
                 'is_visible' => (bool) $r->is_visible, 'is_featured' => (bool) $r->is_featured,
                 'image' => optional(($images[$r->id] ?? collect())->first())->url,
-            ]),
-            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)),
+            ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])),
+            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos,
         ]);
     }
 
     /** GET /api/admin/products/{id} — كل تفاصيل المنتج للتعديل */
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        return response()->json(['product' => $this->full($id)]);
+        return response()->json(['product' => $this->full($id, $this->seesCost($request))]);
     }
 
     /** POST /api/admin/products */
@@ -86,7 +98,7 @@ class ProductController extends Controller
         });
         $this->log($request, 'product.create', $id, ['name' => $data['name_ar']]);
 
-        return response()->json(['product' => $this->full($id), 'message' => 'تمت إضافة المنتج.'], 201);
+        return response()->json(['product' => $this->full($id, $this->seesCost($request)), 'message' => 'تمت إضافة المنتج.'], 201);
     }
 
     /** POST /api/admin/products/{id} */
@@ -100,7 +112,7 @@ class ProductController extends Controller
         });
         $this->log($request, 'product.update', $id, ['name' => $data['name_ar']]);
 
-        return response()->json(['product' => $this->full($id), 'message' => 'تم حفظ المنتج.']);
+        return response()->json(['product' => $this->full($id, $this->seesCost($request)), 'message' => 'تم حفظ المنتج.']);
     }
 
     /** PATCH /api/admin/products/{id}/visible */
@@ -155,6 +167,7 @@ class ProductController extends Controller
         $data['name_ar'] = mb_substr($src['name_ar'].' (نسخة)', 0, 200);
         $data['slug'] = $this->uniqueSlug($src['slug'].'-2');
         $data['sku'] = null;
+        unset($data['barcode']);
         $data['is_visible'] = false;
         $data['category_ids'] = $src['category_ids'];
         $data['images'] = collect($src['images'])->map(fn ($i) => ['url' => $i['url'], 'media_id' => $i['media_id'], 'alt' => $i['alt']])->all();
@@ -166,7 +179,7 @@ class ProductController extends Controller
         });
         $this->log($request, 'product.duplicate', $newId, ['from' => $id]);
 
-        return response()->json(['product' => $this->full($newId), 'message' => 'تم إنشاء نسخة مخفية من المنتج.'], 201);
+        return response()->json(['product' => $this->full($newId, $this->seesCost($request)), 'message' => 'تم إنشاء نسخة مخفية من المنتج.'], 201);
     }
 
     /** DELETE /api/admin/products/{id} */
@@ -190,6 +203,17 @@ class ProductController extends Controller
             'sku' => trim((string) $request->input('sku')) ?: null,
             'sale_price' => $request->input('sale_price') === '' ? null : $request->input('sale_price'),
         ]);
+        // حقول نقطة البيع: تُحفظ فقط إن أُرسلت (تطبيق الإدارة القديم لا يرسلها فتبقى كما هي)
+        $pos = \App\Services\Systempos\Inventory::ready();
+        foreach (['cost', 'pos_price'] as $k) {
+            if ($request->has($k) && $request->input($k) === '') {
+                $request->merge([$k => null]);
+            }
+        }
+        if ($request->has('barcode')) {
+            $request->merge(['barcode' => preg_replace('/\s+/', '', (string) $request->input('barcode')) ?: null]);
+        }
+        $seesCost = $this->seesCost($request);
 
         $data = $request->validate([
             'name_ar' => ['required', 'string', 'max:200'],
@@ -222,7 +246,15 @@ class ProductController extends Controller
             'is_featured' => ['nullable', 'boolean'],
             'preorder' => ['nullable', 'boolean'],
             'preorder_note' => ['nullable', 'string', 'max:150'],
-        ], [
+        ] + ($pos ? [
+            'barcode' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'pos_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999'],
+            'is_service' => ['sometimes', 'boolean'],
+            'in_dashboard' => ['sometimes', 'boolean'],
+        ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []) : []), [
+            'barcode.regex' => 'الباركود يقبل أحرفاً إنجليزية وأرقاماً فقط.',
+            'cost.numeric' => 'التكلفة يجب أن تكون رقماً.',
+            'pos_price.numeric' => 'سعر المحل يجب أن يكون رقماً.',
             'name_ar.required' => 'اكتب اسم المنتج.',
             'name_ar.max' => 'اسم المنتج طويل جداً (200 حرف كحد أقصى).',
             'slug.required' => 'اكتب رابط المنتج.',
@@ -254,6 +286,12 @@ class ProductController extends Controller
                 throw ValidationException::withMessages(['sku' => 'رمز SKU مستخدم لمنتج آخر.']);
             }
         }
+        if (! empty($data['barcode'])) {
+            $variantId = $id ? DB::table('product_variants')->where('product_id', $id)->min('id') : null;
+            if (DB::table('product_variants')->where('barcode', $data['barcode'])->when($variantId, fn ($q) => $q->where('id', '!=', $variantId))->exists()) {
+                throw ValidationException::withMessages(['barcode' => 'هذا الباركود مستخدم لمنتج آخر.']);
+            }
+        }
         return $data;
     }
 
@@ -280,7 +318,7 @@ class ProductController extends Controller
             'is_visible' => (bool) ($d['is_visible'] ?? true),
             'is_featured' => (bool) ($d['is_featured'] ?? false),
             'updated_at' => now(),
-        ] + (\App\Services\Catalog::hasPreorder() ? [
+        ] + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1])) + (\App\Services\Catalog::hasPreorder() ? [
             // الحجز المسبق: يُطلب المنتج وهو نافد ويُشحن عند توفره
             'preorder' => (bool) ($d['preorder'] ?? false),
             'preorder_note' => trim((string) ($d['preorder_note'] ?? '')) ?: null,
@@ -298,7 +336,7 @@ class ProductController extends Controller
             'low_stock_threshold' => (int) ($d['low_stock_threshold'] ?? 5),
             'weight_grams' => isset($d['weight_kg']) && $d['weight_kg'] !== '' ? (int) round($d['weight_kg'] * 1000) : null,
             'updated_at' => now(),
-        ];
+        ] + array_intersect_key($d, ['barcode' => 1, 'cost' => 1, 'pos_price' => 1]);
         $variantId = $new ? null : DB::table('product_variants')->where('product_id', $id)->min('id');
         if ($variantId) {
             $before = DB::table('product_variants')->find($variantId);
@@ -360,7 +398,7 @@ class ProductController extends Controller
         return $s;
     }
 
-    public function full(int $id): array
+    public function full(int $id, bool $seesCost = false): array
     {
         $p = DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
         $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->first();
@@ -387,7 +425,16 @@ class ProductController extends Controller
             'is_visible' => (bool) $p->is_visible, 'is_featured' => (bool) $p->is_featured,
             'preorder' => ! empty($p->preorder), 'preorder_note' => $p->preorder_note ?? null,
             'updated_at' => $p->updated_at,
-        ];
+        ] + (\App\Services\Systempos\Inventory::ready() && $v ? [
+            'barcode' => $v->barcode, 'pos_price' => $v->pos_price !== null ? (float) $v->pos_price : null,
+            'cost' => $seesCost && $v->cost !== null ? (float) $v->cost : null, 'sees_cost' => $seesCost,
+            'is_service' => (bool) $p->is_service, 'in_dashboard' => (bool) $p->in_dashboard, 'reserved_qty' => (int) ($v->reserved_qty ?? 0),
+        ] : []);
+    }
+
+    private function seesCost(Request $request): bool
+    {
+        return in_array($request->user('admin')?->role, ['owner', 'manager'], true);
     }
 
     private function log(Request $request, string $action, ?int $id, array $details): void

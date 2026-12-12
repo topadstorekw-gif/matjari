@@ -351,6 +351,7 @@
               <select class="fi" id="pBrand" aria-label="العلامة"><option value="">كل العلامات</option></select>
               <select class="fi" id="pStatus" aria-label="الظهور"><option value="">الكل</option><option value="visible">ظاهر</option><option value="hidden">مخفي</option></select>
               <select class="fi" id="pStock" aria-label="المخزون"><option value="">كل المخزون</option><option value="low">مخزون منخفض</option><option value="out">نفد</option></select>
+              <select class="fi" id="pPos" aria-label="نقطة البيع" hidden><option value="">كل الأنواع</option><option value="pos_only">للمحل فقط</option><option value="hidden_dash">مخفي من اللوحة</option><option value="service">خدمات</option><option value="no_barcode">بدون باركود</option><option value="no_cost">بدون تكلفة</option></select>
             </div>
             <div class="cat-bar">
               <label class="cat-all-chk"><input type="checkbox" id="pAll"> <span id="pAllLbl">تحديد الكل في الصفحة</span></label>
@@ -508,6 +509,43 @@
                   <label for="peWeight">الوزن (كجم) <span class="opt">(لحساب الشحن)</span></label>
                   <input class="fi ltr" id="peWeight" name="weight_kg" type="number" inputmode="decimal" min="0" step="0.001" placeholder="0.350">
                   <small class="ferr"></small>
+                </div>
+              </div>
+              <div class="card" id="pePos" hidden>
+                <h3>نقطة البيع والمحل</h3>
+                <div class="fld">
+                  <label for="peBarcode">الباركود <span class="opt">(اختياري)</span></label>
+                  <div class="pe-inrow"><input class="fi ltr" id="peBarcode" name="barcode" maxlength="64" dir="ltr" placeholder="امسح أو اكتب الباركود"><button type="button" class="btn o sm" id="peBarGen">توليد</button></div>
+                  <small class="ferr"></small>
+                </div>
+                <div class="fld">
+                  <label for="pePosPrice">سعر البيع في المحل (د.ك) <span class="opt">(اختياري)</span></label>
+                  <input class="fi ltr" id="pePosPrice" name="pos_price" type="number" inputmode="decimal" min="0" step="0.001" placeholder="نفس سعر المتجر">
+                  <small class="ferr"></small>
+                </div>
+                <div class="fld" id="peCostWrap">
+                  <label for="peCost">التكلفة للقطعة (د.ك) <span class="opt">(لحساب الأرباح)</span></label>
+                  <input class="fi ltr" id="peCost" name="cost" type="number" inputmode="decimal" min="0" step="0.001" placeholder="0.000">
+                  <small class="hint">تتحدّث تلقائياً بمتوسط التكلفة عند فواتير الشراء.</small>
+                  <small class="ferr"></small>
+                </div>
+                <div class="sw-row"><div><b id="peSvcLbl">خدمة بدون مخزون</b><p>مثل التركيب أو الصيانة: تُباع بدون كمية.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peSvcLbl" id="peService"></button></div>
+                <div class="sw-row"><div><b id="peDashLbl">يظهر في قائمة المنتجات</b><p>أطفئه لمنتجات المحل الصغيرة حتى لا تزحم القائمة (تجدها بفلتر «مخفي من اللوحة»).</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="peDashLbl" id="peInDash"></button></div>
+                <div id="peStockBox" hidden>
+                  <details class="pe-det" id="peAdj">
+                    <summary>تعديل الكمية مع السبب</summary>
+                    <div class="pe-adj">
+                      <select class="fi" id="peAdjMode" aria-label="نوع التعديل"><option value="add">إضافة</option><option value="subtract">خصم</option><option value="set">تحديد الكمية</option></select>
+                      <input class="fi ltr" id="peAdjQty" type="number" inputmode="numeric" min="0" step="1" placeholder="الكمية" aria-label="الكمية">
+                      <input class="fi" id="peAdjNote" maxlength="300" placeholder="السبب: تالف، هدية، جرد…" aria-label="السبب">
+                      <button type="button" class="btn sm" id="peAdjGo">تطبيق</button>
+                      <small class="save-msg" id="peAdjMsg"></small>
+                    </div>
+                  </details>
+                  <details class="pe-det" id="peHist">
+                    <summary>سجل المخزون والأسعار</summary>
+                    <div id="peHistBody" class="pe-hist"></div>
+                  </details>
                 </div>
               </div>
               <div class="card">

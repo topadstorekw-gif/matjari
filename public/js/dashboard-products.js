@@ -19,6 +19,7 @@
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   let canEdit = true, cats = [], brands = [], refsLoaded = false;
+  let posReady = null, listPromise = null;   // نقطة البيع مفعّلة (من استجابة القائمة)
 
   // ===== تحميل الأقسام والعلامات (للفلاتر والمحرر) =====
   async function loadRefs(force) {
@@ -44,21 +45,28 @@
   const checked = new Set();
   function msg(t, type) { const m = $('pMsg'); m.textContent = t; m.className = 'save-msg ' + (type || ''); }
 
-  async function loadList(p = page) {
+  function loadList(p = page) { return (listPromise = fetchList(p)); }
+  async function fetchList(p) {
     const token = ++listToken;
     const qs = new URLSearchParams({ page: p });
-    [['q', 'pQ'], ['category', 'pCat'], ['brand', 'pBrand'], ['status', 'pStatus'], ['stock', 'pStock']].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) qs.set(k, v); });
+    [['q', 'pQ'], ['category', 'pCat'], ['brand', 'pBrand'], ['status', 'pStatus'], ['stock', 'pStock'], ['filter', 'pPos']].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) qs.set(k, v); });
     $('pRows').setAttribute('aria-busy', 'true');
     try {
       const r = await Api.get('admin/products?' + qs);
       if (token !== listToken) return;
       rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true;
+      setPos(!!r.pos);
       renderList();
       msg('');
     } catch (e) { msg(e.message, 'err'); }
     finally { $('pRows').removeAttribute('aria-busy'); }
   }
-  const filtered = () => ['pQ', 'pCat', 'pBrand', 'pStatus', 'pStock'].some(id => $(id).value.trim());
+  function setPos(on) {
+    posReady = on;
+    $('pPos').hidden = !on;
+    $('pQ').placeholder = on ? 'ابحث بالاسم أو SKU أو الباركود' : 'ابحث بالاسم أو SKU';
+  }
+  const filtered = () => ['pQ', 'pCat', 'pBrand', 'pStatus', 'pStock', 'pPos'].some(id => $(id).value.trim());
 
   function renderList() {
     $('pRows').innerHTML = rows.map(p => {
@@ -69,7 +77,7 @@
           <span class="thumb cthumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ICON.img}</span>
           <div class="cname">
             <button type="button" class="pname" data-act="edit">${esc(p.name)}</button>
-            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}</small>
+            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_service ? '<span class="ptag">خدمة</span>' : ''}</small>
           </div>
           <div class="pprice"><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}</div>
           <span class="pstock ${st}">${p.stock === 0 ? 'نفد' : p.stock}${st === 'low' ? ' · منخفض' : ''}</span>
@@ -103,7 +111,7 @@
 
   let qt;
   $('pQ').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => loadList(1), 300); });
-  ['pCat', 'pBrand', 'pStatus', 'pStock'].forEach(id => $(id).addEventListener('change', () => loadList(1)));
+  ['pCat', 'pBrand', 'pStatus', 'pStock', 'pPos'].forEach(id => $(id).addEventListener('change', () => loadList(1)));
   $('pPager').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) { loadList(Number(b.dataset.page)); $('plist').scrollIntoView({ block: 'start' }); } });
   $('pAll').addEventListener('change', e => { rows.forEach(r => e.target.checked ? checked.add(r.id) : checked.delete(r.id)); renderList(); });
   $('pBulkClear').addEventListener('click', () => { checked.clear(); renderList(); });
@@ -474,6 +482,7 @@
     try {
       await loadRefs(true);
       initEditor();
+      if (posReady === null) await (listPromise || loadList(1)).catch(() => {});
       state = preset || (id ? (await Api.get(`admin/products/${id}`)).product : null);
     } catch (e) { $('peMsg').textContent = e.message; $('peMsg').className = 'save-msg err'; return; }
     editingId = state?.id || null;
@@ -505,6 +514,7 @@
     $('peLow').value = p ? p.low_stock_threshold : 5;
     $('peSku').value = p?.sku || '';
     $('peWeight').value = p?.weight_kg ?? '';
+    fillPos(p);
     $('peSlug').value = p?.slug || '';
     slugTouched = !!p;
     $('peSlug').placeholder = 'يُنشأ تلقائياً من الاسم';
@@ -529,6 +539,64 @@
   });
 
   $('pePreorder').addEventListener('click', () => setTimeout(() => { $('pePreNoteWrap').hidden = !isOn('pePreorder'); }));
+
+  // ===== نقطة البيع: الباركود وسعر المحل والتكلفة وسجل المخزون =====
+  let posPreset = null;
+  function fillPos(p) {
+    const show = posReady === true || (p && 'barcode' in p);
+    $('pePos').hidden = !show;
+    if (!show) return;
+    const pre = !p && posPreset ? posPreset : {};
+    $('peBarcode').value = p?.barcode || pre.barcode || '';
+    $('pePosPrice').value = p?.pos_price ?? '';
+    $('peCost').value = p?.cost ?? '';
+    $('peCostWrap').hidden = p ? !p.sees_cost : !['owner', 'manager'].includes(window.AdminMe?.role);
+    tg('peService', !!p?.is_service);
+    tg('peInDash', p ? p.in_dashboard !== false : true);
+    $('peStockBox').hidden = !p || !canEdit;
+    $('peAdj').open = false; $('peHist').open = false;
+    $('peAdjQty').value = ''; $('peAdjNote').value = ''; $('peAdjMsg').textContent = '';
+    $('peHistBody').innerHTML = '';
+  }
+  function posPayload(num) {
+    if ($('pePos').hidden) return {};
+    const d = { barcode: $('peBarcode').value.trim(), pos_price: num($('pePosPrice').value), is_service: isOn('peService'), in_dashboard: isOn('peInDash') };
+    if (!$('peCostWrap').hidden) d.cost = num($('peCost').value);
+    return d;
+  }
+  ['peService', 'peInDash'].forEach(id => $(id).addEventListener('click', () => { if (!canEdit) return; tg(id, !isOn(id)); markDirty(); }));
+  $('peBarGen').addEventListener('click', async () => {
+    try { const r = await Api.get('admin/systempos/barcode/new'); $('peBarcode').value = r.barcode; markDirty(); }
+    catch (err) { $('peMsg').textContent = err.message; $('peMsg').className = 'save-msg err'; }
+  });
+  $('peAdjGo').addEventListener('click', async () => {
+    const m = $('peAdjMsg');
+    const qty = $('peAdjQty').value, note = $('peAdjNote').value.trim();
+    if (qty === '' || !note) { m.textContent = 'اكتب الكمية والسبب.'; m.className = 'save-msg err'; return; }
+    $('peAdjGo').disabled = true;
+    try {
+      const r = await Api.post(`admin/systempos/products/${editingId}/stock`, { mode: $('peAdjMode').value, qty: Number(qty), note });
+      const q = r.product.stock ?? r.product.stock_qty;
+      if (state) state.stock_qty = q;
+      $('peStock').value = q;
+      $('peAdjQty').value = ''; $('peAdjNote').value = '';
+      m.textContent = `✓ ${r.message} الكمية الآن ${q}`; m.className = 'save-msg ok';
+      if ($('peHist').open) loadHist();
+    } catch (err) { m.textContent = err.message; m.className = 'save-msg err'; }
+    finally { $('peAdjGo').disabled = false; }
+  });
+  const dt = s => s ? new Date(String(s).replace(' ', 'T') + (/[zZ+]/.test(s) ? '' : 'Z')).toLocaleString('ar-KW', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  async function loadHist() {
+    const box = $('peHistBody');
+    box.innerHTML = '<p class="empty">جارٍ التحميل…</p>';
+    try {
+      const r = await Api.get(`admin/systempos/products/${editingId}/history`);
+      const mv = r.movements.map(x => `<li><div>${esc(x.type_label)}${x.ref ? ` <span dir="ltr">${esc(x.ref)}</span>` : ''}<small>${dt(x.at)}${x.admin ? ' · ' + esc(x.admin) : ''}${x.note && x.note !== x.ref ? ' · ' + esc(x.note) : ''}</small></div><div><b class="${x.change > 0 ? 'pl' : 'mi'}" dir="ltr">${x.change > 0 ? '+' : ''}${x.change}</b><small>الرصيد ${x.after}</small></div></li>`).join('');
+      const pr = r.prices.map(x => `<li><div>${esc(x.field_label)}<small>${dt(x.at)} · ${esc(x.source)}${x.admin ? ' · ' + esc(x.admin) : ''}</small></div><div dir="ltr">${x.old != null ? Number(x.old).toFixed(3) : '—'} → <b>${x.new != null ? Number(x.new).toFixed(3) : '—'}</b></div></li>`).join('');
+      box.innerHTML = `<h4>حركة المخزون</h4>${mv ? `<ul>${mv}</ul>` : '<p class="empty">لا توجد حركات.</p>'}<h4>تغيّر الأسعار</h4>${pr ? `<ul>${pr}</ul>` : '<p class="empty">لا يوجد تغيير.</p>'}`;
+    } catch (err) { box.innerHTML = `<p class="empty">${esc(err.message)}</p>`; }
+  }
+  $('peHist').addEventListener('toggle', () => { if ($('peHist').open && editingId) loadHist(); });
 
   // ===== الحفظ =====
   function payload() {
@@ -556,7 +624,8 @@
       is_visible: isOn('peVisible'),
       is_featured: isOn('peFeatured'),
       preorder: isOn('pePreorder'),
-      preorder_note: $('pePreNote').value.trim()
+      preorder_note: $('pePreNote').value.trim(),
+      ...posPayload(num)
     };
   }
   function fieldError(name, text) {
@@ -623,10 +692,28 @@
   document.addEventListener('admin:ready', e => applyRole(e.detail));
   Api.get('settings/public').then(s => { storeName = s.store_name || storeName; }).catch(() => {});
   async function enter() {
+    // فلتر قادم من نقطة البيع (منخفض/نافد/بدون تكلفة…)
+    let f = null;
+    try { f = sessionStorage.getItem('p-filter'); sessionStorage.removeItem('p-filter'); } catch (e) {}
+    if (f !== null) {
+      ['pQ', 'pCat', 'pBrand', 'pStatus', 'pStock', 'pPos'].forEach(id => { $(id).value = ''; });
+      if (f === 'low' || f === 'out') $('pStock').value = f; else if (f) $('pPos').value = f;
+    }
     if (!form.hidden) { showList(); return; }
+    const lp = loadList(1);
     try { await loadRefs(); } catch (e) { /* الفلاتر تبقى فارغة */ }
-    loadList(1);
+    return lp;
   }
   document.addEventListener('dash:view', e => { if (e.detail === 'products') enter(); });
+  // رابط مباشر: #products/new أو #products/<id> (من نقطة البيع: منتج جديد بباركود ممسوح)
+  document.addEventListener('dash:open', e => {
+    if (e.detail.view !== 'products') return;
+    const id = e.detail.id === 'new' ? null : parseInt(e.detail.id, 10);
+    if (id === null || id > 0) {
+      try { posPreset = JSON.parse(sessionStorage.getItem('pe-preset') || 'null'); sessionStorage.removeItem('pe-preset'); } catch (err) { posPreset = null; }
+      history.replaceState(null, '', '#products');
+      openEditor(id).finally(() => { posPreset = null; });
+    }
+  });
   if (!$('products').hidden) enter();
 })();

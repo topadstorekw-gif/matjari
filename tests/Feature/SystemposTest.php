@@ -53,6 +53,8 @@ class SystemposTest extends TestCase
         $this->get('/p/'.$p['slug'])->assertNotFound();
         // لا يظهر في قائمة منتجات لوحة التحكم
         $this->assertSame(0, $this->getJson('/api/admin/products')->assertOk()->json('total'));
+        // ويظهر بفلتر «مخفي من اللوحة» أو بالبحث بالباركود
+        $this->getJson('/api/admin/products?filter=hidden_dash')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('pos', true);
         // لكنه في نقطة البيع وفي قيمة المخزون
         $this->getJson(self::API.'/products?filter=pos_only')->assertOk()->assertJsonPath('total', 1);
         $this->getJson(self::API.'/inventory/value')->assertOk()->assertJsonPath('value.cost_value', 20)->assertJsonPath('value.retail_value', 50);
@@ -219,5 +221,26 @@ class SystemposTest extends TestCase
         $this->withHeaders($h)->getJson('/api/mobile/admin/systempos/products/lookup?code='.$p['sku'])->assertOk()->assertJsonPath('product.id', $p['id']);
         $this->app['auth']->forgetGuards();
         $this->flushHeaders()->getJson('/api/mobile/admin/systempos/boot')->assertUnauthorized();
+    }
+
+    public function test_dashboard_product_editor_saves_pos_fields(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $base = ['name_ar' => 'كيبل', 'price' => 5, 'stock_qty' => 3];
+        $p = $this->postJson('/api/admin/products', $base + ['barcode' => '6281234567890', 'cost' => 2, 'pos_price' => 4.5, 'is_service' => false, 'in_dashboard' => true])
+            ->assertCreated()->assertJsonPath('product.barcode', '6281234567890')->assertJsonPath('product.cost', 2)->json('product');
+        $this->assertEquals(4.5, $p['pos_price']);
+        // البحث بالباركود
+        $this->getJson('/api/admin/products?q=6281234567890')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.barcode', '6281234567890');
+        // باركود مكرر يُرفض
+        $this->postJson('/api/admin/products', $base + ['name_ar' => 'آخر', 'barcode' => '6281234567890'])->assertStatus(422);
+        // حفظ بدون حقول نقطة البيع (تطبيق الإدارة) لا يمسحها
+        $this->postJson('/api/admin/products/'.$p['id'], $base + ['price' => 6])->assertOk()
+            ->assertJsonPath('product.barcode', '6281234567890')->assertJsonPath('product.cost', 2);
+        // النسخة لا تأخذ نفس الباركود
+        $this->postJson('/api/admin/products/'.$p['id'].'/duplicate')->assertCreated()->assertJsonPath('product.barcode', null);
+        // الموظف لا يرى التكلفة
+        $this->actingAs($this->admin('staff'), 'admin');
+        $this->getJson('/api/admin/products/'.$p['id'])->assertOk()->assertJsonPath('product.cost', null)->assertJsonPath('product.sees_cost', false);
     }
 }

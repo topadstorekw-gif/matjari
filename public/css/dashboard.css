@@ -1753,3 +1753,24 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .top .pos-btn:hover { background: #f7ca00; }
 .top .pos-btn svg { width: 19px; height: 19px; }
 @media (max-width: 700px) { .top .pos-btn { padding: 0; width: 38px; justify-content: center; } .top .pos-btn span { display: none; } }
+
+/* محرر المنتج: بطاقة نقطة البيع (الباركود، سعر المحل، التكلفة، سجل المخزون) */
+.pe-inrow { display: flex; gap: 8px; }
+.pe-inrow .fi { flex: 1; min-width: 0; }
+.btn.sm { height: 38px; padding: 0 14px; }
+.pe-det { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+.pe-det summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--link); padding: 4px 0; }
+.pe-adj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.pe-adj > * { min-width: 0; width: 100%; box-sizing: border-box; }
+.pe-adj #peAdjNote, .pe-adj #peAdjMsg { grid-column: 1 / -1; }
+.pe-adj #peAdjGo { grid-column: 1 / -1; }
+.pe-hist { margin-top: 8px; max-height: 340px; overflow: auto; }
+.pe-hist h4 { font-size: 13px; color: var(--mut); margin: 10px 0 4px; }
+.pe-hist ul { list-style: none; margin: 0; padding: 0; }
+.pe-hist li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.pe-hist li small { display: block; color: var(--mut); font-size: 12px; }
+.pe-hist .pl { color: var(--g); font-weight: 700; }
+.pe-hist .mi { color: var(--r); font-weight: 700; }
+.pe-hist .empty { color: var(--mut); font-size: 13px; padding: 6px 0; }
+.ptag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: var(--ybg); color: var(--y); margin-inline-start: 4px; }
+.ptag.b { background: var(--bbg); color: var(--b); }
