@@ -99,7 +99,6 @@
     const r = await Api.get('sell/lookup?' + qs({ code }));
     if (!r.product) { toast('لا يوجد منتج بهذا الباركود: ' + code, 'err'); return null; }
     const sn = r.product.serial;
-    if (sn && sn.status !== 'in_stock') { toast('الرقم التسلسلي ' + (sn.status === 'sold' ? 'مباع مسبقاً' : 'غير متاح') + ': ' + sn.serial, 'err'); return null; }
     addProduct(r.product, sn ? 1 : qty, sn ? sn.serial : null);
     return null;
   }

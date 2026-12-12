@@ -304,9 +304,9 @@ class PurchaseController extends Base
             if (count($serials) > $it->qty) {
                 throw ValidationException::withMessages(["lines.$k.serials" => "عدد الأرقام التسلسلية أكبر من الكمية: {$it->name}"]);
             }
-            $dup = $serials ? DB::table('pos_serials')->where('product_id', $it->product_id)->whereIn('serial', $serials)->where('status', '!=', 'returned')->pluck('serial')->all() : [];
+            $dup = $serials ? DB::table('pos_serials')->where('product_id', $it->product_id)->whereIn('serial', $serials)->where('status', 'in_stock')->pluck('serial')->all() : [];
             if ($dup) {
-                throw ValidationException::withMessages(["lines.$k.serials" => 'رقم تسلسلي مسجل مسبقاً: '.implode('، ', $dup)]);
+                throw ValidationException::withMessages(["lines.$k.serials" => 'رقم تسلسلي موجود في المخزون مسبقاً: '.implode('، ', $dup)]);
             }
             DB::table('pos_purchase_items')->where('id', $it->id)->update([
                 'expiry_date' => $l['expiry_date'] ?? null, 'serials' => $serials ? json_encode($serials, JSON_UNESCAPED_UNICODE) : null,

@@ -381,10 +381,7 @@ class Sales
             if (count($sn) !== count(array_unique($sn)) || count($sn) > (int) $l['qty']) {
                 throw ValidationException::withMessages(["items.$k.serials" => "أرقام تسلسلية مكررة أو أكثر من الكمية: {$l['name']}"]);
             }
-            $sold = DB::table('pos_serials')->where('product_id', $l['product_id'])->whereIn('serial', $sn)->where('status', 'sold')->pluck('serial')->all();
-            if ($sold) {
-                throw ValidationException::withMessages(["items.$k.serials" => 'رقم تسلسلي مباع مسبقاً: '.implode('، ', $sold)]);
-            }
+            // يقبل أي رقم/IMEI: لو كان مسجلاً على فاتورة قديمة ينتقل لهذه الفاتورة (طلب المالك)
             foreach ($sn as $x) {
                 DB::table('pos_serials')->updateOrInsert(['product_id' => $l['product_id'], 'serial' => $x], [
                     'variant_id' => $l['variant_id'], 'status' => 'sold', 'sale_id' => $saleId, 'sold_at' => now(), 'warranty_until' => $l['warranty_until'],
@@ -394,6 +391,19 @@ class Sales
             $l['serials'] = json_encode($sn, JSON_UNESCAPED_UNICODE);
         }
         unset($l);
+    }
+
+    /**
+     * يحرّر أرقاماً تسلسلية (إلغاء/حذف فاتورة/مرتجع): المسجّل عند البيع يُحذف من القاعدة،
+     * والمستلم من فاتورة شراء يرجع «في المخزون» — فيُقبل الرقم نفسه في بيعة جديدة.
+     */
+    public static function releaseSerials($query): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+            return;
+        }
+        (clone $query)->whereNull('purchase_id')->delete();
+        (clone $query)->whereNotNull('purchase_id')->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
     }
 
     /** تنبيه المالك (132) وإشعار البيعة (144) */
@@ -472,7 +482,7 @@ class Sales
             }
             self::recordPayments($id, $refunds, $ctx, 'refund', $s->number);
             DB::table('pos_ledger')->where('ref_type', 'sale')->where('ref_id', $id)->where('type', 'refund')->update(['type' => 'sale_void']);
-            DB::table('pos_serials')->where('sale_id', $id)->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
+            self::releaseSerials(DB::table('pos_serials')->where('sale_id', $id));
             DB::table('pos_sales')->where('id', $id)->update(['status' => 'void', 'void_reason' => mb_substr($reason, 0, 300), 'voided_by' => $ctx['admin_id'] ?? null,
                 'voided_at' => now(), 'updated_at' => now()]);
             self::activity('void', 'sale', $id, ['number' => $s->number, 'total' => (float) $s->total, 'reason' => $reason], $ctx, true);
@@ -503,9 +513,7 @@ class Sales
             $mv->delete();
             DB::table('pos_ledger')->where('ref_type', 'sale')->where('ref_id', $id)->delete();
             DB::table('pos_sale_payments')->where('sale_id', $id)->delete();
-            if (\Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
-                DB::table('pos_serials')->where('sale_id', $id)->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
-            }
+            self::releaseSerials(DB::table('pos_serials')->where('sale_id', $id));
             DB::table('pos_sale_items')->where('sale_id', $id)->delete();
             DB::table('pos_sales')->where('id', $id)->delete();
             self::activity('delete', 'sale', $id, ['number' => $num, 'total' => (float) $s->total, 'status' => $s->status], $ctx, true);
@@ -565,7 +573,7 @@ class Sales
             foreach ($back as $l) {
                 if ($l['variant_id']) {
                     $sn = DB::table('pos_serials')->where('sale_id', $id)->where('variant_id', $l['variant_id'])->where('status', 'sold')->limit($l['qty'])->pluck('id');
-                    DB::table('pos_serials')->whereIn('id', $sn)->update(['status' => 'returned', 'updated_at' => now()]);
+                    self::releaseSerials(DB::table('pos_serials')->whereIn('id', $sn));
                 }
             }
             $due = max(0, round((float) $s->total - (float) $s->refunded - (float) $s->paid, 3));

@@ -62,10 +62,38 @@ class SystemposStockTest extends TestCase
         $this->getJson(self::API.'/serials?q=IMEI-1')->assertOk()->assertJsonPath('serials.0.status', 'sold')->assertJsonPath('serials.0.in_warranty', true)
             ->assertJsonPath('serials.0.sale_number', $sale['number']);
         $this->getJson(self::API.'/sell/lookup?code=IMEI-2')->assertOk()->assertJsonPath('product.serial.status', 'in_stock');
-        // بيعه مرة ثانية ممنوع، والإلغاء يرجعه للمخزون
-        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $vid, 'qty' => 1, 'serials' => ['IMEI-1']]], 'payments' => [['method' => 'cash', 'amount' => 100]]])->assertStatus(422);
-        $this->postJson(self::API.'/sales/'.$sale['id'].'/void', ['reason' => 'خطأ في البيع'])->assertOk();
+        // يقبل أي رقم (طلب المالك): الرقم نفسه في بيعة ثانية ينتقل لها، والإلغاء يرجعه للمخزون (مستلم من شراء)
+        $sale2 = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $vid, 'qty' => 1, 'serials' => ['IMEI-1']]], 'payments' => [['method' => 'cash', 'amount' => 100]]])
+            ->assertCreated()->json('sale');
+        $this->assertSame($sale2['id'], (int) DB::table('pos_serials')->where('serial', 'IMEI-1')->value('sale_id'));
+        $this->postJson(self::API.'/sales/'.$sale2['id'].'/void', ['reason' => 'خطأ في البيع'])->assertOk();
         $this->assertSame('in_stock', DB::table('pos_serials')->where('serial', 'IMEI-1')->value('status'));
+    }
+
+    public function test_serials_released_on_return_and_delete_and_any_serial_accepted(): void
+    {
+        $p = $this->product(['name_ar' => 'جوال', 'price' => 100, 'cost' => 70, 'stock_qty' => 10, 'track_serial' => true]);
+        $vid = (int) DB::table('product_variants')->where('product_id', $p['id'])->value('id');
+        DB::table('products')->where('id', $p['id'])->update(['track_serial' => true]);
+        $sell = fn (array $sn) => $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $vid, 'qty' => count($sn), 'serials' => $sn]],
+            'payments' => [['method' => 'cash', 'amount' => 100 * count($sn)]]])->assertCreated()->json('sale');
+        // مرتجع ← الرقم ينحذف من القاعدة ويُقبل مرة ثانية
+        $s1 = $sell(['354000000000001']);
+        $this->postJson(self::API.'/sales/'.$s1['id'].'/return', ['items' => [['item_id' => $s1['items'][0]['id'], 'qty' => 1]], 'method' => 'cash'])->assertOk();
+        $this->assertSame(0, DB::table('pos_serials')->where('serial', '354000000000001')->count());
+        $this->getJson(self::API.'/sell/lookup?code=354000000000001')->assertOk()->assertJsonPath('product', null);
+        // حذف الفاتورة نهائياً ← الرقم ينحذف
+        $s2 = $sell(['354000000000001']);
+        $this->deleteJson(self::API.'/sales/'.$s2['id'])->assertOk();
+        $this->assertSame(0, DB::table('pos_serials')->where('serial', '354000000000001')->count());
+        // الإلغاء ← الرقم ينحذف، وأي رقم مكتوب يُقبل حتى لو مسجل على فاتورة ثانية
+        $s3 = $sell(['354000000000001']);
+        $s4 = $sell(['354000000000001']);
+        $this->assertSame($s4['id'], (int) DB::table('pos_serials')->where('serial', '354000000000001')->value('sale_id'));
+        $this->postJson(self::API.'/sales/'.$s3['id'].'/void', ['reason' => 'تجربة'])->assertOk();
+        $this->assertSame(1, DB::table('pos_serials')->where('serial', '354000000000001')->count());
+        $this->postJson(self::API.'/sales/'.$s4['id'].'/void', ['reason' => 'تجربة'])->assertOk();
+        $this->assertSame(0, DB::table('pos_serials')->where('serial', '354000000000001')->count());
     }
 
     public function test_reorder_removed(): void
