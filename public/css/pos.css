@@ -773,3 +773,5 @@ html.pz-full { overflow: hidden; }
 .pz .cu-sum .kpi b { font-size: 22px; }
 .pz [data-nodue] .cu-nodue { margin-bottom: 10px; }
 .pz .cu-ph { font-size: 13px; font-weight: 700; color: var(--fg); opacity: .8; text-align: end; justify-self: start; }
+.pz .pu-sel { display: grid; gap: 8px; }
+.pz .pu-sel .inv-row .li { flex: 1; min-width: 0; }

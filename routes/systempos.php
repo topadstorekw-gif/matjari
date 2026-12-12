@@ -72,6 +72,8 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::post('purchases/{id}/receive', [Purchases::class, 'receive'])->whereNumber('id');
         Route::post('purchases/{id}/cancel', [Purchases::class, 'cancel'])->whereNumber('id');
         Route::delete('purchases/{id}', [Purchases::class, 'destroy'])->whereNumber('id');
+        Route::post('purchases/{id}/purge', [Purchases::class, 'purge'])->whereNumber('id')->middleware('admin.role:owner');
+        Route::post('purchases/bulk-delete', [Purchases::class, 'bulkDestroy'])->middleware('admin.role:owner');
         // المرحلة 5: أمر الشراء للمورد، شبكة المقاسات
         Route::post('purchases/{id}/order', [Purchases::class, 'order'])->whereNumber('id');
         Route::get('purchases/{id}/pdf', [Purchases::class, 'pdf'])->whereNumber('id');

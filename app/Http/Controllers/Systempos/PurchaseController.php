@@ -236,6 +236,82 @@ class PurchaseController extends Base
         return response()->json(['message' => 'تم حذف الفاتورة.']);
     }
 
+    /**
+     * POST systempos/purchases/{id}/purge — حذف نهائي لأي فاتورة شراء (المالك).
+     * المستلمة: تُخصم كمياتها من المخزون (لا تنزل تحت الصفر) ويرجع متوسط التكلفة، وتنحذف دفعاتها للمورد وقيودها،
+     * والأرقام التسلسلية التي ما زالت في المخزون، وحركات المخزون الخاصة بها.
+     */
+    public function purge(Request $request, int $id): JsonResponse
+    {
+        $num = self::purgeOne($id);
+        $this->audit($request, 'purchase.purge', 'purchase', $id, ['number' => $num]);
+
+        return response()->json(['message' => 'تم حذف فاتورة الشراء '.$num.' نهائياً.']);
+    }
+
+    /** POST systempos/purchases/bulk-delete {ids[]} أو {all: true, status?, q?} — حذف نهائي جماعي (المالك) */
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $d = $request->validate(['ids' => ['array', 'max:5000'], 'ids.*' => ['integer'], 'all' => ['boolean']]);
+        if ($request->boolean('all')) {
+            $q = trim((string) $request->input('q', ''));
+            $ids = DB::table('pos_purchases as pu')->leftJoin('pos_suppliers as s', 's.id', '=', 'pu.supplier_id')
+                ->when($request->filled('status'), fn ($w) => $w->where('pu.status', $request->input('status')))
+                ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('pu.number', 'like', "%$q%")->orWhere('pu.supplier_ref', 'like', "%$q%")->orWhere('s.name', 'like', "%$q%")))
+                ->limit(5000)->pluck('pu.id')->all();
+        } else {
+            $ids = array_values(array_unique(array_map('intval', $d['ids'] ?? [])));
+        }
+        $ids || abort(422, 'اختر الفواتير المراد حذفها.');
+        $done = 0;
+        $failed = [];
+        foreach ($ids as $id) {
+            try {
+                self::purgeOne((int) $id);
+                $done++;
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+                $failed[] = $e->getMessage();
+            }
+        }
+        $this->audit($request, 'purchase.bulk_delete', 'purchase', 0, ['count' => $done]);
+        $msg = 'تم حذف '.$done.' فاتورة شراء نهائياً.'.($failed ? ' لم تُحذف '.count($failed).': '.collect($failed)->unique()->take(2)->implode('، ') : '');
+
+        return response()->json(['message' => $msg, 'deleted' => $done, 'failed' => count($failed)]);
+    }
+
+    private static function purgeOne(int $id): string
+    {
+        return DB::transaction(function () use ($id) {
+            $p = DB::table('pos_purchases')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
+            \App\Services\Systempos\PosConfig::locked((string) $p->purchase_date) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
+            $num = $p->number ?: ('#'.$id);
+            $mv = DB::table('pos_stock_movements')->where('ref_type', 'purchase')->where('ref_id', $id);
+            $landed = DB::table('pos_purchase_items')->where('purchase_id', $id)->whereNotNull('variant_id')->pluck('landed_cost', 'variant_id');
+            foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
+                $net = (int) $m->net;
+                $v = $m->variant_id ? DB::table('product_variants')->where('id', $m->variant_id)->lockForUpdate()->first() : null;
+                if (! $v || $net === 0) {
+                    continue;
+                }
+                $left = max(0, (int) $v->stock_qty - $net);
+                $lc = (float) ($landed[$v->id] ?? 0);
+                $cost = $v->cost !== null && $left > 0 && $net > 0 ? max(0, round(((int) $v->stock_qty * (float) $v->cost - $net * $lc) / $left, 3)) : $v->cost;
+                DB::table('product_variants')->where('id', $v->id)->update(['stock_qty' => $left, 'cost' => $cost, 'updated_at' => now()]);
+            }
+            $mv->delete();
+            foreach (DB::table('pos_supplier_payments')->where('purchase_id', $id)->pluck('id') as $pay) {
+                \App\Services\Systempos\Money::removeRef('supplier_payment', (int) $pay);
+                DB::table('pos_supplier_payments')->where('id', $pay)->delete();
+            }
+            if (\Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+                DB::table('pos_serials')->where('purchase_id', $id)->where('status', 'in_stock')->delete();
+            }
+            DB::table('pos_purchases')->where('id', $id)->delete();
+
+            return $num;
+        });
+    }
+
     // ===== أدوات =====
 
     private function doReceive(int $id, Request $request): void

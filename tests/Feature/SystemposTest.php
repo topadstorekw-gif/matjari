@@ -130,6 +130,36 @@ class SystemposTest extends TestCase
         $this->assertEquals(4.0, (float) $v->cost);
     }
 
+    public function test_purge_purchase_even_with_payments_owner_only(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();   // 5 قطع بتكلفة 4
+        $s = $this->postJson(self::API.'/suppliers', ['name' => 'مورد'])->assertCreated()->json('supplier');
+        $pu = $this->postJson(self::API.'/purchases', ['supplier_id' => $s['id'], 'items' => [['product_id' => $p['id'], 'qty' => 5, 'unit_cost' => 8]]])->assertCreated()->json('purchase');
+        $this->postJson(self::API."/purchases/{$pu['id']}/receive", ['pay_amount' => 10, 'pay_method' => 'cash'])->assertOk();
+        $this->assertSame(10, (int) DB::table('product_variants')->where('id', $p['variant_id'])->value('stock_qty'));
+        $this->assertSame(1, DB::table('pos_supplier_payments')->where('purchase_id', $pu['id'])->count());
+        $this->actingAs($this->admin('manager'), 'admin');
+        $this->postJson(self::API."/purchases/{$pu['id']}/purge")->assertForbidden();
+        $this->actingAs(\App\Models\Admin::where('role', 'owner')->first(), 'admin');
+        $this->postJson(self::API."/purchases/{$pu['id']}/purge")->assertOk();
+        $v = DB::table('product_variants')->find($p['variant_id']);
+        $this->assertSame(5, (int) $v->stock_qty);
+        $this->assertEquals(4.0, (float) $v->cost);
+        $this->assertSame(0, DB::table('pos_purchases')->count());
+        $this->assertSame(0, DB::table('pos_supplier_payments')->count());
+        $this->assertSame(0, DB::table('pos_ledger')->where('ref_type', 'supplier_payment')->count());
+        $this->assertSame(0, DB::table('pos_stock_movements')->where('ref_type', 'purchase')->count());
+        $this->getJson(self::API."/suppliers/{$s['id']}")->assertJsonPath('supplier.balance', 0);
+        // جماعي: مسودة + مستلمة
+        $a = $this->postJson(self::API.'/purchases', ['items' => [['product_id' => $p['id'], 'qty' => 1, 'unit_cost' => 4]]])->assertCreated()->json('purchase.id');
+        $b = $this->postJson(self::API.'/purchases', ['receive' => true, 'items' => [['product_id' => $p['id'], 'qty' => 2, 'unit_cost' => 4]]])->assertCreated()->json('purchase.id');
+        $this->postJson(self::API.'/purchases/bulk-delete', ['ids' => [$a]])->assertOk()->assertJsonPath('deleted', 1);
+        $this->postJson(self::API.'/purchases/bulk-delete', ['all' => true, 'status' => 'received'])->assertOk()->assertJsonPath('deleted', 1);
+        $this->assertSame(0, DB::table('pos_purchases')->count());
+        $this->assertSame(5, (int) DB::table('product_variants')->where('id', $p['variant_id'])->value('stock_qty'));
+    }
+
     public function test_stock_counts_removed(): void
     {
         $this->actingAs($this->admin(), 'admin');

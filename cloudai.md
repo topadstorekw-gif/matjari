@@ -98,6 +98,7 @@ systempos_phase1…phase5، systempos_phase7، remove_repairs_split_customers، 
 `2027_01_04_000001_pos_serials_cleanup`، `2027_01_05_000001_drop_pos_stock_counts`، **`2027_01_06_000001_pos_serials_force_cleanup`**، **`2027_01_07_000001_pos_customer_address`**.
 
 ## 6) سجل آخر التحديثات (الأحدث أولاً)
+- حذف فواتير الشراء نهائياً (المالك): `POST purchases/{id}/purge` و `POST purchases/bulk-delete`؛ في التطبيق: زر حذف نهائي + تحديد/تحديد الكل في قائمة المشتريات.
 - بعد التحصيل: نافذة «تم التحصيل» + رسالة شكر واتساب للعميل مع الفاتورة (80mm/A4) أو بدونها: `POST sales/{id}/thanks` و `POST customers/{id}/thanks`؛ `customers/{id}/pay` يرجع `sale_ids`, `due_left`؛ إعداد `wa.paid`.
 - حذف جماعي للمالك: `POST sales/bulk-delete` و `POST customers/bulk-delete` ({ids[]} أو {all:true + فلاتر القائمة})، و `DELETE customers/{id}`؛ تصميم جديد لعملاء المحل والآجل (ملخص `all_count`/`due_count`/`due_total`). اعمل في التطبيق: تحديد متعدد + «تحديد الكل» + حذف.
 - رأس المال = البضاعة الموجودة بسعر التكلفة بدون الربح (`reports/capital` ‏`equity.capital`)؛ المجموع الكامل اسمه «صافي قيمة المحل» (`equity.net_worth`). في التطبيق اعرض `equity.capital` كرأس المال.

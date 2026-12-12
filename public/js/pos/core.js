@@ -509,18 +509,49 @@
   async function Purchases(v, _, __, alive) {
     setTitle('فواتير الشراء');
     topBtn(`${I.plus}<span>فاتورة</span>`, () => go('purchase/new'));
+    const owner = S.boot?.admin?.role === 'owner';
     v.innerHTML = `<div class="toolbar"><label class="search">${I.search}<input type="search" placeholder="رقم الفاتورة أو المورد"></label></div>
-      <div class="chips">${PSTATUS.map(([k, l]) => `<button class="chip ${k ? '' : 'on'}" data-f="${k}">${l}</button>`).join('')}</div><div data-list>${skeleton(5)}</div>`;
-    let st = '', q = '', page = 1;
+      <div class="inv-bar2"><div class="chips">${PSTATUS.map(([k, l]) => `<button class="chip ${k ? '' : 'on'}" data-f="${k}">${l}</button>`).join('')}</div>
+        ${owner ? '<label class="inv-all"><input type="checkbox" data-all> تحديد الكل</label>' : ''}</div><div data-list>${skeleton(5)}</div>
+      <div class="inv-selbar" data-selbar hidden></div>`;
+    let st = '', q = '', page = 1, total = 0, allSel = false;
+    const sel = new Map();
     const list = $('[data-list]', v);
+    function selBar() {
+      const bar = $('[data-selbar]', v); const all = $('[data-all]', v); if (all) all.checked = allSel;
+      if (!allSel && !sel.size) { bar.hidden = true; return; }
+      const n = allSel ? total : sel.size;
+      const sum = allSel ? null : [...sel.values()].reduce((a, p) => a + (+p.total || 0), 0);
+      bar.hidden = false;
+      bar.innerHTML = `<span class="sb-n"><b>${int(n)}</b> ${allSel ? 'فاتورة شراء (كل الفلتر)' : 'فاتورة شراء محددة'}</span>
+        ${sum !== null ? `<span class="sb-k"><small>المجموع</small><b>${money(sum)}</b></span>` : ''}
+        <button class="btn sm sb-del" data-bdel>🗑 حذف ${allSel ? 'الكل' : 'المحدد'} نهائياً</button><button class="btn o sm" data-unsel>إلغاء التحديد</button>`;
+      $('[data-unsel]', bar).onclick = () => { allSel = false; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = false); selBar(); };
+      $('[data-bdel]', bar).onclick = async e => {
+        const btn = e.currentTarget;
+        if (!await confirmBox(`<b>حذف ${int(n)} فاتورة شراء نهائياً؟</b><br>الفواتير المستلمة: تنخصم كمياتها من المخزون ويرجع متوسط التكلفة، وتنحذف دفعاتها للمورد.<br><b class="neg">لا يمكن التراجع.</b>`, `حذف ${int(n)} فاتورة`, true)) return;
+        await busy(btn, async () => { try { const r = await Api.post('purchases/bulk-delete', allSel ? { all: true, status: st, q } : { ids: [...sel.keys()] }); toast(r.message, r.failed ? '' : 'ok'); await load(); } catch (er) { fail(er); } });
+      };
+    }
+    list.addEventListener('change', e => {
+      const c = e.target.closest('[data-ck]'); if (!c) return;
+      const pid = +c.dataset.ck;
+      if (allSel && !c.checked) { allSel = false; list._rows.forEach((x, k) => k !== pid && sel.set(k, x)); }
+      else if (c.checked) sel.set(pid, list._rows.get(pid)); else sel.delete(pid);
+      selBar();
+    });
+    $('[data-all]', v)?.addEventListener('change', e => { allSel = e.target.checked; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = allSel); selBar(); });
+    list._rows = new Map();
     async function load(more) {
       if (!more) page = 1;
       const d = await Api.get('purchases?' + qs({ status: st, q, page }));
       if (!alive()) return;
-      const html = d.purchases.map(p => `<button class="li" data-go="purchase/${p.id}"><span class="tx"><b><span dir="ltr">${esc(p.number)}</span> · ${esc(p.supplier || 'بدون مورد')}</b>
+      if (!more) { total = d.total; list._rows.clear(); sel.clear(); allSel = false; selBar(); }
+      d.purchases.forEach(p => list._rows.set(p.id, p));
+      const html = d.purchases.map(p => `${owner ? `<div class="inv-row"><label class="inv-ck" title="تحديد"><input type="checkbox" data-ck="${p.id}" ${allSel ? 'checked' : ''}></label>` : ''}<button class="li" data-go="purchase/${p.id}"><span class="tx"><b><span dir="ltr">${esc(p.number)}</span> · ${esc(p.supplier || 'بدون مورد')}</b>
         <small>${pBadge(p.status)}<span>${dOnly(p.purchase_date)}</span>${p.status === 'ordered' && p.expected_at ? `<span>يصل ${dOnly(p.expected_at)}</span>` : ''}<span>${int(p.units)} قطعة</span>${p.supplier_ref ? `<span>فاتورة المورد ${esc(p.supplier_ref)}</span>` : ''}</small></span>
-        <span class="end"><b>${money(p.total)}</b><small>د.ك</small></span></button>`).join('');
-      if (!more) list.innerHTML = d.purchases.length ? `<div class="list">${html}</div>` : emptyState('لا توجد فواتير شراء.', I.cart);
+        <span class="end"><b>${money(p.total)}</b><small>د.ك</small></span></button>${owner ? '</div>' : ''}`).join('');
+      if (!more) list.innerHTML = d.purchases.length ? `<div class="list ${owner ? 'pu-sel' : ''}">${html}</div>` : emptyState('لا توجد فواتير شراء.', I.cart);
       else $('.list', list).insertAdjacentHTML('beforeend', html);
       $('.more', list)?.remove();
       if (d.page < d.pages) { list.insertAdjacentHTML('beforeend', '<button class="btn o more">تحميل المزيد</button>'); $('.more', list).onclick = e => busy(e.target, () => { page++; return load(true); }); }
@@ -564,11 +595,17 @@
         ${p.status === 'ordered' ? `<button class="btn g" data-act="receive">✓ وصلت البضاعة</button><button class="btn o" data-act="wa">واتساب للمورد</button><a class="btn o" href="${esc(p.share_url)}" target="_blank" rel="noopener">${I.print} PDF</a><button class="btn o" data-act="order">موعد الوصول</button><button class="btn o" data-go="purchase/${p.id}/edit">${I.edit} تعديل</button><button class="btn d" data-act="cancel">إلغاء</button>` : ''}
         ${p.status === 'received' && p.supplier_id && remaining > 0 ? `<button class="btn" data-act="pay">${I.cash} دفعة للمورد</button>` : ''}
         ${p.status === 'received' ? `<button class="btn o" data-act="labels">${I.print} ملصقات للبضاعة</button><button class="btn d" data-act="cancel">إلغاء الفاتورة</button>` : ''}
+        ${p.status !== 'draft' && S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-act="purge">🗑 حذف نهائي</button>' : ''}
       </div>`;
     $('[data-act="receive"]', v)?.addEventListener('click', () => receiveForm(p));
     $('[data-act="delete"]', v)?.addEventListener('click', async () => {
       if (!await confirmBox('حذف هذه المسودة نهائياً؟', 'حذف', true)) return;
       try { await Api.del('purchases/' + p.id); toast('تم الحذف', 'ok'); go('purchases'); } catch (e) { fail(e); }
+    });
+    $('[data-act="purge"]', v)?.addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      if (!await confirmBox(`<b>حذف فاتورة الشراء ${esc(p.number)} نهائياً؟</b>${p.status === 'received' ? '<br>تنخصم كمياتها من المخزون ويرجع متوسط التكلفة، وتنحذف دفعاتها للمورد.' : ''}<br><b class="neg">لا يمكن التراجع.</b>`, 'حذف نهائي', true)) return;
+      await busy(btn, async () => { try { const r = await Api.post(`purchases/${p.id}/purge`); toast(r.message, 'ok'); go('purchases'); } catch (er) { fail(er); } });
     });
     $('[data-act="order"]', v)?.addEventListener('click', () => orderForm(p));
     $('[data-act="wa"]', v)?.addEventListener('click', () => sendPo(p));
