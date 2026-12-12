@@ -11,7 +11,8 @@
         'void' => ['فاتورة ملغاة', 'VOID'], 'note' => ['ملاحظة', 'Note'], 'kwd' => ['د.ك', 'KWD'], 'tax' => ['الرقم الضريبي', 'Tax No.'],
         'quote' => ['عرض سعر', 'Quotation'], 'deposit' => ['عربون', 'Deposit'], 'refund' => ['مرتجع', 'Refund'], 'scan' => ['امسح لعرض الفاتورة', 'Scan to view invoice'],
         'debt' => ['تحصيل آجل', 'Debt payment'], 'reserve' => ['حجز', 'Reservation'], 'special' => ['طلب خاص', 'Special order'], 'later' => ['استلام لاحقاً', 'Pick up later'],
-        'delivery' => ['توصيل', 'Delivery'], 'warranty' => ['الضمان حتى', 'Warranty until'], 'serial' => ['سيريال', 'S/N'],
+        'delivery' => ['توصيل', 'Delivery'], 'warranty' => ['الكفالة', 'Warranty'], 'serial' => ['IMEI / سيريال', 'IMEI / S/N'], 'w_from' => ['بداية الكفالة', 'Warranty start'], 'w_to' => ['نهاية الكفالة', 'Warranty end'],
+        'months' => ['شهر', 'months'],
     ];
     $methods = ['cash' => ['كاش', 'Cash'], 'knet' => ['كي نت', 'KNET'], 'card' => ['بطاقة', 'Card'], 'bank' => ['تحويل', 'Bank'], 'link' => ['رابط دفع', 'Pay link'], 'credit' => ['آجل', 'Credit']];
     $t = function ($k) use ($L, $lang) { $v = $L[$k] ?? [$k, $k]; return $lang === 'en' ? $v[1] : ($lang === 'both' ? $v[0].' / '.$v[1] : $v[0]); };
@@ -85,8 +86,12 @@
       <tr class="it">
         <td>{{ $i['name'] }}@if($i['variant']) — {{ $i['variant'] }}@endif
           <small dir="ltr" style="text-align:{{ $dir === 'rtl' ? 'right' : 'left' }}">{{ $i['qty'] }} × {{ $m($i['unit_price']) }}@if($i['unit_price'] < $i['list_price']) <s>{{ $m($i['list_price']) }}</s>@endif @if($i['discount'] > 0) − {{ $m($i['discount']) }}@endif</small>
-          @if (!empty($i['serial']))<small>{{ $t('serial') }}: {{ $i['serial'] }}</small>@endif
-          @if (!empty($i['warranty_until']))<small>{{ $t('warranty') }}: {{ $i['warranty_until'] }}</small>@endif
+          @if (!empty($i['serials']))<small>{{ $t('serial') }}: <span dir="ltr">{{ implode('، ', $i['serials']) }}</span></small>@endif
+          @if (!empty($i['warranty_until']))
+            <small>🛡 {{ $t('warranty') }}: @if($i['warranty_months']){{ $i['warranty_months'] }} {{ $t('months') }}@endif</small>
+            <small>{{ $t('w_from') }}: <span dir="ltr">{{ $i['warranty_start'] }}</span></small>
+            <small>{{ $t('w_to') }}: <span dir="ltr">{{ $i['warranty_until'] }}</span></small>
+          @endif
           @if ($i['returned_qty'] > 0)<small>{{ $t('refund') }}: {{ $i['returned_qty'] }}</small>@endif
         </td>
         <td class="n">{{ $i['qty'] }}</td>

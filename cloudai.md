@@ -129,3 +129,4 @@
 - ✅ الأرقام التسلسلية: تنظيف إجباري Sales::pruneSerials (صفحة serials + بعد حذف الفاتورة + migration 2027_01_06_000001_pos_serials_force_cleanup) + حذف يدوي DELETE serials/{id} (المالك).
 - ✅ التحرير السريع للمنتج فيه SKU (PATCH admin/products/{id}/quick ‏sku اختياري، فريد).
 - ✅ عنوان التوصيل لعملاء المحل: pos_customers.address + pos_sales.customer_address (migration 2027_01_07_000001_pos_customer_address)، في POST customers و POST sales customer.address، ويظهر في الفاتورة والإيصال.
+- ✅ IMEI/السيريال + مدة الكفالة وبدايتها ونهايتها في الإيصال وصفحة الفاتورة (warranty_start/warranty_months في Sales::present).

@@ -653,6 +653,9 @@ class Sales
         $pays = DB::table('pos_sale_payments as p')->leftJoin('pos_users as u', 'u.id', '=', 'p.pos_user_id')->where('p.sale_id', $id)->orderBy('p.id')->get(['p.*', 'u.name as cashier']);
         $meta = json_decode((string) $s->meta, true) ?: [];
         $due = $s->status === 'completed' ? round(max(0, (float) $s->total - (float) $s->refunded - (float) $s->paid), 3) : 0;
+        // الكفالة تبدأ من يوم البيع (بتوقيت الكويت) ومدتها بالأشهر من تاريخ الانتهاء المحفوظ على السطر
+        $wStart = \Illuminate\Support\Carbon::parse($s->completed_at ?: $s->created_at)->timezone('Asia/Kuwait')->startOfDay();
+        $wMonths = fn ($until) => $until ? max(0, (int) round($wStart->floatDiffInMonths(\Illuminate\Support\Carbon::parse($until, 'Asia/Kuwait')))) : null;
         $out = [
             'id' => (int) $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind, 'kind_label' => self::KINDS[$s->kind] ?? $s->kind,
             'customer' => $s->customer_id || $s->customer_phone ? ['id' => $s->customer_id, 'name' => $s->customer_name, 'phone' => $s->customer_phone, 'address' => $s->customer_address ?? null] : ($s->customer_name ? ['name' => $s->customer_name] : null),
@@ -669,6 +672,7 @@ class Sales
                 'unit_price' => (float) $i->unit_price, 'discount' => (float) $i->discount, 'line_total' => (float) $i->line_total, 'is_service' => (bool) $i->is_service,
                 'note' => $i->note, 'image' => $i->image ? ltrim($i->image, '/') : null,
                 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'warranty_until' => $i->warranty_until ?? null,
+                'warranty_start' => ($i->warranty_until ?? null) ? $wStart->toDateString() : null, 'warranty_months' => $wMonths($i->warranty_until ?? null),
             ], $seesCost ? ['unit_cost' => $i->unit_cost !== null ? (float) $i->unit_cost : null] : []))->all(),
             'payments' => $pays->map(fn ($p) => ['id' => (int) $p->id, 'method' => $p->method, 'method_label' => self::METHODS[$p->method] ?? $p->method, 'amount' => (float) $p->amount,
                 'tendered' => $p->tendered !== null ? (float) $p->tendered : null, 'kind' => $p->kind, 'ref' => $p->ref, 'at' => $p->created_at, 'cashier' => $p->cashier])->all(),

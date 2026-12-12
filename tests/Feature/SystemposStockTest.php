@@ -59,6 +59,11 @@ class SystemposStockTest extends TestCase
             ->assertCreated()->json('sale');
         $this->assertSame(['IMEI-1'], $sale['items'][0]['serials']);
         $this->assertSame(now('Asia/Kuwait')->addMonths(12)->toDateString(), $sale['items'][0]['warranty_until']);
+        // الفاتورة والإيصال: IMEI + مدة الكفالة + تاريخ البدء والانتهاء
+        $this->assertSame(12, $sale['items'][0]['warranty_months']);
+        $this->assertSame(now('Asia/Kuwait')->toDateString(), $sale['items'][0]['warranty_start']);
+        $this->get(parse_url($sale['receipt_url'], PHP_URL_PATH))->assertOk()->assertSee('IMEI-1')->assertSee('الكفالة')->assertSee('12 شهر')
+            ->assertSee(now('Asia/Kuwait')->toDateString())->assertSee(now('Asia/Kuwait')->addMonths(12)->toDateString());
         $this->getJson(self::API.'/serials?q=IMEI-1')->assertOk()->assertJsonPath('serials.0.status', 'sold')->assertJsonPath('serials.0.in_warranty', true)
             ->assertJsonPath('serials.0.sale_number', $sale['number']);
         $this->getJson(self::API.'/sell/lookup?code=IMEI-2')->assertOk()->assertJsonPath('product.serial.status', 'in_stock');

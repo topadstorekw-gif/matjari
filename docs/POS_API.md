@@ -238,7 +238,7 @@
 | GET | `expiry?days=60` | دفعات قريبة/منتهية |
 | GET | `products/{id}/grid` · POST `products/{id}/grid` `{option1[], option2[]}` · POST `products/{id}/grid/cells` `{cells:[{id, stock, price, barcode, is_active}]}` | شبكة الخيارات |
 
-- `sales` بنود: `serials[]` (إلزامي بعدد الكمية للمنتج `track_serial`) — الرد فيه `serials` و `warranty_until` لكل سطر.
+- `sales` بنود: `serials[]` (إلزامي بعدد الكمية للمنتج `track_serial`) — الرد فيه `serials` و `warranty_until` و `warranty_start` (يوم البيع) و `warranty_months` لكل سطر، وتظهر في الإيصال.
 - منتج اللوحة (`admin/products`): `track_serial`, `warranty_months`، والرد فيه `incoming_qty`, `options`. القائمة فيها `cost` و`sees_cost` للمالك/المدير.
 - `PATCH admin/products/{id}/quick {price, sale_price?, cost?, stock_qty, sku?}` (مالك/مدير) — التحرير السريع؛ يسجّل حركة المخزون وسجل السعر. `sku` (أحرف إنجليزية وأرقام و . _ -، فريد؛ الفارغ يبقي الحالي). **لا يوجد سعر محل منفصل**: سعر البيع في المحل = سعر المتجر.
 - `settings/public.low_stock_max` (1–20، افتراضي 5).
