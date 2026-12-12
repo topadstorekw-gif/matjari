@@ -37,7 +37,10 @@
           <button class="rp-k cap" data-t="capital"><span>رأس المال الآن</span><b>${money(net)}</b><small>د.ك · قيمة المحل الصافية</small></button>
           <button class="rp-k ${p.net_profit < 0 ? 'loss' : 'gain'}" data-t="profit"><span>صافي الربح</span><b>${money(p.net_profit)}</b><small>للفترة المختارة</small></button>
           <button class="rp-k" data-t="invoices"><span>المبيعات</span><b>${money(p.revenue)}</b><small>${int(p.orders)} فاتورة وطلب</small></button>
-          <button class="rp-k exp" data-t="profit"><span>المصاريف</span><b>${money(p.expenses)}</b><small>للفترة المختارة</small></button>
+          <div class="rp-kcol">
+            <button class="rp-k exp sm" data-t="profit"><span>المصاريف</span><b>${money(p.expenses)}</b><small>للفترة المختارة</small></button>
+            <button class="rp-k due sm" data-due><span>المستحق غير مدفوع</span><b>${money(a.receivables)}</b><small>على العملاء ← عرض</small></button>
+          </div>
         </div>
         ${inv.missing_cost ? `<div class="banner warn" style="margin:12px 0 0">⚠️ ${int(inv.missing_cost)} منتج بدون سعر تكلفة — أضف التكلفة من صفحة المنتجات (أيقونة القلم) حتى تكون الأرباح ورأس المال دقيقة.</div>` : ''}
 
@@ -77,9 +80,58 @@
           <div class="card"><h3>🧾 المصاريف حسب النوع</h3>${cats.length ? `<div class="rp-cats">${cats.map(x => `<div><span>${esc(x.name)}</span><span class="rp-bar"><i style="width:${(x.amount / cmax * 100).toFixed(1)}%"></i></span><b>${money(x.amount)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مصاريف في هذه الفترة.</p>'}
             <button class="btn o sm" style="margin-top:10px" data-go="expenses">إدارة المصاريف</button></div>
           <div class="card"><h3>${I.chart} المبيعات اليومية</h3>${p.days && p.days.length > 1 ? bars(p.days.map(d => d.revenue ?? d.profit), p.days.map(d => d.date.slice(8))) : '<p class="muted small">اختر فترة أطول من يوم لعرض الرسم.</p>'}</div>
-          <div class="card"><h3>${I.box} الأكثر ربحاً</h3>${top.rows.length ? `<div class="tot">${top.rows.slice().sort((x, y) => (y.profit ?? 0) - (x.profit ?? 0)).slice(0, 6).map(r => `<div><span>${esc(r.name)} <small class="muted">× ${int(r.qty)}</small></span><b class="${(r.profit ?? 0) < 0 ? 'neg' : ''}">${r.profit != null ? money(r.profit) : money(r.revenue)}</b></div>`).join('')}</div>` : '<p class="muted small">لا توجد مبيعات في هذه الفترة.</p>'}</div>
+          ${topCard(top.rows)}
         </div>`;
       $$('[data-t]', body).forEach(b => b.onclick = () => go('reports/' + b.dataset.t));
+      $('[data-due]', body).onclick = () => go('customers/due');
+      $$('[data-ps]', body).forEach(b => b.onclick = () => go('product-sales/' + b.dataset.ps));
+    }
+    await load();
+  }
+
+  // ===== «الأكثر ربحاً»: بطاقة بالصور والترتيب، الضغط يفتح كل مبيعات المنتج =====
+  const thumb = r => r.image ? `<img src="/${esc(r.image)}" alt="" loading="lazy">` : `<span>${esc((r.name || '؟').trim().charAt(0))}</span>`;
+  function topCard(rows) {
+    const list = rows.filter(r => r.id).slice().sort((x, y) => (y.profit ?? 0) - (x.profit ?? 0)).slice(0, 6);
+    const max = Math.max(...list.map(r => Math.max(0, r.profit || 0)), 0.001);
+    return `<div class="card rp-top"><h3>🏆 الأكثر ربحاً <small class="muted">اضغط المنتج لعرض مبيعاته</small></h3>${list.length ? `<div class="rp-tl">${list.map((r, i) => `
+      <button class="rp-ti" data-ps="${r.id}"><span class="rp-rank r${i + 1}">${i + 1}</span><span class="rp-th">${thumb(r)}</span>
+        <span class="rp-tx"><b>${esc(r.name)}</b><small>${int(r.qty)} قطعة · مبيعات ${money(r.revenue)}${r.margin != null ? ` · هامش ${pct(r.margin)}` : ''}</small>
+          <span class="rp-tb"><i style="width:${(Math.max(0, r.profit || 0) / max * 100).toFixed(1)}%"></i></span></span>
+        <span class="rp-tp ${(r.profit ?? 0) < 0 ? 'neg' : ''}"><b>${money(r.profit)}</b><small>ربح</small></span></button>`).join('')}</div>
+      <button class="btn o sm" style="margin-top:10px" data-t="products">كل المنتجات</button>` : '<p class="muted small">لا توجد مبيعات في هذه الفترة.</p>'}</div>`;
+  }
+
+  // ===== مبيعات منتج واحد (المحل + الأونلاين) =====
+  async function ProductSales(v, id, _, alive) {
+    setTitle('مبيعات المنتج');
+    v.innerHTML = '';
+    v.appendChild(rangeBar(() => load().catch(fail)));
+    v.insertAdjacentHTML('beforeend', `<div data-body>${skeleton(5)}</div>`);
+    const body = $('[data-body]', v);
+    async function load() {
+      body.innerHTML = skeleton(5);
+      const d = await Api.get('reports/product-sales?' + qs({ product_id: id, from: S.range[0], to: S.range[1] }));
+      if (!alive()) return;
+      const t = d.totals, pr = d.product;
+      setTitle(pr.name);
+      body.innerHTML = `
+        <div class="card ps-head"><span class="rp-th lg">${thumb(pr)}</span><div class="ps-h"><b>${esc(pr.name)}</b><small>${dOnly(d.from)} ← ${dOnly(d.to)}</small>
+          ${pr.exists ? `<button class="btn o sm" data-prod>صفحة المنتج</button>` : ''}</div></div>
+        <div class="grid g4 ps-k">
+          <div class="kpi"><span>القطع المباعة</span><b>${int(t.qty)}</b><small>المحل ${int(t.pos)} · أونلاين ${int(t.online)}</small></div>
+          <div class="kpi"><span>المبيعات</span><b>${money(t.revenue)}</b><small>${int(t.count)} فاتورة وطلب</small></div>
+          <div class="kpi"><span>التكلفة</span><b>${money(t.cost)}</b><small>د.ك</small></div>
+          <div class="kpi ${t.profit < 0 ? 'bad' : 'good'}"><span>الربح</span><b>${money(t.profit)}</b><small>هامش ${pct(t.margin)}</small></div>
+        </div>
+        <div class="sec-t" style="margin-top:14px">كل المبيعات</div>
+        ${d.sales.length ? `<div class="list">${d.sales.map(x => `<button class="li" ${x.src === 'pos' ? `data-go="sale/${x.id}"` : `data-order="${x.id}"`}>
+          <span class="tx"><b dir="ltr" style="text-align:start">${esc(x.number || '#' + x.id)}</b><small><span class="badge ${x.src === 'pos' ? 'b' : 'g'}">${x.src === 'pos' ? 'المحل' : 'أونلاين'}</span>
+          <span>${dt(x.at)}</span>${x.customer ? `<span>${esc(x.customer)}</span>` : ''}${x.variant ? `<span>${esc(x.variant)}</span>` : ''}<span>× ${int(x.qty)}</span>${x.returned ? `<span class="badge y">مرتجع ${int(x.returned)}</span>` : ''}</small></span>
+          <span class="end"><b>${money(x.revenue)}</b><small class="${x.profit < 0 ? 'neg' : 'pos-plus'}">ربح ${money(x.profit)}${x.margin != null ? ' · ' + pct(x.margin) : ''}</small></span></button>`).join('')}</div>`
+          : emptyState('لا توجد مبيعات لهذا المنتج في هذه الفترة. جرّب فترة أطول من الأعلى.')}`;
+      $('[data-prod]', body)?.addEventListener('click', () => P.openProduct(pr.id));
+      $$('[data-order]', body).forEach(b => b.onclick = () => window.open('/dashboard#orders/' + b.dataset.order, '_blank'));
     }
     await load();
   }
@@ -187,7 +239,7 @@
         if (!alive()) return;
         const mc = d.margin_colors;
         body.innerHTML = `<div class="row" style="margin-bottom:8px"><span class="muted small" style="flex:1">${dot('red')} أقل من ${mc.low}% ${dot('yellow')} أقل من ${mc.mid}% ${dot('green')} ${mc.mid}% فأكثر</span>${exportBtns()}</div>
-          ${d.rows.length ? `<div class="list">${d.rows.map(r => `<${tab === 'product' && r.id ? `button class="li" data-go="product/${r.id}"` : 'div class="li"'}>
+          ${d.rows.length ? `<div class="list">${d.rows.map(r => `<${tab === 'product' && r.id ? `button class="li" data-go="product-sales/${r.id}"` : 'div class="li"'}>
             <span class="tx"><b>${dot(r.color)} ${esc(r.name)}</b><small><span>${int(r.qty)} قطعة</span><span>تكلفة ${money(r.cost)}</span><span>${r.share}% من المبيعات</span>${r.no_cost ? '<span class="badge y">بدون تكلفة</span>' : ''}</small>
             <span class="meter"><i style="width:${Math.min(100, Math.max(0, r.margin || 0))}%" class="${r.color}"></i></span></span>
             <span class="end"><b>${money(r.revenue)}</b><small class="${r.profit < 0 ? 'neg' : 'pos-plus'}">ربح ${money(r.profit)} · ${pct(r.margin)}</small></span></${tab === 'product' && r.id ? 'button' : 'div'}>`).join('')}</div>` : emptyState('لا توجد مبيعات في هذه الفترة.')}`;
@@ -295,5 +347,6 @@
   }
 
   P.view('reports', Reports);
+  P.view('product-sales', ProductSales, { detail: true, top: 'reports' });
   P.nav([{ id: 'reports', label: 'تقارير الشركة', ic, can: 'see_cost' }], 'settings');   // آخر عنصر في القائمة
 })();

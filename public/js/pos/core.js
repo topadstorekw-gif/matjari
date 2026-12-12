@@ -185,7 +185,8 @@
   let token = 0;
   function route(path) {
     const h = path || current() || 'home';
-    if (h.startsWith('product/')) { openProduct(h.split('/')[1]); return; }
+    // pos/product/ID يحوّل لمحرر المنتج باستبدال سطر السجل (وإلا زر الرجوع يعيد التحويل ولا يرجع)
+    if (h.startsWith('product/')) { try { sessionStorage.removeItem('pe-preset'); } catch (e) {} location.replace('#products/' + (h.split('/')[1] || 'new')); return; }
     const [name, id, sub] = h.split('/');
     const t = ++token;
     while (stack.length) stack[stack.length - 1].close();

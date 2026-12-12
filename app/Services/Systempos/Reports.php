@@ -198,8 +198,10 @@ class Reports
         }
         $rows = $q->selectRaw('SUM(l.qty) as qty, SUM(l.revenue) as revenue, SUM(l.cost) as cost, SUM(l.no_cost) as no_cost')->orderByDesc('revenue')->limit(500)->get();
         $total = (float) $rows->sum('revenue');
+        $imgs = $by === 'product' ? DB::table('product_images')->whereIn('product_id', $rows->pluck('id')->filter())->orderBy('sort_order')->orderBy('id')
+            ->get(['product_id', 'url'])->groupBy('product_id')->map(fn ($g) => ltrim((string) $g->first()->url, '/')) : collect();
 
-        return $rows->map(function ($r) use ($total, $by) {
+        return $rows->map(function ($r) use ($total, $by, $imgs) {
             $rev = (float) $r->revenue;
             $profit = $rev - (float) $r->cost;
             $m = $rev > 0 ? round($profit / $rev * 100, 1) : null;
@@ -208,8 +210,50 @@ class Reports
                 'id' => $r->id, 'name' => $by === 'source' ? ($r->name === 'pos' ? 'المحل' : 'الموقع والتطبيق') : $r->name,
                 'qty' => (int) $r->qty, 'revenue' => round($rev, 3), 'cost' => round((float) $r->cost, 3), 'profit' => round($profit, 3),
                 'margin' => $m, 'color' => $this->color($m), 'share' => $total > 0 ? round($rev / $total * 100, 1) : 0, 'no_cost' => (int) $r->no_cost,
-            ];
+            ] + ($by === 'product' ? ['image' => $imgs[$r->id] ?? null] : []);
         })->all();
+    }
+
+    /**
+     * كل مبيعات منتج واحد (المحل + الأونلاين) في الفترة — صفحة «مبيعات المنتج» من «تقارير الشركة»
+     * الإيراد بعد توزيع خصم الفاتورة والمرتجع (نفس حساب lines)، والتكلفة وقت البيع وإلا متوسط التكلفة.
+     */
+    public function productSales(int $pid, string $from, string $to): array
+    {
+        $p = DB::table('products')->find($pid);
+        $pos = DB::table('pos_sale_items as i')->joinSub((clone $this->posSales($from, $to))->select('s.id', 's.number', 's.completed_at', 's.subtotal', 's.total', 's.customer_name', 's.customer_phone'), 's', 's.id', '=', 'i.sale_id')
+            ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->where('i.product_id', $pid)->where('i.qty', '>', 0)
+            ->groupBy('s.id', 's.number', 's.completed_at', 's.customer_name', 's.customer_phone')
+            ->selectRaw("'pos' as src, s.id, s.number, s.completed_at as at, COALESCE(s.customer_name, s.customer_phone) as customer,
+                MAX(i.variant_name) as variant, SUM(i.qty - i.returned_qty) as qty, SUM(i.returned_qty) as returned,
+                SUM(i.line_total * (i.qty - i.returned_qty) / i.qty * (CASE WHEN s.subtotal > 0 THEN s.total / s.subtotal ELSE 1 END)) as revenue,
+                SUM((i.qty - i.returned_qty) * COALESCE(i.unit_cost, v.cost, 0)) as cost");
+        $on = DB::table('order_items as i')->joinSub((clone $this->onlineOrders($from, $to))->select('o.id', 'o.order_number', 'o.created_at', 'o.subtotal', 'o.discount', 'o.customer_name'), 'o', 'o.id', '=', 'i.order_id')
+            ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->where('i.product_id', $pid)
+            ->groupBy('o.id', 'o.order_number', 'o.created_at', 'o.customer_name')
+            ->selectRaw("'online' as src, o.id, o.order_number as number, o.created_at as at, o.customer_name as customer,
+                NULL as variant, SUM(i.qty) as qty, 0 as returned,
+                SUM(i.line_total * (CASE WHEN o.subtotal > 0 THEN (o.subtotal - o.discount) / o.subtotal ELSE 1 END)) as revenue,
+                SUM(i.qty * COALESCE(i.unit_cost, v.cost, 0)) as cost");
+        $rows = DB::query()->fromSub($pos->unionAll($on), 'x')->orderByDesc('at')->limit(1000)->get()->map(function ($r) {
+            $rev = (float) $r->revenue;
+            $profit = $rev - (float) $r->cost;
+
+            return ['src' => $r->src, 'id' => (int) $r->id, 'number' => $r->number, 'at' => $r->at, 'customer' => $r->customer, 'variant' => $r->variant,
+                'qty' => (int) $r->qty, 'returned' => (int) $r->returned, 'revenue' => round($rev, 3), 'cost' => round((float) $r->cost, 3),
+                'profit' => round($profit, 3), 'margin' => $rev > 0 ? round($profit / $rev * 100, 1) : null];
+        });
+        $rev = (float) $rows->sum('revenue');
+        $cost = (float) $rows->sum('cost');
+        $img = DB::table('product_images')->where('product_id', $pid)->orderBy('sort_order')->orderBy('id')->value('url');
+
+        return [
+            'product' => ['id' => $pid, 'name' => $p->name_ar ?? ($rows->first()['name'] ?? 'منتج محذوف'), 'exists' => (bool) $p, 'image' => $img ? ltrim($img, '/') : null],
+            'from' => $from, 'to' => $to, 'sales' => $rows->values()->all(),
+            'totals' => ['count' => $rows->count(), 'qty' => (int) $rows->sum('qty'), 'revenue' => round($rev, 3), 'cost' => round($cost, 3), 'profit' => round($rev - $cost, 3),
+                'margin' => $rev > 0 ? round(($rev - $cost) / $rev * 100, 1) : null,
+                'pos' => (int) $rows->where('src', 'pos')->sum('qty'), 'online' => (int) $rows->where('src', 'online')->sum('qty')],
+        ];
     }
 
     /** لون هامش الربح (114) */

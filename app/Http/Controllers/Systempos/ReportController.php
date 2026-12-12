@@ -129,6 +129,15 @@ class ReportController extends Base
     }
 
     /** GET systempos/reports/capital?as_of= (112 رأس المال الحالي، 177 الميزانية) */
+    /** GET systempos/reports/product-sales?product_id=&from=&to= — كل مبيعات منتج (المحل + الأونلاين) */
+    public function productSales(Request $request, Reports $r): \Illuminate\Http\JsonResponse
+    {
+        $pid = $request->integer('product_id') ?: abort(422, 'اختر المنتج.');
+        [$from, $to] = $this->range($request, 29);
+
+        return response()->json($r->productSales($pid, $from, $to));
+    }
+
     public function capital(Request $request, Reports $r): Response
     {
         $d = $r->capital($this->date($request->query('as_of')));

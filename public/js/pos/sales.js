@@ -39,16 +39,16 @@
       month: { from: t.slice(0, 8) + '01', to: t }, all: { from: '', to: '' } }[k];
   };
 
-  async function Sales(v, _, __, alive) {
+  async function Sales(v, id, __, alive) {
     setTitle('فواتير المحل');
-    let period = 'all', status = '', q = '', page = 1, lastDay = null, dayBox = null, summary = null;
+    let period = 'all', status = ['paid', 'due', 'cod', 'void'].includes(id) ? id : '', q = '', page = 1, lastDay = null, dayBox = null, summary = null;
     // التحديد: فواتير مختارة، أو «تحديد الكل» = كل فواتير الفلتر (من ملخص الخادم)
     const sel = new Map(), rows = new Map();
     let allSel = false;
     v.innerHTML = `<div class="inv-sum" data-sum>${skeleton(1)}</div>
       <div class="inv-tools">
         <label class="inv-search">${I.search || ''}<input type="search" placeholder="ابحث برقم الفاتورة أو اسم/جوال العميل" data-q></label>
-        <div class="seg sm inv-st-seg" data-st>${[['', 'الكل'], ['paid', 'مدفوعة'], ['due', 'مستحقة'], ['cod', 'عند الاستلام'], ['void', 'ملغاة']].map(([k, l]) => `<button type="button" data-s="${k}" class="${k ? '' : 'on'}">${l}</button>`).join('')}</div>
+        <div class="seg sm inv-st-seg" data-st>${[['', 'الكل'], ['paid', 'مدفوعة'], ['due', 'مستحقة'], ['cod', 'عند الاستلام'], ['void', 'ملغاة']].map(([k, l]) => `<button type="button" data-s="${k}" class="${k === status ? 'on' : ''}">${l}</button>`).join('')}</div>
       </div>
       <div class="inv-bar2"><div class="chips" data-pr>${PERIODS.map(([k, l]) => `<button class="chip ${k === period ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
         <label class="inv-all"><input type="checkbox" data-all> تحديد الكل</label></div>
@@ -218,12 +218,12 @@
   }
 
   // ===== العملاء والآجل (36، 37، 38، 209) =====
-  async function Customers(v, _, __, alive) {
+  async function Customers(v, id, __, alive) {
     setTitle('العملاء');
     topBtn(`${I.plus}<span>عميل</span>`, () => customerForm(null, c => go('customer/' + c.id)));
-    let q = '', due = false, page = 1;
+    let q = '', due = id === 'due', page = 1;
     v.innerHTML = `<div class="toolbar"><input type="search" class="search" placeholder="الاسم أو رقم الجوال" data-q></div>
-      <div class="chips"><button class="chip on" data-d="">الكل</button><button class="chip" data-d="1">عليهم آجل</button></div><div data-list>${skeleton(6)}</div>`;
+      <div class="chips"><button class="chip ${due ? '' : 'on'}" data-d="">الكل</button><button class="chip ${due ? 'on' : ''}" data-d="1">عليهم مستحقات</button></div><div data-list>${skeleton(6)}</div>`;
     const list = $('[data-list]', v);
     async function load(more) {
       if (!more) page = 1;
@@ -232,7 +232,8 @@
       const html = d.customers.map(c => `<button class="li" data-go="customer/${c.id}"><span class="th">${esc((c.name || '؟').charAt(0))}</span><span class="tx"><b>${esc(c.name || 'بدون اسم')}</b>
         <small><span dir="ltr">+${esc(c.phone)}</span><span>${int(c.count)} فاتورة</span>${c.last ? `<span>${dt(c.last)}</span>` : ''}</small></span>
         <span class="end">${c.due > 0 ? `<b class="neg">${money(c.due)}</b><small>آجل</small>` : `<b>${money(c.spent)}</b><small>مشتريات</small>`}</span></button>`).join('');
-      if (!more) list.innerHTML = `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} عميل${d.due_total > 0 ? ` · مجموع الآجل <b class="neg">${money(d.due_total)}</b> د.ك` : ''}</div>` + (d.customers.length ? `<div class="list">${html}</div>` : emptyState('لا يوجد عملاء بعد. يُضاف العميل تلقائياً عند كتابة رقمه في البيع.', X.users));
+      if (!more) list.innerHTML = `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} عميل${d.due_total > 0 ? ` · مجموع المستحق <b class="neg">${money(d.due_total)}</b> د.ك` : ''}</div>`
+        + (due && d.no_customer_due > 0 ? `<button class="banner warn cu-nodue" data-go="sales/due">🧾 فواتير مستحقة بدون عميل: <b>${money(d.no_customer_due)}</b> د.ك — عرض الفواتير ←</button>` : '') + (d.customers.length ? `<div class="list">${html}</div>` : emptyState('لا يوجد عملاء بعد. يُضاف العميل تلقائياً عند كتابة رقمه في البيع.', X.users));
       else $('.list', list).insertAdjacentHTML('beforeend', html);
       pager(list, d, () => { page++; return load(true); });
     }

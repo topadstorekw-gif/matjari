@@ -70,7 +70,9 @@ class CustomerController extends Base
 
         return response()->json(['customers' => $rows->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'address' => $c->address ?? null, 'due' => round((float) $c->due, 3),
             'spent' => round((float) $c->spent, 3), 'count' => (int) $c->n, 'last' => $c->last]),
-            'total' => $total, 'due_total' => round($sumDue, 3), 'page' => $page, 'pages' => max(1, (int) ceil($total / 40))]);
+            'total' => $total, 'due_total' => round($sumDue, 3),
+            'no_customer_due' => round((float) DB::table('pos_sales')->where('status', 'completed')->whereNull('customer_id')
+                ->selectRaw('COALESCE(SUM(GREATEST(total - refunded - paid, 0)),0) as d')->value('d'), 3), 'page' => $page, 'pages' => max(1, (int) ceil($total / 40))]);
     }
 
     /** GET systempos/customers/{id} — الملف الموحّد (87) */

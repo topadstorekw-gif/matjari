@@ -258,3 +258,5 @@
 | POST | `sales/{id}/return` | `{items:[{item_id, qty, damaged}], method: cash|knet|card|bank|link, reason}` ← `amount, refund, from_due, damaged_loss, sale` |
 
 المرتجع: بنسبة سعر الصنف بعد الخصم، يُخصم أولاً من الآجل، السليم يرجع للمخزون (`pos_return`) والتالف يُسجَّل (`damaged`). بعد `returns.days` يحتاج مشرف.
+
+- `GET reports/product-sales?product_id=&from=&to=` — كل مبيعات منتج (المحل + الأونلاين). `customers` فيه `no_customer_due`.

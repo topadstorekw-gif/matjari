@@ -329,6 +329,26 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/sell/products?brand='.$b)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.variant_id', $v1);
     }
 
+    public function test_product_sales_report_and_unpaid_without_customer(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $pid = (int) DB::table('product_variants')->where('id', $v)->value('product_id');
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 2]], 'payments' => [['method' => 'cash', 'amount' => 20]]])->assertCreated();
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'unpaid' => true, 'payments' => [['method' => 'credit']]])->assertCreated();
+        $d = $this->getJson(self::API.'/reports/product-sales?product_id='.$pid)->assertOk()->json();
+        $this->assertSame(2, $d['totals']['count']);
+        $this->assertSame(3, $d['totals']['qty']);
+        $this->assertEquals(30, $d['totals']['revenue']);
+        $this->assertEquals(18, $d['totals']['profit']);   // التكلفة 4 للقطعة
+        $this->assertSame('pos', $d['sales'][0]['src']);
+        $this->getJson(self::API.'/reports/product-sales')->assertStatus(422);
+        // الأكثر ربحاً فيه صورة المنتج (أو null) والمعرّف
+        $this->getJson(self::API.'/reports/breakdown?by=product')->assertOk()->assertJsonPath('rows.0.id', $pid)->assertJsonStructure(['rows' => [['image']]]);
+        // المستحق بدون عميل يظهر في قائمة العملاء (فلتر المستحقات)
+        $this->getJson(self::API.'/customers?due=1')->assertOk()->assertJsonPath('no_customer_due', 10);
+    }
+
     public function test_customer_delivery_address_on_invoice(): void
     {
         $this->actingAs($this->admin(), 'admin');

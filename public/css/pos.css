@@ -713,3 +713,27 @@ html.pz-full { overflow: hidden; }
 .pz .cs-new .btn { background: #2563eb; border-color: #2563eb; color: #fff; width: 100%; }
 .pz .cust.has .cu-tx small.cu-ad { direction: rtl; text-align: start; }
 .pz .cs-tx small.cs-ad { text-align: start; }
+/* تقارير الشركة: المصاريف + المستحق تحتها */
+.pz .rp-kcol { display: grid; gap: 10px; min-width: 0; }
+.pz .rp-k.sm { padding: 9px 14px; } .pz .rp-k.sm b { font-size: 19px; }
+.pz .rp-k.due { border-color: #fecaca; background: #fef2f2; } .pz .rp-k.due b { color: var(--r); } .pz .rp-k.due:hover { border-color: var(--r); }
+/* الأكثر ربحاً */
+.pz .rp-tl { display: grid; gap: 8px; }
+.pz .rp-ti { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--fg); font: inherit; text-align: start; cursor: pointer; width: 100%; transition: .15s; }
+.pz .rp-ti:hover { border-color: var(--g); background: #f0fdf4; transform: translateY(-1px); }
+.pz .rp-rank { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #eef2f7; color: #475569; flex: none; }
+.pz .rp-rank.r1 { background: #facc15; color: #713f12; } .pz .rp-rank.r2 { background: #e2e8f0; color: #334155; } .pz .rp-rank.r3 { background: #fdba74; color: #7c2d12; }
+.pz .rp-th { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+.pz .rp-th img { width: 100%; height: 100%; object-fit: contain; } .pz .rp-th span { font-weight: 800; color: var(--mut); }
+.pz .rp-th.lg { width: 64px; height: 64px; border-radius: 14px; }
+.pz .rp-tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pz .rp-tx b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pz .rp-tx small { color: var(--mut); font-size: 12px; }
+.pz .rp-tb { height: 5px; border-radius: 9px; background: #eef2f7; overflow: hidden; } .pz .rp-tb i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 9px; }
+.pz .rp-tp { display: grid; text-align: end; flex: none; } .pz .rp-tp b { color: var(--g); font-size: 15px; } .pz .rp-tp small { color: var(--mut); font-size: 11px; } .pz .rp-tp.neg b { color: var(--r); }
+/* مبيعات المنتج */
+.pz .ps-head { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.pz .ps-h { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; } .pz .ps-h b { font-size: 18px; } .pz .ps-h small { color: var(--mut); }
+.pz .ps-k { margin-top: 12px; }
+.pz .cu-nodue { display: block; width: 100%; text-align: start; margin: 0 0 10px; cursor: pointer; font: inherit; }
+.pz .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .pz .grid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

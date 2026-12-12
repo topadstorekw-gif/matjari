@@ -191,3 +191,4 @@
 - ✅ عنوان التوصيل لعملاء المحل: pos_customers.address + pos_sales.customer_address (migration 2027_01_07_000001_pos_customer_address)، في POST customers و POST sales customer.address، ويظهر في الفاتورة والإيصال.
 - ✅ IMEI/السيريال + مدة الكفالة وبدايتها ونهايتها في الإيصال وصفحة الفاتورة (warranty_start/warranty_months في Sales::present).
 - ✅ حُذفت صفحة «تاريخ الانتهاء» (#pos/expiry، GET expiry، خانة الاستلام) بطلب المالك.
+- ✅ تقارير الشركة: «المستحق غير مدفوع» تحت المصاريف (← #pos/customers/due)، «الأكثر ربحاً» الجديد ← #pos/product-sales/{id} (GET reports/product-sales)، وإصلاح الرجوع من #pos/product/{id} (location.replace).

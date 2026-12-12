@@ -72,7 +72,7 @@
 - الجوال: 8 أرقام = الكويت (يُخزّن `965xxxxxxxx`)، أو دولي كامل. العنوان يُنسخ على الفاتورة وقت البيع (`pos_sales.customer_address`).
 
 **الفلوس والتقارير (مالك/مدير):** `GET accounts` · `GET/POST expenses` · `POST expenses/{id}` · `/pay` · `DELETE expenses/{id}` · `GET/POST expense-categories`
-· `GET reports/profit?from=&to=` · `reports/today` · `reports/breakdown?by=&source=` · `reports/invoices` · `reports/control` · `reports/capital` · `reports/expenses-export`
+· `GET reports/profit?from=&to=` · `reports/today` · `reports/breakdown?by=&source=` (لكل منتج `image`) · `reports/invoices` · **`reports/product-sales?product_id=&from=&to=`** (كل مبيعات منتج) · `reports/control` · `reports/capital` · `reports/expenses-export`
 · `GET/PUT settings` · `GET/POST cashiers` · `GET activity`.
 - **الأرباح = نقطة البيع + المتجر الأونلاين:** المبيعات (المحل: الإجمالي − المرتجع؛ الأونلاين: المنتجات بعد الخصم **بدون الشحن/التوصيل**) − التكلفة (وقت البيع، وإلا متوسط التكلفة).
   الصافي = الإجمالي − رسوم الدفع − المصاريف. الفاتورة غير المدفوعة يُحسب ربحها يوم البيع. إعداد `online_profit`: all | completed.
@@ -96,6 +96,7 @@ systempos_phase1…phase5، systempos_phase7، remove_repairs_split_customers، 
 `2027_01_04_000001_pos_serials_cleanup`، `2027_01_05_000001_drop_pos_stock_counts`، **`2027_01_06_000001_pos_serials_force_cleanup`**، **`2027_01_07_000001_pos_customer_address`**.
 
 ## 6) سجل آخر التحديثات (الأحدث أولاً)
+- تقارير الشركة: «المستحق غير مدفوع» تحت المصاريف ← العملاء عليهم مستحقات (`customers/due`، و`no_customer_due` للفواتير بلا عميل)؛ «الأكثر ربحاً» بتصميم جديد، والضغط على المنتج ← صفحة مبيعات المنتج؛ إصلاح زر الرجوع من المنتجات.
 - حذف صفحة «تاريخ الانتهاء» من نقطة البيع (والواجهة `expiry` وخانة التاريخ في استلام الشراء).
 - `e8b1257` IMEI/السيريال + مدة الكفالة وبدايتها ونهايتها في الإيصال وصفحة الفاتورة.
 - `7d69064` عنوان التوصيل لعملاء المحل (`pos_customers.address` + `pos_sales.customer_address`) في الفاتورة والإيصال.
