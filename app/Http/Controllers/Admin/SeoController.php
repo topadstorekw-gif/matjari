@@ -9,7 +9,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /** لوحة التحكم ← SEO ومحركات البحث */
 class SeoController extends Controller
@@ -127,7 +126,7 @@ class SeoController extends Controller
         $noAlt = DB::table('product_images as i')->join('products as p', 'p.id', '=', 'i.product_id')->where('p.is_visible', true)
             ->leftJoin('media as m', 'm.id', '=', 'i.media_id')
             ->where(fn ($w) => $w->whereNull('i.alt_ar')->orWhere('i.alt_ar', ''))->where(fn ($w) => $w->whereNull('m.alt')->orWhere('m.alt', ''))->count();
-        $hasCat = Schema::hasColumn('categories', 'description');
+        $hasCat = \App\Support\Has::column('categories', 'description');
         $catsNoAbout = $hasCat ? DB::table('categories')->where('is_active', true)->where(fn ($w) => $w->whereNull('description')->orWhere('description', ''))->count() : 0;
         $cats = DB::table('categories')->where('is_active', true)->count();
         $brandsNoDesc = DB::table('brands')->where('is_active', true)->where(fn ($w) => $w->whereNull('description')->orWhere('description', ''))->count();

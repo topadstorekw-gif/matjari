@@ -86,7 +86,7 @@ class SaleController extends Base
         }
         $r = Sales::variants()->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->orderByDesc('v.is_active')->first(Sales::VARIANT_COLS);
         $extra = [];
-        if (! $r && \Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+        if (! $r && \App\Support\Has::table('pos_serials')) {
             // سيريال/IMEI (المرحلة 5)
             $sn = DB::table('pos_serials')->where('serial', $code)->first();
             if ($sn) {

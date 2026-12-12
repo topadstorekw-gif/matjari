@@ -8,7 +8,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * تطبيق الجوال:
@@ -33,7 +32,7 @@ class AppDeviceController extends Controller
             'platform' => ['required', 'in:android,ios'],
             'app_version' => ['nullable', 'string', 'max:20'],
         ]);
-        if (! Schema::hasTable('app_devices')) {
+        if (! \App\Support\Has::table('app_devices')) {
             return response()->json(['ok' => false]);
         }
         $c = Auth::guard('customer')->user();
@@ -56,7 +55,7 @@ class AppDeviceController extends Controller
             'names' => ['nullable', 'array', 'max:20'],
             'names.*' => ['string', 'max:200'],
         ]);
-        if (! Schema::hasColumn('app_devices', 'cart_count')) {
+        if (! \App\Support\Has::column('app_devices', 'cart_count')) {
             return response()->json(['ok' => false]);
         }
         $names = collect($d['names'] ?? [])->map(fn ($n) => trim(mb_substr($n, 0, 40)))->filter()->take(2)->implode('، ');
@@ -76,7 +75,7 @@ class AppDeviceController extends Controller
             'token' => ['required', 'string', 'min:20', 'max:255'],
             'product_id' => ['required', 'integer'],
         ]);
-        if (empty($settings->get('features')['back_in_stock']) || ! Schema::hasTable('app_stock_alerts') || empty($settings->get('app_push')['stock_push'])) {
+        if (empty($settings->get('features')['back_in_stock']) || ! \App\Support\Has::table('app_stock_alerts') || empty($settings->get('app_push')['stock_push'])) {
             return response()->json(['error' => ['message' => 'التنبيه على الجوال غير متاح حالياً.', 'code' => 'unavailable']], 403);
         }
         $device = DB::table('app_devices')->where('token', $d['token'])->value('id');
@@ -106,7 +105,7 @@ class AppDeviceController extends Controller
             'ids' => ['present', 'array', 'max:500'],
             'ids.*' => ['integer'],
         ]);
-        if (! Schema::hasTable('app_favorites')) {
+        if (! \App\Support\Has::table('app_favorites')) {
             return response()->json(['ok' => false]);
         }
         $device = DB::table('app_devices')->where('token', $d['token'])->value('id');

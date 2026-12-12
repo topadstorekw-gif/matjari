@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -29,7 +28,7 @@ class CategoryController extends Controller
     {
         return Cache::rememberForever(self::CACHE_KEY, function () {
             // قبل تحديث قاعدة البيانات (جدول الوسائط غير موجود بعد) نعرض الأقسام بدون النص البديل
-            $hasMedia = Schema::hasColumn('categories', 'media_id');
+            $hasMedia = \App\Support\Has::column('categories', 'media_id');
             $rows = DB::table('categories as c')
                 ->when($hasMedia, fn ($q) => $q->leftJoin('media as m', 'm.id', '=', 'c.media_id'))
                 ->where('c.is_active', true)->orderBy('c.sort_order')->orderBy('c.id')
@@ -59,7 +58,7 @@ class CategoryController extends Controller
         $counts = DB::table('products')->whereNotNull('category_id')
             ->groupBy('category_id')->pluck(DB::raw('COUNT(*)'), 'category_id');
 
-        $this->homeLayouts = Schema::hasTable('home_sections') ? HomeSectionController::categoryLayouts() : [];
+        $this->homeLayouts = \App\Support\Has::table('home_sections') ? HomeSectionController::categoryLayouts() : [];
         $list = $this->query()->orderBy('c.sort_order')->orderBy('c.id')->get()
             ->map(fn ($c) => $this->present($c, (int) ($counts[$c->id] ?? 0)));
 
@@ -247,7 +246,7 @@ class CategoryController extends Controller
     /** خيار «العرض في الصفحة الرئيسية» في نموذج القسم */
     private function syncHome(Request $request, int $id, string $name): void
     {
-        if (! $request->has('home_layout') || ! Schema::hasTable('home_sections')) {
+        if (! $request->has('home_layout') || ! \App\Support\Has::table('home_sections')) {
             return;
         }
         $layout = $request->input('home_layout');
@@ -371,7 +370,7 @@ class CategoryController extends Controller
     private function query()
     {
         $q = DB::table('categories as c')->select('c.*');
-        if (Schema::hasColumn('categories', 'media_id')) {
+        if (\App\Support\Has::column('categories', 'media_id')) {
             $q->leftJoin('media as m', 'm.id', '=', 'c.media_id')->addSelect('m.alt as image_alt');
         }
 
@@ -396,7 +395,7 @@ class CategoryController extends Controller
             'image' => $c->image_url,
             'media_id' => $c->media_id ?? null,
             'image_alt' => $c->image_alt ?? null,
-            'home_layout' => $this->homeLayouts[$c->id] ?? (Schema::hasTable('home_sections') && $this->homeLayouts === null
+            'home_layout' => $this->homeLayouts[$c->id] ?? (\App\Support\Has::table('home_sections') && $this->homeLayouts === null
                 ? (HomeSectionController::singleCategoryBlock($c->id)->layout ?? 'none') : 'none'),
             'sort_order' => $c->sort_order,
             'is_active' => (bool) $c->is_active,

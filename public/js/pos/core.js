@@ -893,13 +893,6 @@
     render();
   }
 
-  function Soon(v) {
-    const n = NAV.find(x => x.id === (current() || 'home'));
-    setTitle(n ? n.label : 'قريباً');
-    v.innerHTML = `<div class="card" style="text-align:center;padding:30px 16px">${n ? n.ic : ''}<h3 style="justify-content:center;margin-top:8px">${esc(n ? n.label : '')} — ${esc(n?.soon || 'قريباً')}</h3>
-      <p class="muted">هذه الشاشة ضمن المراحل القادمة من نقطة البيع. المرحلة الحالية: المخزون والتكلفة والمشتريات والموردين.</p></div>`;
-  }
-
   // ===== واجهة للملفات الإضافية (pos-money.js, pos-sell.js, pos-more.js) =====
   window.POS = {
     $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, CC, splitPhone, phoneField, phoneValue,

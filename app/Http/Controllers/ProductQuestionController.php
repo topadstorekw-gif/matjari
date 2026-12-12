@@ -8,7 +8,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * أسئلة وأجوبة المنتج: العميل المسجّل يسأل، والسؤال يظهر للجميع بعد رد المتجر من لوحة التحكم
@@ -18,7 +17,7 @@ class ProductQuestionController extends Controller
 {
     public static function enabled(): bool
     {
-        return Schema::hasTable('product_questions') && (bool) (app(\App\Services\Settings::class)->get('features')['questions'] ?? true);
+        return \App\Support\Has::table('product_questions') && (bool) (app(\App\Services\Settings::class)->get('features')['questions'] ?? true);
     }
 
     public function index(Request $request, int $id): JsonResponse

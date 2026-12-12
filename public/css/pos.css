@@ -159,25 +159,13 @@
 .pz .scan-msg.err { color: #ff8f7a; }
 .pz .scan-manual { display: flex; gap: 8px; padding: 0 12px calc(var(--safe-b) + 12px); }
 .pz .scan-manual input { flex: 1; min-width: 0; height: 48px; border-radius: 12px; border: 0; padding: 0 14px; font-size: 16px; background: #1c1c1e; color: #fff; }
-.pz .count-hero { display: flex; gap: 10px; align-items: stretch; }
-.pz .count-hero .btn { flex: 1; height: 64px; font-size: 17px; border-radius: 16px; }
 .pz .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
 .pz .stepper button { width: 40px; height: 40px; font-size: 20px; font-weight: 800; }
 .pz .stepper input { width: 56px; height: 40px; border: 0; text-align: center; font-weight: 800; background: transparent; outline: 0; font-size: 16px; -moz-appearance: textfield; }
 .pz .stepper input::-webkit-outer-spin-button, .pz .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
-.pz .pi { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
-.pz .pi:last-child { border-bottom: 0; }
-.pz .pi-h { display: flex; gap: 8px; align-items: center; }
-.pz .pi-h b { flex: 1; min-width: 0; font-weight: 700; }
-.pz .pi-g { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.pz .pi-g .fl input { min-height: 42px; padding: 8px 10px; }
 .pz .tot { display: grid; gap: 6px; }
 .pz .tot div { display: flex; justify-content: space-between; gap: 10px; }
 .pz .tot .big { font-size: 18px; font-weight: 800; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
-.pz .p-head { display: flex; gap: 14px; align-items: center; }
-.pz .p-head .th { width: 72px; height: 72px; border-radius: 14px; background: var(--soft); overflow: hidden; flex: none; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--mut); }
-.pz .p-head .th img { width: 100%; height: 100%; object-fit: cover; }
-.pz .p-head h2 { font-size: 18px; line-height: 1.35; }
 .pz .kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pz .kv div { background: var(--soft); border-radius: 12px; padding: 10px 12px; }
 .pz .kv span { display: block; font-size: 12px; color: var(--mut); font-weight: 600; }
@@ -195,15 +183,13 @@
 .pz .lbl .lp { font-size: 10pt; font-weight: 800; direction: rtl; }
 .pz .lbl .lp s { font-weight: 400; font-size: 7.5pt; color: #444; margin-inline-start: 4px; }
 .pz .lbl .ls { font-size: 6.5pt; color: #333; }
-.pz .f > *, .pz .f2 > *, .pz .grid > *, .pz .pi-g > * { min-width: 0; }
+.pz .f > *, .pz .f2 > *, .pz .grid > * { min-width: 0; }
 .pz .pz-view { overflow-x: clip; }
 .pz .ex-row { display: flex; gap: 8px; align-items: center; }
 .pz .ex-row input { height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: var(--card); min-width: 0; font-size: 16px; }
 .pz .ex-row input:first-child { flex: 1; }
 .pz .ex-row input[type=number] { width: 110px; flex: none; }
 .pz .ex-row .ib { width: 40px; height: 44px; flex: none; }
-.pz .bc-box { max-width: 340px; background: #fff; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); }
-.pz .bc-box .bc { width: 100%; height: 64px; display: block; }
 .pz .actbar { position: sticky; bottom: calc(var(--tabh) + var(--safe-b)); z-index: 20; display: flex; gap: 8px; flex-wrap: wrap; margin: 14px -12px 0; padding: 10px 12px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--line); }
 .pz .actbar .btn { flex: 1; }
 @media (min-width: 900px) {
@@ -318,12 +304,6 @@
 .pz .sell-brand { flex: none; max-width: 42%; height: 38px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700; }
 .pz .sell-brand.on { border-color: var(--g); color: var(--g); background: var(--soft); }
 .pz .pmore { grid-column: 1 / -1; height: 1px; }
-.pz .pay-where { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pz .pay-where button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); text-align: start; }
-.pz .pay-where button b { display: block; font-size: 14px; }
-.pz .pay-where button small { display: block; font-size: 12px; color: var(--mut); }
-.pz .pay-where button.on { border-color: var(--g); background: var(--soft); }
-.pz .pay-where .pw-i { font-size: 20px; flex: none; }
 .pz .sell-bar { position: fixed; inset-inline: 10px; bottom: calc(var(--tabh) + var(--safe-b) + 8px); z-index: 35; height: 58px; border-radius: 16px; background: var(--g); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; font-weight: 800; font-size: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
 .pz .sell-bar span { display: inline-flex; align-items: center; gap: 6px; }
 .pz .sell-bar.bump { animation: pz-bump .25s; }
@@ -427,12 +407,6 @@ html.pz-full { overflow: hidden; }
   #printArea.a4 .lbl { border: .2mm dashed #ccc; page-break-after: auto; break-after: auto; display: inline-flex; margin: 0 1mm 1mm 0; }
 }
 /* ملصقات الرف (A4) */
-.pz .shelf-l { display: inline-flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2mm; width: 62mm; height: 40mm; margin: 0 2mm 2mm 0; padding: 3mm; border: .3mm dashed #bbb; background: #fff; color: #000; text-align: center; font-family: Tahoma, Arial, sans-serif; vertical-align: top; overflow: hidden; }
-.pz .shelf-l b { font-size: 9pt; line-height: 1.2; max-height: 2.4em; overflow: hidden; }
-.pz .shelf-l .sp-p { font-size: 16pt; font-weight: 900; }
-.pz .shelf-l .sp-p s { font-size: 9pt; font-weight: 400; color: #555; }
-.pz .shelf-l .sp-qr svg { width: 16mm; height: 16mm; display: block; }
-.pz .shelf-l small { font-size: 7pt; color: #444; }
 
 /* المرحلة 5: تفاصيل قابلة للطي وشبكة المقاسات والألوان */
 .pz .pz-det { border-top: 1px solid var(--line); padding-top: 8px; }
@@ -441,11 +415,6 @@ html.pz-full { overflow: hidden; }
 .pz .grid-t td input { width: 64px; height: 38px; border: 1px solid var(--line); border-radius: 10px; text-align: center; background: var(--card); color: var(--fg); font: inherit; }
 .pz .grid-t td small { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; }
 
-/* المرحلة 7: التوقيع وإثبات التسليم */
-.pz canvas.sig, .pz-sheet canvas.sig, canvas.sig { width: 100%; height: 140px; background: #fff; border: 1px dashed var(--line, #ccc); border-radius: 10px; touch-action: none; display: block; margin: 4px 0 6px; }
-.pz .proof { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
-.pz .proof img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
-.pz .proof img.sg { object-fit: contain; }
 
 /* المرحلة 8: شاشة العميل (43) والاختصارات والمرتجع */
 .pz .cdisp { min-height: calc(100vh - 90px); display: flex; flex-direction: column; gap: 16px; }

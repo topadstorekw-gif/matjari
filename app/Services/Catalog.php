@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /** أعمدة مشتركة لقوائم المنتجات (تعمل قبل «تحديث الآن» أيضاً) */
 class Catalog
@@ -12,7 +11,7 @@ class Catalog
 
     public static function hasPreorder(): bool
     {
-        return self::$pre ??= Schema::hasColumn('products', 'preorder');
+        return self::$pre ??= \App\Support\Has::column('products', 'preorder');
     }
 
     /** عمود الحجز المسبق في الاستعلام، أو 0 إن لم يُنشأ العمود بعد */

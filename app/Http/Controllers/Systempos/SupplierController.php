@@ -120,7 +120,7 @@ class SupplierController extends Base
     /** يسجّل دفعة المورد كمبلغ خارج من الحساب (الدرج/كي نت/البنك) — المرحلة 2 */
     public static function ledger(int $paymentId, ?int $accountId = null): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('pos_ledger')) {
+        if (! \App\Support\Has::table('pos_ledger')) {
             return;
         }
         $p = DB::table('pos_supplier_payments as p')->leftJoin('pos_suppliers as s', 's.id', '=', 'p.supplier_id')->where('p.id', $paymentId)->first(['p.*', 's.name']);

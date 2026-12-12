@@ -18,10 +18,8 @@
     list.forEach(c => { (kids[c.parent_id || 0] = kids[c.parent_id || 0] || []).push(c); });
   }
   const childrenOf = id => kids[id || 0] || [];
-  const depthOf = c => { let d = 1; for (let p = byId[c.parent_id]; p; p = byId[p.parent_id]) d++; return d; };
   const heightOf = id => 1 + Math.max(0, ...childrenOf(id).map(c => heightOf(c.id)));
   const descendants = id => childrenOf(id).flatMap(c => [c.id, ...descendants(c.id)]);
-  const pathOf = c => { const a = []; for (let p = c; p; p = byId[p.parent_id]) a.unshift(p.name_ar); return a.join(' ‹ '); };
 
   async function load(force) {
     if ((loaded && !force) || loading) return;

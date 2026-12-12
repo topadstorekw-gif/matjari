@@ -8,7 +8,6 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /**
@@ -100,7 +99,7 @@ class AppManageController extends Controller
             ->groupBy('v', 'platform')->orderByDesc('n')->limit(12)->get();
 
         $orders = ['app' => ['count' => 0, 'total' => 0.0], 'web' => ['count' => 0, 'total' => 0.0]];
-        $hasSource = Schema::hasColumn('orders', 'source');
+        $hasSource = \App\Support\Has::column('orders', 'source');
         if ($hasSource) {
             $rows = DB::table('orders')->where('created_at', '>=', $d30)->whereNotIn('status', ['cancelled', 'refunded'])
                 ->selectRaw("CASE WHEN source IN ('android','ios') THEN 'app' ELSE 'web' END s, COUNT(*) n, SUM(total) t")->groupBy('s')->get();
@@ -111,7 +110,7 @@ class AppManageController extends Controller
 
         // تذكير السلة: كم أُرسل، وكم جهاز طلب خلال 3 أيام بعد التذكير
         $cart = ['sent' => 0, 'recovered' => 0, 'recovered_total' => 0.0];
-        if (Schema::hasColumn('app_devices', 'cart_reminded_at')) {
+        if (\App\Support\Has::column('app_devices', 'cart_reminded_at')) {
             $cart['sent'] = DB::table('app_devices')->where('cart_reminded_at', '>=', $d30)->count();
             if ($hasSource) {
                 $rec = DB::table('orders as o')->join('app_devices as d', 'd.id', '=', 'o.app_device_id')
@@ -124,13 +123,13 @@ class AppManageController extends Controller
             }
         }
 
-        $favorites = Schema::hasTable('app_favorites') ? DB::table('app_favorites as f')->join('products as p', 'p.id', '=', 'f.product_id')
+        $favorites = \App\Support\Has::table('app_favorites') ? DB::table('app_favorites as f')->join('products as p', 'p.id', '=', 'f.product_id')
             ->selectRaw('p.id, p.name_ar name, p.slug, COUNT(*) n')->groupBy('p.id', 'p.name_ar', 'p.slug')->orderByDesc('n')->limit(10)->get() : collect();
         $searches = DB::table('activity_logs')->where('type', 'search')->where('created_at', '>=', $d30)->whereNotNull('label')
             ->selectRaw('LOWER(label) q, COUNT(*) n')->groupBy('q')->orderByDesc('n')->limit(10)->get();
         $empty = DB::table('activity_logs')->where('type', 'search')->where('created_at', '>=', $d30)->whereNotNull('label')
             ->where('meta', 'like', '%"results":0%')->selectRaw('LOWER(label) q, COUNT(*) n')->groupBy('q')->orderByDesc('n')->limit(10)->get();
-        $alerts = Schema::hasTable('app_stock_alerts') ? DB::table('app_stock_alerts as a')->join('products as p', 'p.id', '=', 'a.product_id')
+        $alerts = \App\Support\Has::table('app_stock_alerts') ? DB::table('app_stock_alerts as a')->join('products as p', 'p.id', '=', 'a.product_id')
             ->selectRaw('p.id, p.name_ar name, p.slug, COUNT(*) n')->groupBy('p.id', 'p.name_ar', 'p.slug')->orderByDesc('n')->limit(10)->get() : collect();
 
         return response()->json(compact('devices', 'versions', 'orders', 'cart', 'favorites', 'searches', 'empty', 'alerts'));

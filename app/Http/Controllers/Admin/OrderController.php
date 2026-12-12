@@ -416,7 +416,7 @@ class OrderController extends Controller
                     ->get(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar'])->keyBy('id');
                 $images = DB::table('product_images')->whereIn('product_id', $variants->pluck('product_id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
                 $oldItems = $id ? DB::table('order_items')->where('order_id', $id)->get()->keyBy('variant_id') : collect();
-                $hasPre = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder');
+                $hasPre = \App\Support\Has::column('order_items', 'preorder');
                 $items = [];
                 foreach ($d['items'] as $i) {
                     $v = ! empty($i['variant_id']) ? ($variants[(int) $i['variant_id']] ?? null) : null;

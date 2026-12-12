@@ -7,7 +7,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /** واجهة المتجر: أقسام الصفحة الرئيسية وترتيبها، ومنتجات كل قسم */
@@ -19,7 +18,7 @@ class HomeSectionController extends Controller
     /** GET /api/home — الصفحة الرئيسية للمتجر بالترتيب، مع منتجات كل قسم */
     public static function publicData(): array
     {
-        if (! Schema::hasTable('home_sections')) {
+        if (! \App\Support\Has::table('home_sections')) {
             return ['sections' => null];   // قبل تحديث قاعدة البيانات: المتجر يعرض التصميم الحالي
         }
 

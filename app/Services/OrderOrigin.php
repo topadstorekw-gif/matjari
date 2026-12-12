@@ -5,7 +5,6 @@ namespace App\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * مصدر الطلب وتفاصيل جهاز العميل (للمدير فقط):
@@ -21,7 +20,7 @@ class OrderOrigin
     {
         static $ok = null;
 
-        return $ok ??= Schema::hasColumn('orders', 'client_meta');
+        return $ok ??= \App\Support\Has::column('orders', 'client_meta');
     }
 
     /** الأعمدة التي تُحفظ مع الطلب الجديد من المتجر أو التطبيق */
@@ -89,7 +88,7 @@ class OrderOrigin
             'source_at' => $src['at'] ?? null,
             'ip' => $o->client_ip ?? null,
             'ip_country' => $meta['ip_country'] ?? null,
-            'ip_blocked' => ! empty($o->client_ip) && Schema::hasTable('ip_blocks') ? DB::table('ip_blocks')->where('ip', $o->client_ip)->exists() : false,
+            'ip_blocked' => ! empty($o->client_ip) && \App\Support\Has::table('ip_blocks') ? DB::table('ip_blocks')->where('ip', $o->client_ip)->exists() : false,
             'device' => $dev ? UserAgent::describe($dev) : null,
             'device_type' => $dev['type'] ?? null,
             'model' => $dev['model'] ?? null,
@@ -102,7 +101,7 @@ class OrderOrigin
             'visits' => null,
         ];
         // من سجل النشاط: عدد الزيارات قبل الطلب، أول زيارة، والصفحات في زيارة الطلب
-        if (! empty($meta['visitor']) && Schema::hasTable('activity_visits')) {
+        if (! empty($meta['visitor']) && \App\Support\Has::table('activity_visits')) {
             $before = DB::table('activity_visits')->where('visitor_id', $meta['visitor'])->where('started_at', '<=', $o->created_at);
             $count = (clone $before)->count();
             if ($count) {

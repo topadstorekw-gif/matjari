@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * بيانات المتجر العامة لكل الصفحات: الاسم والشعار في الهيدر، والفوتر كامل (الصفحات، الروابط، التواصل الاجتماعي، طرق الدفع)
@@ -61,7 +60,7 @@ class Site
                     $v = preg_replace('#^/?index\.html#', '/', $v);
                 }
             });
-            $pages = Schema::hasTable('pages')
+            $pages = \App\Support\Has::table('pages')
                 ? DB::table('pages')->where('is_active', true)->where('footer_column', '>', 0)->orderBy('sort_order')->orderBy('id')->get(['slug', 'title', 'footer_column'])
                 : collect();
             $link = fn ($p) => ['label' => $p->title, 'url' => '/page/'.rawurlencode($p->slug)];

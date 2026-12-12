@@ -8,7 +8,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -248,7 +247,7 @@ class MediaController extends Controller
 
         $used = [];
         foreach (['categories', 'brands'] as $table) {
-            if (! Schema::hasColumn($table, 'media_id')) {
+            if (! \App\Support\Has::column($table, 'media_id')) {
                 continue;
             }
             foreach (DB::table($table)->whereIn('media_id', $ids)->groupBy('media_id')->pluck(DB::raw('COUNT(*)'), 'media_id') as $id => $n) {

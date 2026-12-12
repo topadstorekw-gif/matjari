@@ -790,7 +790,6 @@ function applyStoreStatus(s) {
   window.StoreSettings = s;
   document.dispatchEvent(new CustomEvent('store:status', { detail: s }));
 }
-const purchaseOff = () => document.body.classList.contains('purchase-off');
 
 // في المعاينة بدون خادم يفشل الطلب، فيبقى كل شيء مفعّلاً
 if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {

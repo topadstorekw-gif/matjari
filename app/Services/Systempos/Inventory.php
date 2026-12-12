@@ -3,7 +3,6 @@
 namespace App\Services\Systempos;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * نقطة البيع (SYSTEMPOS): المخزون الموحّد للمحل والموقع والتطبيق
@@ -44,7 +43,7 @@ class Inventory
     /** هل جداول نقطة البيع موجودة؟ (قبل «تحديث الآن» على السيرفر لا تكون موجودة) */
     public static function ready(): bool
     {
-        return self::$ready ??= Schema::hasTable('pos_stock_movements');
+        return self::$ready ??= \App\Support\Has::table('pos_stock_movements');
     }
 
     public static function resetReady(): void
@@ -56,7 +55,7 @@ class Inventory
     /** هل شُغّلت كل migrations نقطة البيع (كل المراحل)؟ */
     public static function complete(): bool
     {
-        return self::$complete ??= self::ready() && Schema::hasTable(self::LATEST);
+        return self::$complete ??= self::ready() && \App\Support\Has::table(self::LATEST);
     }
 
     /** يسجّل حركة تمت فعلاً على المخزون (الكمية بعد الحركة تُقرأ من القاعدة) */
@@ -180,7 +179,7 @@ class Inventory
     /** تكلفة القطعة وقت الطلب الأونلاين (159): تُحفظ من متوسط التكلفة الحالي حتى لا تتغير أرباحه لاحقاً */
     public static function snapshotOrderCost(int $orderId): void
     {
-        if (! self::ready() || ! Schema::hasColumn('order_items', 'unit_cost')) {
+        if (! self::ready() || ! \App\Support\Has::column('order_items', 'unit_cost')) {
             return;
         }
         DB::statement('UPDATE order_items i JOIN product_variants v ON v.id = i.variant_id SET i.unit_cost = v.cost WHERE i.order_id = ? AND i.unit_cost IS NULL', [$orderId]);
@@ -190,7 +189,7 @@ class Inventory
     public static function value(): array
     {
         $q = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.stock_qty', '>', 0);
-        if (Schema::hasColumn('products', 'is_service')) {
+        if (\App\Support\Has::column('products', 'is_service')) {
             $q->where('p.is_service', false);
         }
         $row = (clone $q)->selectRaw('COALESCE(SUM(v.stock_qty * COALESCE(v.cost,0)),0) as cost_value, COALESCE(SUM(v.stock_qty * v.price),0) as retail_value, COALESCE(SUM(v.stock_qty),0) as units, COUNT(*) as items')->first();

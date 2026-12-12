@@ -264,9 +264,18 @@ class Settings
     /** أسماء الدول للشحن */
     public const COUNTRY_NAMES = ['KW' => 'الكويت', 'SA' => 'السعودية', 'AE' => 'الإمارات', 'QA' => 'قطر', 'OM' => 'عُمان'];
 
+    /** نسخة في الذاكرة لكل طلب: كل إعداد يُقرأ من الكاش مرة واحدة فقط بدل 10–20 مرة في الصفحة */
+    private static array $memo = [];
+
+    /** يُستدعى عند بداية كل طلب (AppServiceProvider) حتى لا تبقى قيم قديمة بين الطلبات */
+    public static function flushMemo(): void
+    {
+        self::$memo = [];
+    }
+
     public function get(string $key): array
     {
-        $saved = Cache::rememberForever("settings.{$key}", function () use ($key) {
+        $saved = self::$memo[$key] ??= Cache::rememberForever("settings.{$key}", function () use ($key) {
             $value = DB::table('settings')->where('key', $key)->value('value');
 
             return $value ? json_decode($value, true) : [];
@@ -283,6 +292,7 @@ class Settings
             ['value' => json_encode($merged, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]
         );
         Cache::forget("settings.{$key}");
+        unset(self::$memo[$key]);
 
         return $merged;
     }

@@ -7,7 +7,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /** العلامات التجارية: اسم عربي وإنجليزي، شعار من مكتبة الوسائط، إظهار وإخفاء وترتيب وحذف جماعي */
@@ -19,7 +18,7 @@ class BrandController extends Controller
     public static function publicList(): array
     {
         return Cache::rememberForever(self::CACHE_KEY, function () {
-            if (! Schema::hasColumn('brands', 'name_ar')) {
+            if (! \App\Support\Has::column('brands', 'name_ar')) {
                 return [];   // قبل تحديث قاعدة البيانات يستخدم المتجر العلامات المكتوبة في الصفحة
             }
 

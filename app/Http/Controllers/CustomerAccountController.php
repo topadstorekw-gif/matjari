@@ -94,7 +94,7 @@ class CustomerAccountController extends Controller
         \App\Services\Activity::log('account_delete', $c->full_name, null, null, [], $c->id);
         Auth::guard('customer')->logout();
         $request->session()->regenerateToken();
-        $reviewed = \Illuminate\Support\Facades\Schema::hasTable('reviews')
+        $reviewed = \App\Support\Has::table('reviews')
             ? DB::table('reviews')->where('customer_id', $c->id)->where('status', 'approved')->pluck('product_id') : collect();
         DB::transaction(function () use ($c) {
             DB::table('customer_addresses')->where('customer_id', $c->id)->delete();

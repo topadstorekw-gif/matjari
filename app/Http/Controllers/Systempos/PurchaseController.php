@@ -160,7 +160,7 @@ class PurchaseController extends Base
             return [];
         }
         $out = [];
-        if (\Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder')) {
+        if (\App\Support\Has::column('order_items', 'preorder')) {
             $orders = DB::table('orders as o')->join('order_items as i', 'i.order_id', '=', 'o.id')
                 ->where('i.preorder', true)->whereIn('i.product_id', $productIds)->whereIn('o.status', ['new', 'processing', 'on_hold'])
                 ->groupBy('o.id', 'o.order_number', 'o.customer_name', 'o.customer_phone')
@@ -303,7 +303,7 @@ class PurchaseController extends Base
                 \App\Services\Systempos\Money::removeRef('supplier_payment', (int) $pay);
                 DB::table('pos_supplier_payments')->where('id', $pay)->delete();
             }
-            if (\Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+            if (\App\Support\Has::table('pos_serials')) {
                 DB::table('pos_serials')->where('purchase_id', $id)->where('status', 'in_stock')->delete();
             }
             DB::table('pos_purchases')->where('id', $id)->delete();

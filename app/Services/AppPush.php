@@ -278,7 +278,7 @@ class AppPush
     /** يرسل الإشعارات المجدولة التي حان وقتها (من cron، أو تلقائياً عند فتح التطبيق أو اللوحة) */
     public function runDue(): int
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('app_notifications')) {
+        if (! \App\Support\Has::table('app_notifications')) {
             return 0;
         }
         $ids = DB::table('app_notifications')->where('status', 'scheduled')->where('scheduled_at', '<=', now())->orderBy('scheduled_at')->limit(5)->pluck('id');
@@ -306,7 +306,7 @@ class AppPush
     public function runCartReminders(?\Carbon\CarbonImmutable $now = null): int
     {
         $c = $this->cfg();
-        if (empty($c['cart_reminder']) || ! $this->ready() || ! \Illuminate\Support\Facades\Schema::hasColumn('app_devices', 'cart_count')) {
+        if (empty($c['cart_reminder']) || ! $this->ready() || ! \App\Support\Has::column('app_devices', 'cart_count')) {
             return 0;
         }
         $now = $now ?? \Carbon\CarbonImmutable::now();
@@ -337,7 +337,7 @@ class AppPush
      */
     public function runPriceDrops(?\Carbon\CarbonImmutable $now = null): int
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('app_favorites')) {
+        if (! \App\Support\Has::table('app_favorites')) {
             return 0;
         }
         $cur = fn ($q) => $q->join('products as p', 'p.id', '=', 'f.product_id')
@@ -384,7 +384,7 @@ class AppPush
     /** «أعلمني عند التوفر» في التطبيق: إشعار واحد لكل جهاز ثم يُحذف التسجيل */
     public function stockAlerts(array $productIds): int
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('app_stock_alerts') || ! $this->ready() || empty($this->cfg()['stock_push'])) {
+        if (! \App\Support\Has::table('app_stock_alerts') || ! $this->ready() || empty($this->cfg()['stock_push'])) {
             return 0;
         }
         $products = DB::table('products as p')

@@ -109,7 +109,7 @@ class OrderController extends Controller
         // مصدر الطلب: التطبيق يرسل X-App-Platform (android | ios) ورمز جهازه (لإحصاءات التطبيق)
         $platform = strtolower((string) $request->header('X-App-Platform'));
         $source = in_array($platform, ['android', 'ios'], true) ? $platform : 'web';
-        $deviceId = $source !== 'web' && ! empty($d['device_token']) && \Illuminate\Support\Facades\Schema::hasTable('app_devices')
+        $deviceId = $source !== 'web' && ! empty($d['device_token']) && \App\Support\Has::table('app_devices')
             ? DB::table('app_devices')->where('token', $d['device_token'])->value('id') : null;
         $origin = \App\Services\OrderOrigin::capture($request, $source, $deviceId);   // IP والجهاز ومن أين جاء العميل (للمدير فقط)
         $minOrder = $this->settings->minOrder($country);
@@ -126,7 +126,7 @@ class OrderController extends Controller
                         $issues[] = ['id' => $l['id'], 'type' => 'unavailable', 'message' => 'هذا المنتج لم يعد متوفراً في المتجر.'];
                     }
                 }
-                $hasPre = \Illuminate\Support\Facades\Schema::hasColumn('products', 'preorder');
+                $hasPre = \App\Support\Has::column('products', 'preorder');
                 $products = DB::table('products')->whereIn('id', $ids)->get(array_merge(['id', 'slug', 'name_ar', 'is_visible'], $hasPre ? ['preorder'] : []))->keyBy('id');
                 // أول نسخة من كل منتج، مع قفلها حتى ينتهي الطلب (لا يشتري عميلان نفس القطعة الأخيرة)
                 $variants = DB::table('product_variants')->whereIn('product_id', $ids)->orderBy('id')->lockForUpdate()->get()
@@ -250,7 +250,7 @@ class OrderController extends Controller
                     'customer_notes' => trim((string) ($d['notes'] ?? '')) ?: null,
                     'paid_at' => $status === 'completed' ? $now : null,
                     'created_at' => $now, 'updated_at' => $now,
-                ] + (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []) + $origin);
+                ] + (\App\Support\Has::column('orders', 'source') ? ['source' => $source, 'app_device_id' => $deviceId] : []) + $origin);
                 OrderNumber::assign($orderId);
                 DB::table('order_items')->insert(array_map(fn ($i) => $i + ['order_id' => $orderId], $items));
                 \App\Services\Systempos\Inventory::snapshotOrderCost($orderId);
@@ -389,7 +389,7 @@ class OrderController extends Controller
             'created_at' => CarbonImmutable::parse($o->created_at)->toIso8601String(),
             'items' => DB::table('order_items as i')->leftJoin('products as p', 'p.id', '=', 'i.product_id')->where('i.order_id', $o->id)->orderBy('i.id')
                 ->get(array_merge(['i.id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'p.slug'],
-                    \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder') ? ['i.preorder'] : []))
+                    \App\Support\Has::column('order_items', 'preorder') ? ['i.preorder'] : []))
                 ->map(fn ($i) => ['id' => $i->id, 'name' => $i->name_ar, 'variant' => $i->variant_ar, 'sku' => $i->sku, 'image' => $i->image_url, 'slug' => $i->slug,
                     'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total, 'preorder' => (bool) ($i->preorder ?? false)]),
             'history' => $history->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,

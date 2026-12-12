@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 
 /** حقول SEO في نماذج لوحة التحكم (الأقسام والعلامات التجارية): عنوان جوجل ووصفه، ونص القسم */
 class SeoFields
@@ -11,7 +10,7 @@ class SeoFields
     /** يرجع الحقول للحفظ (القيمة الفارغة = null)، أو [] قبل تحديث قاعدة البيانات */
     public static function from(Request $request, string $table, bool $withAbout = false): array
     {
-        if (! Schema::hasColumn($table, 'meta_title')) {
+        if (! \App\Support\Has::column($table, 'meta_title')) {
             return [];
         }
         $rules = [

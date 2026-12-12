@@ -6,7 +6,6 @@ use App\Services\Apns;
 use App\Services\Settings;
 use App\Services\WhatsApp;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -409,7 +408,7 @@ class Sales
      */
     public static function releaseSerials($query): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+        if (! \App\Support\Has::table('pos_serials')) {
             return;
         }
         (clone $query)->whereNull('purchase_id')->delete();
@@ -422,7 +421,7 @@ class Sales
      */
     public static function pruneSerials(): int
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('pos_serials')) {
+        if (! \App\Support\Has::table('pos_serials')) {
             return 0;
         }
         $bad = fn () => DB::table('pos_serials')->where(fn ($w) => $w->where('status', 'returned')

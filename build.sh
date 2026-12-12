@@ -11,7 +11,8 @@ rsync -a ./ dist/matjari-app/ \
   --exclude tests --exclude 'storage/logs/*.log' --exclude 'storage/framework/sessions/*' \
   --exclude 'storage/framework/views/*.php' --exclude 'storage/framework/cache/data/*' \
   --exclude 'storage/installed.lock' --exclude 'storage/app/backups/*' --exclude build.sh --exclude INSTALL.md --exclude phpunit.xml \
-  --exclude package.json --exclude vite.config.js --exclude resources/css --exclude resources/js
+  --exclude package.json --exclude vite.config.js --exclude resources/css --exclude resources/js \
+  --exclude docs --exclude CLAUDE.md --exclude cloudai.md --exclude README.md --exclude '*.png' --exclude .github --exclude .editorconfig --exclude .gitattributes --exclude .gitignore
 rsync -a public/ dist/public_html/ --exclude 'uploads/*/'
 
 # رقم إصدار لملفات CSS و JS حتى يحمّل المتصفح النسخة الجديدة بعد كل تحديث
@@ -25,6 +26,9 @@ find dist/matjari-app/vendor -name .git -type d -prune -exec rm -rf {} +
 # mPDF (فاتورة PDF): خطوطنا في resources/fonts، فلا حاجة لخطوط المكتبة (~90MB) ولا اختباراتها
 rm -rf dist/matjari-app/vendor/mpdf/mpdf/ttfonts dist/matjari-app/vendor/mpdf/mpdf/tests dist/matjari-app/vendor/mpdf/mpdf/utils
 rm -f dist/matjari-app/bootstrap/cache/*.php
+# ملفات لا يحتاجها الموقع داخل المكتبات (توثيق، أمثلة، اختبارات، صور، أداة splitsh ~7MB) — تصغّر الملف وتسرّع الرفع
+(cd dist/matjari-app/vendor && for d in */*/; do rm -rf "$d"docs "$d"doc "$d"examples "$d"tests "$d"test "$d".github "$d".phan "$d"art "$d"CHANGELOG.md "$d"UPGRADE*.md; done)
+rm -f dist/matjari-app/vendor/laravel/framework/bin/splitsh-lite
 
 cp INSTALL.md dist/
 (cd dist && zip -qr matjari.zip INSTALL.md matjari-app public_html)

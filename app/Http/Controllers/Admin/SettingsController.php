@@ -11,7 +11,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -28,7 +27,7 @@ class SettingsController extends Controller
             'store' => $this->settings->get('store'),
             'customer_accounts' => $this->settings->get('customer_accounts'),
             'store_status' => $this->settings->get('store_status'),
-            'features' => $this->settings->get('features') + ['waiting_alerts' => Schema::hasTable('stock_alerts') ? DB::table('stock_alerts')->count() : 0],
+            'features' => $this->settings->get('features') + ['waiting_alerts' => \App\Support\Has::table('stock_alerts') ? DB::table('stock_alerts')->count() : 0],
             'shipping' => $this->settings->get('shipping'),
             'delivery_hours' => $this->settings->get('delivery_hours'),
             'pickup' => $this->settings->get('pickup'),

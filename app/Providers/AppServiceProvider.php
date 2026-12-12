@@ -16,6 +16,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // ذاكرة الإعدادات تبدأ فارغة مع كل تشغيل وتُمسح بعد كل طلب
+        $flush = function () {
+            \App\Services\Settings::flushMemo();
+            \App\Support\Has::flush();
+        };
+        $flush();
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, $flush);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationEnded::class, $flush);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationsEnded::class, $flush);
+
         // محاولات الدخول من نفس الجهاز: 30 محاولة كل 15 دقيقة
         RateLimiter::for('admin-auth', fn (Request $request) => Limit::perMinutes(15, 30)
             ->by($request->ip())

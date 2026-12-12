@@ -24,7 +24,7 @@ class OrderStock
     /** كميات طلب محفوظ (بدون منتجات الحجز المسبق التي لم تُخصم من المخزون) */
     public static function ofOrder(int $orderId): array
     {
-        $cols = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'preorder') ? ['variant_id', 'qty', 'preorder'] : ['variant_id', 'qty'];
+        $cols = \App\Support\Has::column('order_items', 'preorder') ? ['variant_id', 'qty', 'preorder'] : ['variant_id', 'qty'];
 
         return self::qtyByVariant(DB::table('order_items')->where('order_id', $orderId)->get($cols));
     }

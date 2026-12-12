@@ -198,4 +198,5 @@
 - ✅ حذف فواتير الشراء نهائياً (المالك): purchases/{id}/purge + purchases/bulk-delete (يعكس المخزون والتكلفة ودفعات المورد).
 - ✅ بعد التحصيل: رسالة شكر واتساب (مع الفاتورة/بدون) — sales/{id}/thanks و customers/{id}/thanks، نص wa.paid.
 - ✅ حذف جماعي (المالك): sales/bulk-delete و customers/bulk-delete + DELETE customers/{id} (الفواتير تبقى)؛ تصميم جديد لصفحة عملاء المحل والآجل.
+- ✅ السرعة: `Settings::get` يحفظ كل إعداد في الذاكرة طوال الطلب (`Settings::flushMemo`)، و`App\Support\Has::table/column` بدل `Schema::hasTable/hasColumn` في كل الكود (نتيجة محفوظة؛ تُمسح بعد كل طلب وبعد الـ migrations في AppServiceProvider) — **استخدم Has:: في أي كود جديد**. build.sh يحذف توثيق/أمثلة/اختبارات المكتبات و splitsh-lite و docs/*.md من الـ zip. حُذفت CSS/JS ميتة (shelf-l, count-hero, sig/proof, pay-where, Soon).
 - ✅ رأس المال = البضاعة بسعر التكلفة بدون الربح (equity.capital في reports/capital)؛ المعادلة الكاملة = «صافي قيمة المحل» (net_worth).

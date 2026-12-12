@@ -6,7 +6,6 @@ use App\Http\Controllers\CustomerAccountController;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * طلبات العميل على طلبه:
@@ -55,7 +54,7 @@ class OrderRequests
 
     public static function canReturn(object $o): bool
     {
-        if (empty(app(Settings::class)->get('orders')['returns_enabled']) || ! Schema::hasTable('return_requests')) {
+        if (empty(app(Settings::class)->get('orders')['returns_enabled']) || ! \App\Support\Has::table('return_requests')) {
             return false;
         }
         $until = self::returnUntil($o);
@@ -69,7 +68,7 @@ class OrderRequests
     /** يُضاف لبيانات الطلب للعميل (صفحة الطلب، حسابي، التطبيق) */
     public static function forOrder(object $o): array
     {
-        $returns = Schema::hasTable('return_requests')
+        $returns = \App\Support\Has::table('return_requests')
             ? DB::table('return_requests')->where('order_id', $o->id)->orderByDesc('id')->get()->map(fn ($r) => self::presentReturn($r))->all() : [];
         $until = self::returnUntil($o);
 
@@ -115,7 +114,7 @@ class OrderRequests
             OrderStock::$orderId = $orderId;
             OrderStock::apply(OrderStock::ofOrder($orderId), []);
             DB::table('orders')->where('id', $orderId)->update(['status' => 'cancelled', 'updated_at' => now()]
-                + (Schema::hasColumn('orders', 'cancel_reason') ? ['cancel_reason' => mb_substr($text, 0, 300)] : []));
+                + (\App\Support\Has::column('orders', 'cancel_reason') ? ['cancel_reason' => mb_substr($text, 0, 300)] : []));
             DB::table('order_status_history')->insert(['order_id' => $orderId, 'from_status' => $o->status, 'to_status' => 'cancelled',
                 'note' => 'ألغاه العميل: '.$text, 'created_at' => now()]);
         });
@@ -180,7 +179,7 @@ class OrderRequests
     /** عدد طلبات الإرجاع بانتظار المراجعة (شارة القائمة في اللوحة) */
     public static function pendingCount(): int
     {
-        return Schema::hasTable('return_requests') ? DB::table('return_requests')->where('status', 'pending')->count() : 0;
+        return \App\Support\Has::table('return_requests') ? DB::table('return_requests')->where('status', 'pending')->count() : 0;
     }
 
     public static function statusAr(string $s): string
