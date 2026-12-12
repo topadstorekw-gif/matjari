@@ -16,7 +16,8 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        // الكاميرا مسموحة لصفحات الموقع نفسه فقط (مسح الباركود في نقطة البيع والجرد)
+        $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
 
         if ($request->is('api/*')) {
             $response->headers->set('Cache-Control', 'no-store, private');

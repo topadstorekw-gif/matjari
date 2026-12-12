@@ -82,7 +82,7 @@ const PosScanner = (function () {
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: { ideal: 'continuous' } }, audio: false });
       } catch (e) {
         msg.textContent = 'لم يُسمح بالكاميرا. اسمح بها من إعدادات المتصفح أو اكتب الباركود يدوياً.';
         msg.className = 'scan-msg err';
@@ -93,6 +93,7 @@ const PosScanner = (function () {
       await video.play().catch(() => {});
       // الفلاش (أندرويد)
       const track = stream.getVideoTracks()[0];
+      try { if (track.getCapabilities?.().focusMode?.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
       try {
         if (track.getCapabilities && track.getCapabilities().torch) {
           const tb = ov.querySelector('.scan-torch'); let on = false;
@@ -112,15 +113,42 @@ const PosScanner = (function () {
         };
         return loop();
       }
-      // بديل: ZXing (آيفون Safari)
+      // بديل: ZXing (آيفون Safari وأي متصفح بدون BarcodeDetector).
+      // نقرأ الإطارات بأنفسنا من الفيديو إلى canvas (دوال الفيديو في المكتبة تنتظر حدث «playing» الذي سبقها فلا تبدأ أبداً).
       try {
         await loadZxing();
         if (stopped) return;
+        const Z = window.ZXing;
         const hints = new Map();
-        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
-          ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.CODE_93, ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.QR_CODE]);
-        zxReader = new ZXing.BrowserMultiFormatReader(hints, 150);
-        zxReader.decodeFromVideoElementContinuously(video, (res) => { if (res && !stopped) handle(res.getText()); });
+        hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E,
+          Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.CODE_93, Z.BarcodeFormat.ITF, Z.BarcodeFormat.QR_CODE]);
+        hints.set(Z.DecodeHintType.TRY_HARDER, true);
+        const reader = new Z.MultiFormatReader();
+        reader.setHints(hints);
+        zxReader = { reset() {} };
+        const cv = document.createElement('canvas');
+        const cx = cv.getContext('2d', { willReadFrequently: true });
+        let flip = false;
+        const tick = () => {
+          if (stopped) return;
+          const w = video.videoWidth, h = video.videoHeight;
+          if (w && h && !busy) {
+            // منطقة الإطار في الوسط (أسرع وأدق)، وبالتناوب الصورة كاملة
+            const full = (flip = !flip);
+            const cw = full ? w : Math.round(w * 0.8), ch = full ? h : Math.round(h * 0.5);
+            const scale = Math.min(1, 1280 / cw);
+            cv.width = Math.round(cw * scale); cv.height = Math.round(ch * scale);
+            cx.drawImage(video, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cv.width, cv.height);
+            try {
+              const bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)));
+              const res = reader.decodeWithState(bmp);
+              if (res) handle(res.getText());
+            } catch (e) { /* لا يوجد باركود في هذا الإطار */ }
+            reader.reset();
+          }
+          raf = setTimeout(tick, 140);
+        };
+        tick();
       } catch (e) {
         msg.textContent = e.message || 'تعذّر تشغيل قارئ الباركود. اكتب الباركود يدوياً.';
         msg.className = 'scan-msg err';
