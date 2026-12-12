@@ -520,7 +520,7 @@
       <div class="card"><h3>المنتجات <small class="muted">${int(p.units)} قطعة · ${int(p.items.length)} منتج</small></h3>
         <div class="po-vlines">${p.items.map(i => `<div class="po-vline">${thumb(i.image, i.name)}
           <span class="tx"><b>${i.product_id ? `<a href="#pos/product/${i.product_id}">${esc(i.name)}</a>` : esc(i.name)}</b>
-            <small><span>${int(i.qty)} × ${money(i.unit_cost)}</span>${p.status === 'received' && i.landed_cost !== i.unit_cost ? `<span>التكلفة الفعلية <b>${money(i.landed_cost)}</b></span>` : ''}${i.price != null ? `<span>سعر البيع ${money(i.price)}</span>` : ''}${i.barcode ? `<span dir="ltr">${esc(i.barcode)}</span>` : ''}${i.expiry_date ? `<span>ينتهي ${dOnly(i.expiry_date)}</span>` : ''}${i.serials?.length ? `<span dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</span>` : ''}</small></span>
+            <small><span>${int(i.qty)} × ${money(i.unit_cost)}</span>${p.status === 'received' && i.landed_cost !== i.unit_cost ? `<span>التكلفة الفعلية <b>${money(i.landed_cost)}</b></span>` : ''}${i.price != null ? `<span>سعر البيع ${money(i.price)}</span>` : ''}${i.barcode ? `<span dir="ltr">${esc(i.barcode)}</span>` : ''}${i.serials?.length ? `<span dir="ltr">🔢 ${i.serials.map(esc).join('، ')}</span>` : ''}</small></span>
           <b class="po-vt">${money(i.line_total)}</b></div>`).join('')}</div>
         ${p.status === 'received' && p.extras_total - p.discount !== 0 ? '<p class="hint" style="margin-top:6px">التكلفة الفعلية = سعر الشراء + نصيب القطعة من الشحن والجمارك − الخصم.</p>' : ''}
         <div class="tot" style="margin-top:12px"><div><span>المجموع</span><b>${money(p.subtotal)}</b></div>
@@ -580,14 +580,13 @@
     const s = sheet({ title: 'استلام ' + p.number, body: `<form class="f">
         <p>سيتم إضافة <b>${int(p.units)}</b> قطعة للمخزون وتحديث متوسط التكلفة.</p>
         ${ser.length ? `<div class="sec-t">الأرقام التسلسلية / IMEI</div>${ser.map(i => fl(`${esc(i.name)} (${int(i.qty)})`, `<textarea data-sn="${i.id}" rows="2" dir="ltr" placeholder="رقم في كل سطر — يمكن مسحها بالماسح">${esc((i.serials || []).join('\n'))}</textarea>`)).join('')}` : ''}
-        <details class="pz-det"><summary>تواريخ الانتهاء (اختياري)</summary>${p.items.map(i => fl(esc(i.name), `<input type="date" data-exp="${i.id}" value="${esc(i.expiry_date || '')}">`)).join('')}</details>
         ${p.supplier_id ? `<div class="f2">${fl('دفعت للمورد الآن (اختياري)', `<input name="pay_amount" type="number" inputmode="decimal" step="0.001" min="0" placeholder="0.000">`, 'الإجمالي ' + money(p.total))}${fl('طريقة الدفع', '<select name="pay_method"><option value="cash">كاش</option><option value="knet">كي نت</option><option value="bank">تحويل بنكي</option><option value="other">أخرى</option></select>')}</div>
           <button type="button" class="btn o sm" data-all>دفعت المبلغ كاملاً</button>` : ''}
       </form>`, foot: '<button class="btn g full" data-save>✓ تأكيد الاستلام</button>' });
     const form = $('form', s.el);
     $('[data-all]', s.el)?.addEventListener('click', () => { form.pay_amount.value = p.total; });
     $('[data-save]', s.el).onclick = () => busy($('[data-save]', s.el), async () => {
-      const lines = p.items.map(i => ({ id: i.id, expiry_date: $(`[data-exp="${i.id}"]`, s.el)?.value || null,
+      const lines = p.items.map(i => ({ id: i.id,
         serials: ($(`[data-sn="${i.id}"]`, s.el)?.value || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean) }));
       try {
         const r = await Api.post(`purchases/${p.id}/receive`, { ...formData(form), lines }); s.close(); toast(r.message, 'ok'); route();

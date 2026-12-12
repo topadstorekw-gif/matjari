@@ -37,7 +37,7 @@
 
 **المنتجات والمخزون:** `GET products?q=&per=` · `GET products/lookup?code=` (باركود/SKU/IMEI) · `GET products/{id}` · `GET products/{id}/history`
 · (مالك/مدير) `POST products` · `POST products/{id}` · `POST products/{id}/flags` · `POST products/{id}/stock` · `POST products/{id}/barcode` · `GET barcode/new` · `POST labels`
-· `GET movements` · `GET inventory/value` · `GET/POST products/{id}/grid` (+`/cells`) · `GET expiry?days=`.
+· `GET movements` · `GET inventory/value` · `GET/POST products/{id}/grid` (+`/cells`).
 - **التحرير السريع (واجهة لوحة المنتجات):** `PATCH admin/products/{id}/quick {price, sale_price?, cost?, stock_qty, sku?}` — `sku` فريد (أحرف إنجليزية/أرقام/`. _ -`)، الفارغ يبقي الحالي.
 - **سعر المحل = سعر المتجر** (لا يوجد سعر محل منفصل).
 
@@ -45,7 +45,7 @@
 - أي رقم يُقبل عند البيع. الإلغاء/الحذف/المرتجع: الرقم المسجّل عند البيع يُحذف، والمستلم من فاتورة شراء يرجع «في المخزون».
 
 **الموردون والمشتريات (مالك/مدير):** `GET suppliers` · `GET suppliers/dues` · `POST suppliers` · `GET/POST suppliers/{id}` · `POST suppliers/{id}/payments` · `DELETE payments/{id}` (مالك)
-· `GET purchases` · `POST purchases` · `GET/POST purchases/{id}` · `POST purchases/{id}/receive` (`lines:[{id, serials[], expiry_date}]`) · `/cancel` · `/order` · `GET /pdf` · `DELETE purchases/{id}` (مسودة).
+· `GET purchases` · `POST purchases` · `GET/POST purchases/{id}` · `POST purchases/{id}/receive` (`lines:[{id, serials[]}]`) · `/cancel` · `/order` · `GET /pdf` · `DELETE purchases/{id}` (مسودة).
 - عناصر `purchases/{id}` فيها `image` (صورة المنتج) و `barcode`.
 
 **البيع:** `GET sell/boot` (فيه `brands`) · `GET sell/products?brand=&category=&page=` · `GET sell/lookup?code=` · `POST sales/preview` · **`POST sales`**
@@ -79,7 +79,7 @@
 
 ## 3) ما حُذف بطلب المالك (لا تضفه في التطبيق)
 الصيانة، الاستلام والتوصيل، المناديب، الوردية والدرج، صفحة الحسابات، تقرير Z والتقرير اليومي، ملصقات الرف، الأسعار بالجملة، عروض الأسعار،
-الحجز/العربون، الشحنات القادمة، اقتراح الطلب، **الجرد** (جداوله حُذفت)، سعر المحل المنفصل. كل فاتورة `kind=sale` فقط.
+الحجز/العربون، الشحنات القادمة، اقتراح الطلب، **الجرد** (جداوله حُذفت)، سعر المحل المنفصل، **صفحة تاريخ الانتهاء** (وخانتها في استلام الشراء). كل فاتورة `kind=sale` فقط.
 
 ## 4) سلوك الواجهة في لوحة الويب (ليكون التطبيق مثلها)
 - شاشة البيع: جميع المنتجات + فلتر الأقسام والعلامة التجارية؛ زر «دفع» بعرض كامل وتحته: تراجع (أزرق)، خصم على الفاتورة (أخضر)، تعليق (أصفر)، المعلّقة (برتقالي)، مسح (أحمر).
@@ -96,6 +96,7 @@ systempos_phase1…phase5، systempos_phase7، remove_repairs_split_customers، 
 `2027_01_04_000001_pos_serials_cleanup`، `2027_01_05_000001_drop_pos_stock_counts`، **`2027_01_06_000001_pos_serials_force_cleanup`**، **`2027_01_07_000001_pos_customer_address`**.
 
 ## 6) سجل آخر التحديثات (الأحدث أولاً)
+- حذف صفحة «تاريخ الانتهاء» من نقطة البيع (والواجهة `expiry` وخانة التاريخ في استلام الشراء).
 - `e8b1257` IMEI/السيريال + مدة الكفالة وبدايتها ونهايتها في الإيصال وصفحة الفاتورة.
 - `7d69064` عنوان التوصيل لعملاء المحل (`pos_customers.address` + `pos_sales.customer_address`) في الفاتورة والإيصال.
 - `9cf1cde` SKU في التحرير السريع للمنتج.

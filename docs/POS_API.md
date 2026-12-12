@@ -232,10 +232,10 @@
 |---|---|---|
 | POST | `purchases/{id}/order` (مالك/مدير) | `{expected_at?}` ← status `ordered` + `share_url` |
 | GET | `purchases/{id}/pdf` · عام `GET /po/{key}` | أمر شراء PDF (بدون التكلفة الإضافية) |
-| POST | `purchases/{id}/receive` | يقبل أيضاً `lines:[{id, expiry_date, serials[]}]`؛ الرد فيه `waiting[]` (الحجز المسبق أونلاين للمنتجات) |
+| POST | `purchases/{id}/receive` | يقبل أيضاً `lines:[{id, serials[]}]`؛ الرد فيه `waiting[]` (الحجز المسبق أونلاين للمنتجات) |
 | GET | `serials?q=` | الرقم ← المنتج، الحالة in_stock/sold/returned، الشراء، الفاتورة، `warranty_until`, `in_warranty`. يشغّل التنظيف الإجباري `Sales::pruneSerials` قبل العرض |
 | DELETE | `serials/{id}` | حذف رقم تسلسلي وضمانه (المالك) |
-| GET | `expiry?days=60` | دفعات قريبة/منتهية |
+| ~~GET~~ | ~~`expiry`~~ | **حُذفت بطلب المالك** (صفحة تاريخ الانتهاء) |
 | GET | `products/{id}/grid` · POST `products/{id}/grid` `{option1[], option2[]}` · POST `products/{id}/grid/cells` `{cells:[{id, stock, price, barcode, is_active}]}` | شبكة الخيارات |
 
 - `sales` بنود: `serials[]` (إلزامي بعدد الكمية للمنتج `track_serial`) — الرد فيه `serials` و `warranty_until` و `warranty_start` (يوم البيع) و `warranty_months` لكل سطر، وتظهر في الإيصال.

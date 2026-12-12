@@ -79,10 +79,9 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::post('products/{id}/grid/cells', [Stock::class, 'saveCells'])->whereNumber('id');
     });
 
-    // المرحلة 5: الأرقام التسلسلية والضمان، تاريخ الانتهاء، عرض الشبكة (للجميع)
+    // المرحلة 5: الأرقام التسلسلية والضمان، عرض الشبكة (للجميع)
     Route::get('serials', [Stock::class, 'serials']);
     Route::delete('serials/{id}', [Stock::class, 'destroySerial'])->whereNumber('id')->middleware('admin.role:owner');
-    Route::get('expiry', [Stock::class, 'expiry']);
     Route::get('products/{id}/grid', [Stock::class, 'grid'])->whereNumber('id');
 
     // الجرد: الكل يعدّ، والاعتماد للمالك والمدير

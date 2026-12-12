@@ -1,6 +1,6 @@
 // نقطة البيع داخل لوحة التحكم — المرحلة 5: الأرقام التسلسلية والضمان (20، 21)،
-// تاريخ الانتهاء (22)، شبكة المقاسات والألوان (30)
-// الواجهات: systempos/serials, expiry, products/{id}/grid(+/cells)
+// شبكة المقاسات والألوان (30) — (صفحة تاريخ الانتهاء حُذفت بطلب المالك)
+// الواجهات: systempos/serials, products/{id}/grid(+/cells)
 (function () {
   'use strict';
   const P = window.POS;
@@ -39,24 +39,6 @@
     await load(q0);
   }
 
-  // ===== تاريخ الانتهاء =====
-  async function Expiry(v, _, __, alive) {
-    setTitle('تاريخ الانتهاء');
-    let days = 60;
-    v.innerHTML = `<div class="chips">${[30, 60, 90, 180].map(n => `<button class="chip ${n === days ? 'on' : ''}" data-d="${n}">خلال ${n} يوم</button>`).join('')}</div><div data-list>${skeleton(4)}</div>`;
-    const list = $('[data-list]', v);
-    async function load() {
-      const d = await Api.get('expiry?' + qs({ days }));
-      if (!alive()) return;
-      list.innerHTML = d.items.length ? `<div class="list">${d.items.map(x => `<div class="li"><span class="tx"><b>${esc(x.name)}</b><small>
-          <span class="badge ${x.expired ? 'r' : x.days <= 30 ? 'y' : ''}">${x.expired ? 'منتهي' : 'باقي ' + int(x.days) + ' يوم'} · ${dOnly(x.expiry_date)}</span>
-          <a href="#pos/purchase/${x.purchase_id}" dir="ltr">${esc(x.purchase)}</a></small></span><span class="end"><b>${int(x.qty)}</b><small>قطعة تقريباً</small></span></div>`).join('')}</div>`
-        : emptyState('لا توجد بضاعة تنتهي خلال هذه المدة. أدخل تاريخ الانتهاء عند استلام فاتورة الشراء.', X.clock);
-    }
-    $$('.chip', v).forEach(c => c.onclick = () => { $$('.chip', v).forEach(x => x.classList.toggle('on', x === c)); days = +c.dataset.d; load().catch(fail); });
-    await load();
-  }
-
   // ===== شبكة المقاسات والألوان =====
   async function Grid(v, id, _, alive) {
     v.innerHTML = skeleton(4);
@@ -93,10 +75,9 @@
     render();
   }
 
-  P.view('serials', Serials); P.view('expiry', Expiry);
+  P.view('serials', Serials);
   P.view('grid', Grid, { detail: true, top: 'home' });
   P.nav([
     { id: 'serials', label: 'الأرقام التسلسلية والضمان', ic: X.sn, cashier: true },
-    { id: 'expiry', label: 'تاريخ الانتهاء', ic: X.clock },
   ], 'purchases');
 })();

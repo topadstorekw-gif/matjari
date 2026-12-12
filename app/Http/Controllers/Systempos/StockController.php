@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * المرحلة 5 — مخزون متقدم:
- * الأرقام التسلسلية والضمان (20، 21)، تاريخ الانتهاء (22)، شبكة المقاسات والألوان (30)
+ * الأرقام التسلسلية والضمان (20، 21)، شبكة المقاسات والألوان (30)
  */
 class StockController extends Base
 {
@@ -40,24 +40,6 @@ class StockController extends Base
         DB::table('pos_serials')->where('id', $id)->delete() || abort(404, 'الرقم غير موجود.');
 
         return response()->json(['message' => 'تم حذف الرقم التسلسلي.']);
-    }
-
-    /** GET systempos/expiry?days=60 — بضاعة تنتهي صلاحيتها قريباً (من تواريخ الانتهاء في فواتير الشراء المستلمة) */
-    public function expiry(Request $request): JsonResponse
-    {
-        $days = max(1, min(365, $request->integer('days', 60)));
-        $today = self::today();
-        $rows = DB::table('pos_purchase_items as i')->join('pos_purchases as pu', 'pu.id', '=', 'i.purchase_id')
-            ->join('product_variants as v', 'v.id', '=', 'i.variant_id')
-            ->where('pu.status', 'received')->whereNotNull('i.expiry_date')->where('i.expiry_date', '<=', now('Asia/Kuwait')->addDays($days)->toDateString())
-            ->where('v.stock_qty', '>', 0)->orderBy('i.expiry_date')->limit(300)
-            ->get(['i.id', 'i.product_id', 'i.name', 'i.qty', 'i.expiry_date', 'pu.id as purchase_id', 'pu.number', 'v.stock_qty']);
-
-        return response()->json(['items' => $rows->map(fn ($r) => [
-            'id' => (int) $r->id, 'product_id' => $r->product_id, 'name' => $r->name, 'expiry_date' => $r->expiry_date,
-            'expired' => $r->expiry_date < $today, 'days' => (int) round((strtotime($r->expiry_date) - strtotime($today)) / 86400),
-            'qty' => min((int) $r->qty, (int) $r->stock_qty), 'purchase_id' => (int) $r->purchase_id, 'purchase' => $r->number,
-        ]), 'days' => $days]);
     }
 
     /** GET systempos/products/{id}/grid — شبكة المقاسات والألوان */

@@ -50,7 +50,7 @@ class SystemposStockTest extends TestCase
             ->assertOk()->assertJsonPath('purchase.status', 'received')->assertJsonPath('waiting', []);
         $this->assertSame(['IMEI-1', 'IMEI-2'], $r->json('purchase.items.0.serials'));
         $this->assertSame(2, DB::table('pos_serials')->where('status', 'in_stock')->count());
-        $this->getJson(self::API.'/expiry?days=30')->assertOk()->assertJsonPath('items.0.qty', 2);
+        $this->getJson(self::API.'/expiry?days=30')->assertNotFound();   // صفحة تاريخ الانتهاء حُذفت بطلب المالك
 
         // البيع يحتاج رقماً تسلسلياً لكل قطعة، والضمان يبدأ من البيع
         $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $vid, 'qty' => 1]], 'payments' => [['method' => 'cash', 'amount' => 100]]])
