@@ -421,6 +421,8 @@
   }
 
   // ===== الموردين =====
+  // رصيد المورد بكلام واضح
+  const supBal = b => b > 0.0005 ? ['bad', 'مطلوب منك للمورد', money(b)] : b < -0.0005 ? ['good', 'مطلوب من المورد لك', money(-b)] : ['', 'خالص — لا شيء مطلوب', money(0)];
   async function Suppliers(v, _, __, alive) {
     setTitle('الموردين');
     topBtn(`${I.plus}<span>مورد</span>`, () => supplierForm());
@@ -428,11 +430,16 @@
     const load = async q => {
       const [d, dues] = await Promise.all([Api.get('suppliers?' + qs({ q })), Api.get('suppliers/dues')]);
       if (!alive()) return;
-      $('[data-list]', v).innerHTML = `<div class="grid g3" style="margin-bottom:12px"><div class="kpi"><span>مستحق للموردين</span><b>${money(dues.total)}</b><small>د.ك</small></div>
-        <div class="kpi ${dues.overdue > 0 ? 'bad' : ''}"><span>متأخر السداد</span><b>${money(dues.overdue)}</b><small>د.ك</small></div><div class="kpi"><span>عدد الموردين</span><b>${int(d.suppliers.length)}</b></div></div>`
-        + (d.suppliers.length ? `<div class="list">${d.suppliers.map(x => `<button class="li" data-go="supplier/${x.id}"><span class="th">${esc(x.name.charAt(0))}</span>
-          <span class="tx"><b>${esc(x.name)}</b><small>${x.phone ? `<span dir="ltr">${esc(x.phone)}</span>` : ''}${x.contact_name ? `<span>${esc(x.contact_name)}</span>` : ''}</small></span>
-          <span class="end"><b class="${x.balance > 0 ? 'neg' : ''}">${money(x.balance)}</b><small>${x.balance > 0 ? 'علينا له' : x.balance < 0 ? 'له علينا' : 'لا يوجد رصيد'}</small></span></button>`).join('')}</div>`
+      const sum = k => d.suppliers.reduce((a, x) => a + (+x[k] || 0), 0);
+      const owe = d.suppliers.reduce((a, x) => a + Math.max(0, x.balance), 0), owed = d.suppliers.reduce((a, x) => a + Math.max(0, -x.balance), 0);
+      $('[data-list]', v).innerHTML = `<div class="grid g4" style="margin-bottom:12px">
+          <div class="kpi"><span>قيمة المشتريات كاملة</span><b>${money(sum('purchases'))}</b><small>من كل الموردين</small></div>
+          <div class="kpi"><span>المدفوع للموردين</span><b>${money(sum('paid'))}</b><small>د.ك</small></div>
+          <div class="kpi ${owe > 0 ? 'bad' : ''}"><span>مطلوب منك للموردين</span><b>${money(owe)}</b><small>${dues.overdue > 0 ? 'متأخر ' + money(dues.overdue) : 'د.ك'}</small></div>
+          <div class="kpi ${owed > 0 ? 'good' : ''}"><span>مطلوب من الموردين لك</span><b>${money(owed)}</b><small>د.ك</small></div></div>`
+        + (d.suppliers.length ? `<div class="list">${d.suppliers.map(x => { const [c, l, a] = supBal(x.balance); return `<button class="li" data-go="supplier/${x.id}"><span class="th">${esc(x.name.charAt(0))}</span>
+          <span class="tx"><b>${esc(x.name)}</b><small><span>المشتريات ${money(x.purchases)}</span><span>المدفوع ${money(x.paid)}</span>${x.phone ? `<span dir="ltr">${esc(x.phone)}</span>` : ''}</small></span>
+          <span class="end"><b class="${c === 'bad' ? 'neg' : c === 'good' ? 'pos-plus' : ''}">${a}</b><small>${l}</small></span></button>`; }).join('')}</div>`
           : emptyState('لا يوجد موردين بعد. أضف أول مورد.', I.truck));
     };
     $('input', v).addEventListener('input', debounce(e => load(e.target.value.trim()).catch(fail), 300));
@@ -469,13 +476,14 @@
     topBtn(`${I.edit}<span>تعديل</span>`, () => supplierForm(x));
     const wa = x.phone ? x.phone.replace(/\D/g, '') : '';
     v.innerHTML = `
-      <div class="grid g3"><div class="kpi"><span>المشتريات</span><b>${money(x.purchases)}</b><small>د.ك</small></div><div class="kpi"><span>المدفوع</span><b>${money(x.paid)}</b><small>د.ك</small></div>
-        <div class="kpi ${x.balance > 0 ? 'bad' : 'good'}"><span>الرصيد</span><b>${money(x.balance)}</b><small>${x.balance > 0 ? 'علينا له' : 'د.ك'}</small></div></div>
+      <div class="grid g3"><div class="kpi"><span>قيمة المشتريات كاملة</span><b>${money(x.purchases)}</b><small>كل فواتير الشراء المستلمة من هذا المورد</small></div>
+        <div class="kpi"><span>المدفوع للمورد</span><b>${money(x.paid)}</b><small>د.ك</small></div>
+        ${(([c, l, a]) => `<div class="kpi ${c}"><span>${l}</span><b>${a}</b><small>${c === 'bad' ? 'باقي عليك تدفعه' : c === 'good' ? 'دفعت أكثر من المشتريات' : 'د.ك'}</small></div>`)(supBal(x.balance))}</div>
       <div class="row" style="margin-top:12px"><button class="btn" data-act="pay">${I.cash} تسجيل دفعة</button><button class="btn o" data-go="purchase/new">${I.cart} فاتورة شراء</button>
         ${x.phone ? `<a class="btn o" href="tel:${esc(x.phone)}">${I.phone}</a><a class="btn o" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">واتساب</a>` : ''}</div>
       ${d.open_purchases.length ? `<div class="sec-t">فواتير غير مسددة</div><div class="list">${d.open_purchases.map(o => `<button class="li" data-go="purchase/${o.id}"><div class="tx"><b dir="ltr" style="text-align:start">${esc(o.number)}</b><small><span>${dOnly(o.purchase_date)}</span>${o.due_date ? `<span>يستحق ${dOnly(o.due_date)}</span>${o.due_date < today() ? '<span class="badge r">متأخر</span>' : ''}` : ''}</small></div><div class="end"><b>${money(o.remaining)}</b><small>من ${money(o.total)}</small></div></button>`).join('')}</div>` : ''}
       <div class="sec-t">كشف الحساب</div>
-      <div class="card">${d.statement.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>التاريخ</th><th>البيان</th><th class="n">عليه</th><th class="n">دفعنا</th><th class="n">الرصيد</th></tr></thead><tbody>
+      <div class="card">${d.statement.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>التاريخ</th><th>البيان</th><th class="n">مشتريات</th><th class="n">دفعنا</th><th class="n">الباقي للمورد</th></tr></thead><tbody>
         ${d.statement.map(l => `<tr><td class="small">${dOnly(l.date)}</td><td>${l.kind === 'purchase' ? `<a href="#pos/purchase/${l.id}">${esc(l.title)}</a>` : esc(l.title)}${l.kind === 'payment' && S.can.delete_payments ? ` <button class="badge r" data-delpay="${l.id}">حذف</button>` : ''}</td><td class="n">${l.debit ? money(l.debit) : ''}</td><td class="n">${l.credit ? money(l.credit) : ''}</td><td class="n"><b>${money(l.balance)}</b></td></tr>`).join('')}
         </tbody></table></div>` : '<p class="muted">لا توجد حركات بعد.</p>'}</div>
       ${x.notes || x.address || x.email ? `<div class="card"><h3>بيانات المورد</h3><p class="small">${[x.contact_name, x.email, x.address, x.notes].filter(Boolean).map(esc).join('<br>')}</p></div>` : ''}`;
@@ -487,7 +495,7 @@
   }
   function payForm(x, open, methods, preset = {}) {
     const s = sheet({ title: 'دفعة للمورد — ' + x.name, body: `<form class="f" novalidate>
-        <p class="muted small">الرصيد الحالي: <b>${money(x.balance)} د.ك</b></p>
+        <p class="muted small">${supBal(x.balance)[1]}: <b>${supBal(x.balance)[2]} د.ك</b></p>
         ${fl('المبلغ (د.ك)', `<input name="amount" type="number" inputmode="decimal" step="0.001" min="0" required value="${preset.amount ?? (x.balance > 0 ? x.balance : '')}">`)}
         <div class="f2">${fl('طريقة الدفع', `<select name="method">${methods.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select>`)}${fl('التاريخ', `<input name="paid_on" type="date" value="${today()}">`)}</div>
         ${fl('عن فاتورة (اختياري)', `<select name="purchase_id"><option value="">دفعة عامة (تسدد الأقدم أولاً)</option>${open.map(o => `<option value="${o.id}" ${String(preset.purchase_id) === String(o.id) ? 'selected' : ''}>${esc(o.number)} — باقي ${money(o.remaining)}</option>`).join('')}</select>`)}
