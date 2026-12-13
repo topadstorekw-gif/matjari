@@ -13,7 +13,7 @@
         "صفحة المخزون في نقطة البيع: حذف «قيمته بسعر البيع» و«الربح المتوقع من المخزون»"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "527fb3e"
     },
     {
       "id": "store-2026-12-13-product-profit-delivery",
