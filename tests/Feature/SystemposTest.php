@@ -254,8 +254,8 @@ class SystemposTest extends TestCase
         $this->assertEquals(['units' => 5, 'cost_value' => 20, 'retail_value' => 50], $r->json('cost_summary'));
         $this->getJson('/api/admin/products?filter=no_cost')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('cost_summary', null);
         // رأس مال كل المنتجات المطابقة (كل الصفحات، وليس الصفحة الحالية فقط)
-        $this->assertEquals(['value' => 20, 'units' => 10, 'missing_cost' => 1], $this->getJson('/api/admin/products?page=2')->assertOk()->json('capital'));
-        $this->assertEquals(['value' => 0, 'units' => 5, 'missing_cost' => 1], $this->getJson('/api/admin/products?filter=no_cost')->json('capital'));
+        $this->assertEquals(['value' => 20, 'units' => 10, 'missing_cost' => 1, 'hidden_value' => 0], $this->getJson('/api/admin/products?page=2')->assertOk()->json('capital'));
+        $this->assertEquals(['value' => 0, 'units' => 5, 'missing_cost' => 1, 'hidden_value' => 0], $this->getJson('/api/admin/products?filter=no_cost')->json('capital'));
         // الموظف لا يرى ملخص التكلفة
         $this->actingAs($this->admin('staff'), 'admin');
         $this->getJson('/api/admin/products?filter=has_cost')->assertOk()->assertJsonPath('cost_summary', null)->assertJsonPath('capital', null);
@@ -311,7 +311,7 @@ class SystemposTest extends TestCase
     public function test_capital_by_product_includes_used_devices(): void
     {
         $this->actingAs($this->admin(), 'admin');
-        $this->product();   // الكمية 5 × التكلفة 4 = 20
+        $this->product(['in_dashboard' => true]);   // الكمية 5 × التكلفة 4 = 20
         $this->postJson(self::API.'/used', ['name' => 'iPhone X', 'cost' => 50, 'price' => 70, 'qty' => 3, 'ram' => '3GB'])->assertStatus(201);
         $d = $this->getJson(self::API.'/reports/capital-products')->assertOk();
         $this->assertSame(170.0, (float) $d->json('total'));
@@ -321,6 +321,13 @@ class SystemposTest extends TestCase
         $this->assertSame('iPhone X', $first['name']);
         $this->assertTrue($first['used']);
         $this->assertSame(3, $first['qty']);
+        // صفحة منتجات اللوحة بدون فلاتر = نفس مجموع التقارير (كل الخيارات + الأجهزة المستعملة)
+        $v = (array) DB::table('product_variants')->where('product_id', $first = DB::table('products')->where('is_used', false)->value('id'))->first();
+        unset($v['id']);
+        DB::table('product_variants')->insert(array_merge($v, ['sku' => 'VAR-2', 'barcode' => null, 'stock_qty' => 2, 'cost' => 5]));
+        $this->assertSame(180.0, (float) $this->getJson(self::API.'/reports/capital-products')->json('total'));
+        $cap = $this->getJson('/api/admin/products')->assertOk()->json('capital');
+        $this->assertEquals([180, 10, 150], [$cap['value'], $cap['units'], $cap['hidden_value']]);
         $this->actingAs($this->admin('staff'), 'admin');
         $this->getJson(self::API.'/reports/capital-products')->assertForbidden();
     }

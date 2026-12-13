@@ -47,9 +47,12 @@ class ProductController extends Controller
             ->when($request->query('status') === 'visible', fn ($w) => $w->where('p.is_visible', true))
             ->when($request->query('status') === 'hidden', fn ($w) => $w->where('p.is_visible', false))
             ->when($request->query('stock') === 'out', fn ($w) => $w->where('v.stock_qty', 0))
-            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
-            // المنتجات المخفية من اللوحة (in_dashboard=false) تظهر فقط بفلتر «مخفي من اللوحة» أو عند البحث
-            ->when($pos && $filter !== 'hidden_dash' && $q === '', fn ($w) => $w->where('p.in_dashboard', true));
+            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'));
+        // بدون أي بحث/فلتر: رأس المال يشمل كل شيء (حتى المخفي من اللوحة والأجهزة المستعملة) ليطابق «تقارير الشركة»
+        $plain = $q === '' && $filter === '' && ! array_filter($request->only(['category', 'brand', 'status', 'stock']), fn ($x) => $x !== null && $x !== '');
+        $everything = clone $base;
+        // المنتجات المخفية من اللوحة (in_dashboard=false) تظهر فقط بفلتر «مخفي من اللوحة» أو عند البحث
+        $base->when($pos && $filter !== 'hidden_dash' && $q === '', fn ($w) => $w->where('p.in_dashboard', true));
         match ($filter) {
             'pos_only' => $base->where('p.is_visible', false),
             'hidden_dash' => $base->where('p.in_dashboard', false),
@@ -65,14 +68,17 @@ class ProductController extends Controller
         $costSum = $filter === 'has_cost' && $this->seesCost($request)
             ? (clone $base)->selectRaw('COALESCE(SUM(v.stock_qty),0) as units, COALESCE(SUM(v.stock_qty * v.cost),0) as cost_value, COALESCE(SUM(v.stock_qty * v.price),0) as retail_value')->first()
             : null;
-        // رأس مال كل المنتجات المطابقة للبحث/الفلاتر (كل الصفحات): الكمية المتوفرة × سعر التكلفة
+        // رأس مال كل المنتجات المطابقة للبحث/الفلاتر (كل الصفحات وكل الخيارات): الكمية المتوفرة × سعر التكلفة — نفس حساب «تقارير الشركة»
         $capital = null;
         if ($this->seesCost($request)) {
-            $svc = $pos ? 'p.is_service = 0 AND ' : '';
-            $c = (clone $base)->selectRaw("COALESCE(SUM(CASE WHEN {$svc}v.stock_qty > 0 AND v.cost > 0 THEN v.stock_qty * v.cost END),0) as value,
-                COALESCE(SUM(CASE WHEN {$svc}v.stock_qty > 0 THEN v.stock_qty END),0) as units,
-                COUNT(CASE WHEN {$svc}v.stock_qty > 0 AND (v.cost IS NULL OR v.cost <= 0) THEN 1 END) as missing")->first();
-            $capital = ['value' => round((float) $c->value, 3), 'units' => (int) $c->units, 'missing_cost' => (int) $c->missing];
+            $src = $plain ? $everything : $base;
+            $c = DB::table('product_variants as cv')->join('products as cp', 'cp.id', '=', 'cv.product_id')
+                ->whereIn('cv.product_id', (clone $src)->select('p.id'))->where('cv.stock_qty', '>', 0)
+                ->when($pos, fn ($w) => $w->where('cp.is_service', false))
+                ->selectRaw('COALESCE(SUM(CASE WHEN cv.cost > 0 THEN cv.stock_qty * cv.cost END),0) as value, COALESCE(SUM(cv.stock_qty),0) as units,
+                    COUNT(CASE WHEN cv.cost IS NULL OR cv.cost <= 0 THEN 1 END) as missing'.($pos ? ', COALESCE(SUM(CASE WHEN cp.in_dashboard = 0 AND cv.cost > 0 THEN cv.stock_qty * cv.cost END),0) as hidden' : ', 0 as hidden'))->first();
+            $capital = ['value' => round((float) $c->value, 3), 'units' => (int) $c->units, 'missing_cost' => (int) $c->missing,
+                'hidden_value' => $plain ? round((float) $c->hidden, 3) : 0];
         }
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')

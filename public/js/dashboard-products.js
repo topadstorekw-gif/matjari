@@ -101,7 +101,7 @@
     $('pSum').innerHTML = total ? `${word(total)}${pages > 1 ? ` · صفحة ${page} من ${pages}` : ''}${costSum ? ` · ${costSum.units} قطعة · بالتكلفة <b>${kwd(costSum.cost_value)}</b> · بسعر البيع <b>${kwd(costSum.retail_value)}</b>` : ''}` : '';
     // مجموع رأس مال كل المنتجات (كل الصفحات، حسب البحث والفلاتر): الكمية × سعر التكلفة
     $('pCap').hidden = !seesCost || !capAll || !rows.length;
-    if (capAll) $('pCap').innerHTML = `<div><span>${filtered() ? 'مجموع رأس مال المنتجات المطابقة' : 'مجموع رأس مال كل المنتجات'}</span><small>كل الصفحات · ${capAll.units} قطعة متوفرة${capAll.missing_cost ? ` · ${capAll.missing_cost} منتج بدون تكلفة (غير محسوب)` : ''}</small></div><b>${kwd(capAll.value)}</b>`;
+    if (capAll) $('pCap').innerHTML = `<div><span>${filtered() ? 'مجموع رأس مال المنتجات المطابقة' : 'مجموع رأس مال كل المنتجات'}</span><small>كل الصفحات${capAll.hidden_value > 0 ? ` (منها ${kwd(capAll.hidden_value)} أجهزة مستعملة/مخفية من اللوحة)` : ''} · ${capAll.units} قطعة متوفرة${capAll.missing_cost ? ` · ${capAll.missing_cost} منتج بدون تكلفة (غير محسوب)` : ''}</small></div><b>${kwd(capAll.value)}</b>`;
     $('pPager').innerHTML = pages > 1 ? `
       <button type="button" class="btn o" data-page="${page - 1}"${page <= 1 ? ' disabled' : ''}>‹ السابق</button>
       <span>${page} / ${pages}</span>
