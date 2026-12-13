@@ -39,7 +39,7 @@ class StoreBrandController extends Controller
             ->where('p.is_visible', true)->where('p.brand_id', $b->id)
             ->orderByRaw('v.stock_qty = 0')->orderByDesc('p.created_at')->orderByDesc('p.id')
             ->limit(1000)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), 'p.category_id', 'p.created_at', 'v.price', 'v.compare_at_price', 'v.stock_qty']);
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), ...\App\Services\Catalog::ratingCols(), 'p.category_id', 'p.created_at', 'v.price', 'v.compare_at_price', 'v.stock_qty']);
         $pids = $rows->pluck('id');
         $images = DB::table('product_images')->whereIn('product_id', $pids)->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
         $pivot = DB::table('category_product')->whereIn('product_id', $pids)->get()->groupBy('product_id');
@@ -51,7 +51,7 @@ class StoreBrandController extends Controller
 
             return [
                 'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
-                'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
+                'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null, 'rating' => \App\Services\Catalog::rating($r),
                 'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'alt' => $img->alt_ar ?? $r->name_ar,
                 'brand_id' => $b->id, 'brand' => $b->name_ar ?: $b->name, 'subs' => $subs, 'created' => $r->created_at,
             ];

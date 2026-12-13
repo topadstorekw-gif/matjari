@@ -51,7 +51,7 @@ class StoreSearchController extends Controller
                 ->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
                 ->where('p.is_visible', true)
                 ->orderByDesc('p.created_at')
-                ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty',
+                ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), ...\App\Services\Catalog::ratingCols(), 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty',
                     'b.name as brand', 'b.name_ar as brand_ar', 'c.name_ar as category', 'p.category_id']);
             $cats = DB::table('category_product as cp')->join('categories as c', 'c.id', '=', 'cp.category_id')
                 ->get(['cp.product_id', 'c.name_ar'])->groupBy('product_id');
@@ -65,7 +65,7 @@ class StoreSearchController extends Controller
 
                 return [
                     'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
-                    'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
+                    'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null, 'rating' => \App\Services\Catalog::rating($r),
                     'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'alt' => $img->alt_ar ?? $r->name_ar,
                     'category' => $r->category, 'category_id' => $r->category_id, 'brand' => $r->brand,
                     // كلمات كل جزء: الاسم (الأهم)، العلامة وSKU، ثم الأقسام
