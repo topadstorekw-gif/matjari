@@ -253,9 +253,12 @@ class SystemposTest extends TestCase
         $r = $this->getJson('/api/admin/products?filter=has_cost')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.cost', 4);
         $this->assertEquals(['units' => 5, 'cost_value' => 20, 'retail_value' => 50], $r->json('cost_summary'));
         $this->getJson('/api/admin/products?filter=no_cost')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('cost_summary', null);
+        // رأس مال كل المنتجات المطابقة (كل الصفحات، وليس الصفحة الحالية فقط)
+        $this->assertEquals(['value' => 20, 'units' => 10, 'missing_cost' => 1], $this->getJson('/api/admin/products?page=2')->assertOk()->json('capital'));
+        $this->assertEquals(['value' => 0, 'units' => 5, 'missing_cost' => 1], $this->getJson('/api/admin/products?filter=no_cost')->json('capital'));
         // الموظف لا يرى ملخص التكلفة
         $this->actingAs($this->admin('staff'), 'admin');
-        $this->getJson('/api/admin/products?filter=has_cost')->assertOk()->assertJsonPath('cost_summary', null);
+        $this->getJson('/api/admin/products?filter=has_cost')->assertOk()->assertJsonPath('cost_summary', null)->assertJsonPath('capital', null);
     }
 
     public function test_stock_counts_removed(): void

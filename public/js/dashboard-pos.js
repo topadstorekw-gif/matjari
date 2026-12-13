@@ -23,22 +23,42 @@
   });
 
   // ===== التحميل عند الحاجة =====
-  let loading = null;
+  let loading = null, cssOn = false;
+  const loaded = {};
+  function addCss() {
+    if (cssOn) return; cssOn = true;
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'css/pos.css' + V;
+    document.head.appendChild(css);
+  }
+  // قارئ الباركود وحده (للتحرير السريع في صفحة المنتجات) بدون تحميل نقطة البيع كاملة
+  let scanLoading = null;
+  window.PosLoadScanner = function () {
+    if (window.PosScanner || loaded.scanner) return Promise.resolve(window.PosScanner);
+    addCss();
+    scanLoading = scanLoading || new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = 'js/pos/scanner.js' + V;
+      s.onload = () => { loaded.scanner = true; ok(window.PosScanner); };
+      s.onerror = () => { scanLoading = null; fail(new Error('تعذّر تحميل قارئ الباركود.')); };
+      document.body.appendChild(s);
+    });
+    return scanLoading;
+  };
   function load() {
     if (loading) return loading;
-    loading = new Promise((ok, fail) => {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = 'css/pos.css' + V;
-      document.head.appendChild(css);
-      let left = FILES.length;
-      FILES.forEach(f => {
+    loading = (scanLoading || Promise.resolve()).catch(() => {}).then(() => new Promise((ok, fail) => {
+      addCss();
+      const files = FILES.filter(f => !loaded[f]);
+      let left = files.length;
+      files.forEach(f => {
         const s = document.createElement('script');
         s.src = 'js/pos/' + f + '.js' + V; s.async = false;   // بالترتيب
-        s.onload = () => { if (!--left) ok(); };
+        s.onload = () => { loaded[f] = true; if (!--left) ok(); };
         s.onerror = () => { loading = null; fail(new Error('تعذّر تحميل نقطة البيع. تحقق من الإنترنت.')); };
         document.body.appendChild(s);
       });
-    }).then(() => window.POS.start());
+    })).then(() => window.POS.start());
     return loading;
   }
 

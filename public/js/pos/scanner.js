@@ -52,7 +52,7 @@ const PosScanner = (function () {
       <div class="scan-cam"><video playsinline muted autoplay></video><div class="scan-frame"><i></i></div></div>
       <div class="scan-msg" aria-live="polite">وجّه الكاميرا على الباركود</div>
       <form class="scan-manual"><input inputmode="text" autocomplete="off" placeholder="أو اكتب الباركود هنا" dir="ltr"><button class="btn">إضافة</button></form>`;
-    (document.getElementById('pzLayer') || document.body).appendChild(ov);
+    (opts.parent || document.getElementById('pzLayer') || document.body).appendChild(ov);
     document.documentElement.classList.add('scanning');
     const video = ov.querySelector('video'), msg = ov.querySelector('.scan-msg');
     let stream = null, stopped = false, last = '', lastAt = 0, busy = false, zxReader = null, raf = 0;
@@ -201,3 +201,4 @@ const PosScanner = (function () {
 
   return { open, listenWedge, beep };
 })();
+window.PosScanner = PosScanner;

@@ -20,7 +20,7 @@
   };
   let canEdit = true, cats = [], brands = [], refsLoaded = false;
   let posReady = null, listPromise = null, seesCost = false;   // نقطة البيع مفعّلة (من استجابة القائمة)
-  let costSum = null;   // ملخص فلتر «فيها تكلفة»
+  let costSum = null, capAll = null;   // ملخص فلتر «فيها تكلفة»
 
   // ===== تحميل الأقسام والعلامات (للفلاتر والمحرر) =====
   async function loadRefs(force) {
@@ -55,7 +55,7 @@
     try {
       const r = await Api.get('admin/products?' + qs);
       if (token !== listToken) return;
-      rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true; costSum = r.cost_summary || null;
+      rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true; costSum = r.cost_summary || null; capAll = r.capital || null;
       setPos(!!r.pos); seesCost = !!r.sees_cost;
       renderList();
       msg('');
@@ -99,11 +99,9 @@
     $('pEmpty').hidden = rows.length > 0;
     $('pEmpty').innerHTML = filtered() ? '<b>لا توجد منتجات مطابقة</b><p>غيّر البحث أو الفلاتر.</p>' : '<b>لا توجد منتجات بعد</b><p>اضغط «منتج جديد» لإضافة أول منتج.</p>';
     $('pSum').innerHTML = total ? `${word(total)}${pages > 1 ? ` · صفحة ${page} من ${pages}` : ''}${costSum ? ` · ${costSum.units} قطعة · بالتكلفة <b>${kwd(costSum.cost_value)}</b> · بسعر البيع <b>${kwd(costSum.retail_value)}</b>` : ''}` : '';
-    // مجموع رأس مال المنتجات الظاهرة في هذه الصفحة فقط (الكمية × سعر التكلفة)
-    const capRows = rows.filter(p => !p.is_service && p.stock > 0);
-    const cap = capRows.reduce((a, p) => a + (p.cost > 0 ? p.stock * p.cost : 0), 0), noCost = capRows.filter(p => !(p.cost > 0)).length;
-    $('pCap').hidden = !seesCost || !rows.length;
-    $('pCap').innerHTML = `<div><span>مجموع رأس مال المنتجات في هذه الصفحة</span><small>${capRows.reduce((a, p) => a + p.stock, 0)} قطعة متوفرة${noCost ? ` · ${noCost} منتج بدون تكلفة (غير محسوب)` : ''}</small></div><b>${kwd(cap)}</b>`;
+    // مجموع رأس مال كل المنتجات (كل الصفحات، حسب البحث والفلاتر): الكمية × سعر التكلفة
+    $('pCap').hidden = !seesCost || !capAll || !rows.length;
+    if (capAll) $('pCap').innerHTML = `<div><span>${filtered() ? 'مجموع رأس مال المنتجات المطابقة' : 'مجموع رأس مال كل المنتجات'}</span><small>كل الصفحات · ${capAll.units} قطعة متوفرة${capAll.missing_cost ? ` · ${capAll.missing_cost} منتج بدون تكلفة (غير محسوب)` : ''}</small></div><b>${kwd(capAll.value)}</b>`;
     $('pPager').innerHTML = pages > 1 ? `
       <button type="button" class="btn o" data-page="${page - 1}"${page <= 1 ? ' disabled' : ''}>‹ السابق</button>
       <span>${page} / ${pages}</span>
@@ -197,6 +195,9 @@
   // ===== التحرير السريع (أيقونة القلم): السعر والتكلفة والكمية — نفس السعر للمتجر والمحل =====
   const qDlg = document.createElement('dialog');
   qDlg.className = 'dlg dlg-sm qedit';
+  // أثناء المسح: Esc يغلق الكاميرا فقط، وإغلاق النافذة يوقف الكاميرا
+  qDlg.addEventListener('cancel', e => { if (document.documentElement.classList.contains('scanning')) e.preventDefault(); });
+  qDlg.addEventListener('close', () => { if (qDlg._scanClose) { qDlg._scanClose(); qDlg._scanClose = null; } });
   document.body.appendChild(qDlg);
   function quickEdit(p) {
     const sale = p.compare_at_price != null;
@@ -209,7 +210,7 @@
           <div class="fld"><label for="qePrice">سعر البيع (د.ك)</label><input class="fi ltr" id="qePrice" type="number" inputmode="decimal" min="0" step="0.001" value="${price ?? ''}" required><small class="hint">نفس السعر في المتجر والمحل</small></div>
           <div class="fld"><label for="qeSale">سعر الخصم <span class="opt">(اختياري)</span></label><input class="fi ltr" id="qeSale" type="number" inputmode="decimal" min="0" step="0.001" value="${salePrice}" placeholder="بدون خصم"></div>
           ${seesCost ? `<div class="fld"><label for="qeCost">سعر التكلفة (د.ك)</label><input class="fi ltr" id="qeCost" type="number" inputmode="decimal" min="0" step="0.001" value="${p.cost ?? ''}" placeholder="0.000"></div>` : ''}
-          <div class="fld"><label for="qeSku">رمز المنتج SKU</label><input class="fi ltr" id="qeSku" maxlength="60" autocomplete="off" spellcheck="false" value="${esc(p.sku || '')}" placeholder="مثال: IPH15-128-BLK"><small class="hint">أحرف إنجليزية وأرقام و . _ - فقط</small></div>
+          <div class="fld"><label for="qeSku">رمز المنتج SKU</label><div class="qe-sku"><input class="fi ltr" id="qeSku" maxlength="60" autocomplete="off" spellcheck="false" value="${esc(p.sku || '')}" placeholder="مثال: IPH15-128-BLK"><button type="button" class="btn o qe-scan" data-scan aria-label="مسح باركود" title="مسح باركود بالكاميرا"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><span>مسح</span></button></div><small class="hint">أحرف إنجليزية وأرقام و . _ - فقط</small></div>
           <div class="fld"><label for="qeQty">الكمية المتوفرة</label><div class="qe-qty"><button type="button" class="btn o" data-q="-1" aria-label="إنقاص">−</button><input class="fi ltr" id="qeQty" type="number" inputmode="numeric" min="0" step="1" value="${p.stock}"><button type="button" class="btn o" data-q="1" aria-label="زيادة">+</button></div></div>
         </div>
         ${seesCost ? '<div class="qe-profit" id="qeProfit"></div>' : ''}
@@ -228,6 +229,22 @@
     };
     f.addEventListener('input', calc);
     qDlg.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { v('qeQty').value = Math.max(0, (Number(v('qeQty').value) || 0) + Number(b.dataset.q)); calc(); });
+    // مسح باركود SKU بالكاميرا (قارئ نقطة البيع، يُحمَّل عند أول ضغطة)
+    qDlg.querySelector('[data-scan]').onclick = async e => {
+      const b = e.currentTarget, m = v('qeMsg');
+      b.disabled = true;
+      try {
+        const S = await window.PosLoadScanner();
+        let host = qDlg.querySelector('.qe-scanhost');
+        if (!host) { host = document.createElement('div'); host.className = 'pz qe-scanhost'; qDlg.appendChild(host); }
+        qDlg._scanClose = S.open({ title: 'مسح باركود رمز المنتج', parent: host, onCode: code => {
+          v('qeSku').value = code.replace(/\s+/g, '');
+          v('qeSku').dispatchEvent(new Event('input', { bubbles: true }));
+          return 'تم: ' + code;
+        } });
+      } catch (err) { m.textContent = err.message || 'تعذّر فتح الكاميرا.'; m.className = 'save-msg err'; }
+      finally { b.disabled = false; }
+    };
     qDlg.querySelector('[data-x]').onclick = () => qDlg.close();
     qDlg.querySelector('[data-full]').onclick = () => { qDlg.close(); openEditor(p.id); };
     f.onsubmit = async e => {

@@ -65,6 +65,15 @@ class ProductController extends Controller
         $costSum = $filter === 'has_cost' && $this->seesCost($request)
             ? (clone $base)->selectRaw('COALESCE(SUM(v.stock_qty),0) as units, COALESCE(SUM(v.stock_qty * v.cost),0) as cost_value, COALESCE(SUM(v.stock_qty * v.price),0) as retail_value')->first()
             : null;
+        // رأس مال كل المنتجات المطابقة للبحث/الفلاتر (كل الصفحات): الكمية المتوفرة × سعر التكلفة
+        $capital = null;
+        if ($this->seesCost($request)) {
+            $svc = $pos ? 'p.is_service = 0 AND ' : '';
+            $c = (clone $base)->selectRaw("COALESCE(SUM(CASE WHEN {$svc}v.stock_qty > 0 AND v.cost > 0 THEN v.stock_qty * v.cost END),0) as value,
+                COALESCE(SUM(CASE WHEN {$svc}v.stock_qty > 0 THEN v.stock_qty END),0) as units,
+                COUNT(CASE WHEN {$svc}v.stock_qty > 0 AND (v.cost IS NULL OR v.cost <= 0) THEN 1 END) as missing")->first();
+            $capital = ['value' => round((float) $c->value, 3), 'units' => (int) $c->units, 'missing_cost' => (int) $c->missing];
+        }
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
@@ -84,6 +93,7 @@ class ProductController extends Controller
             ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])
               + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost,
+            'capital' => $capital,
             'cost_summary' => $costSum ? ['units' => (int) $costSum->units, 'cost_value' => round((float) $costSum->cost_value, 3), 'retail_value' => round((float) $costSum->retail_value, 3)] : null,
         ]);
     }

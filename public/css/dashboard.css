@@ -1850,3 +1850,8 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 }
 
 .pf-sel { display: contents; }
+/* التحرير السريع: زر مسح باركود SKU */
+.qe-sku { display: flex; gap: 8px; }
+.qe-sku .fi { flex: 1; min-width: 0; }
+.qe-scan { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; }
+.qe-scan span { font-size: 13px; font-weight: 700; }
