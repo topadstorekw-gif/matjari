@@ -185,7 +185,6 @@
 
   // ===== التنقل =====
   const NAV = [
-    { id: 'home', label: 'المخزون', ic: I.home, tab: true },
     { id: 'purchases', label: 'المشتريات', ic: I.cart, tab: true, can: 'purchases' },
     { id: 'suppliers', label: 'الموردين', ic: I.truck, can: 'suppliers' },
     { id: 'movements', label: 'حركة المخزون', ic: I.move },
@@ -194,7 +193,7 @@
   // الشاشات الإضافية (البيع، الأرباح، المصاريف…) تُسجَّل من الملفات pos-*.js عبر POS.view و POS.nav
   const VIEWS = {};
   const DETAIL = ['product', 'purchase', 'supplier'];
-  const TOP = { home: 'home', product: 'products', purchase: 'purchases', supplier: 'suppliers' };
+  const TOP = { product: 'products', purchase: 'purchases', supplier: 'suppliers' };
   const FULL = new Set();   // شاشات بدون عنوان علوي (شاشة البيع)
   const allowed = n => (!n.can || S.can[n.can]) && (!S.pinUser || S.pinUser.role !== 'cashier' || n.cashier);
   // عناصر «نقطة البيع» في القائمة الجانبية للوحة (ثابتة في dashboard.html): نُخفي غير المسموح
@@ -213,7 +212,7 @@
   }
   let token = 0;
   function route(path) {
-    const h = path || current() || 'home';
+    const h = path || current() || 'sell';
     // pos/product/ID يحوّل لمحرر المنتج باستبدال سطر السجل (وإلا زر الرجوع يعيد التحويل ولا يرجع)
     if (h.startsWith('product/')) { try { sessionStorage.removeItem('pe-preset'); } catch (e) {} location.replace('#products/' + (h.split('/')[1] || 'new')); return; }
     const [name, id, sub] = h.split('/');
@@ -233,8 +232,10 @@
     const v = $('#pzView');
     v.innerHTML = '';
     window.scrollTo(0, 0);
-    const views = { home: Home, purchases: Purchases, purchase: Purchase, suppliers: Suppliers, supplier: Supplier, movements: Movements, labels: Labels, ...VIEWS };
-    const fn = views[name] || (S.pinUser?.role === 'cashier' && VIEWS.sell) || Home;
+    const views = { purchases: Purchases, purchase: Purchase, suppliers: Suppliers, supplier: Supplier, movements: Movements, labels: Labels, ...VIEWS };
+    // صفحة «المخزون» (home) حُذفت بطلب المالك: أي رابط قديم أو غير معروف يفتح شاشة البيع
+    if (!views[name]) { location.replace('#pos/sell'); return; }
+    const fn = views[name];
     const n = NAV.find(x => x.id === top);
     if (n && !allowed(n)) {
       if (S.pinUser?.role === 'cashier' && VIEWS.sell && name !== 'sell') { go('sell'); return; }
@@ -265,44 +266,6 @@
   PosScanner.listenWedge(code => $('#pos').hidden ? null : Promise.resolve((S.onScan?.fn || defaultScan)(code)).then(m => m && toast(m, 'ok')).catch(fail));
 
   // ===== الرئيسية =====
-  async function Home(v, _, __, alive) {
-    setTitle('المخزون');
-    v.innerHTML = `<div class="grid">${'<div class="kpi skel" style="height:78px"></div>'.repeat(4)}</div>`;
-    const d = await Api.get('overview');
-    if (!alive()) return;
-    if (!d.ready) { $('#pzNotReady').hidden = false; v.innerHTML = emptyState('شغّل «تحديث الآن» من لوحة التحكم أولاً.'); return; }
-    const val = d.value;
-    v.innerHTML = `
-      ${val ? `<div class="grid">
-        <div class="kpi"><span>قيمة المخزون (بالتكلفة)</span><b>${money(val.cost_value)}</b><small>د.ك · ${int(val.units)} قطعة</small></div>
-        <button class="kpi ${d.dues.overdue > 0 ? 'bad' : ''}" data-go="suppliers"><span>ديون الموردين</span><b>${money(d.dues.total)}</b><small>${d.dues.overdue > 0 ? 'متأخر ' + money(d.dues.overdue) : 'د.ك'}</small></button>
-      </div>` : ''}
-      <div class="grid" style="margin-top:10px">
-        <button class="kpi" data-filter=""><span>المنتجات</span><b>${int(d.products)}</b><small>${int(d.pos_only)} للمحل فقط</small></button>
-        <button class="kpi ${d.low ? 'warn' : ''}" data-filter="low"><span>مخزون منخفض</span><b>${int(d.low)}</b><small>منتج</small></button>
-        <button class="kpi ${d.out ? 'bad' : ''}" data-filter="out"><span>نفدت الكمية</span><b>${int(d.out)}</b><small>منتج</small></button>
-        ${S.can.purchases ? `<button class="kpi" data-go="purchases"><span>فواتير شراء مسودة</span><b>${int(d.draft_purchases)}</b><small>فاتورة</small></button>` : ''}
-      </div>
-      ${val && val.missing_cost ? `<div class="banner warn" style="margin:12px 0 0">${int(val.missing_cost)} منتج بدون تكلفة — قيمة المخزون والأرباح لن تكون دقيقة. <a href="#" data-filter="no_cost">أكمل التكلفة</a></div>` : ''}
-      <div class="sec-t">اختصارات</div>
-      <div class="grid">
-        ${S.can.edit_products ? `<button class="btn o" data-act="new-product">${I.plus} منتج جديد</button>` : ''}
-        ${S.can.purchases ? `<button class="btn o" data-go="purchase/new">${I.cart} فاتورة شراء</button>` : ''}
-        ${S.can.edit_products ? `<button class="btn o" data-go="labels">${I.tag} ملصقات</button>` : ''}
-      </div>
-      ${d.dues && d.dues.soon.length ? `<div class="sec-t">مواعيد سداد الموردين <a href="#pos/suppliers">الكل</a></div><div class="list">${d.dues.soon.map(x => `
-        <button class="li" data-go="supplier/${x.supplier_id}"><div class="tx"><b>${esc(x.supplier)}</b><small>${esc(x.number)} · يستحق ${dOnly(x.due_date)} ${x.due_date < today() ? '<span class="badge r">متأخر</span>' : ''}</small></div><div class="end"><b>${money(x.remaining)}</b><small>د.ك</small></div></button>`).join('')}</div>` : ''}
-      <div class="sec-t">آخر حركات المخزون <a href="#pos/movements">الكل</a></div>
-      ${d.recent.length ? `<div class="list">${d.recent.map(moveRow).join('')}</div>` : emptyState('لا توجد حركات بعد.', I.move)}
-      <div data-home-extra></div>`;
-    for (const h of window.POS.hooks.home) h($('[data-home-extra]', v), d);
-    $$('[data-filter]', v).forEach(b => b.onclick = e => { e.preventDefault(); openProducts(b.dataset.filter); });
-    $('[data-act="new-product"]', v)?.addEventListener('click', () => openProduct());
-  }
-  const moveRow = m => `<${m.product_id ? `button class="li" data-go="product/${m.product_id}"` : 'div class="li"'}>
-      <div class="tx"><b>${esc(m.product || 'منتج محذوف')}</b><small><span class="badge">${esc(m.type_label)}</span>${m.ref ? `<span dir="ltr">${esc(m.ref)}</span>` : ''}${m.note && m.note !== m.ref ? `<span>${esc(m.note)}</span>` : ''}<span>${dt(m.at)}</span>${m.admin ? `<span>${esc(m.admin)}</span>` : ''}</small></div>
-      <div class="end"><b class="${m.change > 0 ? 'pos-plus' : 'neg'}" dir="ltr">${signed(m.change)}</b><small>الرصيد ${int(m.after)}</small></div></${m.product_id ? 'button' : 'div'}>`;
-
   // ===== المنتجات =====
   function qtyPill(p) {
     if (p.is_service) return '<span class="qty-pill svc">خدمة</span>';
@@ -951,7 +914,7 @@
   // ===== واجهة للملفات الإضافية (pos-money.js, pos-sell.js, pos-more.js) =====
   window.POS = {
     moveTable, $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, CC, splitPhone, phoneField, phoneValue,
-    emptyState, skeleton, NAV, go, route, current, setTitle, topBtn, scan, lookup, productRow, moveRow, pickProduct, productForm, openProduct, stockForm, roleName, buildNav, qtyPill, start,
+    emptyState, skeleton, NAV, go, route, current, setTitle, topBtn, scan, lookup, productRow, pickProduct, productForm, openProduct, stockForm, roleName, buildNav, qtyPill, start,
     view(name, fn, o = {}) { VIEWS[name] = fn; if (o.detail) DETAIL.push(name); if (o.top) TOP[name] = o.top; if (o.full) FULL.add(name); },
     nav(items, after) {
       for (const n of items) {
@@ -960,7 +923,7 @@
         after = n.id;
       }
     },
-    hooks: { home: [], init: [] },
+    hooks: { init: [] },
   };
   async function start() {
     {

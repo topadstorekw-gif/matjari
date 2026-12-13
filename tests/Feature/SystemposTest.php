@@ -265,7 +265,6 @@ class SystemposTest extends TestCase
         $this->postJson(self::API.'/counts', ['kind' => 'partial'])->assertNotFound();
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('pos_stock_counts'));
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('pos_stock_count_items'));
-        $this->getJson(self::API.'/overview')->assertOk()->assertJsonMissingPath('open_counts');
     }
 
     public function test_staff_cannot_see_cost_or_manage(): void
@@ -306,12 +305,10 @@ class SystemposTest extends TestCase
         $this->assertTrue(collect($this->getJson(self::API."/products/{$p['id']}/history")->json('prices'))->contains(fn ($l) => $l['field'] === 'price' && $l['new'] == 15));
     }
 
-    public function test_overview(): void
+    public function test_inventory_home_page_removed(): void
     {
         $this->actingAs($this->admin(), 'admin');
-        $this->product();
-        $this->getJson(self::API.'/overview')->assertOk()->assertJsonPath('ready', true)->assertJsonPath('products', 1)
-            ->assertJsonPath('pos_only', 1)->assertJsonPath('value.cost_value', 20)->assertJsonPath('dues.total', 0);
+        $this->getJson(self::API.'/overview')->assertNotFound();
     }
 
     public function test_iphone_app_uses_same_api_with_token(): void

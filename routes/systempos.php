@@ -35,7 +35,6 @@ Route::get('pin/status', [Cashiers::class, 'status']);
 
 // باقي الواجهات تحتاج جداول نقطة البيع («تحديث الآن» بعد رفع النسخة)
 Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function () {
-    Route::get('overview', [Overview::class, 'index']);
 
     // المنتجات (الكل يرى؛ الإضافة والتعديل للمالك والمدير؛ التكلفة تظهر للمالك والمدير فقط)
     Route::get('products', [Products::class, 'index']);

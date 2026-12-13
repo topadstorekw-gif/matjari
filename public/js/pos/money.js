@@ -253,16 +253,4 @@
   P.view('expenses', Expenses); P.view('settings', Settings);
   P.nav([{ id: 'expenses', label: 'المصاريف', ic: X.receipt, can: 'see_cost' }], 'labels');
   P.nav([{ id: 'settings', label: 'الإعدادات', ic: X.gear, can: 'see_cost' }]);
-  // بطاقة الأرباح المختصرة في الرئيسية
-  P.hooks.home.push(async (box) => {
-    if (!S.can.see_cost) return;
-    try {
-      const d = await Api.get('reports/today');
-      box.insertAdjacentHTML('afterbegin', `<div class="sec-t">اليوم <a href="#pos/reports/profit">التفاصيل</a></div><div class="grid">
-        <button class="kpi" data-go="reports/profit"><span>مبيعات اليوم</span><b>${money(d.today.revenue)}</b>${trend(d.today.revenue, d.yesterday.revenue) || '<small>د.ك</small>'}</button>
-        <button class="kpi good" data-go="reports/profit"><span>ربح اليوم</span><b>${money(d.today.gross_profit + (d.today.delivery?.net || 0))}</b><small>صافي ${money(d.today.net_profit)}</small></button>
-        <button class="kpi" data-go="sales"><span>فواتير المحل</span><b>${int(d.today.pos.count)}</b><small>${money(d.today.pos.revenue)} د.ك</small></button>
-        <button class="kpi" data-go="reports/invoices"><span>طلبات أونلاين</span><b>${int(d.today.online.count)}</b><small>${money(d.today.online.revenue)} د.ك</small></button></div>`);
-    } catch (e) { /* قبل التحديث */ }
-  });
 })();

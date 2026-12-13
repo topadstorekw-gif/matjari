@@ -32,37 +32,4 @@ class OverviewController extends Base
             'phase' => 3,
         ]);
     }
-
-    /** GET systempos/overview */
-    public function index(Request $request): JsonResponse
-    {
-        if (! Inventory::complete()) {
-            return response()->json(['ready' => false]);
-        }
-        $seesCost = $this->seesCost($request);
-        $v = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)')->where('p.is_service', false);
-        $data = [
-            'ready' => true,
-            'products' => DB::table('products')->count(),
-            'pos_only' => DB::table('products')->where('is_visible', false)->count(),
-            'low' => (clone $v)->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold')->count(),
-            'out' => (clone $v)->where('v.stock_qty', 0)->count(),
-            'draft_purchases' => DB::table('pos_purchases')->where('status', 'draft')->count(),
-            'recent' => DB::table('pos_stock_movements as m')->leftJoin('products as p', 'p.id', '=', 'm.product_id')->leftJoin('admins as a', 'a.id', '=', 'm.admin_id')
-                ->orderByDesc('m.id')->limit(8)->get(['m.*', 'p.name_ar as product', 'a.name as admin'])->map(fn ($m) => MovementController::row($m, $seesCost)),
-        ];
-        if ($seesCost) {
-            $data['value'] = Inventory::value();
-            $dues = SupplierController::openPurchases(null);
-            $today = self::today();
-            $data['dues'] = [
-                'total' => round(collect($dues)->sum('remaining'), 3),
-                'overdue' => round(collect($dues)->filter(fn ($r) => $r['due_date'] && $r['due_date'] < $today)->sum('remaining'), 3),
-                'soon' => collect($dues)->filter(fn ($r) => $r['due_date'])->sortBy('due_date')->take(5)->values(),
-            ];
-        }
-
-        return response()->json($data);
-    }
 }

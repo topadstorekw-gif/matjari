@@ -34,17 +34,7 @@
 ```
 `ready: false` = اعرض رسالة «حدّث قاعدة البيانات من لوحة التحكم».
 
-### `GET overview`
-الشاشة الرئيسية.
-```json
-{
-  "ready": true, "products": 120, "pos_only": 8, "low": 5, "out": 2, "draft_purchases": 0,
-  "recent": [ /* حركة مخزون (انظر الشكل أدناه) آخر 8 */ ],
-  "value": { "cost_value": 4520.5, "retail_value": 7900, "expected_profit": 3379.5, "units": 860, "items": 112, "missing_cost": 6 },
-  "dues": { "total": 130, "overdue": 0, "soon": [ /* فواتير غير مسددة لها موعد */ ] }
-}
-```
-`value` و`dues` للمالك والمدير فقط.
+### ~~`GET overview`~~ — حُذفت مع صفحة «المخزون» بطلب المالك (نقطة البيع تفتح على شاشة البيع).
 
 ---
 

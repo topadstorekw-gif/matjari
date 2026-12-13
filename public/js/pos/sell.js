@@ -731,12 +731,12 @@
       if (st.user) { S.pinUser = st.user; armIdle(st.idle_minutes); }
       else if (S.pinToken) { S.pinToken = null; try { localStorage.removeItem('pos-pin'); } catch (e) {} }
       if (st.required && !st.user) lock();
-      if (S.pinUser?.role === 'cashier' && (!P.current() || P.current() === 'home')) history.replaceState(null, '', '#pos/sell');
+      if (S.pinUser?.role === 'cashier' && !P.current()) history.replaceState(null, '', '#pos/sell');
     } catch (e) { /* قبل التحديث */ }
   });
   // اسم الجهاز (لكل كاشير وورديته)
   P.registerName = () => S.register || 'main';
 
   P.view('sell', Sell, { full: true });
-  P.nav([{ id: 'sell', label: 'البيع', ic: I.pos, tab: true, cashier: true }], 'home');
+  P.NAV.unshift({ id: 'sell', label: 'البيع', ic: I.pos, tab: true, cashier: true });
 })();

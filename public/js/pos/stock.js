@@ -76,7 +76,7 @@
   }
 
   P.view('serials', Serials);
-  P.view('grid', Grid, { detail: true, top: 'home' });
+  P.view('grid', Grid, { detail: true });
   P.nav([
     { id: 'serials', label: 'الأرقام التسلسلية والضمان', ic: X.sn, cashier: true },
   ], 'purchases');

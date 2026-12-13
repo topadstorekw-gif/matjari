@@ -44,7 +44,7 @@
 
   // ===== التوجيه =====
   const current = () => { const h = decodeURIComponent(location.hash.slice(1)); return h === 'pos' || h.startsWith('pos/') ? h.slice(4) : null; };
-  let last = 'home';
+  let last = 'sales';
   async function show() {
     const path = current();
     if (path === null) return;
@@ -53,12 +53,12 @@
       history.replaceState(null, '', '#pos' + (path ? '/' + path : ''));
     }
     openGroup(true);
-    const name = (path || 'home').split('/')[0];
+    const name = (path || 'sell').split('/')[0];
     sub.querySelectorAll('[data-pos]').forEach(b => b.classList.toggle('on', b.dataset.pos === name));
-    if (name !== 'sell') last = path || 'home';
+    if (name !== 'sell') last = path || 'sales';
     try {
       await load();
-      window.POS.route(path || 'home');
+      window.POS.route(path || 'sell');
     } catch (e) {
       $('pzView').innerHTML = `<div class="empty">${String(e.message).replace(/</g, '&lt;')}</div>`;
     }
