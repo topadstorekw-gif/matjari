@@ -11,7 +11,7 @@
         "نفس الشي لنتائج البحث عن العميل وخانة «إضافة العميل»"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "758780c"
     },
     {
       "id": "store-2026-12-13-update-button",
