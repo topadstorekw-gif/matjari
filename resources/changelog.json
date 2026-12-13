@@ -11,7 +11,7 @@
         "التحرير السريع: زر «مسح» جنب رمز المنتج SKU يفتح الكاميرا ويكتب الباركود تلقائياً"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "b2d11f1"
     },
     {
       "id": "pos-moves-redesign",
