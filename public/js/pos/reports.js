@@ -3,6 +3,8 @@
 // الواجهات: systempos/reports/{today,profit,breakdown,invoices,capital,control} — للمالك والمدير
 (function () {
   'use strict';
+  // الربح الإجمالي بعد التوصيل = ربح المنتجات + (رسوم التوصيل − أجرة المندوب) — نفس الرقم في كل الصفحات
+  const opOf = x => x.gross_profit + (x.delivery?.net || 0);
   const P = window.POS;
   const { $, $$, esc, money, int, dt, dOnly, I, Api, qs, S, toast, fail, sheet, busy, fl, emptyState, skeleton, go, setTitle } = P;
   const X = P.X, pct = P.pct, dot = P.dot, trend = P.trend, bars = P.bars, rangeBar = P.rangeBar, exportBtns = P.exportBtns, bindExport = P.bindExport, methodName = P.methodName;
@@ -82,7 +84,7 @@
             ${step('', 'المبيعات', p.revenue, 'rev', `المحل ${money(p.pos.revenue)} · أونلاين ${money(p.online.revenue)}${dl.charged ? ` · توصيل ${money(dl.charged)}` : ''}`)}
             ${step('−', 'تكلفة البضاعة المباعة', p.cogs, 'minus', 'كم دفعت أنت على البضاعة اللي انباعت')}
             ${dl.count ? step('−', 'أجرة المندوب والشحن', dl.cost, 'minus', `${int(dl.count)} طلب · صافي التوصيل ${dl.net < 0 ? '−' : ''}${money(Math.abs(dl.net))}`) : ''}
-            ${step('=', dl.count ? 'الربح من البضاعة والتوصيل' : 'الربح من البضاعة', op, 'mid', `هامش البضاعة ${pct(p.margin)}`)}
+            ${step('=', 'الربح الإجمالي', op, 'mid', dl.count ? `بعد التوصيل · هامش ${pct(p.revenue > 0 ? op / p.revenue * 100 : null)}` : `هامش ${pct(p.margin)}`)}
             ${step('−', 'المصاريف', p.expenses, 'minus', 'إيجار، رواتب، كهرباء…')}
             ${other > 0.0005 ? step('−', 'عمولات الدفع', other, 'minus', 'كي نت والبطاقات') : ''}
             ${step('=', 'صافي الربح', p.net_profit, p.net_profit < 0 ? 'loss' : 'net', `هامش ${pct(p.net_margin)}`)}
@@ -161,7 +163,7 @@
       v.innerHTML = `
         <div class="grid">
           <div class="kpi"><span>مبيعات اليوم</span><b>${money(t.revenue)}</b>${trend(t.revenue, y.revenue) || '<small>د.ك</small>'}</div>
-          <div class="kpi good"><span>الربح الإجمالي</span><b>${money(t.gross_profit)}</b><small>هامش ${pct(t.margin)}</small></div>
+          <div class="kpi good"><span>الربح الإجمالي</span><b>${money(opOf(t))}</b><small>${t.delivery?.count ? `بعد التوصيل ${money(t.delivery.net)} · ` : ''}هامش ${pct(t.revenue > 0 ? opOf(t) / t.revenue * 100 : null)}</small></div>
           <div class="kpi ${t.net_profit < 0 ? 'bad' : 'good'}"><span>صافي الربح</span><b>${money(t.net_profit)}</b>${trend(t.net_profit, y.net_profit) || '<small>بعد المصاريف</small>'}</div>
           <div class="kpi"><span>الفواتير والطلبات</span><b>${int(t.orders)}</b><small>المحل ${int(t.pos.count)} · أونلاين ${int(t.online.count)}</small></div>
         </div>
@@ -209,7 +211,7 @@
         body.innerHTML = `
           <div class="grid">
             <div class="kpi"><span>المبيعات</span><b>${money(p.revenue)}</b><small>${int(p.orders)} فاتورة/طلب · متوسط ${money(p.average)}</small></div>
-            <div class="kpi good"><span>الربح الإجمالي</span><b>${money(p.gross_profit)}</b><small>هامش ${pct(p.margin)}</small></div>
+            <div class="kpi good"><span>الربح الإجمالي</span><b>${money(opOf(p))}</b><small>${p.delivery?.count ? `بعد التوصيل ${money(p.delivery.net)} · ` : ''}هامش ${pct(p.revenue > 0 ? opOf(p) / p.revenue * 100 : null)}</small></div>
             <div class="kpi"><span>المصاريف</span><b>${money(p.expenses)}</b><small>+ عمولات الدفع ${money(p.fees)}</small></div>
             <div class="kpi ${p.net_profit < 0 ? 'bad' : 'good'}"><span>صافي الربح</span><b>${money(p.net_profit)}</b><small>هامش ${pct(p.net_margin)}</small></div>
           </div>
@@ -221,8 +223,8 @@
             ${dl.count ? line('رسوم التوصيل من العملاء', dl.charged, '', int(dl.count) + ' طلب') : ''}
             ${line('إجمالي المبيعات', p.revenue, 'big')}
             ${line('تكلفة البضاعة المباعة', -p.cogs)}
-            ${line('الربح من البضاعة', p.gross_profit, 'big')}
-            ${dl.count ? line('🛵 أجرة المندوب وشركات الشحن', -dl.cost, '', 'لا تظهر للعملاء') + line('صافي التوصيل', dl.net, dl.net < 0 ? 'neg' : '') : ''}
+            ${line(dl.count ? 'ربح المنتجات (قبل التوصيل)' : 'الربح الإجمالي', p.gross_profit, dl.count ? '' : 'big')}
+            ${dl.count ? line('🛵 أجرة المندوب وشركات الشحن', -dl.cost, '', 'لا تظهر للعملاء') + line('صافي التوصيل', dl.net, dl.net < 0 ? 'neg' : '') + line('الربح الإجمالي', opOf(p), 'big') : ''}
             ${line('عمولات كي نت والبطاقات', -p.fees)}
             ${p.expenses_by_category.map(c => line('مصروف: ' + esc(c.name), -c.amount)).join('')}
             ${line('صافي الربح', p.net_profit, 'big ' + (p.net_profit < 0 ? 'neg' : 'pos-plus'))}
