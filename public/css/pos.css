@@ -864,3 +864,40 @@ html.pz-full { overflow: hidden; }
   .pz .cpx-total { flex-direction: column; align-items: stretch; position: static; box-shadow: none; }
   .pz .cpx-chips { flex: 1 1 100%; }
 }
+
+/* ===== حركة المخزون: قائمة ملوّنة بدل الجدول ===== */
+.pz .mv-chips { margin-bottom: 4px; }
+.pz .mv-cnt { font-size: 12.5px; color: var(--mut); margin: 2px 4px 8px; }
+.pz .mv-list { background: var(--card); border: 1px solid var(--line); border-radius: var(--rad); overflow: hidden; }
+.pz .mv-r { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); border-inline-start: 4px solid var(--k, var(--line)); }
+.pz .mv-r:last-child { border-bottom: 0; }
+.pz .mv-r.k-buy { --k: #2563eb; --kb: rgba(37, 99, 235, .12); }
+.pz .mv-r.k-sell { --k: #ea7a0a; --kb: rgba(234, 122, 10, .13); }
+.pz .mv-r.k-edit { --k: #7c8594; --kb: rgba(124, 133, 148, .15); }
+.pz .mv-r.k-del { --k: #dc2626; --kb: rgba(220, 38, 38, .12); }
+.pz .mv-t { justify-self: start; font-size: 12px; font-weight: 800; color: var(--k); background: var(--kb); padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+.pz .mv-m { display: grid; gap: 2px; min-width: 0; }
+.pz .mv-n { font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz a.mv-n:hover { text-decoration: underline; }
+.pz .mv-n.gone { color: var(--mut); text-decoration: line-through; }
+.pz .mv-m small { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--mut); }
+.pz .mv-m small a { color: var(--fg); font-weight: 700; text-decoration: none; }
+.pz .mv-q { display: grid; justify-items: end; gap: 1px; min-width: 64px; }
+.pz .mv-q b { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pz .mv-q b.up { color: var(--g); } .pz .mv-q b.down { color: var(--r); }
+.pz .mv-q small { font-size: 11.5px; color: var(--mut); white-space: nowrap; }
+@media (max-width: 699px) {
+  .pz .mv-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t q" "m q"; gap: 4px 10px; padding: 10px 12px; }
+  .pz .mv-t { grid-area: t; font-size: 11.5px; padding: 2px 9px; }
+  .pz .mv-m { grid-area: m; }
+  .pz .mv-q { grid-area: q; }
+  .pz .mv-n { font-size: 13.5px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pz .mv-m small { font-size: 11.5px; }
+  .pz .mv-q b { font-size: 15px; }
+  .pz .mv-chips .chip { height: 34px; padding: 0 12px; font-size: 13px; }
+}
+@media (max-width: 699px) {
+  .pz .rq-dates { gap: 8px; margin-bottom: 10px; }
+  .pz .rq-dates label { font-size: 12px; gap: 3px; }
+  .pz .rq-dates input { padding: 7px 10px; font-size: 13.5px; }
+}

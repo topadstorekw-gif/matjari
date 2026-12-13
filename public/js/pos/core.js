@@ -826,22 +826,25 @@
   }
 
   // ===== حركة المخزون: جدول (النوع، المنتج، التغيير، الكمية الجديدة، التاريخ، المرجع، العميل/المورد) =====
-  const MV_GROUPS = [['', 'الكل'], ['purchase,purchase_cancel', 'شراء'], ['pos_sale,pos_void,pos_return,damaged,online_order,order_change', 'بيع'],
-    ['manual,dashboard,app,new,opening,count', 'إدخال يدوي'], ['deleted', 'حذف']];
+  const MV_GROUPS = [['', 'الكل'], ['purchase,purchase_cancel', 'مشتريات'], ['pos_sale,pos_void,pos_return,damaged,online_order,order_change,reserve,unreserve', 'مبيعات'],
+    ['manual,dashboard,app,new,opening,count', 'معدّل'], ['deleted', 'محذوف']];
   const MV_SHORT = { purchase: 'شراء', purchase_cancel: 'إلغاء شراء', pos_sale: 'بيع', online_order: 'بيع أونلاين', pos_void: 'إلغاء بيع', pos_return: 'مرتجع', damaged: 'تالف',
-    order_change: 'تعديل طلب', manual: 'إدخال يدوي', dashboard: 'إدخال يدوي', app: 'إدخال يدوي', new: 'منتج جديد', opening: 'إدخال يدوي', count: 'جرد', deleted: 'حذف منتج', reserve: 'حجز', unreserve: 'إلغاء حجز' };
-  const mvRef = m => !m.ref ? '—' : m.ref_type === 'sale' ? `<a href="#pos/sale/${m.ref_id}">${esc(m.ref)}</a>` : m.ref_type === 'purchase' ? `<a href="#pos/purchase/${m.ref_id}">${esc(m.ref)}</a>`
-    : m.ref_type === 'order' ? `<a href="/dashboard#orders/${m.ref_id}" target="_blank">${esc(m.ref)}</a>` : esc(m.ref);
+    order_change: 'تعديل طلب', manual: 'تعديل يدوي', dashboard: 'تعديل يدوي', app: 'تعديل يدوي', new: 'منتج جديد', opening: 'تعديل يدوي', count: 'جرد', deleted: 'حذف منتج', reserve: 'حجز', unreserve: 'إلغاء حجز' };
+  // لون كل نوع: مشتريات (أزرق) · مبيعات (برتقالي) · معدّل (رمادي) · محذوف (أحمر)
+  const MV_KIND = t => /^purchase/.test(t) ? 'buy' : t === 'deleted' ? 'del' : /^(pos_|online_order|order_change|damaged|reserve|unreserve)/.test(t) ? 'sell' : 'edit';
+  const mvRef = m => !m.ref ? '' : m.ref_type === 'sale' ? `<a href="#pos/sale/${m.ref_id}" dir="ltr">${esc(m.ref)}</a>` : m.ref_type === 'purchase' ? `<a href="#pos/purchase/${m.ref_id}" dir="ltr">${esc(m.ref)}</a>`
+    : m.ref_type === 'order' ? `<a href="/dashboard#orders/${m.ref_id}" target="_blank" dir="ltr">${esc(m.ref)}</a>` : `<span dir="ltr">${esc(m.ref)}</span>`;
   const mvDt = s => { const d = new Date(/T|Z/.test(s) ? s : String(s).replace(' ', 'T') + 'Z'); if (isNaN(d)) return esc(s);
     const f = d.toLocaleString('en-GB', { timeZone: 'Asia/Kuwait', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); return f.replace(',', ''); };
-  const mvTr = m => `<tr><td>${esc(MV_SHORT[m.type] || m.type_label)}</td>
-    <td>${m.product_id ? `<a href="#pos/product/${m.product_id}">${esc(m.product)}</a>` : `<span class="muted">${esc(m.product || 'منتج محذوف')}</span>`}</td>
-    <td dir="ltr" class="${m.change > 0 ? 'pos-plus' : 'neg'}">${m.change > 0 ? '+' : ''}${int(m.change)}</td><td dir="ltr">${int(m.after)}</td>
-    <td dir="ltr">${mvDt(m.at)}</td><td dir="ltr">${mvRef(m)}</td><td>${esc(m.party || '—')}</td></tr>`;
+  const mvTr = m => { const k = MV_KIND(m.type);
+    return `<div class="mv-r k-${k}"><span class="mv-t">${esc(MV_SHORT[m.type] || m.type_label)}</span>
+      <span class="mv-m">${m.product_id ? `<a class="mv-n" href="#pos/product/${m.product_id}">${esc(m.product)}</a>` : `<b class="mv-n gone">${esc(m.product || 'منتج محذوف')}</b>`}
+        <small><span dir="ltr">${mvDt(m.at)}</span>${m.ref ? `<span>${mvRef(m)}</span>` : ''}${m.party ? `<span>${esc(m.party)}</span>` : ''}</small></span>
+      <span class="mv-q"><b class="${m.change > 0 ? 'up' : 'down'}" dir="ltr">${m.change > 0 ? '+' : ''}${int(m.change)}</b><small>الرصيد ${int(m.after)}</small></span></div>`; };
   // يُستخدم في صفحة «حركة المخزون» وفي «تقارير الشركة»
   async function moveTable(v, alive, range) {
     let type = '', page = 1;
-    v.insertAdjacentHTML('beforeend', `<div class="chips" data-types>${MV_GROUPS.map(([k, l]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div><div data-list>${skeleton(6)}</div>`);
+    v.insertAdjacentHTML('beforeend', `<div class="chips mv-chips" data-types>${MV_GROUPS.map(([k, l]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div><div data-list>${skeleton(6)}</div>`);
     const list = $('[data-list]', v);
     async function load(more) {
       if (!more) { page = 1; list.innerHTML = skeleton(6); }
@@ -849,8 +852,8 @@
       const d = await Api.get('movements?' + qs({ type, page, from, to }));
       if (!alive()) return;
       const html = d.movements.map(mvTr).join('');
-      if (!more) list.innerHTML = d.movements.length ? `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} حركة</div><div class="tbl-wrap"><table class="tbl mv-tbl"><thead><tr><th>النوع</th><th>المنتج</th><th>تغيير الكمية</th><th>الكمية الجديدة</th><th>التاريخ</th><th>الرقم المرجعي</th><th>العميل / المورد</th></tr></thead><tbody>${html}</tbody></table></div>` : emptyState('لا توجد حركات.', I.move);
-      else $('tbody', list).insertAdjacentHTML('beforeend', html);
+      if (!more) list.innerHTML = d.movements.length ? `<div class="mv-cnt">${int(d.total)} حركة</div><div class="mv-list">${html}</div>` : emptyState('لا توجد حركات في هذه الفترة.', I.move);
+      else $('.mv-list', list).insertAdjacentHTML('beforeend', html);
       $('.more', list)?.remove();
       if (d.page < d.pages) { list.insertAdjacentHTML('beforeend', '<button class="btn o more">تحميل المزيد</button>'); $('.more', list).onclick = e => busy(e.target, () => { page++; return load(true); }); }
     }
