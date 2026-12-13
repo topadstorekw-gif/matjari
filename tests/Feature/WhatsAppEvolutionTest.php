@@ -101,4 +101,40 @@ class WhatsAppEvolutionTest extends TestCase
         $staff = Admin::create(['name' => 'S', 'email' => 's@x.com', 'password' => bcrypt('x12345678'), 'role' => 'staff', 'is_active' => true]);
         $this->actingAs($staff, 'admin')->postJson('/api/admin/notifications/evolution/connect')->assertForbidden();
     }
+
+    public function test_refuses_when_whatsapp_resolves_number_to_another(): void
+    {
+        $a = $this->owner();
+        $this->save($a)->assertOk();
+        $jid = '96551234576@s.whatsapp.net';
+        $sent = 0;
+        Http::fake(function ($req) use (&$jid, &$sent) {
+            $u = $req->url();
+            if (str_contains($u, '/chat/whatsappNumbers/topad')) {
+                $this->assertSame(['numbers' => ['96551234567']], $req->data());
+
+                return Http::response([['exists' => $jid !== '', 'jid' => $jid, 'number' => '96551234567']]);
+            }
+            if (str_contains($u, '/message/')) {
+                $sent++;
+
+                return Http::response(['key' => ['id' => '1']], 201);
+            }
+
+            return Http::response([], 404);
+        });
+        $e = (string) app(WhatsApp::class)->sendText('+96551234567', 'hi');
+        $this->assertStringContainsString('96551234576', $e);
+        $this->assertStringContainsString('رقم مختلف', $e);
+        $this->assertSame(0, $sent);
+
+        $jid = '';
+        $this->assertStringContainsString('ليس عليه واتساب', (string) app(WhatsApp::class)->sendText('+96551234567', 'hi'));
+
+        $jid = '96551234567@s.whatsapp.net';
+        $this->assertNull(app(WhatsApp::class)->sendText('+96551234567', 'hi'));
+        $jid = '123456789@lid';
+        $this->assertNull(app(WhatsApp::class)->sendText('+96551234567', 'hi'));
+        $this->assertSame(2, $sent);
+    }
 }

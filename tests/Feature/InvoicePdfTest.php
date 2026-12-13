@@ -113,6 +113,9 @@ class InvoicePdfTest extends TestCase
         ]);
         $sent = [];
         \Illuminate\Support\Facades\Http::fake(function ($req) use (&$sent) {
+            if (str_contains($req->url(), '/chat/whatsappNumbers/')) {
+                return \Illuminate\Support\Facades\Http::response([['exists' => true, 'jid' => '96551234567@s.whatsapp.net']]);
+            }
             $sent[] = [$req->url(), $req->data()];
 
             return \Illuminate\Support\Facades\Http::response(['key' => ['id' => 'x']], 201);

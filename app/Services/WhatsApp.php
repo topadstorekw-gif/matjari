@@ -75,6 +75,42 @@ class WhatsApp
         return rawurlencode((string) ($this->cfg()['evo_instance'] ?: 'topad'));
     }
 
+    /**
+     * فحص الرقم قبل الإرسال: واتساب قد يحوّل الرقم إلى رقم آخر (كاش أرقام Evolution).
+     * null = آمن للإرسال (أو تعذّر الفحص)، وإلا سبب المنع.
+     */
+    private array $checked = [];
+
+    private function evoCheck(string $num): ?string
+    {
+        return $this->checked[$num] ??= $this->evoLookup($num) ?? '';
+    }
+
+    private function evoLookup(string $num): ?string
+    {
+        try {
+            $r = $this->evo('post', 'chat/whatsappNumbers/'.$this->evoName(), ['numbers' => [$num]]);
+        } catch (\Throwable) {
+            return null;
+        }
+        $row = $r->successful() ? ($r->json('0') ?? $r->json('numbers.0')) : null;
+        if (! is_array($row)) {
+            return null;
+        }
+        if (($row['exists'] ?? null) === false) {
+            return 'هذا الرقم ليس عليه واتساب: +'.$num;
+        }
+        $jid = (string) ($row['jid'] ?? '');
+        if (str_ends_with($jid, '@s.whatsapp.net')) {
+            $got = preg_replace('/\D/', '', strstr($jid, '@', true));
+            if ($got !== '' && $got !== $num) {
+                return 'لم تُرسل الرسالة: واتساب حوّل الرقم +'.$num.' إلى رقم مختلف +'.$got.' (راجع كاش أرقام Evolution).';
+            }
+        }
+
+        return null;
+    }
+
     private static function evoError(Response $r): string
     {
         $m = $r->json('response.message') ?? $r->json('message') ?? $r->json('error') ?? $r->body();
@@ -201,6 +237,9 @@ class WhatsApp
         }
         try {
             if ($c['provider'] === 'evolution') {
+                if ($bad = $this->evoCheck($num)) {
+                    return $bad;
+                }
                 $r = $this->evo('post', 'message/sendMedia/'.$this->evoName(), [
                     'number' => $num, 'mediatype' => 'document', 'mimetype' => 'application/pdf',
                     'media' => base64_encode($pdf), 'fileName' => $filename, 'caption' => $caption,
@@ -240,6 +279,9 @@ class WhatsApp
         }
         try {
             if ($c['provider'] === 'evolution') {
+                if ($bad = $this->evoCheck($num)) {
+                    return $bad;
+                }
                 $r = $this->evo('post', 'message/sendText/'.$this->evoName(), ['number' => $num, 'text' => $body]);
 
                 return $r->failed() ? self::evoError($r) : null;
@@ -284,6 +326,9 @@ class WhatsApp
             }
             $body = self::fill((string) ($c['tpl_'.$event] ?? ''), $vars);
             if ($c['provider'] === 'evolution') {
+                if ($bad = $this->evoCheck($num)) {
+                    return $bad;
+                }
                 $r = $this->evo('post', 'message/sendText/'.$this->evoName(), ['number' => $num, 'text' => $body]);
                 if ($r->failed()) {
                     if ($r->status() === 404) {

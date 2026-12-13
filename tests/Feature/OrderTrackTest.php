@@ -140,6 +140,9 @@ class OrderTrackTest extends TestCase
         ]);
         $sent = [];
         Http::fake(function ($req) use (&$sent) {
+            if (str_contains($req->url(), '/chat/whatsappNumbers/')) {
+                return Http::response([['exists' => true, 'jid' => '96551234567@s.whatsapp.net']]);
+            }
             $sent[] = $req->data();
 
             return Http::response(['key' => ['id' => 'x']], 201);
