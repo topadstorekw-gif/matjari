@@ -1791,3 +1791,7 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 @media (max-width: 480px) { .qedit .qe-grid { grid-template-columns: 1fr; } }
 .pprice .pcost { font-size: 11.5px; color: #067d62; font-weight: 700; white-space: nowrap; }
 .pprice .pcost.none { color: #b45309; font-weight: 600; }
+
+/* الرئيسية: تقسيم المبيعات بين المتجر والمحل تحت «المبيعات» (يظهر على الجوال أيضاً) */
+.kpi small.k-split { display: block; margin: 6px 0 0; font-size: 12px; }
+.kpi small.k-split:empty { display: none; }

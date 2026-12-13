@@ -275,8 +275,6 @@
     v.innerHTML = `
       ${val ? `<div class="grid">
         <div class="kpi"><span>قيمة المخزون (بالتكلفة)</span><b>${money(val.cost_value)}</b><small>د.ك · ${int(val.units)} قطعة</small></div>
-        <div class="kpi"><span>قيمته بسعر البيع</span><b>${money(val.retail_value)}</b><small>د.ك</small></div>
-        <div class="kpi good"><span>الربح المتوقع من المخزون</span><b>${money(val.expected_profit)}</b><small>د.ك</small></div>
         <button class="kpi ${d.dues.overdue > 0 ? 'bad' : ''}" data-go="suppliers"><span>ديون الموردين</span><b>${money(d.dues.total)}</b><small>${d.dues.overdue > 0 ? 'متأخر ' + money(d.dues.overdue) : 'د.ك'}</small></button>
       </div>` : ''}
       <div class="grid" style="margin-top:10px">

@@ -141,6 +141,13 @@ class DeliveryCostTest extends TestCase
         $this->assertEquals(23, $list->json('summary.profit'));
         $this->getJson(self::API.'/reports/breakdown?by=category')->assertOk()->assertJsonPath('rows.0.profit', 23);   // = الربح الإجمالي بعد التوصيل
 
+        // رئيسية لوحة التحكم: مبيعات المتجر + نقطة البيع
+        $ov = $this->getJson('/api/admin/overview?days=7')->assertOk();
+        $this->assertEquals(104, $ov->json('sales'));
+        $this->assertEquals(104, $ov->json('split.pos'));
+        $this->assertSame(3, $ov->json('orders'));
+        $this->assertSame('pos', $ov->json('latest.0.src'));
+
         // الإيصال يُظهر التوصيل للعميل ولا يُظهر أجرة المندوب
         $key = DB::table('pos_sales')->where('id', $s['id'])->value('receipt_key');
         $html = $this->get('/r/'.$key)->assertOk()->assertSee('توصيل')->assertSee('42.000')->getContent();

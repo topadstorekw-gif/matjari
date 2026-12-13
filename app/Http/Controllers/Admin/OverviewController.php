@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** الصفحة الرئيسية في لوحة التحكم: المبيعات والطلبات والعملاء من قاعدة البيانات */
+/** الصفحة الرئيسية في لوحة التحكم: مبيعات المتجر (الموقع والتطبيق) + نقطة البيع، والطلبات والعملاء من قاعدة البيانات */
 class OverviewController extends Controller
 {
     /** GET /api/admin/overview?days=14 */
@@ -24,7 +24,14 @@ class OverviewController extends Controller
         $utc = fn (CarbonImmutable $d) => $d->utc()->toDateTimeString();
 
         $orders = DB::table('orders')->whereNotIn('status', OrderStock::INACTIVE)
-            ->where('created_at', '>=', $utc($prevFrom))->get(['id', 'total', 'created_at', 'shipping_country']);
+            ->where('created_at', '>=', $utc($prevFrom))->get(['id', 'total', 'created_at', 'shipping_country'])
+            ->each(fn ($o) => $o->src = 'online');
+        // فواتير نقطة البيع المكتملة (بعد المرتجع) — المحل في الكويت
+        $pos = \App\Support\Has::table('pos_sales') ? DB::table('pos_sales')->where('status', 'completed')->where('completed_at', '>=', $utc($prevFrom))
+            ->get(['id', DB::raw('total - refunded as total'), 'completed_at as created_at', DB::raw("'KW' as shipping_country")])->each(fn ($o) => $o->src = 'pos') : collect();
+        $orders = $orders->concat($pos);
+        $split = ['online' => 0.0, 'pos' => 0.0];
+        $splitN = ['online' => 0, 'pos' => 0];
         $cur = array_fill(0, $days, 0.0);
         $prev = array_fill(0, $days, 0.0);
         $curOrders = 0;
@@ -35,6 +42,8 @@ class OverviewController extends Controller
             if ($local->gte($from)) {
                 $cur[(int) $local->diffInDays($today)] += (float) $o->total;   // 0 = اليوم
                 $curOrders++;
+                $split[$o->src] += (float) $o->total;
+                $splitN[$o->src]++;
                 $byCountry[$o->shipping_country] = ($byCountry[$o->shipping_country] ?? 0) + (float) $o->total;
             } else {
                 $i = (int) $local->diffInDays($from->subDay());
@@ -51,11 +60,30 @@ class OverviewController extends Controller
         arsort($byCountry);
         $pct = fn ($a, $b) => $b > 0 ? round(($a / $b - 1) * 100) : null;
 
-        $latest = DB::table('orders')->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get();
-        $top = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
+        $latest = DB::table('orders')->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get()
+            ->map(fn ($o) => ['id' => $o->id, 'src' => 'online', 'number' => \App\Services\OrderNumber::of($o), 'customer' => $o->customer_name, 'country' => $o->shipping_country,
+                'status' => $o->status, 'status_ar' => CustomerAccountController::STATUS[$o->status] ?? $o->status, 'total' => (float) $o->total, 'created_at' => $o->created_at]);
+        if ($pos->isNotEmpty() || \App\Support\Has::table('pos_sales')) {
+            $latest = $latest->concat(DB::table('pos_sales')->whereIn('status', ['completed', 'void'])->orderByDesc('completed_at')->orderByDesc('id')->limit(6)->get()
+                ->map(function ($s) {
+                    $due = $s->status === 'completed' && $s->total - $s->refunded - $s->paid > 0.0005;
+                    [$st, $ar] = $s->status === 'void' ? ['cancelled', 'ملغاة'] : ($due ? ['on_hold', 'مستحقة'] : ['completed', 'مكتملة']);
+
+                    return ['id' => $s->id, 'src' => 'pos', 'number' => $s->number, 'customer' => $s->customer_name ?: ($s->customer_phone ? '+'.$s->customer_phone : 'عميل نقدي'),
+                        'country' => 'KW', 'status' => $st, 'status_ar' => $ar, 'total' => (float) $s->total, 'created_at' => $s->completed_at ?: $s->created_at];
+                }))->sortByDesc('created_at')->take(6)->values();
+        }
+        // الأكثر مبيعاً: المتجر + المحل (بعد المرتجع)
+        $topQ = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
             ->whereNotIn('o.status', OrderStock::INACTIVE)->where('o.created_at', '>=', $utc($from))
-            ->groupBy('i.name_ar')->orderByDesc(DB::raw('SUM(i.qty)'))->limit(5)
-            ->get(['i.name_ar', DB::raw('SUM(i.qty) as qty')]);
+            ->select('i.name_ar', 'i.qty');
+        if (\App\Support\Has::table('pos_sales')) {
+            $topQ->unionAll(DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')
+                ->where('s.status', 'completed')->where('s.completed_at', '>=', $utc($from))
+                ->select('i.name as name_ar', DB::raw('i.qty - i.returned_qty as qty')));
+        }
+        $top = DB::query()->fromSub($topQ, 'x')->groupBy('x.name_ar')->orderByDesc(DB::raw('SUM(x.qty)'))->limit(5)
+            ->get(['x.name_ar', DB::raw('SUM(x.qty) as qty')]);
         $low = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->where('v.is_active', true)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold')
             ->orderBy('v.stock_qty')->limit(8)->get(['p.id', 'p.name_ar', 'v.stock_qty']);
@@ -68,8 +96,8 @@ class OverviewController extends Controller
             'customers' => $newCust, 'customers_change' => $pct($newCust, $prevCust),
             'series' => array_map(fn ($v) => round($v, 3), $cur), 'previous' => array_map(fn ($v) => round($v, 3), $prev),
             'countries' => collect($byCountry)->map(fn ($v, $c) => ['code' => $c, 'total' => round($v, 3), 'share' => $sum > 0 ? round($v / $sum * 100) : 0])->values(),
-            'latest' => $latest->map(fn ($o) => ['id' => $o->id, 'number' => \App\Services\OrderNumber::of($o), 'customer' => $o->customer_name, 'country' => $o->shipping_country,
-                'status' => $o->status, 'status_ar' => CustomerAccountController::STATUS[$o->status] ?? $o->status, 'total' => (float) $o->total, 'created_at' => $o->created_at]),
+            'split' => ['online' => round($split['online'], 3), 'pos' => round($split['pos'], 3), 'online_count' => $splitN['online'], 'pos_count' => $splitN['pos']],
+            'latest' => $latest->values(),
             'top' => $top->map(fn ($t) => ['name' => $t->name_ar, 'qty' => (int) $t->qty]),
             'low_stock' => $low->map(fn ($l) => ['id' => $l->id, 'name' => $l->name_ar, 'stock' => (int) $l->stock_qty]),
             'new_orders' => DB::table('orders')->where('status', 'new')->count(),

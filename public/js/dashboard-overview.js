@@ -40,6 +40,7 @@
 
   function draw(r) {
     $('k1').textContent = kwd(r.sales); delta($('d1'), r.sales_change);
+    if (r.split) $('k1s').textContent = `🛒 المتجر ${kwd(r.split.online)} · 🏪 المحل ${kwd(r.split.pos)}`;
     $('k2').textContent = r.orders; delta($('d2'), r.orders_change);
     $('k3').textContent = kwd(r.avg); delta($('d3'), r.avg_change);
     $('k4').textContent = r.customers; delta($('d4'), r.customers_change);
@@ -49,10 +50,10 @@
       `<div class="bar"><div class="t"><span>${flag(c.code)}${esc(name(c.code))}</span><b>${c.share}%</b></div><div class="tr"><i style="width:${c.share / r.countries[0].share * 100}%"></i></div></div>`
     ).join('') : '<p class="note">لا توجد مبيعات في هذه الفترة بعد.</p>';
     $('t1').innerHTML = '<thead><tr><th>الطلب</th><th>العميل</th><th>الدولة</th><th>الحالة</th><th class="num">الإجمالي</th></tr></thead><tbody>' +
-      (r.latest.length ? r.latest.map(o => `<tr class="click" data-order="${o.id}" tabindex="0">
-        <td><span class="id">#${esc(o.number)}</span></td><td>${esc(o.customer)}</td><td><span class="cty-cell">${flag(o.country)}</span></td>
+      (r.latest.length ? r.latest.map(o => `<tr class="click" data-order="${o.src === 'pos' ? 'pos:' : ''}${o.id}" tabindex="0">
+        <td><span class="id">${o.src === 'pos' ? '🏪 ' : '#'}${esc(o.number)}</span></td><td>${esc(o.customer)}</td><td><span class="cty-cell">${flag(o.country)}</span></td>
         <td><span class="pill ${PILL[o.status] || ''}">${esc(o.status_ar)}</span></td><td class="num">${kwd(o.total)}</td></tr>`).join('')
-        : '<tr><td colspan="5" style="text-align:center;color:var(--mut)">لا توجد طلبات بعد. ستظهر هنا أول ما يطلب عميل من المتجر.</td></tr>') + '</tbody>';
+        : '<tr><td colspan="5" style="text-align:center;color:var(--mut)">لا توجد طلبات أو فواتير بعد.</td></tr>') + '</tbody>';
     $('al').innerHTML = r.low_stock.length ? r.low_stock.map(p =>
       `<div><span>${esc(p.name)}</span><span class="pill ${p.stock === 0 ? 'p-x' : 'p-pr'}">${p.stock === 0 ? 'نفد' : 'متبقي ' + p.stock}</span></div>`
     ).join('') : '<p class="note">المخزون جيد لكل المنتجات ✓</p>';
@@ -73,8 +74,10 @@
     days = +b.dataset.n; load();
   });
   // فتح الطلب من «أحدث الطلبات»
-  $('t1').addEventListener('click', e => { const tr = e.target.closest('[data-order]'); if (tr) location.hash = 'orders/' + tr.dataset.order; });
-  $('t1').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('[data-order]'); if (tr) location.hash = 'orders/' + tr.dataset.order; } });
+  // فاتورة المحل (pos:ID) تفتح في نقطة البيع، وطلب المتجر في الطلبات
+  const open = tr => { const id = tr.dataset.order; location.hash = id.startsWith('pos:') ? 'pos/sale/' + id.slice(4) : 'orders/' + id; };
+  $('t1').addEventListener('click', e => { const tr = e.target.closest('[data-order]'); if (tr) open(tr); });
+  $('t1').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('[data-order]'); if (tr) open(tr); } });
   document.addEventListener('dash:view', e => { if (e.detail === 'home') load(); });
   document.addEventListener('admin:ready', load);
   if (window.AdminMe) load();
