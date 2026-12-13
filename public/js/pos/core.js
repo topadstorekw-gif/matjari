@@ -876,13 +876,17 @@
     const SIZES = { thermal25: '@page { size: 50mm 25mm; margin: 0; }', thermal: '@page { size: 50mm 30mm; margin: 0; }', a4: '@page { size: A4; margin: 8mm; }' };
     const WEIGHTS = [['300', 'ضعيف'], ['400', 'عادي'], ['700', 'Bold'], ['900', 'عريض']];
     const saved = (k, ok, d) => { try { const x = localStorage.getItem(k); return ok(x) ? x : d; } catch (e) { return d; } };
-    const opts = { price: true, name: true, store: false, mode: saved('pos-lbl-mode', x => x in SIZES, 'thermal25'), weight: saved('pos-lbl-weight', x => WEIGHTS.some(w => w[0] === x), '700') };
+    const look = (() => { try { return JSON.parse(localStorage.getItem('pos-lbl-look')) || {}; } catch (e) { return {}; } })();
+    const opts = { align: ['right', 'center', 'left'].includes(look.align) ? look.align : 'center', invName: !!look.invName, invPrice: !!look.invPrice,
+      price: true, name: true, store: false, mode: saved('pos-lbl-mode', x => x in SIZES, 'thermal25'), weight: saved('pos-lbl-weight', x => WEIGHTS.some(w => w[0] === x), '700') };
     v.innerHTML = `<div class="card f">
         <div class="row"><button class="btn o sm" data-add>${I.plus} أضف منتجاً</button><button class="btn o sm" data-scan>${I.scan} مسح</button></div>
         <div data-items></div></div>
       <div class="card f"><h3>الإعدادات</h3>
         ${tgl('price', 'إظهار السعر', '', true)}${tgl('name', 'إظهار اسم المنتج', '', true)}${tgl('store', 'إظهار اسم المتجر', '', false)}
         ${fl('مقاس الملصق', `<select data-mode>${[['thermal25', 'طابعة ملصقات 50×25 ملم (5 × 2.5 سم)'], ['thermal', 'طابعة ملصقات 50×30 ملم'], ['a4', 'ورق A4 عادي']].map(([k, t]) => `<option value="${k}"${opts.mode === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}
+        <div class="fld"><label>محاذاة الكتابة</label><div class="chips lbl-w" data-align>${[['right', 'يمين'], ['center', 'وسط'], ['left', 'يسار']].map(([k, t]) => `<button type="button" class="chip${opts.align === k ? ' on' : ''}" data-al="${k}">${t}</button>`).join('')}</div></div>
+        ${tgl('invName', 'خلفية سوداء خلف الاسم', 'الاسم بالأبيض على أسود', opts.invName)}${tgl('invPrice', 'خلفية سوداء خلف السعر', 'السعر بالأبيض على أسود', opts.invPrice)}
         <div class="fld"><label>الخط (Cairo)</label><div class="chips lbl-w" data-weight>${WEIGHTS.map(([w, t]) => `<button type="button" class="chip${opts.weight === w ? ' on' : ''}" data-w="${w}" style="font-family:Cairo,sans-serif;font-weight:${w}">${t}</button>`).join('')}</div></div></div>
       <div class="card"><h3>معاينة</h3><div class="labels-prev" data-prev></div></div>
       <div class="actbar"><button class="btn" data-print>${I.print} طباعة الملصقات</button></div>`;
@@ -895,12 +899,14 @@
       const pv = $('[data-prev]', v); pv.className = 'labels-prev lbl-' + opts.mode; pv.style.setProperty('--lw', opts.weight);
       pv.innerHTML = items.slice(0, 6).map(i => label({ name: i.name, barcode: i.barcode || '2000000000008', price: i.price, compare_at_price: i.compare_at_price }, S.boot.store.name)).join('') || '<p class="muted small">—</p>';
     };
-    const label = (l, store) => `<div class="lbl">${opts.name ? `<div class="ln">${esc(l.name)}</div>` : ''}${PosBarcode.svg(l.barcode)}<div class="lc">${esc(l.barcode)}</div>${opts.price ? `<div class="lp">${money(l.price)} د.ك${l.compare_at_price ? `<s>${money(l.compare_at_price)}</s>` : ''}</div>` : ''}${opts.store ? `<div class="ls">${esc(store)}</div>` : ''}</div>`;
+    const label = (l, store) => `<div class="lbl al-${opts.align}${opts.invName ? ' inv-n' : ''}${opts.invPrice ? ' inv-p' : ''}">${opts.name ? `<div class="ln">${esc(l.name)}</div>` : ''}${PosBarcode.svg(l.barcode)}<div class="lc">${esc(l.barcode)}</div>${opts.price ? `<div class="lp">${money(l.price)} د.ك${l.compare_at_price ? `<s>${money(l.compare_at_price)}</s>` : ''}</div>` : ''}${opts.store ? `<div class="ls">${esc(store)}</div>` : ''}</div>`;
     const add = p => { const ex = items.find(i => i.id === p.id); ex ? ex.qty++ : items.push({ id: p.id, name: p.name || p.name_ar, qty: 1, price: p.price ?? p.selling_price, barcode: p.barcode, compare_at_price: p.compare_at_price }); render(); return p.name || p.name_ar; };
     S.onScan = { fn: async c => { const p = await lookup(c); if (!p) throw new Error('المنتج غير موجود'); return add(p); }, continuous: true };
     $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً', allowNew: false, onPick: add });
     $('[data-scan]', v).onclick = () => scan({ title: 'مسح للملصقات', continuous: true, onCode: S.onScan.fn });
-    $$('.tgl input', v).forEach(i => i.onchange = () => { opts[i.name] = i.checked; render(); });
+    const keepLook = () => { try { localStorage.setItem('pos-lbl-look', JSON.stringify({ align: opts.align, invName: opts.invName, invPrice: opts.invPrice })); } catch (e) {} };
+    $$('.tgl input', v).forEach(i => i.onchange = () => { opts[i.name] = i.checked; keepLook(); render(); });
+    $$('[data-al]', v).forEach(b => b.onclick = () => { opts.align = b.dataset.al; keepLook(); $$('[data-al]', v).forEach(x => x.classList.toggle('on', x === b)); render(); });
     $('[data-mode]', v).onchange = e => { opts.mode = e.target.value; try { localStorage.setItem('pos-lbl-mode', opts.mode); } catch (x) {} render(); };
     $$('[data-w]', v).forEach(b => b.onclick = () => {
       opts.weight = b.dataset.w; try { localStorage.setItem('pos-lbl-weight', opts.weight); } catch (x) {}

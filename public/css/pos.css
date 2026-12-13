@@ -912,3 +912,14 @@ html.pz-full { overflow: hidden; }
 .pz .lbl-thermal25 .lbl .lc, .pz.lbl-thermal25 .lbl .lc { font-size: 6.5pt; line-height: 1; }
 .pz .lbl-thermal25 .lbl .lp, .pz.lbl-thermal25 .lbl .lp { font-size: 9pt; line-height: 1.1; }
 .pz .lbl-thermal25 .lbl .ls, .pz.lbl-thermal25 .lbl .ls { font-size: 6pt; line-height: 1; }
+/* الملصقات: المحاذاة + خلفية سوداء خلف الاسم/السعر */
+.pz .lbl.al-right { align-items: flex-start; } .pz .lbl.al-left { align-items: flex-end; }
+.pz .lbl.al-right .ln { text-align: right; } .pz .lbl.al-left .ln { text-align: left; }
+.pz .lbl.al-right .ln, .pz .lbl.al-left .ln { direction: rtl; }
+.pz .lbl.al-right .lc, .pz .lbl.al-left .lc { align-self: center; }
+.pz .lbl.al-right .bc, .pz .lbl.al-left .bc { align-self: stretch; width: auto; }
+.pz .lbl.inv-n .ln, .pz .lbl.inv-p .lp { background: #000; color: #fff; border-radius: .8mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pz .lbl.inv-n .ln { padding: .2mm 1.2mm; box-sizing: border-box; }
+.pz .lbl.inv-p .lp { padding: 0 1.6mm; }
+.pz .lbl.inv-p .lp s { color: #ddd; }
+.pz .lbl.al-center .ln { justify-content: center; } .pz .lbl.al-right .ln { justify-content: flex-start; } .pz .lbl.al-left .ln { justify-content: flex-end; }
