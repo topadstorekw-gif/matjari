@@ -33,11 +33,12 @@ class UsedController extends Base
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->limit(300)
             ->get(['p.id', 'p.name_ar', 'p.used_ram', 'p.used_serials', 'p.created_at', 'v.id as variant_id', 'v.price', 'v.cost', 'v.stock_qty']);
         $sold = $this->soldSerials($rows->pluck('id')->all());
+        $imgs = $this->images($rows->pluck('id')->all());
         $all = DB::table('products as p')->join('product_variants as v', 'v.product_id', '=', 'p.id')->where('p.is_used', true)->where('v.stock_qty', '>', 0)
             ->selectRaw('COALESCE(SUM(v.stock_qty),0) n, COALESCE(SUM(v.stock_qty * COALESCE(v.cost,0)),0) c, COALESCE(SUM(v.stock_qty * v.price),0) s')->first();
 
         return response()->json([
-            'devices' => $rows->map(fn ($r) => $this->row($r, $sold[$r->id] ?? [], $seesCost))->values(),
+            'devices' => $rows->map(fn ($r) => $this->row($r, $sold[$r->id] ?? [], $seesCost, $imgs[$r->id] ?? null))->values(),
             'summary' => ['count' => (int) $all->n, 'sell' => round((float) $all->s, 3)] + ($seesCost ? ['capital' => round((float) $all->c, 3)] : []),
         ]);
     }
@@ -59,6 +60,7 @@ class UsedController extends Base
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             Inventory::receive($vid, $d['qty'], $d['cost'], 'new', null, null, 'جهاز مستعمل');
+            $this->image($id, $d);
 
             return $id;
         });
@@ -84,6 +86,7 @@ class UsedController extends Base
             } elseif ($diff < 0) {
                 Inventory::setQty($v->id, $d['qty'], 'manual', null, null, 'جهاز مستعمل');
             }
+            $this->image($id, $d);
         });
         $this->audit($request, 'used.update', 'product', $id, ['name' => $d['name']]);
 
@@ -113,7 +116,10 @@ class UsedController extends Base
             'qty' => ['required', 'integer', 'min:'.($id ? 0 : 1), 'max:10000'],
             'ram' => ['nullable', 'string', 'max:20'],
             'serials' => ['nullable'],
+            'media_id' => ['nullable', 'integer', 'exists:media,id'],
+            'remove_image' => ['nullable', 'boolean'],
         ], [
+            'media_id.exists' => 'الصورة غير موجودة، ارفعها مرة ثانية.',
             'name.required' => 'اكتب اسم الجهاز.',
             'cost.required' => 'اكتب سعر الشراء.',
             'price.required' => 'اكتب سعر البيع.',
@@ -131,6 +137,19 @@ class UsedController extends Base
         $d['qty'] = (int) $d['qty'];
 
         return $d;
+    }
+
+    /** صورة الجهاز: صورة جديدة من مكتبة الوسائط (media_id) أو حذفها (remove_image) */
+    private function image(int $id, array $d): void
+    {
+        $m = ! empty($d['media_id']) ? DB::table('media')->find($d['media_id']) : null;
+        if (! $m && empty($d['remove_image'])) {
+            return;
+        }
+        DB::table('product_images')->where('product_id', $id)->delete();
+        if ($m) {
+            DB::table('product_images')->insert(['product_id' => $id, 'media_id' => $m->id, 'url' => $m->path, 'alt_ar' => $m->alt, 'sort_order' => 0]);
+        }
     }
 
     /** جهاز واحد بسيريال واحد: السيريال يصبح الباركود (يُمسح في شاشة البيع) إن لم يكن مستخدماً */
@@ -155,14 +174,21 @@ class UsedController extends Base
             ->groupBy('product_id')->map(fn ($g) => $g->pluck('serial')->all())->all();
     }
 
-    private function row(object $r, array $sold, bool $seesCost): array
+    /** @return array<int, string> المنتج => رابط أول صورة */
+    private function images(array $ids): array
+    {
+        return $ids ? DB::table('product_images')->whereIn('product_id', $ids)->orderBy('sort_order')->orderBy('id')->get(['product_id', 'url'])
+            ->unique('product_id')->mapWithKeys(fn ($i) => [$i->product_id => '/'.ltrim((string) $i->url, '/')])->all() : [];
+    }
+
+    private function row(object $r, array $sold, bool $seesCost, ?string $image = null): array
     {
         $all = array_values(array_filter(preg_split('/\n/', (string) $r->used_serials)));
 
         return [
             'id' => (int) $r->id, 'variant_id' => (int) $r->variant_id, 'name' => $r->name_ar, 'ram' => $r->used_ram,
             'serials' => $all, 'available' => array_values(array_diff($all, $sold)), 'sold' => array_values(array_intersect($all, $sold)),
-            'price' => (float) $r->price, 'stock' => (int) $r->stock_qty, 'date' => substr((string) $r->created_at, 0, 10),
+            'price' => (float) $r->price, 'stock' => (int) $r->stock_qty, 'date' => substr((string) $r->created_at, 0, 10), 'image' => $image,
         ] + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : []);
     }
 
@@ -171,6 +197,6 @@ class UsedController extends Base
         $r = DB::table('products as p')->join('product_variants as v', 'v.product_id', '=', 'p.id')->where('p.id', $id)->orderBy('v.id')
             ->first(['p.id', 'p.name_ar', 'p.used_ram', 'p.used_serials', 'p.created_at', 'v.id as variant_id', 'v.price', 'v.cost', 'v.stock_qty']);
 
-        return $this->row($r, $this->soldSerials([$id])[$id] ?? [], $this->seesCost($request));
+        return $this->row($r, $this->soldSerials([$id])[$id] ?? [], $this->seesCost($request), $this->images([$id])[$id] ?? null);
     }
 }

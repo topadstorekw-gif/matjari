@@ -78,6 +78,12 @@ class SystemposTest extends TestCase
         $this->assertSame(['SN222'], $list['Galaxy S21']['available']);
         $this->assertSame(['SN111'], $list['Galaxy S21']['sold']);
         $this->assertSame(2, $this->getJson(self::API.'/used')->json('summary.count'));
+        // صورة الجهاز: إضافة ثم حذف
+        $mid = DB::table('media')->insertGetId(['path' => 'uploads/media/x.webp', 'original_name' => 'x.webp', 'mime' => 'image/webp', 'size' => 1, 'created_at' => now()]);
+        $this->postJson(self::API.'/used/'.$d['id'], ['name' => 'Galaxy S21', 'cost' => 60, 'price' => 90, 'qty' => 1, 'serials' => "SN111\nSN222", 'media_id' => $mid])
+            ->assertOk()->assertJsonPath('device.image', '/uploads/media/x.webp');
+        $this->postJson(self::API.'/used/'.$d['id'], ['name' => 'Galaxy S21', 'cost' => 60, 'price' => 90, 'qty' => 1, 'serials' => "SN111\nSN222"])->assertJsonPath('device.image', '/uploads/media/x.webp');
+        $this->postJson(self::API.'/used/'.$d['id'], ['name' => 'Galaxy S21', 'cost' => 60, 'price' => 90, 'qty' => 1, 'serials' => "SN111\nSN222", 'remove_image' => true])->assertJsonPath('device.image', null);
         // تعديل الكمية والسعر، ثم الحذف
         $this->postJson(self::API.'/used/'.$d['id'], ['name' => 'Galaxy S21', 'cost' => 60, 'price' => 95, 'qty' => 0, 'serials' => "SN111\nSN222"])->assertOk()->assertJsonPath('device.stock', 0);
         $this->assertSame(1, collect($this->getJson(self::API.'/used?status=sold')->json('devices'))->count());

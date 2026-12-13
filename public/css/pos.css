@@ -820,3 +820,13 @@ html.pz-full { overflow: hidden; }
 .pz .ud-pr { margin: -4px 2px 8px; }
 .pz .grid.ud-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 699px) { .pz .ud-kpis .kpi { padding: 8px 10px; } .pz .ud-kpis .kpi b { font-size: 16px; } .pz .ud-kpis .kpi span { font-size: 11.5px; } }
+/* صورة الجهاز المستعمل: على الجوال صورة صغيرة بجانب البيانات، وعلى الكمبيوتر أعلى المربع */
+.pz .ud { flex-direction: row; align-items: stretch; gap: 10px; }
+.pz .ud-b { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.pz .ud-img { flex: none; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; color: var(--mut); }
+.pz .ud-img img { width: 100%; height: 100%; object-fit: contain; }
+@media (min-width: 700px) { .pz .ud { flex-direction: column; } .pz .ud-img { width: 100%; height: auto; aspect-ratio: 4 / 3; } }
+.pz .ud-pic { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.pz .ud-pic .img-pick { cursor: pointer; gap: 2px; align-content: center; }
+.pz .ud-pic .img-pick svg { width: 26px; height: 26px; }
+.pz .ud-pic .img-pick img { object-fit: contain; background: #fff; }

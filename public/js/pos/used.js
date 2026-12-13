@@ -31,10 +31,11 @@
       const sn = d.available.length ? d.available : d.serials;
       const profit = d.cost != null ? d.price - d.cost : null;
       return `<button class="ud ${d.stock <= 0 ? 'out' : ''}" data-id="${d.id}">
+        <span class="ud-img">${d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : ic}</span><span class="ud-b">
         <span class="ud-h"><b>${esc(d.name)}</b>${d.ram ? `<span class="ud-ram">${esc(d.ram)}</span>` : ''}</span>
         ${sn.length ? `<small class="ud-sn" dir="ltr">${esc(sn[0])}${sn.length > 1 ? ` <i>+${sn.length - 1}</i>` : ''}</small>` : '<small class="ud-sn muted">بدون سيريال</small>'}
         <span class="ud-f"><b>${money(d.price)}</b><span class="badge ${d.stock > 0 ? 'g' : 'r'}">${d.stock > 0 ? 'الكمية ' + int(d.stock) : 'مباع'}</span></span>
-        ${cost && d.cost != null ? `<small class="ud-c">الشراء ${money(d.cost)} · الربح <span class="${profit < 0 ? 'neg' : 'pos'}">${money(profit)}</span></small>` : ''}</button>`;
+        ${cost && d.cost != null ? `<small class="ud-c">الشراء ${money(d.cost)} · الربح <span class="${profit < 0 ? 'neg' : 'pos'}">${money(profit)}</span></small>` : ''}</span></button>`;
     };
     box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && edit) form(list.find(x => x.id == b.dataset.id)); });
     $('[data-st]', v).addEventListener('click', e => {
@@ -50,6 +51,8 @@
       const ram = d?.ram || '';
       const custom = ram && !RAMS.includes(ram);
       const s = sheet({ title: d ? 'تعديل الجهاز' : 'جهاز مستعمل جديد', body: `<form class="ud-form" novalidate>
+          <div class="ud-pic"><label class="img-pick" data-pic>${d?.image ? `<img src="${esc(d.image)}" alt="">` : `${ic}<span>صورة الجهاز</span>`}<input type="file" accept="image/*" hidden></label>
+            <span class="hint">صوّر الجهاز أو اختر صورة${d?.image ? '<br><button type="button" class="lnk" data-rmimg>حذف الصورة</button>' : ''}</span></div>
           ${fl('اسم الجهاز', `<input name="name" value="${esc(d?.name || '')}" placeholder="مثال: iPhone 13 Pro 256GB" autocomplete="off">`)}
           <div class="fl"><span>الرام</span><div class="chips ud-rams">${RAMS.map(r => `<button type="button" class="chip ${r === ram ? 'on' : ''}" data-r="${r}">${r}</button>`).join('')}
             <input name="ram" class="ud-rin" value="${esc(custom ? ram : '')}" placeholder="غير" dir="ltr" maxlength="20"></div></div>
@@ -62,7 +65,18 @@
         </form>`,
         foot: `${d ? '<button class="btn d o" data-del>حذف</button>' : ''}<button class="btn g" data-save>${d ? 'حفظ' : 'إضافة الجهاز'}</button>` });
       const f = $('form', s.el);
-      let r = ram;
+      let r = ram, mediaId = null, rmImg = false, up = null;
+      const pic = $('[data-pic]', f);
+      $('input[type=file]', pic).onchange = e => {
+        const file = e.target.files[0]; if (!file) return;
+        pic.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="" style="opacity:.5"><input type="file" accept="image/*" hidden>`;
+        $('input[type=file]', pic).onchange = e.target.onchange;
+        const fd = new FormData(); fd.append('file', file);
+        up = Api.post('/api/admin/media', fd).then(res => { mediaId = res.file.id; rmImg = false; $('img', pic).style.opacity = 1; })
+          .catch(er => { fail(er); pic.innerHTML = `${ic}<span>صورة الجهاز</span><input type="file" accept="image/*" hidden>`; $('input[type=file]', pic).onchange = e.target.onchange; })
+          .finally(() => { up = null; });
+      };
+      $('[data-rmimg]', f)?.addEventListener('click', e => { rmImg = true; mediaId = null; e.target.remove(); const ch = $('input[type=file]', pic).onchange; pic.innerHTML = `${ic}<span>صورة الجهاز</span><input type="file" accept="image/*" hidden>`; $('input[type=file]', pic).onchange = ch; });
       $$('[data-r]', f).forEach(b => b.onclick = () => { r = b.classList.contains('on') ? '' : b.dataset.r; $$('[data-r]', f).forEach(x => x.classList.toggle('on', x.dataset.r === r)); f.ram.value = ''; });
       f.ram.oninput = () => { r = f.ram.value.trim(); $$('[data-r]', f).forEach(x => x.classList.remove('on')); };
       const pr = () => { const c = parseFloat(f.cost.value), p = parseFloat(f.price.value); $('[data-pr]', f).innerHTML = isFinite(c) && isFinite(p) && cost ? `الربح: <b class="${p - c < 0 ? 'neg' : 'pos'}">${money(p - c)}</b>` : ''; };
@@ -73,7 +87,9 @@
       $('[data-scan]', f).onclick = () => P.scan({ title: 'مسح السيريال', onCode: c => { const l = lines(); if (!l.includes(c)) { f.serials.value = [...l, c].join('\n'); f.serials.oninput(); } return c; } });
       f.onsubmit = e => { e.preventDefault(); $('[data-save]', s.el).click(); };
       $('[data-save]', s.el).onclick = e => busy(e.currentTarget, async () => {
+        if (up) await up;   // انتظار رفع الصورة
         const body = { name: f.name.value.trim(), ram: r || '', cost: f.cost.value, price: f.price.value, qty: f.qty.value, serials: f.serials.value };
+        if (mediaId) body.media_id = mediaId; else if (rmImg) body.remove_image = true;
         try {
           const res = d ? await Api.post('used/' + d.id, body) : await Api.post('used', body);
           toast(res.message, 'ok'); s.close(); await load();
