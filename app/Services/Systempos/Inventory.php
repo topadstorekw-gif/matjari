@@ -21,6 +21,7 @@ class Inventory
         'count' => 'جرد',
         'opening' => 'جرد افتتاحي',
         'manual' => 'تعديل يدوي',
+        'deleted' => 'حذف منتج',
         'dashboard' => 'تعديل من لوحة التحكم',
         'app' => 'تعديل من تطبيق الإدارة',
         'new' => 'منتج جديد',
@@ -211,7 +212,7 @@ class Inventory
         return $prefix.'-'.str_pad((string) $id, 6, '0', STR_PAD_LEFT);
     }
 
-    private static function adminId(): ?int
+    public static function adminId(): ?int
     {
         try {
             return auth('admin')->id();

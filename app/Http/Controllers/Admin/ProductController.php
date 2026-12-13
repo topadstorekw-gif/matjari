@@ -441,6 +441,22 @@ class ProductController extends Controller
         if (! $ids) {
             return;
         }
+        // حركة المخزون: تُسجَّل «حذف منتج» بكميته، ويُحفظ الاسم في ملاحظة حركاته السابقة (تبقى بعد الحذف)
+        if (\App\Services\Systempos\Inventory::ready()) {
+            $names = DB::table('products')->whereIn('id', $ids)->pluck('name_ar', 'id');
+            $admin = \App\Services\Systempos\Inventory::adminId();
+            foreach ($names as $pid => $name) {
+                $hasName = \App\Support\Has::column('pos_stock_movements', 'product_name');
+                $hasName
+                    ? DB::table('pos_stock_movements')->where('product_id', $pid)->update(['product_name' => mb_substr((string) $name, 0, 255)])
+                    : DB::table('pos_stock_movements')->where('product_id', $pid)->whereNull('note')->update(['note' => mb_substr((string) $name, 0, 300)]);
+                foreach (DB::table('product_variants')->where('product_id', $pid)->where('stock_qty', '!=', 0)->get(['id', 'stock_qty', 'cost']) as $v) {
+                    DB::table('pos_stock_movements')->insert(['product_id' => null, 'variant_id' => null, 'type' => 'deleted', 'qty_change' => -(int) $v->stock_qty, 'qty_after' => 0,
+                        'unit_cost' => $v->cost, 'note' => mb_substr((string) $name, 0, 300), 'admin_id' => $admin, 'created_at' => now()]
+                        + ($hasName ? ['product_name' => mb_substr((string) $name, 0, 255)] : []));
+                }
+            }
+        }
         // الطلبات السابقة تحتفظ باسم المنتج وسعره، لذلك الحذف آمن
         DB::table('products')->whereIn('id', $ids)->delete();
         Cache::forget('sitemap.xml');

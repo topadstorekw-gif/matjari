@@ -770,3 +770,5 @@ html.pz-full { overflow: hidden; }
 @media (max-width: 640px) { .pz .rq-eq:not(.one) { grid-template-columns: 1fr; } .pz .rq-op { font-size: 20px; line-height: 1; } }
 .pz .grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 640px) { .pz .grid.g2 { grid-template-columns: 1fr; } }
 .pz .rep-tabs { flex-wrap: wrap; overflow: visible; }
+.pz .mv-tbl td { white-space: nowrap; } .pz .mv-tbl td a { color: inherit; text-decoration: none; font-weight: 700; } .pz .mv-tbl td a:hover { text-decoration: underline; }
+.pz .mv-tbl td.pos-plus { color: var(--g); font-weight: 800; } .pz .mv-tbl td.neg { color: var(--r); font-weight: 800; }

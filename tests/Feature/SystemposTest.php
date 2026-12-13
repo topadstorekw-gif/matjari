@@ -32,6 +32,29 @@ class SystemposTest extends TestCase
             ->assertCreated()->json('product');
     }
 
+    public function test_movements_table_party_ref_type_groups_and_deleted_product(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product(['name_ar' => 'سماعة للحذف']);
+        $vid = DB::table('product_variants')->where('product_id', $p['id'])->value('id');
+        $sup = $this->postJson(self::API.'/suppliers', ['name' => 'مورد التجربة'])->json('supplier.id');
+        $this->postJson(self::API.'/purchases', ['supplier_id' => $sup, 'receive' => true, 'items' => [['variant_id' => $vid, 'qty' => 2, 'unit_cost' => 4]]]);
+        $m = collect($this->getJson(self::API.'/movements?type=purchase,purchase_cancel')->assertOk()->json('movements'));
+        if ($m->isNotEmpty()) {
+            $this->assertSame('مورد التجربة', $m[0]['party']);
+            $this->assertNotNull($m[0]['ref']);
+        }
+        $this->deleteJson('/api/admin/products/'.$p['id'])->assertOk();
+        $d = collect($this->getJson(self::API.'/movements?type=deleted')->assertOk()->json('movements'));
+        $this->assertCount(1, $d);
+        $this->assertSame('سماعة للحذف', $d[0]['product']);
+        $this->assertSame(0, $d[0]['after']);
+        $this->assertLessThan(0, $d[0]['change']);
+        // الحركات القديمة تحتفظ باسم المنتج بعد حذفه
+        $all = collect($this->getJson(self::API.'/movements')->json('movements'));
+        $this->assertTrue($all->every(fn ($x) => $x['product'] === 'سماعة للحذف'));
+    }
+
     public function test_old_page_redirects_to_dashboard_and_api_needs_admin(): void
     {
         $this->get('/systempos')->assertRedirect('/dashboard#pos/sell');

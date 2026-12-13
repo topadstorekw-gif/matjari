@@ -144,13 +144,20 @@
     await load();
   }
 
+  // ===== حركة المخزون (نفس جدول صفحة حركة المخزون) =====
+  async function Moves(body, alive) {
+    body.innerHTML = '';
+    await P.moveTable(body, alive, () => S.range);
+  }
+
   // ===== صفحة «تقارير الشركة» =====
   const TABS = [
+    ['capital', 'رأس المال', Capital, false],
     ['profit', 'الأرباح', Profit, true],
     ['products', 'حسب المنتج', Products, true],
     ['invoices', 'حسب الفاتورة', Invoices, true],
     ['due', 'المستحقات', Dues, false],
-    ['capital', 'رأس المال', Capital, false],
+    ['moves', 'حركة المخزون', Moves, true],
   ];
   async function Reports(v, id, _, alive) {
     setTitle('تقارير الشركة');

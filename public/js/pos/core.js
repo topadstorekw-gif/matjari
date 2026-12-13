@@ -820,29 +820,44 @@
     }));
   }
 
-  // ===== حركة المخزون =====
-  async function Movements(v, _, __, alive) {
-    setTitle('حركة المخزون');
-    v.innerHTML = `<div class="row" style="margin-bottom:10px"><label class="fl" style="flex:1"><span>من</span><input type="date" data-from></label><label class="fl" style="flex:1"><span>إلى</span><input type="date" data-to></label></div>
-      <div class="chips" data-types></div><div data-list>${skeleton(6)}</div>`;
+  // ===== حركة المخزون: جدول (النوع، المنتج، التغيير، الكمية الجديدة، التاريخ، المرجع، العميل/المورد) =====
+  const MV_GROUPS = [['', 'الكل'], ['purchase,purchase_cancel', 'شراء'], ['pos_sale,pos_void,pos_return,damaged,online_order,order_change', 'بيع'],
+    ['manual,dashboard,app,new,opening,count', 'إدخال يدوي'], ['deleted', 'حذف']];
+  const MV_SHORT = { purchase: 'شراء', purchase_cancel: 'إلغاء شراء', pos_sale: 'بيع', online_order: 'بيع أونلاين', pos_void: 'إلغاء بيع', pos_return: 'مرتجع', damaged: 'تالف',
+    order_change: 'تعديل طلب', manual: 'إدخال يدوي', dashboard: 'إدخال يدوي', app: 'إدخال يدوي', new: 'منتج جديد', opening: 'إدخال يدوي', count: 'جرد', deleted: 'حذف منتج', reserve: 'حجز', unreserve: 'إلغاء حجز' };
+  const mvRef = m => !m.ref ? '—' : m.ref_type === 'sale' ? `<a href="#pos/sale/${m.ref_id}">${esc(m.ref)}</a>` : m.ref_type === 'purchase' ? `<a href="#pos/purchase/${m.ref_id}">${esc(m.ref)}</a>`
+    : m.ref_type === 'order' ? `<a href="/dashboard#orders/${m.ref_id}" target="_blank">${esc(m.ref)}</a>` : esc(m.ref);
+  const mvDt = s => { const d = new Date(/T|Z/.test(s) ? s : String(s).replace(' ', 'T') + 'Z'); if (isNaN(d)) return esc(s);
+    const f = d.toLocaleString('en-GB', { timeZone: 'Asia/Kuwait', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); return f.replace(',', ''); };
+  const mvTr = m => `<tr><td>${esc(MV_SHORT[m.type] || m.type_label)}</td>
+    <td>${m.product_id ? `<a href="#pos/product/${m.product_id}">${esc(m.product)}</a>` : `<span class="muted">${esc(m.product || 'منتج محذوف')}</span>`}</td>
+    <td dir="ltr" class="${m.change > 0 ? 'pos-plus' : 'neg'}">${m.change > 0 ? '+' : ''}${int(m.change)}</td><td dir="ltr">${int(m.after)}</td>
+    <td dir="ltr">${mvDt(m.at)}</td><td dir="ltr">${mvRef(m)}</td><td>${esc(m.party || '—')}</td></tr>`;
+  // يُستخدم في صفحة «حركة المخزون» وفي «تقارير الشركة»
+  async function moveTable(v, alive, range) {
     let type = '', page = 1;
+    v.insertAdjacentHTML('beforeend', `<div class="chips" data-types>${MV_GROUPS.map(([k, l]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div><div data-list>${skeleton(6)}</div>`);
     const list = $('[data-list]', v);
     async function load(more) {
-      if (!more) page = 1;
-      const d = await Api.get('movements?' + qs({ type, page, from: $('[data-from]', v).value, to: $('[data-to]', v).value }));
+      if (!more) { page = 1; list.innerHTML = skeleton(6); }
+      const [from, to] = range();
+      const d = await Api.get('movements?' + qs({ type, page, from, to }));
       if (!alive()) return;
-      if (!$('[data-types]', v).children.length) {
-        $('[data-types]', v).innerHTML = `<button class="chip on" data-t="">الكل</button>` + d.types.map(t => `<button class="chip" data-t="${t.id}">${t.label}</button>`).join('');
-        $$('[data-t]', v).forEach(c => c.onclick = () => { $$('[data-t]', v).forEach(x => x.classList.toggle('on', x === c)); type = c.dataset.t; load().catch(fail); });
-      }
-      const html = d.movements.map(moveRow).join('');
-      if (!more) list.innerHTML = d.movements.length ? `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} حركة</div><div class="list">${html}</div>` : emptyState('لا توجد حركات.', I.move);
-      else $('.list', list).insertAdjacentHTML('beforeend', html);
+      const html = d.movements.map(mvTr).join('');
+      if (!more) list.innerHTML = d.movements.length ? `<div class="muted small" style="margin:0 4px 8px">${int(d.total)} حركة</div><div class="tbl-wrap"><table class="tbl mv-tbl"><thead><tr><th>النوع</th><th>المنتج</th><th>تغيير الكمية</th><th>الكمية الجديدة</th><th>التاريخ</th><th>الرقم المرجعي</th><th>العميل / المورد</th></tr></thead><tbody>${html}</tbody></table></div>` : emptyState('لا توجد حركات.', I.move);
+      else $('tbody', list).insertAdjacentHTML('beforeend', html);
       $('.more', list)?.remove();
       if (d.page < d.pages) { list.insertAdjacentHTML('beforeend', '<button class="btn o more">تحميل المزيد</button>'); $('.more', list).onclick = e => busy(e.target, () => { page++; return load(true); }); }
     }
-    $('[data-from]', v).onchange = $('[data-to]', v).onchange = () => load().catch(fail);
+    $$('[data-t]', v).forEach(c => c.onclick = () => { $$('[data-t]', v).forEach(x => x.classList.toggle('on', x === c)); type = c.dataset.t; load().catch(fail); });
     await load();
+    return () => load().catch(fail);
+  }
+  async function Movements(v, _, __, alive) {
+    setTitle('حركة المخزون');
+    v.innerHTML = `<div class="row" style="margin-bottom:10px"><label class="fl" style="flex:1"><span>من</span><input type="date" data-from></label><label class="fl" style="flex:1"><span>إلى</span><input type="date" data-to></label></div>`;
+    const reload = await moveTable(v, alive, () => [$('[data-from]', v).value, $('[data-to]', v).value]);
+    $('[data-from]', v).onchange = $('[data-to]', v).onchange = reload;
   }
 
   // ===== ملصقات الباركود =====
@@ -893,7 +908,7 @@
 
   // ===== واجهة للملفات الإضافية (pos-money.js, pos-sell.js, pos-more.js) =====
   window.POS = {
-    $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, CC, splitPhone, phoneField, phoneValue,
+    moveTable, $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, CC, splitPhone, phoneField, phoneValue,
     emptyState, skeleton, NAV, go, route, current, setTitle, topBtn, scan, lookup, productRow, moveRow, pickProduct, productForm, openProduct, stockForm, roleName, buildNav, qtyPill, start,
     view(name, fn, o = {}) { VIEWS[name] = fn; if (o.detail) DETAIL.push(name); if (o.top) TOP[name] = o.top; if (o.full) FULL.add(name); },
     nav(items, after) {
