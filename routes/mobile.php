@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('info', [AuthController::class, 'info'])->middleware('throttle:60,1,mobinfo');
 
+// الرفع التلقائي: GitHub Actions يستدعيها بعد رفع الملفات بـ FTP (برأس X-Deploy-Token) لتشغيل «تحديث الآن»
+Route::post('deploy/finish', [\App\Http\Controllers\DeployController::class, 'finish'])->middleware('throttle:10,1,deploy');
+
 Route::prefix('auth')->middleware('throttle:admin-auth')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
     Route::post('verify', [AuthController::class, 'verify']);

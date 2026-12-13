@@ -100,6 +100,10 @@ Route::get('bio', [\App\Http\Controllers\Admin\BioController::class, 'show']);
 Route::put('bio', [\App\Http\Controllers\Admin\BioController::class, 'update'])->middleware('admin.role:owner,manager');
 Route::post('bio/preview', [\App\Http\Controllers\Admin\BioController::class, 'preview'])->middleware('throttle:120,1,bio');
 Route::get('changelog', [\App\Http\Controllers\Admin\ChangelogController::class, 'index']);
+Route::middleware('admin.role:owner')->group(function () {
+    Route::get('deploy', [\App\Http\Controllers\DeployController::class, 'show']);
+    Route::post('deploy/token', [\App\Http\Controllers\DeployController::class, 'token']);
+});
 Route::get('payments', [AdminPayments::class, 'show']);
 Route::put('payments', [AdminPayments::class, 'update'])->middleware('admin.role:owner,manager');
 Route::get('settings', [AdminSettings::class, 'show']);
