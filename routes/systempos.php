@@ -74,6 +74,10 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::delete('purchases/{id}', [Purchases::class, 'destroy'])->whereNumber('id');
         Route::post('purchases/{id}/purge', [Purchases::class, 'purge'])->whereNumber('id')->middleware('admin.role:owner');
         Route::post('purchases/bulk-delete', [Purchases::class, 'bulkDestroy'])->middleware('admin.role:owner');
+        // مرفقات فاتورة الشراء (صورة/PDF فاتورة المورد)
+        Route::post('purchases/files', [\App\Http\Controllers\Systempos\PurchaseFileController::class, 'upload'])->middleware('throttle:60,1,posfiles');
+        Route::get('purchases/files/{file}', [\App\Http\Controllers\Systempos\PurchaseFileController::class, 'show'])->where('file', '[a-f0-9]{32}\.[a-z]{3,4}');
+        Route::post('purchases/{id}/files', [\App\Http\Controllers\Systempos\PurchaseFileController::class, 'attach'])->whereNumber('id');
         // المرحلة 5: أمر الشراء للمورد، شبكة المقاسات
         Route::post('purchases/{id}/order', [Purchases::class, 'order'])->whereNumber('id');
         Route::get('purchases/{id}/pdf', [Purchases::class, 'pdf'])->whereNumber('id');

@@ -230,6 +230,7 @@ class PurchaseController extends Base
         if (! in_array($p->status, ['draft', 'cancelled'], true)) {
             throw ValidationException::withMessages(['purchase' => $p->status === 'ordered' ? 'أمر الشراء أُرسل للمورد. استخدم «إلغاء».' : 'الفاتورة المستلمة لا تُحذف. استخدم «إلغاء الفاتورة».']);
         }
+        PurchaseFileController::removeAll($p);
         DB::table('pos_purchases')->where('id', $id)->delete();
         $this->audit($request, 'purchase.delete', 'purchase', $id);
 
@@ -306,6 +307,7 @@ class PurchaseController extends Base
             if (\App\Support\Has::table('pos_serials')) {
                 DB::table('pos_serials')->where('purchase_id', $id)->where('status', 'in_stock')->delete();
             }
+            PurchaseFileController::removeAll($p);
             DB::table('pos_purchases')->where('id', $id)->delete();
 
             return $num;
@@ -498,6 +500,7 @@ class PurchaseController extends Base
 
         return $this->summary($p, (int) $items->sum('qty'), $paid) + [
             'notes' => $p->notes, 'created_by' => $p->created_by_name, 'supplier_phone' => $sup->phone ?? null,
+            'attachments' => PurchaseFileController::present($p),
             'share_url' => $p->share_key ? url('/po/'.$p->share_key) : null,
             'extras' => json_decode($p->extras ?? '[]', true) ?: [],
             'items' => $items->map(fn ($i) => [

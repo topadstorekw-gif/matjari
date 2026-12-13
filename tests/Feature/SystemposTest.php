@@ -153,6 +153,30 @@ class SystemposTest extends TestCase
         $this->assertEquals(4.0, (float) $v->cost);
     }
 
+    public function test_purchase_attachments_upload_view_remove_and_purge(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();
+        $pu = $this->postJson(self::API.'/purchases', ['items' => [['product_id' => $p['id'], 'qty' => 1, 'unit_cost' => 4]]])->assertCreated()->json('purchase');
+        $this->assertSame([], $pu['attachments']);
+        $this->post(self::API.'/purchases/files', ['file' => \Illuminate\Http\UploadedFile::fake()->create('x.exe', 10)], ['Accept' => 'application/json'])->assertStatus(422);
+        $a = $this->post(self::API.'/purchases/files', ['file' => \Illuminate\Http\UploadedFile::fake()->create('فاتورة.pdf', 20, 'application/pdf')], ['Accept' => 'application/json'])->assertCreated()->json('file');
+        $b = $this->post(self::API.'/purchases/files', ['file' => \Illuminate\Http\UploadedFile::fake()->create('صورة.jpg', 20, 'image/jpeg')], ['Accept' => 'application/json'])->assertCreated()->json('file');
+        $this->assertSame('pdf', $a['type']);
+        $this->assertSame('image', $b['type']);
+        $this->postJson(self::API."/purchases/{$pu['id']}/files", ['attachments' => [$a, $b]])->assertOk()->assertJsonCount(2, 'attachments');
+        $this->getJson(self::API."/purchases/{$pu['id']}")->assertJsonPath('purchase.attachments.0.name', 'فاتورة.pdf');
+        $this->get(self::API.'/purchases/files/'.$a['file'])->assertOk();
+        $this->get(self::API.'/purchases/files/../../.env')->assertNotFound();
+        // حذف مرفق من القائمة يحذف ملفه
+        $this->postJson(self::API."/purchases/{$pu['id']}/files", ['attachments' => [$b]])->assertOk()->assertJsonCount(1, 'attachments');
+        $this->assertFileDoesNotExist(storage_path('app/purchase-files/'.$a['file']));
+        $this->assertFileExists(storage_path('app/purchase-files/'.$b['file']));
+        // حذف الفاتورة يحذف ملفاتها
+        $this->deleteJson(self::API."/purchases/{$pu['id']}")->assertOk();
+        $this->assertFileDoesNotExist(storage_path('app/purchase-files/'.$b['file']));
+    }
+
     public function test_purge_purchase_even_with_payments_owner_only(): void
     {
         $this->actingAs($this->admin(), 'admin');

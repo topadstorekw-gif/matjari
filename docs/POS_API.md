@@ -266,3 +266,8 @@
 المرتجع: بنسبة سعر الصنف بعد الخصم، يُخصم أولاً من الآجل، السليم يرجع للمخزون (`pos_return`) والتالف يُسجَّل (`damaged`). بعد `returns.days` يحتاج مشرف.
 
 - `GET reports/product-sales?product_id=&from=&to=` — كل مبيعات منتج (المحل + الأونلاين). `customers` فيه `no_customer_due`.
+
+## مرفقات فاتورة الشراء
+- `POST purchases/files` (multipart file: jpg/png/webp/heic/pdf ≤10MB) → `{file:{file,name,type}}`
+- `GET purchases/files/{file}` — عرض الملف (للمدير)
+- `POST purchases/{id}/files {attachments:[{file,name}]}` — قائمة المرفقات كاملة (حتى 10)؛ `purchase.attachments` في GET purchases/{id}

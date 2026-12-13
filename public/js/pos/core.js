@@ -595,6 +595,7 @@
           ${p.discount ? `<div><span>خصم</span><b>− ${money(p.discount)}</b></div>` : ''}
           <div class="big"><span>الإجمالي</span><b>${kwd(p.total)}</b></div>
           ${p.status === 'received' && p.supplier_id ? `<div><span>مدفوع على الفاتورة</span><b>${money(p.paid_linked)}</b></div>` : ''}</div></div>
+      <div class="card"><h3>📎 فاتورة المورد <small class="muted">صورة أو PDF للرجوع لها</small></h3><div data-files></div></div>
       ${p.payments.length ? `<div class="card"><h3>الدفعات</h3>${p.payments.map(x => `<div class="row small" style="padding:6px 0"><span>${dOnly(x.paid_on)} · ${esc(x.method_label)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="sp"></span><b>${money(x.amount)}</b></div>`).join('')}</div>` : ''}
       <div class="row" style="margin-top:14px">
         ${p.status === 'draft' ? `<button class="btn g" data-act="receive">✓ استلام البضاعة</button><button class="btn" data-act="order">📦 أمر شراء للمورد</button><button class="btn o" data-go="purchase/${p.id}/edit">${I.edit} تعديل</button><button class="btn d" data-act="delete">حذف</button>` : ''}
@@ -603,6 +604,9 @@
         ${p.status === 'received' ? `<button class="btn o" data-act="labels">${I.print} ملصقات للبضاعة</button><button class="btn d" data-act="cancel">إلغاء الفاتورة</button>` : ''}
         ${p.status !== 'draft' && S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-act="purge">🗑 حذف نهائي</button>' : ''}
       </div>`;
+    attachBox($('[data-files]', v), [...(p.attachments || [])], async files => {
+      try { const r = await Api.post(`purchases/${p.id}/files`, { attachments: files }); toast(r.message, 'ok'); } catch (er) { fail(er); }
+    });
     $('[data-act="receive"]', v)?.addEventListener('click', () => receiveForm(p));
     $('[data-act="delete"]', v)?.addEventListener('click', async () => {
       if (!await confirmBox('حذف هذه المسودة نهائياً؟', 'حذف', true)) return;
@@ -668,6 +672,32 @@
     });
   }
 
+  // ===== مرفقات فاتورة الشراء (صورة / PDF فاتورة المورد) =====
+  // box: عنصر تُرسم فيه القائمة، files: [{file, name, type}]، onChange(files) بعد كل إضافة/حذف
+  function attachBox(box, files, onChange) {
+    const url = f => BASE + 'purchases/files/' + f.file;
+    const draw = () => {
+      box.innerHTML = `<div class="po-files">${files.map((f, n) => `<div class="po-file"><a href="${url(f)}" target="_blank" rel="noopener" title="${esc(f.name)}">${f.type === 'pdf' ? '<span class="po-pdf">PDF</span>' : `<img src="${url(f)}" alt="" loading="lazy">`}<small>${esc(f.name)}</small></a>
+          <button type="button" class="ib po-frm" data-frm="${n}" aria-label="حذف">${I.x}</button></div>`).join('')}
+        <label class="po-fadd"><input type="file" accept="image/*,application/pdf" multiple hidden><span>📎</span><b>${files.length ? 'إرفاق ملف آخر' : 'إرفاق فاتورة المورد'}</b><small>صورة أو PDF</small></label></div>`;
+      $$('[data-frm]', box).forEach(b => b.onclick = async () => {
+        if (!await confirmBox('حذف هذا المرفق؟', 'حذف', true)) return;
+        files.splice(+b.dataset.frm, 1); draw(); onChange(files);
+      });
+      $('input[type=file]', box).onchange = async e => {
+        const picked = [...e.target.files];
+        if (files.length + picked.length > 10) return toast('الحد 10 ملفات لكل فاتورة', 'err');
+        const lbl = $('.po-fadd b', box); lbl.textContent = 'جارٍ الرفع…';
+        for (const f of picked) {
+          const fd = new FormData(); fd.append('file', f);
+          try { const r = await Api.post('purchases/files', fd); files.push(r.file); } catch (er) { fail(er); }
+        }
+        draw(); onChange(files);
+      };
+    };
+    draw();
+  }
+
   // محرر فاتورة الشراء (جديدة أو مسودة) — بطاقات منتجات بالصور + بحث مباشر + ملخص جانبي
   const thumb = (img, name) => `<span class="po-th">${img ? `<img src="/${esc(img)}" alt="" loading="lazy">` : `<b>${esc((name || '؟').trim().charAt(0))}</b>`}</span>`;
   async function purchaseEditor(v, p, alive) {
@@ -703,6 +733,7 @@
             <div class="f2">${fl('رقم فاتورة المورد', `<input name="supplier_ref" maxlength="60" value="${esc(st.supplier_ref)}" placeholder="اختياري">`)}${fl('تاريخ الشراء', `<input name="purchase_date" type="date" value="${esc(st.purchase_date)}">`)}</div>
             ${fl('موعد السداد (اختياري)', `<input name="due_date" type="date" value="${esc(st.due_date)}">`, 'يظهر في «ديون الموردين» وينبهك عند التأخر')}
           </form>
+          <div class="card"><h3>📎 فاتورة المورد <small class="muted">ارفقها للرجوع لها</small></h3><div data-files></div></div>
           <div class="card"><h3>مصاريف وخصم <span class="sp"></span><button type="button" class="btn o sm" data-extra>${I.plus} شحن / جمارك</button></h3>
             <div data-extras class="f"></div>
             <p class="hint" style="margin:6px 0 10px">المصاريف والخصم توزَّع على تكلفة القطع حسب قيمتها.</p>
@@ -713,6 +744,8 @@
         </aside>
       </div>
       <div class="po-bar"><span><small>الإجمالي</small><b data-btot>0.000</b></span><button class="btn o" data-save="draft">مسودة</button><button class="btn g" data-save="receive">✓ حفظ واستلام</button></div>`;
+    const files = [...(p?.attachments || [])], files0 = JSON.stringify(files);
+    attachBox($('[data-files]', v), files, () => {});
     const head = $('[data-head]', v);
     const fillSup = () => { head.supplier_id.innerHTML = '<option value="">بدون مورد</option>' + suppliers.map(x => `<option value="${x.id}" ${String(x.id) === String(st.supplier_id) ? 'selected' : ''}>${esc(x.name)}</option>`).join(''); };
     fillSup();
@@ -822,6 +855,7 @@
       if (body.receive && !await confirmBox(`استلام البضاعة سيضيف ${int(st.items.reduce((s, i) => s + (+i.qty || 0), 0))} قطعة للمخزون. متأكد؟`, 'استلام')) return;
       try {
         const r = await Api.post(p ? 'purchases/' + p.id : 'purchases', body);
+        if (JSON.stringify(files) !== files0) await Api.post(`purchases/${r.purchase.id}/files`, { attachments: files }).catch(fail);
         toast(r.message, 'ok');
         history.replaceState(null, '', '#pos/purchase/' + r.purchase.id); route();
       } catch (e) { fieldErrors(head, e); }

@@ -772,3 +772,16 @@ html.pz-full { overflow: hidden; }
 .pz .rep-tabs { flex-wrap: wrap; overflow: visible; }
 .pz .mv-tbl td { white-space: nowrap; } .pz .mv-tbl td a { color: inherit; text-decoration: none; font-weight: 700; } .pz .mv-tbl td a:hover { text-decoration: underline; }
 .pz .mv-tbl td.pos-plus { color: var(--g); font-weight: 800; } .pz .mv-tbl td.neg { color: var(--r); font-weight: 800; }
+
+/* مرفقات فاتورة الشراء */
+.pz .po-files { display: flex; flex-wrap: wrap; gap: 10px; }
+.pz .po-file { position: relative; width: 104px; }
+.pz .po-file a { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.pz .po-file img, .pz .po-pdf { width: 104px; height: 104px; border-radius: 10px; border: 1px solid var(--line); object-fit: cover; background: #fff; }
+.pz .po-pdf { display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #c0392b; background: #fdecea; }
+.pz .po-file small { font-size: 11px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz .po-frm { position: absolute; top: 4px; inset-inline-start: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; }
+.pz .po-frm svg { width: 14px; height: 14px; }
+.pz .po-fadd { width: 104px; height: 104px; border: 2px dashed var(--line); border-radius: 10px; display: grid; place-items: center; align-content: center; gap: 2px; cursor: pointer; text-align: center; padding: 6px; }
+.pz .po-fadd span { font-size: 22px; } .pz .po-fadd b { font-size: 12px; } .pz .po-fadd small { font-size: 11px; color: var(--mut); }
+.pz .po-fadd:hover { border-color: var(--acc, #febd69); }
