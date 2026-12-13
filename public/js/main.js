@@ -222,7 +222,8 @@ function initPhoneField(wrap) {
     btn.querySelector('.cc-dial').textContent = '+' + c.dial;
     btn.setAttribute('aria-label', `رمز الدولة: ${c.name} +${c.dial}`);
     input.placeholder = c.ph;
-    input.maxLength = c.len + 1; // +1 للسماح بكتابة صفر في البداية ثم حذفه
+    // بدون حد صغير: المتصفح كان يقص الرقم الملصوق/المقترح قبل تنظيفه
+    input.maxLength = 20;
     input.value = input.value.slice(0, c.len);
     wrap.dataset.country = c.code;
     list.querySelectorAll('li').forEach(li => li.setAttribute('aria-selected', li.dataset.code === c.code));
@@ -252,9 +253,19 @@ function initPhoneField(wrap) {
   });
   document.addEventListener('click', e => { if (!cc.contains(e.target)) toggle(false); });
 
-  // أرقام فقط، وحذف الصفر في البداية (مثل 05xxxxxxxx)
+  // أرقام فقط، وحذف الصفر/رمز الدولة في البداية (مثل 05xxxxxxxx أو +965xxxxxxxx).
+  // لا نقص الرقم بصمت: كان «5» مكتوب + رقم مقترح من لوحة المفاتيح = 9 أرقام فيُقص آخر رقم ويُحفظ رقم شخص آخر.
+  let prev = input.value;
   input.addEventListener('input', () => {
-    input.value = input.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, current.len);
+    const len = current.len, dial = String(current.dial);
+    let d = input.value.replace(/\D/g, '').replace(/^00/, '');
+    if (d.length > len && d.startsWith(dial)) d = d.slice(dial.length);
+    d = d.replace(/^0+/, '');
+    if (d.length > len) {
+      // لصق أو اقتراح (أكثر من رقم دفعة واحدة): الرقم الكامل في آخره؛ كتابة رقم زائد واحد: تُتجاهل
+      d = d.length - prev.length > 1 ? d.slice(-len) : prev;
+    }
+    input.value = prev = d;
   });
 
   wrap.isValid = () => current.pattern.test(input.value);
