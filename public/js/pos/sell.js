@@ -366,17 +366,23 @@
       ${fl('اسم العميل', '<input name="nm" maxlength="150" placeholder="اختياري">')}
       ${fl('عنوان التوصيل', '<textarea name="ad" rows="2" maxlength="500" placeholder="اختياري — المنطقة، القطعة، الشارع، المنزل"></textarea>', 'يظهر في الفاتورة')}
       <button type="button" class="btn" data-new>＋ إضافة العميل</button></div>`;
-    let seq = 0, list = [];
-    const look = debounce(async () => {
+    // listFor = النص الذي جُلبت له النتائج الحالية (حتى لا نختار من نتائج قديمة لرقم ناقص)
+    let seq = 0, list = [], listFor = null;
+    // العميل الذي رقمه يطابق الرقم المكتوب بالكامل (وليس رقماً مشابهاً فيه نفس الأرقام)
+    const exactOf = d => d.length >= minLen() ? list.find(c => c.phone === fullPhone(d)) : null;
+    const run = async () => {
       const v = q.value.trim(), d = v.replace(/\D/g, ''), my = ++seq;
-      if (v.length < 2 && d.length < 3) { res.innerHTML = '<p class="cs-tip">ابدأ بكتابة رقم الجوال — النتائج تظهر مباشرة</p>'; return; }
+      if (v.length < 2 && d.length < 3) { list = []; listFor = v; res.innerHTML = '<p class="cs-tip">ابدأ بكتابة رقم الجوال — النتائج تظهر مباشرة</p>'; return; }
       res.innerHTML = '<p class="cs-tip">جاري البحث…</p>';
       try {
         const r = await Api.get('customers?' + qs({ q: /^\+?[\d\s]+$/.test(v) ? d : v }));
         if (my !== seq) return;
-        list = r.customers.slice(0, 8);
-        const exact = d.length >= minLen() && list.some(c => c.phone === fullPhone(d) || c.phone.endsWith(d));
-        res.innerHTML = (list.length ? `<div class="cs-list">${list.map(row).join('')}</div>` : '')
+        list = r.customers.slice(0, 8); listFor = v;
+        const ex = exactOf(d), exact = !!ex;
+        // المطابق تماماً أولاً، والباقي «رقم مشابه» حتى لا يُختار بالغلط
+        if (ex) list = [ex, ...list.filter(c => c !== ex)];
+        const similar = d.length >= minLen() ? list.filter(c => c !== ex) : [];
+        res.innerHTML = (list.length ? `<div class="cs-list">${list.map(c => similar.includes(c) ? row(c).replace('<span class="cs-pick">', '<span class="badge r">رقم مختلف</span><span class="cs-pick">') : row(c)).join('')}</div>` : '')
           + (d.length >= minLen() && !exact ? addForm(d)
             : !list.length ? `<p class="cs-tip">لا يوجد عميل — ${d.length ? `أكمل رقم الجوال (${minLen()} أرقام) لإضافته` : 'ابحث برقم الجوال لإضافة عميل جديد'}</p>` : '');
         $$('.cs-row', res).forEach(b => b.onclick = () => done(list.find(c => c.id === +b.dataset.id)));
@@ -392,14 +398,20 @@
           });
         }
       } catch (e) { if (my === seq) res.innerHTML = ''; }
-    }, 250);
+    };
+    const look = debounce(run, 250);
     q.oninput = look;
     ccSel.onchange = () => { T.prefs.cc = ccSel.value; savePrefs(); look(); q.focus(); };
     q.onkeydown = e => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      if (list.length === 1) return done(list[0]);
-      const nm = $('[name=nm]', res); if (nm) nm.focus();
+      // Enter يختار فقط العميل الذي رقمه يطابق الرقم المكتوب بالكامل — بعد تحديث النتائج إن كانت لرقم ناقص
+      (async () => {
+        if (listFor !== q.value.trim()) await run();
+        const hit = exactOf(q.value.replace(/\D/g, ''));
+        if (hit) return done(hit);
+        const nm = $('[name=nm]', res); if (nm) nm.focus();
+      })();
     };
     if (q.value) look();
     setTimeout(() => q.focus(), 50);
