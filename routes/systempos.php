@@ -153,6 +153,7 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
         Route::get('reports/product-sales', [Reports::class, 'productSales']);
         Route::get('reports/control', [Reports::class, 'control']);
         Route::get('reports/capital', [Reports::class, 'capital']);
+        Route::get('reports/capital-products', [Reports::class, 'capitalProducts']);
         Route::get('reports/expenses-export', [Reports::class, 'expensesExport']);
 
         Route::get('settings', [PosSettings::class, 'show']);

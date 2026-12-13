@@ -5,7 +5,7 @@
   // الربح بعد التوصيل = ربح المنتجات + (رسوم التوصيل − أجرة المندوب) — نفس الرقم في كل الصفحات
   const opOf = x => x.gross_profit + (x.delivery?.net || 0);
   const P = window.POS;
-  const { $, $$, esc, money, int, dt, dOnly, today, Api, qs, S, fail, busy, emptyState, skeleton, go, setTitle } = P;
+  const { $, $$, esc, money, int, dt, dOnly, today, Api, qs, S, fail, busy, emptyState, skeleton, go, setTitle, I, debounce } = P;
   const pct = P.pct;
   const ic = P.icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>');
   const thumb = r => r.image ? `<img src="/${esc(r.image)}" alt="" loading="lazy">` : `<span>${esc((r.name || '؟').trim().charAt(0))}</span>`;
@@ -103,11 +103,35 @@
 
   // ===== رأس المال (الآن): البضاعة الموجودة بسعر التكلفة =====
   async function Capital(body, alive) {
-    const c = await Api.get('reports/capital');
+    const [c, d] = await Promise.all([Api.get('reports/capital'), Api.get('reports/capital-products')]);
     if (!alive()) return;
     const inv = c.inventory;
+    let kind = 'all', q = '';
     body.innerHTML = `<div class="rq-eq one"><div class="rq-box cap"><span>رأس المال</span><b>${money(c.equity.capital ?? inv.cost_value)}</b><small>البضاعة الموجودة بسعر التكلفة · ${int(inv.units)} قطعة (${int(inv.items)} صنف)</small></div></div>
-      ${inv.missing_cost ? `<div class="banner warn" style="margin:10px 0 0">${int(inv.missing_cost)} منتج بدون سعر تكلفة — رأس المال أقل من الحقيقة. أضف التكلفة من صفحة المنتجات.</div>` : ''}`;
+      ${d.missing_cost ? `<div class="banner warn" style="margin:10px 0 0">${int(d.missing_cost)} منتج بدون سعر تكلفة — رأس المال أقل من الحقيقة. أضف التكلفة من صفحة المنتجات.</div>` : ''}
+      <div class="sec-t" style="margin-top:16px">رأس المال حسب المنتج</div>
+      <div class="cpx-tools"><label class="search">${I.search}<input type="search" placeholder="ابحث باسم المنتج" data-cq></label>
+        <div class="chips cpx-chips"><button class="chip on" data-k="all">الكل</button><button class="chip" data-k="new">المنتجات</button><button class="chip" data-k="used">الأجهزة المستعملة</button></div></div>
+      <div class="cpx-head" aria-hidden="true"><span>المنتج</span><span>الكمية</span><span>سعر الشراء</span><span>رأس المال</span></div>
+      <div class="cpx-list" data-cl></div><div class="cpx-total" data-ct></div>`;
+    const list = $('[data-cl]', body), tot = $('[data-ct]', body);
+    function render() {
+      const t = q.toLowerCase();
+      const rows = d.items.filter(x => (kind === 'all' || (kind === 'used') === x.used) && (!t || (x.name + ' ' + (x.variant || '')).toLowerCase().includes(t)));
+      list.innerHTML = rows.length ? rows.map(x => `<div class="cpx-row${x.cost == null ? ' nc' : ''}">
+          <span class="cpx-p"><span class="rp-th">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : esc((x.name || '؟').trim().charAt(0))}</span>
+            <span class="cpx-n"><b>${esc(x.name)}</b>${x.variant || x.used ? `<small>${x.variant ? esc(x.variant) : ''}${x.used ? `<em class="cpx-u">مستعمل${x.ram ? ' · ' + esc(x.ram) : ''}</em>` : ''}</small>` : ''}</span></span>
+          <span class="cpx-c" data-l="الكمية">${int(x.qty)}</span>
+          <span class="cpx-c" data-l="سعر الشراء">${x.cost == null ? '<i>بدون تكلفة</i>' : money(x.cost)}</span>
+          <span class="cpx-c cpx-cap" data-l="رأس المال"><b>${money(x.capital)}</b></span></div>`).join('')
+        : emptyState(t ? 'لا يوجد منتج مطابق.' : 'لا توجد بضاعة متوفرة.');
+      const sum = rows.reduce((a, x) => a + x.capital, 0), units = rows.reduce((a, x) => a + x.qty, 0);
+      tot.innerHTML = `<div><span>${kind === 'used' ? 'مجموع رأس مال الأجهزة المستعملة' : kind === 'new' ? 'مجموع رأس مال المنتجات (بدون المستعمل)' : 'مجموع رأس مال المنتجات (مع الأجهزة المستعملة)'}</span>
+        <small>${int(rows.length)} صنف · ${int(units)} قطعة${kind === 'all' && d.used_total ? ` · منها مستعمل ${money(d.used_total)}` : ''}${q ? ' · حسب البحث' : ''}</small></div><b>${money(sum)}</b>`;
+    }
+    $$('[data-k]', body).forEach(b => b.onclick = () => { kind = b.dataset.k; $$('[data-k]', body).forEach(x => x.classList.toggle('on', x === b)); render(); });
+    $('[data-cq]', body).addEventListener('input', debounce(e => { q = e.target.value.trim(); render(); }, 150));
+    render();
   }
 
   // ===== مبيعات منتج واحد (المحل + الأونلاين) =====

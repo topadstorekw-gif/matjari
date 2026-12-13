@@ -267,3 +267,6 @@
 - `POST used {name, cost, price, qty≥1, ram?, serials?, media_id?}` (الصورة تُرفع أولاً `POST /api/admin/media`؛ في التعديل `remove_image:true` يحذفها؛ الصف فيه `image`) (نص: سطر لكل رقم) — المالك/المدير. ينشئ منتجاً مخفياً من المتجر (is_used=true) ويدخل الكمية بسعر الشراء.
 - `POST used/{id}` نفس الحقول (qty≥0؛ الزيادة تدخل بسعر الشراء، النقص تعديل يدوي) · `DELETE used/{id}`
 - في البيع: `sell/products` و `sell/lookup` يرجعان `used:{ram, serials}` للأجهزة المستعملة، و`sell/lookup?code=<سيريال>` يجد الجهاز ويرجع `serial`.
+
+## رأس المال حسب المنتج
+- `GET reports/capital-products` (المالك/المدير) → `{items:[{id, name, variant, image, qty, cost|null, capital, used, ram}], total, used_total, units, missing_cost}` — كل خيار كميته > 0 (بدون الخدمات)، الأكبر رأس مال أولاً.

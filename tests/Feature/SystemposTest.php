@@ -305,6 +305,23 @@ class SystemposTest extends TestCase
         $this->assertTrue(collect($this->getJson(self::API."/products/{$p['id']}/history")->json('prices'))->contains(fn ($l) => $l['field'] === 'price' && $l['new'] == 15));
     }
 
+    public function test_capital_by_product_includes_used_devices(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $this->product();   // الكمية 5 × التكلفة 4 = 20
+        $this->postJson(self::API.'/used', ['name' => 'iPhone X', 'cost' => 50, 'price' => 70, 'qty' => 3, 'ram' => '3GB'])->assertStatus(201);
+        $d = $this->getJson(self::API.'/reports/capital-products')->assertOk();
+        $this->assertSame(170.0, (float) $d->json('total'));
+        $this->assertSame(150.0, (float) $d->json('used_total'));
+        $this->assertSame(8, $d->json('units'));
+        $first = $d->json('items.0');
+        $this->assertSame('iPhone X', $first['name']);
+        $this->assertTrue($first['used']);
+        $this->assertSame(3, $first['qty']);
+        $this->actingAs($this->admin('staff'), 'admin');
+        $this->getJson(self::API.'/reports/capital-products')->assertForbidden();
+    }
+
     public function test_inventory_home_page_removed(): void
     {
         $this->actingAs($this->admin(), 'admin');

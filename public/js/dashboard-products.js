@@ -80,8 +80,12 @@
             <button type="button" class="pname" data-act="edit">${esc(p.name)}</button>
             <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_service ? '<span class="ptag">خدمة</span>' : ''}</small>
           </div>
-          <div class="pprice"><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}${seesCost && !p.is_service ? (p.cost > 0 ? `<small class="pcost">تكلفة ${kwd(p.cost)}</small>` : '<small class="pcost none">بدون تكلفة</small>') : ''}</div>
-          <span class="pstock ${st}">${p.stock === 0 ? 'نفد' : p.stock}${st === 'low' ? ' · منخفض' : ''}</span>
+          <div class="pnums">
+            <div class="pprice"><small class="plbl">السعر</small><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}</div>
+            <div class="pqty"><small class="plbl">الكمية</small><span class="pstock ${st}">${p.is_service ? 'خدمة' : p.stock === 0 ? 'نفد' : p.stock}${st === 'low' && !p.is_service ? ' · منخفض' : ''}</span></div>
+            ${seesCost ? `<div class="pcap${p.is_service ? ' na' : p.cost > 0 ? '' : ' none'}"><small class="plbl">رأس المال</small>${p.is_service ? '<b>—</b>' : p.cost > 0
+              ? `<b>${kwd(Math.max(0, p.stock) * p.cost)}</b><small>${Math.max(0, p.stock)} قطعة × ${Number(p.cost).toFixed(3)}</small>` : '<b>بدون تكلفة</b>'}</div>` : ''}
+          </div>
           <div class="cact">
             <button type="button" class="tg${p.is_visible ? ' on' : ''}" role="switch" aria-checked="${p.is_visible}" data-act="visible" aria-label="إظهار ${esc(p.name)} في المتجر"${canEdit ? '' : ' disabled'}></button>
             <a class="cbtn" href="/p/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" aria-label="عرض ${esc(p.name)} في المتجر" title="عرض في المتجر">${ICON.view}</a>
@@ -95,6 +99,11 @@
     $('pEmpty').hidden = rows.length > 0;
     $('pEmpty').innerHTML = filtered() ? '<b>لا توجد منتجات مطابقة</b><p>غيّر البحث أو الفلاتر.</p>' : '<b>لا توجد منتجات بعد</b><p>اضغط «منتج جديد» لإضافة أول منتج.</p>';
     $('pSum').innerHTML = total ? `${word(total)}${pages > 1 ? ` · صفحة ${page} من ${pages}` : ''}${costSum ? ` · ${costSum.units} قطعة · بالتكلفة <b>${kwd(costSum.cost_value)}</b> · بسعر البيع <b>${kwd(costSum.retail_value)}</b>` : ''}` : '';
+    // مجموع رأس مال المنتجات الظاهرة في هذه الصفحة فقط (الكمية × سعر التكلفة)
+    const capRows = rows.filter(p => !p.is_service && p.stock > 0);
+    const cap = capRows.reduce((a, p) => a + (p.cost > 0 ? p.stock * p.cost : 0), 0), noCost = capRows.filter(p => !(p.cost > 0)).length;
+    $('pCap').hidden = !seesCost || !rows.length;
+    $('pCap').innerHTML = `<div><span>مجموع رأس مال المنتجات في هذه الصفحة</span><small>${capRows.reduce((a, p) => a + p.stock, 0)} قطعة متوفرة${noCost ? ` · ${noCost} منتج بدون تكلفة (غير محسوب)` : ''}</small></div><b>${kwd(cap)}</b>`;
     $('pPager').innerHTML = pages > 1 ? `
       <button type="button" class="btn o" data-page="${page - 1}"${page <= 1 ? ' disabled' : ''}>‹ السابق</button>
       <span>${page} / ${pages}</span>

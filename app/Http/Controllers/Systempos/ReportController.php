@@ -7,6 +7,7 @@ use App\Services\Systempos\PosConfig;
 use App\Services\Systempos\Reports;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -157,6 +158,35 @@ class ReportController extends Base
         }
 
         return response()->json($d);
+    }
+
+    /**
+     * GET systempos/reports/capital-products — رأس المال حسب المنتج: كل خيار متوفر (الكمية > 0) بكميته وسعر شرائه
+     * ورأس ماله (الكمية × التكلفة)، يشمل المنتجات المخفية والأجهزة المستعملة (used=true). total = مجموعها كلها.
+     */
+    public function capitalProducts(Request $request): JsonResponse
+    {
+        $used = \App\Support\Has::column('products', 'is_used');
+        $rows = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
+            ->leftJoin('product_images as im', fn ($j) => $j->on('im.product_id', '=', 'p.id')
+                ->whereRaw('im.id = (select id from product_images where product_id = p.id order by sort_order, id limit 1)'))
+            ->where('v.stock_qty', '>', 0)->where('p.is_service', false)
+            ->orderByRaw('v.stock_qty * COALESCE(v.cost, 0) DESC')->orderBy('p.name_ar')->limit(5000)
+            ->get(['p.id', 'p.name_ar', 'v.name_ar as variant', 'v.stock_qty', 'v.cost', 'im.url as image', ...($used ? ['p.is_used', 'p.used_ram'] : [])]);
+        $items = $rows->map(fn ($r) => [
+            'id' => (int) $r->id, 'name' => $r->name_ar, 'variant' => $r->variant, 'image' => $r->image ? '/'.ltrim($r->image, '/') : null,
+            'qty' => (int) $r->stock_qty, 'cost' => $r->cost !== null ? round((float) $r->cost, 3) : null,
+            'capital' => round((int) $r->stock_qty * (float) ($r->cost ?? 0), 3),
+            'used' => (bool) ($r->is_used ?? false), 'ram' => $r->used_ram ?? null,
+        ]);
+
+        return response()->json([
+            'items' => $items->values(),
+            'total' => round($items->sum('capital'), 3),
+            'units' => $items->sum('qty'),
+            'used_total' => round($items->where('used', true)->sum('capital'), 3),
+            'missing_cost' => $items->whereNull('cost')->count(),
+        ]);
     }
 
     /** GET systempos/reports/expenses-export (128) */

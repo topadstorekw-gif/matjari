@@ -830,3 +830,37 @@ html.pz-full { overflow: hidden; }
 .pz .ud-pic .img-pick { cursor: pointer; gap: 2px; align-content: center; }
 .pz .ud-pic .img-pick svg { width: 26px; height: 26px; }
 .pz .ud-pic .img-pick img { object-fit: contain; background: #fff; }
+
+/* ===== رأس المال حسب المنتج (تقارير الشركة ← رأس المال) ===== */
+.pz .cpx-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.pz .cpx-tools .search { flex: 1 1 240px; }
+.pz .cpx-chips { padding-bottom: 0; flex: 0 0 auto; max-width: 100%; }
+.pz .cpx-head, .pz .cpx-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 10px; align-items: center; }
+.pz .cpx-head { padding: 8px 14px; font-size: 12.5px; font-weight: 700; color: var(--mut); }
+.pz .cpx-head span:not(:first-child), .pz .cpx-c { text-align: end; font-variant-numeric: tabular-nums; }
+.pz .cpx-list { background: var(--card); border: 1px solid var(--line); border-radius: var(--rad); overflow: hidden; }
+.pz .cpx-row { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.pz .cpx-row:last-child { border-bottom: 0; }
+.pz .cpx-p { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.pz .cpx-p .rp-th { flex: none; }
+.pz .cpx-n { display: grid; min-width: 0; }
+.pz .cpx-n b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz .cpx-n small { font-size: 12px; color: var(--mut); display: flex; gap: 6px; flex-wrap: wrap; }
+.pz .cpx-u { font-style: normal; font-weight: 700; color: var(--b, #2563eb); }
+.pz .cpx-c { font-size: 14px; }
+.pz .cpx-c i { font-style: normal; font-size: 12px; color: var(--y); font-weight: 700; }
+.pz .cpx-cap b { font-size: 15px; font-weight: 800; }
+.pz .cpx-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 16px; border-radius: var(--rad); background: var(--gbg); border: 1px solid var(--line); position: sticky; bottom: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+.pz .cpx-total span { display: block; font-weight: 800; font-size: 14px; }
+.pz .cpx-total small { font-size: 12px; color: var(--mut); }
+.pz .cpx-total b { font-size: 22px; font-weight: 800; color: var(--g); white-space: nowrap; }
+@media (max-width: 699px) {
+  .pz .cpx-head { display: none; }
+  .pz .cpx-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .pz .cpx-p { grid-column: 1 / -1; }
+  .pz .cpx-c { text-align: start; background: var(--soft); border-radius: 10px; padding: 6px 8px; display: grid; gap: 1px; font-size: 13px; }
+  .pz .cpx-c::before { content: attr(data-l); font-size: 11px; color: var(--mut); font-weight: 600; }
+  .pz .cpx-cap b { font-size: 13.5px; }
+  .pz .cpx-total { flex-direction: column; align-items: stretch; position: static; box-shadow: none; }
+  .pz .cpx-chips { flex: 1 1 100%; }
+}
