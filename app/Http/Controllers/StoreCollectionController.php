@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Admin\HomeSectionController;
 use App\Services\Settings;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -81,6 +82,14 @@ class StoreCollectionController extends Controller
             'children' => $children,
             'products' => $products,
         ];
+    }
+
+    /** GET /api/collections/{section}/{card} (تطبيق الجوال) */
+    public function json(int $section, int $card): JsonResponse
+    {
+        $d = self::data($section, $card);
+
+        return $d ? response()->json($d) : response()->json(['error' => ['message' => 'الصفحة غير موجودة.']], 404);
     }
 
     /** GET /h/{section}/{card} */

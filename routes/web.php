@@ -188,6 +188,8 @@ Route::prefix('api')->group(function () {
     Route::get('categories/{slug}', [StoreCategoryController::class, 'json'])->where('slug', '[^/]+');
     Route::get('brands/{slug}', [StoreBrandController::class, 'json'])->where('slug', '[^/]+');
     Route::get('deals', [StoreDealsController::class, 'json']);
+    // «عرض المزيد» في بطاقة الأقسام (/h/{section}/{card}) — للتطبيق
+    Route::get('collections/{section}/{card}', [StoreCollectionController::class, 'json'])->whereNumber(['section', 'card']);
 
     // بيانات منتج للعملاء
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');
