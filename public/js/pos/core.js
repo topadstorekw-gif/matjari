@@ -872,13 +872,18 @@
   async function Labels(v) {
     setTitle('ملصقات الباركود');
     const items = S.labelItems || []; S.labelItems = null;
-    const opts = { price: true, name: true, store: false, mode: 'thermal' };
+    // المقاس ووزن الخط يُحفظان على الجهاز
+    const SIZES = { thermal25: '@page { size: 50mm 25mm; margin: 0; }', thermal: '@page { size: 50mm 30mm; margin: 0; }', a4: '@page { size: A4; margin: 8mm; }' };
+    const WEIGHTS = [['300', 'ضعيف'], ['400', 'عادي'], ['700', 'Bold'], ['900', 'عريض']];
+    const saved = (k, ok, d) => { try { const x = localStorage.getItem(k); return ok(x) ? x : d; } catch (e) { return d; } };
+    const opts = { price: true, name: true, store: false, mode: saved('pos-lbl-mode', x => x in SIZES, 'thermal25'), weight: saved('pos-lbl-weight', x => WEIGHTS.some(w => w[0] === x), '700') };
     v.innerHTML = `<div class="card f">
         <div class="row"><button class="btn o sm" data-add>${I.plus} أضف منتجاً</button><button class="btn o sm" data-scan>${I.scan} مسح</button></div>
         <div data-items></div></div>
       <div class="card f"><h3>الإعدادات</h3>
         ${tgl('price', 'إظهار السعر', '', true)}${tgl('name', 'إظهار اسم المنتج', '', true)}${tgl('store', 'إظهار اسم المتجر', '', false)}
-        ${fl('الطابعة', '<select data-mode><option value="thermal">طابعة ملصقات (50×30 ملم)</option><option value="a4">ورق A4 عادي</option></select>')}</div>
+        ${fl('مقاس الملصق', `<select data-mode>${[['thermal25', 'طابعة ملصقات 50×25 ملم (5 × 2.5 سم)'], ['thermal', 'طابعة ملصقات 50×30 ملم'], ['a4', 'ورق A4 عادي']].map(([k, t]) => `<option value="${k}"${opts.mode === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}
+        <div class="fld"><label>الخط (Cairo)</label><div class="chips lbl-w" data-weight>${WEIGHTS.map(([w, t]) => `<button type="button" class="chip${opts.weight === w ? ' on' : ''}" data-w="${w}" style="font-family:Cairo,sans-serif;font-weight:${w}">${t}</button>`).join('')}</div></div></div>
       <div class="card"><h3>معاينة</h3><div class="labels-prev" data-prev></div></div>
       <div class="actbar"><button class="btn" data-print>${I.print} طباعة الملصقات</button></div>`;
     const render = () => {
@@ -887,7 +892,8 @@
       $$('[data-dec]', v).forEach(b => b.onclick = () => { const i = items[+b.dataset.dec]; i.qty = Math.max(1, i.qty - 1); render(); });
       $$('[data-q]', v).forEach(inp => inp.onchange = () => { items[+inp.dataset.q].qty = Math.max(1, parseInt(inp.value, 10) || 1); render(); });
       $$('[data-rm]', v).forEach(b => b.onclick = () => { items.splice(+b.dataset.rm, 1); render(); });
-      $('[data-prev]', v).innerHTML = items.slice(0, 6).map(i => label({ name: i.name, barcode: i.barcode || '2000000000008', price: i.price, compare_at_price: i.compare_at_price }, S.boot.store.name)).join('') || '<p class="muted small">—</p>';
+      const pv = $('[data-prev]', v); pv.className = 'labels-prev lbl-' + opts.mode; pv.style.setProperty('--lw', opts.weight);
+      pv.innerHTML = items.slice(0, 6).map(i => label({ name: i.name, barcode: i.barcode || '2000000000008', price: i.price, compare_at_price: i.compare_at_price }, S.boot.store.name)).join('') || '<p class="muted small">—</p>';
     };
     const label = (l, store) => `<div class="lbl">${opts.name ? `<div class="ln">${esc(l.name)}</div>` : ''}${PosBarcode.svg(l.barcode)}<div class="lc">${esc(l.barcode)}</div>${opts.price ? `<div class="lp">${money(l.price)} د.ك${l.compare_at_price ? `<s>${money(l.compare_at_price)}</s>` : ''}</div>` : ''}${opts.store ? `<div class="ls">${esc(store)}</div>` : ''}</div>`;
     const add = p => { const ex = items.find(i => i.id === p.id); ex ? ex.qty++ : items.push({ id: p.id, name: p.name || p.name_ar, qty: 1, price: p.price ?? p.selling_price, barcode: p.barcode, compare_at_price: p.compare_at_price }); render(); return p.name || p.name_ar; };
@@ -895,20 +901,26 @@
     $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً', allowNew: false, onPick: add });
     $('[data-scan]', v).onclick = () => scan({ title: 'مسح للملصقات', continuous: true, onCode: S.onScan.fn });
     $$('.tgl input', v).forEach(i => i.onchange = () => { opts[i.name] = i.checked; render(); });
-    $('[data-mode]', v).onchange = e => { opts.mode = e.target.value; };
+    $('[data-mode]', v).onchange = e => { opts.mode = e.target.value; try { localStorage.setItem('pos-lbl-mode', opts.mode); } catch (x) {} render(); };
+    $$('[data-w]', v).forEach(b => b.onclick = () => {
+      opts.weight = b.dataset.w; try { localStorage.setItem('pos-lbl-weight', opts.weight); } catch (x) {}
+      $$('[data-w]', v).forEach(x => x.classList.toggle('on', x === b)); render();
+    });
     $('[data-print]', v).onclick = e => busy(e.target, async () => {
       if (!items.length) return toast('أضف منتجاً أولاً', 'err');
       const r = await Api.post('labels', { items: items.map(i => ({ id: i.id, qty: i.qty })) });
       let area = $('#printArea');
       if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
-      area.className = 'pz' + (opts.mode === 'a4' ? ' a4' : '');
+      area.className = 'pz lbl-' + opts.mode + (opts.mode === 'a4' ? ' a4' : ''); area.style.setProperty('--lw', opts.weight);
       area.innerHTML = r.labels.flatMap(l => Array(l.qty).fill(label(l, r.store))).join('');
       let pg = $('#pageStyle');
       if (!pg) { pg = document.createElement('style'); pg.id = 'pageStyle'; document.head.appendChild(pg); }
-      pg.textContent = opts.mode === 'a4' ? '@media print { @page { size: A4; margin: 8mm; } }' : '@media print { @page { size: 50mm 30mm; margin: 0; } }';
+      pg.textContent = '@media print { ' + SIZES[opts.mode] + ' }';
       // تحديث الباركود المولّد للمنتجات التي لم يكن لها باركود
       r.labels.forEach(l => { const i = items.find(x => x.id === l.id); if (i) i.barcode = l.barcode; });
       render();
+      // ننتظر تحميل خط Cairo قبل الطباعة
+      try { await Promise.race([document.fonts.load(`${opts.weight} 10pt Cairo`, 'ملصق 123'), new Promise(ok => setTimeout(ok, 1500))]); } catch (x) {}
       setTimeout(() => window.print(), 100);
     }).catch(fail);
     render();
