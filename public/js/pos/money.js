@@ -258,8 +258,8 @@
     if (!S.can.see_cost) return;
     try {
       const d = await Api.get('reports/today');
-      box.insertAdjacentHTML('afterbegin', `<div class="sec-t">اليوم <a href="#pos/reports/today">التفاصيل</a></div><div class="grid">
-        <button class="kpi" data-go="reports/today"><span>مبيعات اليوم</span><b>${money(d.today.revenue)}</b>${trend(d.today.revenue, d.yesterday.revenue) || '<small>د.ك</small>'}</button>
+      box.insertAdjacentHTML('afterbegin', `<div class="sec-t">اليوم <a href="#pos/reports/profit">التفاصيل</a></div><div class="grid">
+        <button class="kpi" data-go="reports/profit"><span>مبيعات اليوم</span><b>${money(d.today.revenue)}</b>${trend(d.today.revenue, d.yesterday.revenue) || '<small>د.ك</small>'}</button>
         <button class="kpi good" data-go="reports/profit"><span>ربح اليوم</span><b>${money(d.today.gross_profit + (d.today.delivery?.net || 0))}</b><small>صافي ${money(d.today.net_profit)}</small></button>
         <button class="kpi" data-go="sales"><span>فواتير المحل</span><b>${int(d.today.pos.count)}</b><small>${money(d.today.pos.revenue)} د.ك</small></button>
         <button class="kpi" data-go="reports/invoices"><span>طلبات أونلاين</span><b>${int(d.today.online.count)}</b><small>${money(d.today.online.revenue)} د.ك</small></button></div>`);

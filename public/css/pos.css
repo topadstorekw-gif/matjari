@@ -750,3 +750,23 @@ html.pz-full { overflow: hidden; }
 .pz .dlv-box .f2 > * { min-width: 0; }
 .pz .dlv-net { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
 .pz .dlv-net b.pos { color: #16a34a; } .pz .dlv-net b.neg { color: #dc2626; }
+/* تقارير الشركة المختصرة */
+.pz .rq-dates { display: flex; gap: 10px; margin: 0 0 12px; }
+.pz .rq-dates label { flex: 1; display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--mut); }
+.pz .rq-dates input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--rad); background: var(--card); color: var(--fg); font: inherit; font-size: 15px; }
+.pz .rq-eq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+.pz .rq-eq.one { grid-template-columns: 1fr; }
+.pz .rq-op { display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--mut); }
+.pz .rq-box { display: grid; gap: 2px; padding: 16px; border-radius: var(--rad); border: 1px solid var(--line); background: var(--card); min-width: 0; }
+.pz .rq-box span { font-size: 14px; font-weight: 700; color: var(--mut); }
+.pz .rq-box b { font-size: 26px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz .rq-box small { font-size: 12px; color: var(--mut); }
+.pz .rq-box.gain b { color: var(--g); } .pz .rq-box.exp b { color: #c45500; } .pz .rq-box.loss b { color: var(--r); }
+.pz .rq-box.net, .pz .rq-box.cap { background: linear-gradient(135deg, var(--navy2), #37475a); border-color: transparent; }
+.pz .rq-box.net *, .pz .rq-box.cap * { color: #fff !important; } .pz .rq-box.net span, .pz .rq-box.net small, .pz .rq-box.cap span, .pz .rq-box.cap small { opacity: .85; }
+.pz .rq-sum { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; font-size: 14px; color: var(--mut); }
+.pz .rq-th { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); flex: none; }
+.pz .rq-th img { width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 640px) { .pz .rq-eq:not(.one) { grid-template-columns: 1fr; } .pz .rq-op { font-size: 20px; line-height: 1; } }
+.pz .grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 640px) { .pz .grid.g2 { grid-template-columns: 1fr; } }
+.pz .rep-tabs { flex-wrap: wrap; overflow: visible; }
