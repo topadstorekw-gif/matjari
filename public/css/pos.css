@@ -785,3 +785,13 @@ html.pz-full { overflow: hidden; }
 .pz .po-fadd { width: 104px; height: 104px; border: 2px dashed var(--line); border-radius: 10px; display: grid; place-items: center; align-content: center; gap: 2px; cursor: pointer; text-align: center; padding: 6px; }
 .pz .po-fadd span { font-size: 22px; } .pz .po-fadd b { font-size: 12px; } .pz .po-fadd small { font-size: 11px; color: var(--mut); }
 .pz .po-fadd:hover { border-color: var(--acc, #febd69); }
+/* نافذة العميل (البيع): ألوان تتبع الوضع الليلي/النهاري بدل الأبيض الثابت */
+.pz .cs-search, .pz .cs-cc, .pz .cs-row { background: var(--card); color: var(--fg); }
+.pz .cs-search input, .pz .cs-cc, .pz .cs-new input, .pz .cs-new textarea { color: var(--fg); }
+.pz .cs-search input::placeholder { color: var(--mut); }
+.pz .cs-row:hover { background: rgba(0, 150, 80, .1); }
+.pz .cs-new { background: rgba(37, 99, 235, .08); }
+.pz .cs-new input, .pz .cs-new textarea { background: var(--card); border-color: var(--line); }
+:root[data-theme="dark"] .pz .cs-new-h b { color: #93c5fd; } :root[data-theme="dark"] .pz .cs-new-h small { color: var(--mut); }
+:root[data-theme="dark"] .pz .cs-search:focus-within { box-shadow: 0 0 0 4px rgba(37, 99, 235, .25); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pz .cs-new-h b { color: #93c5fd; } :root:not([data-theme="light"]) .pz .cs-new-h small { color: var(--mut); } :root:not([data-theme="light"]) .pz .cs-search:focus-within { box-shadow: 0 0 0 4px rgba(37, 99, 235, .25); } }
