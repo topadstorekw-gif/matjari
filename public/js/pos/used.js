@@ -5,6 +5,8 @@
   'use strict';
   const P = window.POS;
   const { $, $$, esc, money, int, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, busy, fl, emptyState, skeleton, setTitle, debounce, fieldErrors } = P;
+  const icPic = icon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>');
+  const icCam = icon('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>');
   const ic = icon('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>');
   const RAMS = ['2GB', '3GB', '4GB', '6GB', '8GB', '12GB', '16GB'];
 
@@ -52,7 +54,9 @@
       const custom = ram && !RAMS.includes(ram);
       const s = sheet({ title: d ? 'تعديل الجهاز' : 'جهاز مستعمل جديد', body: `<form class="ud-form" novalidate>
           <div class="ud-pic"><label class="img-pick" data-pic>${d?.image ? `<img src="${esc(d.image)}" alt="">` : `${ic}<span>صورة الجهاز</span>`}<input type="file" accept="image/*" hidden></label>
-            <span class="hint">صوّر الجهاز أو اختر صورة${d?.image ? '<br><button type="button" class="lnk" data-rmimg>حذف الصورة</button>' : ''}</span></div>
+            <div class="ud-picbtns"><button type="button" class="btn o sm" data-lib>${icPic} اختر من مكتبة الصور</button>
+              <button type="button" class="btn o sm" data-cam>${icCam} صوّر / ارفع من الجهاز</button>
+              <button type="button" class="lnk" data-rmimg${d?.image ? '' : ' hidden'}>حذف الصورة</button></div></div>
           ${fl('اسم الجهاز', `<input name="name" value="${esc(d?.name || '')}" placeholder="مثال: iPhone 13 Pro 256GB" autocomplete="off">`)}
           <div class="fl"><span>الرام</span><div class="chips ud-rams">${RAMS.map(r => `<button type="button" class="chip ${r === ram ? 'on' : ''}" data-r="${r}">${r}</button>`).join('')}
             <input name="ram" class="ud-rin" value="${esc(custom ? ram : '')}" placeholder="غير" dir="ltr" maxlength="20"></div></div>
@@ -66,17 +70,26 @@
         foot: `${d ? '<button class="btn d o" data-del>حذف</button>' : ''}<button class="btn g" data-save>${d ? 'حفظ' : 'إضافة الجهاز'}</button>` });
       const f = $('form', s.el);
       let r = ram, mediaId = null, rmImg = false, up = null;
-      const pic = $('[data-pic]', f);
-      $('input[type=file]', pic).onchange = e => {
+      const pic = $('[data-pic]', f), rmBtn = $('[data-rmimg]', f), fileIn = $('input[type=file]', pic);
+      // الصورة داخل المربع (input الملف يبقى نفسه حتى لا تضيع الأحداث)
+      const showPic = (url, dim) => { pic.querySelectorAll(':scope > :not(input)').forEach(x => x.remove()); pic.insertAdjacentHTML('afterbegin', url ? `<img src="${esc(url)}" alt=""${dim ? ' style="opacity:.5"' : ''}>` : `${ic}<span>صورة الجهاز</span>`); rmBtn.hidden = !url; };
+      fileIn.onchange = e => {
         const file = e.target.files[0]; if (!file) return;
-        pic.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="" style="opacity:.5"><input type="file" accept="image/*" hidden>`;
-        $('input[type=file]', pic).onchange = e.target.onchange;
+        showPic(URL.createObjectURL(file), true); e.target.value = '';
         const fd = new FormData(); fd.append('file', file);
-        up = Api.post('/api/admin/media', fd).then(res => { mediaId = res.file.id; rmImg = false; $('img', pic).style.opacity = 1; })
-          .catch(er => { fail(er); pic.innerHTML = `${ic}<span>صورة الجهاز</span><input type="file" accept="image/*" hidden>`; $('input[type=file]', pic).onchange = e.target.onchange; })
+        up = Api.post('/api/admin/media', fd).then(res => { mediaId = res.file.id; rmImg = false; const im = $('img', pic); if (im) im.style.opacity = 1; })
+          .catch(er => { fail(er); showPic(d?.image && !rmImg && !mediaId ? d.image : null); })
           .finally(() => { up = null; });
       };
-      $('[data-rmimg]', f)?.addEventListener('click', e => { rmImg = true; mediaId = null; e.target.remove(); const ch = $('input[type=file]', pic).onchange; pic.innerHTML = `${ic}<span>صورة الجهاز</span><input type="file" accept="image/*" hidden>`; $('input[type=file]', pic).onchange = ch; });
+      $('[data-cam]', f).onclick = () => fileIn.click();
+      // مكتبة الصور: تصفح المجلدات واختيار صورة موجودة أو رفع صورة جديدة (نفس نافذة صور المنتجات)
+      $('[data-lib]', f).onclick = async () => {
+        if (typeof MediaLibrary === 'undefined') return toast('مكتبة الصور غير متاحة', 'err');
+        const file = await MediaLibrary.pick({ title: 'صورة الجهاز' });
+        if (!file) return;
+        mediaId = file.id; rmImg = false; showPic(file.thumb || file.url);
+      };
+      rmBtn.onclick = () => { rmImg = true; mediaId = null; showPic(null); };
       $$('[data-r]', f).forEach(b => b.onclick = () => { r = b.classList.contains('on') ? '' : b.dataset.r; $$('[data-r]', f).forEach(x => x.classList.toggle('on', x.dataset.r === r)); f.ram.value = ''; });
       f.ram.oninput = () => { r = f.ram.value.trim(); $$('[data-r]', f).forEach(x => x.classList.remove('on')); };
       const pr = () => { const c = parseFloat(f.cost.value), p = parseFloat(f.price.value); $('[data-pr]', f).innerHTML = isFinite(c) && isFinite(p) && cost ? `الربح: <b class="${p - c < 0 ? 'neg' : 'pos'}">${money(p - c)}</b>` : ''; };

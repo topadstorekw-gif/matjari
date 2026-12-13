@@ -923,3 +923,7 @@ html.pz-full { overflow: hidden; }
 .pz .lbl.inv-p .lp { padding: 0 1.6mm; }
 .pz .lbl.inv-p .lp s { color: #ddd; }
 .pz .lbl.al-center .ln { justify-content: center; } .pz .lbl.al-right .ln { justify-content: flex-start; } .pz .lbl.al-left .ln { justify-content: flex-end; }
+/* الأجهزة المستعملة: أزرار الصورة (مكتبة الصور / تصوير) */
+.pz .ud-picbtns { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.pz .ud-picbtns .btn { white-space: nowrap; }
+.pz .ud-picbtns .btn svg { width: 16px; height: 16px; }
