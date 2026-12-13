@@ -72,7 +72,9 @@ class DeliveryCostTest extends TestCase
         $this->assertEquals(-1, $p->json('delivery.net'));        // 2 − 3
         $this->assertEquals(9, $p->json('net_profit'));
         $this->getJson(self::API.'/reports/invoices')->assertOk()->assertJsonPath('invoices.0.profit', 9);
-        $this->getJson(self::API.'/reports/breakdown?by=category')->assertOk()->assertJsonPath('rows.0.profit', 10);
+        $this->getJson(self::API.'/reports/breakdown?by=category')->assertOk()->assertJsonPath('rows.0.profit', 9);   // ربح المنتج بعد حصته من التوصيل
+        $this->getJson(self::API.'/reports/breakdown?by=product')->assertOk()->assertJsonPath('rows.0.profit', 9)->assertJsonPath('rows.0.revenue', 42);
+        $this->getJson(self::API.'/reports/product-sales?product_id='.$pid)->assertOk()->assertJsonPath('totals.profit', 9)->assertJsonPath('sales.0.cost', 33);
 
         // تغيير الإعداد يؤثر على الطلبات الجديدة فقط
         $sh = app(Settings::class)->get('shipping');
@@ -137,7 +139,7 @@ class DeliveryCostTest extends TestCase
         $this->assertEquals(2, $p->json('delivery.count'));
         $list = $this->getJson(self::API.'/sales')->assertOk();
         $this->assertEquals(23, $list->json('summary.profit'));
-        $this->getJson(self::API.'/reports/breakdown?by=category')->assertOk()->assertJsonPath('rows.0.profit', 25);
+        $this->getJson(self::API.'/reports/breakdown?by=category')->assertOk()->assertJsonPath('rows.0.profit', 23);   // = الربح الإجمالي بعد التوصيل
 
         // الإيصال يُظهر التوصيل للعميل ولا يُظهر أجرة المندوب
         $key = DB::table('pos_sales')->where('id', $s['id'])->value('receipt_key');

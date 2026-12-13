@@ -49,8 +49,12 @@ class ReportController extends Base
         $p = $r->profit($from, $to);
         if ($f = $request->query('format')) {
             $rows = [
-                ['مبيعات المحل', self::m($p['pos']['revenue'])], ['مبيعات الموقع والتطبيق', self::m($p['online']['revenue'])], ['إجمالي المبيعات', self::m($p['revenue'])],
-                ['تكلفة البضاعة المباعة', self::m(-$p['cogs'])], ['الربح الإجمالي', self::m($p['gross_profit'])],
+                ['مبيعات المحل', self::m($p['pos']['revenue'])], ['مبيعات الموقع والتطبيق', self::m($p['online']['revenue'])],
+                ...($p['delivery']['count'] ? [['رسوم التوصيل من العملاء', self::m($p['delivery']['charged'])]] : []),
+                ['إجمالي المبيعات', self::m($p['revenue'])],
+                ['تكلفة البضاعة المباعة', self::m(-$p['cogs'])],
+                ...($p['delivery']['count'] ? [['أجرة المندوب وشركات الشحن', self::m(-$p['delivery']['cost'])]] : []),
+                ['الربح الإجمالي', self::m($p['gross_profit'] + $p['delivery']['net'])],
                 ['عمولات كي نت والبطاقات', self::m(-$p['fees'])],
             ];
             foreach ($p['expenses_by_category'] as $c) {

@@ -136,8 +136,8 @@
           ${pr.exists ? `<button class="btn o sm" data-prod>صفحة المنتج</button>` : ''}</div></div>
         <div class="grid g4 ps-k">
           <div class="kpi"><span>القطع المباعة</span><b>${int(t.qty)}</b><small>المحل ${int(t.pos)} · أونلاين ${int(t.online)}</small></div>
-          <div class="kpi"><span>المبيعات</span><b>${money(t.revenue)}</b><small>${int(t.count)} فاتورة وطلب</small></div>
-          <div class="kpi"><span>التكلفة</span><b>${money(t.cost)}</b><small>د.ك</small></div>
+          <div class="kpi"><span>المبيعات</span><b>${money(t.revenue)}</b><small>${int(t.count)} فاتورة وطلب · مع حصته من رسوم التوصيل</small></div>
+          <div class="kpi"><span>التكلفة</span><b>${money(t.cost)}</b><small>د.ك · مع حصته من أجرة التوصيل</small></div>
           <div class="kpi ${t.profit < 0 ? 'bad' : 'good'}"><span>الربح</span><b>${money(t.profit)}</b><small>هامش ${pct(t.margin)}</small></div>
         </div>
         <div class="sec-t" style="margin-top:14px">كل المبيعات</div>
