@@ -1,0 +1,45 @@
+# تجهيز نسخة المتجر لزر «حدّث المتجر» في لوحة التحكم
+# يشتغل عند الدفع إلى فرع deploy (Claude يدفع عليه لما يقول المالك «ارفعه») أو يدوياً من تبويب Actions.
+# يبني dist/matjari.zip (./build.sh) ويضعه مع notes.json (آخر تحديثات السجل) في Release بالوسم store-latest.
+# المتجر يقرأه بمفتاح GitHub (قراءة فقط) المحفوظ في لوحة التحكم ← سجل التحديثات.
+name: Build store update
+
+on:
+  push:
+    branches: [deploy]
+  workflow_dispatch:
+
+concurrency:
+  group: store-release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: mbstring, gd, zip, intl, bcmath, pdo_mysql, curl
+
+      - name: Build
+        run: |
+          chmod +x build.sh
+          ./build.sh
+          jq '[.entries[:40][] | {id, title, date}]' resources/changelog.json > dist/notes.json
+
+      - name: Publish release store-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(cat dist/public_html/version.txt)
+          gh release delete store-latest --yes --cleanup-tag || true
+          gh release create store-latest dist/matjari.zip dist/notes.json \
+            --title "Store $VER" --notes "$VER" --target "$GITHUB_SHA" --prerelease

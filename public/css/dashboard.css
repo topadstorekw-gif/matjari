@@ -1795,3 +1795,8 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 /* الرئيسية: تقسيم المبيعات بين المتجر والمحل تحت «المبيعات» (يظهر على الجوال أيضاً) */
 .kpi small.k-split { display: block; margin: 6px 0 0; font-size: 12px; }
 .kpi small.k-split:empty { display: none; }
+
+/* زر «حدّث المتجر»: نقطة على «سجل التحديثات» لما يكون فيه تحديث */
+.nav.has-upd { position: relative; }
+.nav.has-upd::after { content: ''; position: absolute; top: 10px; inset-inline-end: 12px; width: 9px; height: 9px; border-radius: 50%; background: #e53935; box-shadow: 0 0 0 2px var(--side, #131921); }
+.cl-deploy .upd-new { padding: 12px; border-radius: 10px; background: rgba(0, 150, 80, .08); margin-top: 8px; }
