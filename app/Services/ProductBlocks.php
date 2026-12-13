@@ -37,7 +37,7 @@ class ProductBlocks
         $rows = DB::table('products as p')
             ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
             ->whereIn('p.id', $ids)->where('p.is_visible', true)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), ...\App\Services\Catalog::ratingCols(), 'v.price', 'v.compare_at_price', 'v.stock_qty'])->keyBy('id');
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), 'v.price', 'v.compare_at_price', 'v.stock_qty'])->keyBy('id');
         $images = DB::table('product_images')->whereIn('product_id', $rows->keys())->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
         $out = [];
         foreach ($ids as $id) {
@@ -45,7 +45,7 @@ class ProductBlocks
                 $img = ($images[$id] ?? collect())->first();
                 $out[] = [
                     'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
-                    'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null, 'rating' => \App\Services\Catalog::rating($r),
+                    'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
                     'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'alt' => $img->alt_ar ?? $r->name_ar,
                 ];
             }
