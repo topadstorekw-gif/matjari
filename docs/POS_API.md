@@ -271,3 +271,9 @@
 - `POST purchases/files` (multipart file: jpg/png/webp/heic/pdf ≤10MB) → `{file:{file,name,type}}`
 - `GET purchases/files/{file}` — عرض الملف (للمدير)
 - `POST purchases/{id}/files {attachments:[{file,name}]}` — قائمة المرفقات كاملة (حتى 10)؛ `purchase.attachments` في GET purchases/{id}
+
+## الأجهزة المستعملة
+- `GET used?q=&status=in|sold|all` → `{devices:[{id, variant_id, name, ram, serials[], available[], sold[], price, cost?, stock, date}], summary:{count, sell, capital?}}`
+- `POST used {name, cost, price, qty≥1, ram?, serials?}` (نص: سطر لكل رقم) — المالك/المدير. ينشئ منتجاً مخفياً من المتجر (is_used=true) ويدخل الكمية بسعر الشراء.
+- `POST used/{id}` نفس الحقول (qty≥0؛ الزيادة تدخل بسعر الشراء، النقص تعديل يدوي) · `DELETE used/{id}`
+- في البيع: `sell/products` و `sell/lookup` يرجعان `used:{ram, serials}` للأجهزة المستعملة، و`sell/lookup?code=<سيريال>` يجد الجهاز ويرجع `serial`.

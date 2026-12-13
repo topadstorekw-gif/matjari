@@ -55,6 +55,38 @@ class SystemposTest extends TestCase
         $this->assertTrue($all->every(fn ($x) => $x['product'] === 'سماعة للحذف'));
     }
 
+    public function test_used_devices_hidden_from_store_counted_in_stock_and_sellable_by_serial(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $this->postJson(self::API.'/used', ['name' => 'iPhone 12', 'cost' => 100, 'price' => 150, 'qty' => 1])->assertStatus(201);
+        $this->postJson(self::API.'/used', ['name' => '', 'cost' => '', 'price' => 1, 'qty' => 0])->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['name', 'cost', 'qty']]]);
+        $r = $this->postJson(self::API.'/used', ['name' => 'Galaxy S21', 'cost' => 60, 'price' => 90, 'qty' => 2, 'ram' => '8GB', 'serials' => "SN111\nSN222"])->assertStatus(201);
+        $d = $r->json('device');
+        $this->assertSame(2, $d['stock']);
+        $p = DB::table('products')->find($d['id']);
+        $this->assertFalse((bool) $p->is_visible);
+        $this->assertFalse((bool) $p->in_dashboard);
+        $this->assertSame(60.0, (float) DB::table('product_variants')->where('id', $d['variant_id'])->value('cost'));
+        // شاشة البيع: البحث بالسيريال + الرام + السيريالات المتاحة
+        $sp = collect($this->getJson(self::API.'/sell/products?q=SN222')->assertOk()->json('products'));
+        $this->assertSame('8GB', $sp[0]['used']['ram']);
+        $this->assertSame(['SN111', 'SN222'], $sp[0]['used']['serials']);
+        $this->assertSame('SN222', $this->getJson(self::API.'/sell/lookup?code=SN222')->json('product.serial.serial'));
+        $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $d['variant_id'], 'qty' => 1, 'serials' => ['SN111']]], 'payments' => [['method' => 'cash', 'amount' => 90]]])->assertSuccessful();
+        $list = collect($this->getJson(self::API.'/used')->assertOk()->json('devices'))->keyBy('name');
+        $this->assertSame(1, $list['Galaxy S21']['stock']);
+        $this->assertSame(['SN222'], $list['Galaxy S21']['available']);
+        $this->assertSame(['SN111'], $list['Galaxy S21']['sold']);
+        $this->assertSame(2, $this->getJson(self::API.'/used')->json('summary.count'));
+        // تعديل الكمية والسعر، ثم الحذف
+        $this->postJson(self::API.'/used/'.$d['id'], ['name' => 'Galaxy S21', 'cost' => 60, 'price' => 95, 'qty' => 0, 'serials' => "SN111\nSN222"])->assertOk()->assertJsonPath('device.stock', 0);
+        $this->assertSame(1, collect($this->getJson(self::API.'/used?status=sold')->json('devices'))->count());
+        $this->deleteJson(self::API.'/used/'.$d['id'])->assertOk();
+        $this->assertNull(DB::table('products')->find($d['id']));
+        $this->actingAs($this->admin('staff'), 'admin');
+        $this->postJson(self::API.'/used', ['name' => 'x', 'cost' => 1, 'price' => 2, 'qty' => 1])->assertForbidden();
+    }
+
     public function test_old_page_redirects_to_dashboard_and_api_needs_admin(): void
     {
         $this->get('/systempos')->assertRedirect('/dashboard#pos/sell');

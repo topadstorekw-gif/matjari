@@ -22,6 +22,7 @@ use App\Http\Controllers\Systempos\SearchController as Search;
 use App\Http\Controllers\Systempos\SettingsController as PosSettings;
 use App\Http\Controllers\Systempos\StockController as Stock;
 use App\Http\Controllers\Systempos\SupplierController as Suppliers;
+use App\Http\Controllers\Systempos\UsedController as Used;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(\App\Http\Middleware\PosCashier::class)->group(function () {
@@ -41,6 +42,13 @@ Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function ()
     Route::get('products/lookup', [Products::class, 'lookup'])->middleware('throttle:240,1,poslookup');
     Route::get('products/{id}', [Products::class, 'show'])->whereNumber('id');
     Route::get('products/{id}/history', [Products::class, 'history'])->whereNumber('id');
+    // الأجهزة المستعملة (#pos/used) — مخفية من المتجر، تُباع من شاشة البيع
+    Route::get('used', [Used::class, 'index']);
+    Route::middleware('admin.role:owner,manager')->group(function () {
+        Route::post('used', [Used::class, 'store']);
+        Route::post('used/{id}', [Used::class, 'update'])->whereNumber('id');
+        Route::delete('used/{id}', [Used::class, 'destroy'])->whereNumber('id');
+    });
     Route::middleware('admin.role:owner,manager')->group(function () {
         Route::post('products', [Products::class, 'store']);
         Route::post('products/{id}', [Products::class, 'update'])->whereNumber('id');

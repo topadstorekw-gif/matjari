@@ -86,8 +86,40 @@ class Sales
             $w = strtr($w, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ة' => 'ه', 'ى' => 'ي', 'ـ' => '']);
             $like = '%'.addcslashes($w, '%_\\').'%';
             $q->where(fn ($x) => $x->whereRaw($norm('p.name_ar').' LIKE ?', [$like])->orWhereRaw($norm("COALESCE(p.name_en,'')").' LIKE ?', [$like])
-                ->orWhereRaw($norm("COALESCE(v.name_ar,'')").' LIKE ?', [$like])->orWhere('v.sku', 'like', $like)->orWhere('v.barcode', 'like', $like));
+                ->orWhereRaw($norm("COALESCE(v.name_ar,'')").' LIKE ?', [$like])->orWhere('v.sku', 'like', $like)->orWhere('v.barcode', 'like', $like)
+                ->when(\App\Support\Has::column('products', 'used_serials'), fn ($y) => $y->orWhere('p.used_serials', 'like', $like)));
         }
+    }
+
+    /** أعمدة شاشة البيع: VARIANT_COLS + بيانات الجهاز المستعمل (إن وُجدت الأعمدة) */
+    public static function sellCols(): array
+    {
+        return \App\Support\Has::column('products', 'is_used') ? [...self::VARIANT_COLS, 'p.is_used', 'p.used_ram', 'p.used_serials'] : self::VARIANT_COLS;
+    }
+
+    /**
+     * يضيف used {ram, serials المتاحة} لصفوف الأجهزة المستعملة (المتاحة = المسجلة − المباعة في pos_serials).
+     *
+     * @param  array<int, array>  $rows  ناتج variantRow
+     * @param  iterable  $raw  الصفوف الأصلية (sellCols)
+     */
+    public static function withUsed(array $rows, iterable $raw): array
+    {
+        $used = collect($raw)->filter(fn ($r) => ! empty($r->is_used))->keyBy('variant_id');
+        if ($used->isEmpty()) {
+            return $rows;
+        }
+        $sold = \App\Support\Has::table('pos_serials') ? DB::table('pos_serials')->whereIn('product_id', $used->pluck('product_id'))->where('status', 'sold')
+            ->get(['product_id', 'serial'])->groupBy('product_id')->map(fn ($g) => $g->pluck('serial')->all()) : collect();
+        foreach ($rows as &$row) {
+            if ($r = $used[$row['variant_id']] ?? null) {
+                $all = array_values(array_filter(explode("\n", (string) $r->used_serials)));
+                $row['used'] = ['ram' => $r->used_ram, 'serials' => array_values(array_diff($all, $sold[$r->product_id] ?? []))];
+            }
+        }
+        unset($row);
+
+        return $rows;
     }
 
     /** يجد عميل المحل بالجوال أو ينشئه (190). عملاء المحل منفصلون تماماً عن حسابات المتجر (customers) */

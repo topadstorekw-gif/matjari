@@ -436,7 +436,7 @@ class ProductController extends Controller
         Cache::forget(\App\Http\Controllers\StoreSearchController::CACHE_KEY);
     }
 
-    private function deleteProducts(array $ids): void
+    public static function deleteProducts(array $ids): void
     {
         if (! $ids) {
             return;

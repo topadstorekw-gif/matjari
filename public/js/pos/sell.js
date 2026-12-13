@@ -85,6 +85,8 @@
     if (ex) { ex.qty += qty; ex.stock = p.stock; t.lines.splice(t.lines.indexOf(ex), 1); t.lines.unshift(ex); }
     else t.lines.unshift({ key: uid(), variant_id: p.variant_id, product_id: p.product_id, name: p.name, variant: p.variant, price: p.price, unit: null, qty, discount: 0, note: '', image: p.image, stock: p.stock, is_service: p.is_service, min_price: p.min_price ?? null, barcode: p.barcode,
       track_serial: !!p.track_serial, warranty_months: p.warranty_months || null, serials: [] });
+    // جهاز مستعمل: أول سيريال متاح غير موجود في الفاتورة يُضاف تلقائياً
+    if (!serial && p.used?.serials?.length && qty === 1) { const l0 = ex || t.lines[0]; serial = p.used.serials.find(x => !(l0.serials || []).includes(x)) || null; }
     // الرقم التسلسلي الممسوح يُضاف للسطر (20)
     if (serial) { const l = ex || t.lines[0]; l.serials = [...(l.serials || []), serial]; }
     save();
@@ -159,7 +161,7 @@
     let products = [];
     const showImg = T.boot.settings.show_images;
     const cardHtml = p => `<button class="pcard ${!p.is_service && p.stock <= 0 ? 'out' : ''}" data-v="${p.variant_id}">
-      ${showImg ? `<span class="pimg">${img(p)}</span>` : ''}<b>${esc(p.name)}${p.variant ? ` <small>${esc(p.variant)}</small>` : ''}</b>
+      ${showImg ? `<span class="pimg">${img(p)}</span>` : ''}<b>${esc(p.name)}${p.variant ? ` <small>${esc(p.variant)}</small>` : ''}${p.used?.ram ? ` <small dir="ltr">${esc(p.used.ram)}</small>` : ''}</b>
       <span class="pp"><span>${money(p.price)}</span>${p.is_service ? '<small>خدمة</small>' : `<small class="${p.stock <= 0 ? 'neg' : p.stock <= p.low_stock ? 'warn-t' : ''}">${int(p.stock)}</small>`}</span></button>`;
     function paint(list, empty) {
       products = list;

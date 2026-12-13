@@ -68,10 +68,10 @@ class SaleController extends Base
         $page = max(1, $request->integer('page', 1));
         $per = min(60, max(12, $request->integer('per', 36)));
         $rows = $q->orderByRaw('v.stock_qty = 0 AND p.is_service = 0')->orderByDesc('p.updated_at')->orderBy('v.sort_order')->orderBy('v.id')
-            ->forPage($page, $per)->get(Sales::VARIANT_COLS);
+            ->forPage($page, $per)->get(Sales::sellCols());
         $sees = $this->seesCost($request);
 
-        return response()->json(['products' => $rows->map(fn ($r) => Sales::variantRow($r, $sees, $cfg)), 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per))]);
+        return response()->json(['products' => Sales::withUsed($rows->map(fn ($r) => Sales::variantRow($r, $sees, $cfg))->all(), $rows), 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per))]);
     }
 
     /** GET systempos/sell/lookup?code= — مسح باركود/SKU (31، 183) وفحص السعر (186) */
@@ -79,25 +79,31 @@ class SaleController extends Base
     {
         $code = trim((string) $request->query('code'));
         if ($vid = $request->integer('variant_id')) {   // من البحث الشامل/بالصورة (المرحلة 8)
-            $r = Sales::variants()->where('v.id', $vid)->first(Sales::VARIANT_COLS);
+            $r = Sales::variants()->where('v.id', $vid)->first(Sales::sellCols());
 
-            return response()->json(['product' => $r ? Sales::variantRow($r, $this->seesCost($request)) : null]);
+            return response()->json(['product' => $r ? Sales::withUsed([Sales::variantRow($r, $this->seesCost($request))], [$r])[0] : null]);
         }
         if ($code === '') {
             return response()->json(['product' => null]);
         }
-        $r = Sales::variants()->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->orderByDesc('v.is_active')->first(Sales::VARIANT_COLS);
+        $r = Sales::variants()->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->orderByDesc('v.is_active')->first(Sales::sellCols());
         $extra = [];
+        if (! $r && \App\Support\Has::column('products', 'used_serials')) {
+            // سيريال جهاز مستعمل (#pos/used)
+            $r = Sales::variants()->where('p.is_used', true)->where(fn ($x) => $x->where('p.used_serials', $code)->orWhere('p.used_serials', 'like', $code."\n%")
+                ->orWhere('p.used_serials', 'like', "%\n".$code)->orWhere('p.used_serials', 'like', "%\n".$code."\n%"))->first(Sales::sellCols());
+            $r && $extra = ['serial' => ['id' => null, 'serial' => $code, 'status' => 'in_stock']];
+        }
         if (! $r && \App\Support\Has::table('pos_serials')) {
             // سيريال/IMEI (المرحلة 5)
             $sn = DB::table('pos_serials')->where('serial', $code)->first();
             if ($sn) {
-                $r = Sales::variants()->where('v.id', $sn->variant_id)->first(Sales::VARIANT_COLS);
+                $r = Sales::variants()->where('v.id', $sn->variant_id)->first(Sales::sellCols());
                 $extra = ['serial' => ['id' => $sn->id, 'serial' => $sn->serial, 'status' => $sn->status]];
             }
         }
 
-        return response()->json(['product' => $r ? Sales::variantRow($r, $this->seesCost($request)) + $extra : null]);
+        return response()->json(['product' => $r ? Sales::withUsed([Sales::variantRow($r, $this->seesCost($request))], [$r])[0] + $extra : null]);
     }
 
     /** POST systempos/sales/preview — يحسب الإجمالي بنفس منطق الحفظ (للتأكد قبل الدفع) */
