@@ -2134,9 +2134,25 @@ body.site-closed { overflow: hidden; }
 .inv-prod small { display: block; color: #565959; font-size: 12px; margin-top: 2px; }
 .inv-sku { text-align: right; }
 .inv-prod small.inv-sn { color: #0f1111; font-weight: 600; overflow-wrap: anywhere; }
-.inv-prod small.inv-wr { display: inline-block; color: #067d62; background: #e8f6f1; border-radius: 6px; padding: 2px 7px; margin-top: 4px; }
-.inv-sn bdi, .inv-wr bdi { white-space: nowrap; }
-.pd-warranty { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #067d62; background: #e8f6f1; border-radius: 8px; padding: 5px 10px; margin: -2px 0 12px; }
+.inv-sn bdi { white-space: nowrap; }
+/* الضمان في صفحة الطلب */
+.inv-wr { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 12px; border: 1px solid #b7e4d3; border-radius: 10px; background: linear-gradient(135deg, #f0faf6, #fff); max-width: 340px; }
+.inv-wr-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #067d62; box-shadow: 0 3px 8px rgba(6, 125, 98, .25); }
+.inv-wr-ic svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inv-wr-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.inv-wr-tx b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #0f1111; }
+.inv-wr-tx b em { font-style: normal; font-size: 11px; font-weight: 700; color: #067d62; background: #d8f3e8; border-radius: 99px; padding: 1px 8px; }
+.inv-wr-tx b em.x { color: #b12704; background: #fde8e4; }
+.inv-prod .inv-wr-tx small { margin: 0; color: #475050; font-size: 12px; }
+/* الضمان في صفحة المنتج */
+.pd-warranty { display: flex; align-items: center; gap: 12px; margin: 2px 0 14px; padding: 12px 14px; border: 1px solid #b7e4d3; border-radius: 14px; background: linear-gradient(135deg, #effaf5 0%, #fff 70%); }
+.pd-warranty[hidden] { display: none; }
+.pd-w-ic { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, #0a9a78, #05664f); box-shadow: 0 4px 12px rgba(6, 125, 98, .3); }
+.pd-w-ic svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pd-w-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pd-w-tx b { font-size: 16px; font-weight: 800; color: #0f1111; }
+.pd-w-tx small { font-size: 12.5px; color: #475050; line-height: 1.5; }
+.pd-w-ok { flex: none; font-size: 12px; font-weight: 800; color: #067d62; background: #d8f3e8; border-radius: 99px; padding: 4px 11px; }
 .inv-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 16px 24px 20px; }
 .inv-notes { margin: 0; flex: 1; font-size: 13.5px; color: #333; background: #f7f8f8; border-radius: 8px; padding: 10px 12px; line-height: 1.7; }
 .inv-sum { margin: 0 0 0 0; margin-inline-start: auto; width: min(320px, 100%); display: grid; gap: 8px; font-size: 14px; }

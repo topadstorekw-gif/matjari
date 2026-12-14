@@ -93,8 +93,13 @@
     $('invShip').innerHTML = addressLines({ ...a, recipient: null, phone: null });
     $('invPay').innerHTML = `<b>${esc(o.payment_label)}</b><br><span class="inv-paystate ${o.payment_status === 'paid' ? 'paid' : ''}">${esc(o.payment_status_ar)}</span>`;
     // IMEI / السيريال والضمان (من يوم الطلب)
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuwait' });
+    const wrDate = d => new Date(d + 'T12:00:00').toLocaleDateString('ar-KW-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+    const wrLabel = m => m % 12 === 0 ? (m === 12 ? 'سنة كاملة' : m === 24 ? 'سنتين' : `${m / 12} سنوات`) : m === 1 ? 'شهر واحد' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهر`;
     const snHtml = i => (i.serials?.length ? `<small class="inv-sn">IMEI / سيريال: <bdi dir="ltr">${i.serials.map(esc).join('، ')}</bdi></small>` : '')
-      + (i.warranty_months ? `<small class="inv-wr">🛡 الضمان ${i.warranty_months} شهر · من <bdi dir="ltr">${esc(i.warranty_start)}</bdi> إلى <bdi dir="ltr">${esc(i.warranty_until)}</bdi></small>` : '');
+      + (i.warranty_months ? `<span class="inv-wr"><span class="inv-wr-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.3v5.9c0 4.8 3.2 8.9 7.5 10.3 4.3-1.4 7.5-5.5 7.5-10.3V5.3L12 2.5Z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></svg></span><span class="inv-wr-tx">
+          <b>ضمان ${wrLabel(i.warranty_months)}${i.warranty_until >= today ? '<em>ساري</em>' : '<em class="x">منتهي</em>'}</b>
+          <small>من ${wrDate(i.warranty_start)} إلى ${wrDate(i.warranty_until)}</small></span></span>` : '');
     $('invItems').innerHTML = o.items.map(i => `<tr>
       <td class="inv-c-prod"><span class="inv-prod">${i.image ? `<img src="${esc(i.image)}" alt="">` : '<i></i>'}<span>${i.slug ? `<a href="/p/${encodeURIComponent(i.slug)}">${esc(i.name)}</a>` : esc(i.name)}${i.variant ? `<small>${esc(i.variant)}</small>` : ''}<small dir="ltr" class="inv-sku">${esc(i.sku)}</small>${snHtml(i)}</span></span></td>
       <td data-l="السعر">${kwd(i.price)}</td>

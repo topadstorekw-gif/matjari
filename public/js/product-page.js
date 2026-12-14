@@ -41,6 +41,12 @@
     $('pdOld').hidden = false; $('pdOld').textContent = kwd(p.old);
     $('pdOff').hidden = false; $('pdOff').innerHTML = `خصم <bdi dir="ltr">${off}%</bdi>`;
   }
+  // مدة الضمان بصيغة واضحة: سنة كاملة، سنتين، 6 أشهر…
+  function wrLabel(m) {
+    m = +m;
+    if (m % 12 === 0) { const y = m / 12; return y === 1 ? 'سنة كاملة' : y === 2 ? 'سنتين' : y <= 10 ? `${y} سنوات` : `${y} سنة`; }
+    return m === 1 ? 'شهر واحد' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهر`;
+  }
   // الحجز المسبق: المنتج النافد يُطلب الآن ويُشحن عند توفره
   const pre = p.stock === 0 && !!x.preorder;
   // «آخر قطعة / متبقي 3 قطع» يمكن إيقافه من لوحة التحكم ← الإعدادات
@@ -53,7 +59,11 @@
   drawStock();
   document.addEventListener('store:status', drawStock);
   // مدة الضمان (من «مدة الضمان» في تحرير المنتج)
-  if (x && x.warranty_months) { $('pdWarranty').hidden = false; $('pdWarranty').textContent = `🛡 ضمان ${x.warranty_months} شهر`; }
+  if (x && x.warranty_months) {
+    $('pdWarranty').hidden = false;
+    $('pdWarranty').innerHTML = `<span class="pd-w-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.3v5.9c0 4.8 3.2 8.9 7.5 10.3 4.3-1.4 7.5-5.5 7.5-10.3V5.3L12 2.5Z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></svg></span>
+      <span class="pd-w-tx"><b>ضمان ${wrLabel(x.warranty_months)}</b><small>كفالة من المتجر تبدأ من يوم الشراء</small></span><span class="pd-w-ok">مضمون</span>`;
+  }
   $('pdShort').textContent = d.desc;
   $('pdShort').hidden = !d.desc;
   $('pdHighlights').innerHTML = d.highlights.map(h => `<li>${esc(h)}</li>`).join('');
