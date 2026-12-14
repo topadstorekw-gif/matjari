@@ -945,3 +945,7 @@ html.pz-full { overflow: hidden; }
 .pz .po-vline .sn-chip b { font-size: 13px; }
 .pz .li .tx .sn-hit b { display: inline; overflow: visible; text-overflow: clip; }
 .pz .li .tx .sn-hits { display: flex; }
+.pz .ud-m { display: flex; flex-wrap: wrap; gap: 4px; }
+.pz .ud-m .sn-hit { flex-wrap: wrap; }
+.pz .sn-hit.sold { background: #fdeee4; color: #b4530f; }
+.pz .sn-hit .lnk { text-decoration: underline; font-weight: 800; color: inherit; cursor: pointer; }

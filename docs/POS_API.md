@@ -263,8 +263,8 @@
 - `POST purchases/{id}/files {attachments:[{file,name}]}` — قائمة المرفقات كاملة (حتى 10)؛ `purchase.attachments` في GET purchases/{id}
 
 ## الأجهزة المستعملة
-- `GET used?q=&status=in|sold|all` → `{devices:[{id, variant_id, name, ram, serials[], available[], sold[], price, cost?, stock, date}], summary:{count, sell, capital?}}`
-- `POST used {name, cost, price, qty≥1, ram?, serials?, media_id?}` (الصورة تُرفع أولاً `POST /api/admin/media`؛ في التعديل `remove_image:true` يحذفها؛ الصف فيه `image`) (نص: سطر لكل رقم) — المالك/المدير. ينشئ منتجاً مخفياً من المتجر (is_used=true) ويدخل الكمية بسعر الشراء.
+- `GET used?q=&status=in|sold|all` → `{devices:[{id, variant_id, name, ram, serials[], available[], sold[], sold_in:{serial:{id, number}}, match[], warranty_months, price, cost?, stock, date}], summary:{count, sell, capital?}}` — مع `q` يبحث في كل الأجهزة (المتوفرة والمباعة) و`match` = السيريالات المطابقة
+- `POST used {name, cost, price, qty≥1, ram?, serials?, warranty_months? (0–120), media_id?}` (الصورة تُرفع أولاً `POST /api/admin/media`؛ في التعديل `remove_image:true` يحذفها؛ الصف فيه `image`) (نص: سطر لكل رقم) — المالك/المدير. ينشئ منتجاً مخفياً من المتجر (is_used=true) ويدخل الكمية بسعر الشراء.
 - `POST used/{id}` نفس الحقول (qty≥0؛ الزيادة تدخل بسعر الشراء، النقص تعديل يدوي) · `DELETE used/{id}`
 - في البيع: `sell/products` و `sell/lookup` يرجعان `used:{ram, serials}` للأجهزة المستعملة، و`sell/lookup?code=<سيريال>` يجد الجهاز ويرجع `serial`.
 

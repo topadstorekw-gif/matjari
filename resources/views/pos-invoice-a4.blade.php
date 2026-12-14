@@ -77,6 +77,7 @@
   .pv { color: #6b7280; font-size: 11px; }
   .sn { margin-top: 3px; font-size: 10.5px; color: #374151; }
   .wr { margin-top: 3px; font-size: 10.5px; color: #047857; background: #ecfdf5; border-radius: 4px; padding: 2px 6px; display: inline-block; }
+  .wr .ltr { white-space: nowrap; }
   .old { color: #9ca3af; text-decoration: line-through; font-size: 10.5px; }
   .tot td { padding: 4px 0; font-size: 12.5px; }
   .tot td.v { text-align: {{ $end }}; direction: ltr; white-space: nowrap; }

@@ -81,4 +81,31 @@ class SystemposImeiSearchTest extends TestCase
         $this->assertSame([$sale['id']], array_column($s->json('sales'), 'id'));
         $this->assertSame('359999000111', $s->json('sales.0.hits.0.serial'));
     }
+
+    public function test_used_device_search_after_sale_and_warranty_on_invoice(): void
+    {
+        $d = $this->postJson(self::API.'/used', ['name' => 'سامسونج مستعمل', 'cost' => 50, 'price' => 80, 'qty' => 1, 'serials' => '351111222333', 'warranty_months' => 3])
+            ->assertSuccessful()->json('device');
+        $this->assertSame(3, $d['warranty_months']);
+        $vid = (int) DB::table('product_variants')->where('product_id', $d['id'])->value('id');
+        $sale = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $vid, 'qty' => 1, 'serials' => ['351111222333']]], 'payments' => [['method' => 'cash', 'amount' => 80]]])
+            ->assertCreated()->json('sale');
+        $this->assertSame(['351111222333'], $sale['items'][0]['serials']);
+        $this->assertSame(3, $sale['items'][0]['warranty_months']);
+        $this->assertNotNull($sale['items'][0]['warranty_start']);
+        $this->assertNotNull($sale['items'][0]['warranty_until']);
+
+        // المباع يظهر في البحث حتى مع تبويب «المتوفر» ومعه فاتورة البيع
+        $u = $this->getJson(self::API.'/used?status=in&q=222333')->assertOk();
+        $this->assertSame([$d['id']], array_column($u->json('devices'), 'id'));
+        $this->assertSame(['351111222333'], $u->json('devices.0.match'));
+        $this->assertSame($sale['number'], $u->json('devices.0.sold_in.351111222333.number'));
+        $this->assertSame([], $this->getJson(self::API.'/used?status=in')->assertOk()->json('devices'));
+
+        // الإيصال 80mm و A4 فيهما IMEI والضمان وبدايته ونهايته
+        $key = DB::table('pos_sales')->where('id', $sale['id'])->value('receipt_key');
+        foreach (['', '?paper=a4'] as $paper) {
+            $this->get('/r/'.$key.$paper)->assertOk()->assertSee('351111222333')->assertSee($sale['items'][0]['warranty_until'])->assertSee($sale['items'][0]['warranty_start']);
+        }
+    }
 }

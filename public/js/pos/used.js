@@ -35,11 +35,16 @@
       return `<button class="ud ${d.stock <= 0 ? 'out' : ''}" data-id="${d.id}">
         <span class="ud-img">${d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : ic}</span><span class="ud-b">
         <span class="ud-h"><b>${esc(d.name)}</b>${d.ram ? `<span class="ud-ram">${esc(d.ram)}</span>` : ''}</span>
-        ${sn.length ? `<small class="ud-sn" dir="ltr">${esc(sn[0])}${sn.length > 1 ? ` <i>+${sn.length - 1}</i>` : ''}</small>` : '<small class="ud-sn muted">بدون سيريال</small>'}
+        ${d.match?.length ? `<span class="ud-m">${d.match.map(m => { const s = d.sold_in?.[m]; return `<small class="sn-hit${s ? ' sold' : ''}">🔢 <b dir="ltr">${esc(m)}</b> ${s ? `مباع ← <span class="lnk" data-sale="${s.id}">${esc(s.number)}</span>` : d.sold.includes(m) ? 'مباع' : 'متوفر'}</small>`; }).join('')}</span>`
+          : sn.length ? `<small class="ud-sn" dir="ltr">${esc(sn[0])}${sn.length > 1 ? ` <i>+${sn.length - 1}</i>` : ''}</small>` : '<small class="ud-sn muted">بدون سيريال</small>'}
+        ${d.warranty_months ? `<small class="muted">🛡 ضمان ${int(d.warranty_months)} شهر</small>` : ''}
         <span class="ud-f"><b>${money(d.price)}</b><span class="badge ${d.stock > 0 ? 'g' : 'r'}">${d.stock > 0 ? 'الكمية ' + int(d.stock) : 'مباع'}</span></span>
         ${cost && d.cost != null ? `<small class="ud-c">الشراء ${money(d.cost)} · الربح <span class="${profit < 0 ? 'neg' : 'pos'}">${money(profit)}</span></small>` : ''}</span></button>`;
     };
-    box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && edit) form(list.find(x => x.id == b.dataset.id)); });
+    box.addEventListener('click', e => {
+      const a = e.target.closest("[data-sale]"); if (a) { location.hash = "#pos/sale/" + a.dataset.sale; return; }
+      const b = e.target.closest('[data-id]'); if (b && edit) form(list.find(x => x.id == b.dataset.id));
+    });
     $('[data-st]', v).addEventListener('click', e => {
       const b = e.target.closest('[data-s]'); if (!b) return;
       status = b.dataset.s; $$('[data-s]', v).forEach(x => x.classList.toggle('on', x === b)); load().catch(fail);
@@ -63,9 +68,10 @@
           <div class="f2">${fl('سعر الشراء', `<input name="cost" type="number" step="0.001" min="0" inputmode="decimal" value="${d?.cost ?? ''}">`)}
             ${fl('سعر البيع', `<input name="price" type="number" step="0.001" min="0" inputmode="decimal" value="${d?.price ?? ''}">`)}</div>
           <p class="hint ud-pr" data-pr></p>
-          ${fl('الكمية', `<input name="qty" type="number" min="${d ? 0 : 1}" step="1" inputmode="numeric" value="${d ? d.stock : 1}">`)}
+          <div class="f2">${fl('الكمية', `<input name="qty" type="number" min="${d ? 0 : 1}" step="1" inputmode="numeric" value="${d ? d.stock : 1}">`)}
+            ${fl('مدة الضمان (بالأشهر)', `<input name="warranty_months" type="number" min="0" max="120" step="1" inputmode="numeric" value="${d?.warranty_months ?? ''}" placeholder="بدون ضمان">`)}</div>
           ${fl('السيريال / IMEI', `<textarea name="serials" rows="3" dir="ltr" placeholder="رقم في كل سطر">${esc((d?.serials || []).join('\n'))}</textarea>`, `<button type="button" class="lnk" data-scan>${I.scan || ''} مسح بالكاميرا</button>`)}
-          ${d && d.sold.length ? `<p class="hint">مباع: <span dir="ltr">${d.sold.map(esc).join('، ')}</span></p>` : ''}
+          ${d && d.sold.length ? `<p class="hint">مباع: ${d.sold.map(x => d.sold_in?.[x] ? `<span dir="ltr">${esc(x)}</span> ← ${esc(d.sold_in[x].number)}` : `<span dir="ltr">${esc(x)}</span>`).join('، ')}</p>` : ''}
         </form>`,
         foot: `${d ? '<button class="btn d o" data-del>حذف</button>' : ''}<button class="btn g" data-save>${d ? 'حفظ' : 'إضافة الجهاز'}</button>` });
       const f = $('form', s.el);
@@ -101,7 +107,7 @@
       f.onsubmit = e => { e.preventDefault(); $('[data-save]', s.el).click(); };
       $('[data-save]', s.el).onclick = e => busy(e.currentTarget, async () => {
         if (up) await up;   // انتظار رفع الصورة
-        const body = { name: f.name.value.trim(), ram: r || '', cost: f.cost.value, price: f.price.value, qty: f.qty.value, serials: f.serials.value };
+        const body = { name: f.name.value.trim(), ram: r || '', cost: f.cost.value, price: f.price.value, qty: f.qty.value, serials: f.serials.value, warranty_months: f.warranty_months.value };
         if (mediaId) body.media_id = mediaId; else if (rmImg) body.remove_image = true;
         try {
           const res = d ? await Api.post('used/' + d.id, body) : await Api.post('used', body);
