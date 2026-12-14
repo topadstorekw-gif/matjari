@@ -270,6 +270,25 @@ class ProductController extends Controller
         return response()->json(['product' => $this->full($newId, $this->seesCost($request)), 'message' => 'تم إنشاء نسخة مخفية من المنتج.'], 201);
     }
 
+    /** GET /api/admin/products/super-sources?q= — منتجات فيها «المنتج الخارق» (للنسخ منها في المحرر) */
+    public function superSources(Request $request): JsonResponse
+    {
+        if (! \App\Services\SuperProduct::enabled()) {
+            return response()->json(['products' => []]);
+        }
+        $q = trim((string) $request->query('q', ''));
+        $rows = DB::table('products as p')->whereNotNull('p.super_content')
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', '%'.addcslashes($q, '%_\\').'%')->orWhere('p.name_en', 'like', '%'.addcslashes($q, '%_\\').'%')))
+            ->orderByDesc('p.updated_at')->limit(30)->get(['p.id', 'p.name_ar', 'p.super_content']);
+        $imgs = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
+
+        return response()->json(['products' => $rows->map(function ($r) use ($imgs) {
+            $s = \App\Services\SuperProduct::decode($r->super_content);
+
+            return ['id' => $r->id, 'name' => $r->name_ar, 'blocks' => count($s['blocks'] ?? []), 'enabled' => ! empty($s['enabled']), 'image' => ($imgs[$r->id] ?? collect())->first()->url ?? null];
+        })->filter(fn ($r) => $r['blocks'] > 0)->values()]);
+    }
+
     /** DELETE /api/admin/products/{id} */
     public function destroy(Request $request, int $id): JsonResponse
     {
@@ -314,6 +333,7 @@ class ProductController extends Controller
             'specs' => ['nullable', 'array', 'max:60'],
             'specs.*.k' => ['nullable', 'string', 'max:80'],
             'specs.*.v' => ['nullable', 'string', 'max:300'],
+            'super' => ['nullable', 'array'],   // «المنتج الخارق» (SuperProduct::clean)
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
             'sku' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
@@ -406,7 +426,9 @@ class ProductController extends Controller
             'is_visible' => (bool) ($d['is_visible'] ?? true),
             'is_featured' => (bool) ($d['is_featured'] ?? false),
             'updated_at' => now(),
-        ] + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1, 'track_serial' => 1]))
+        ] + (array_key_exists('super', $d) && \App\Services\SuperProduct::enabled()
+            ? ['super_content' => ($sp = \App\Services\SuperProduct::clean($d['super'])) && $sp['blocks'] ? json_encode($sp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null]
+            : []) + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1, 'track_serial' => 1]))
           + (array_key_exists('warranty_months', $d) ? ['warranty_months' => $d['warranty_months'] ?: null] : []) + (\App\Services\Catalog::hasPreorder() ? [
             // الحجز المسبق: يُطلب المنتج وهو نافد ويُشحن عند توفره
             'preorder' => (bool) ($d['preorder'] ?? false),
@@ -517,6 +539,7 @@ class ProductController extends Controller
             'short_description' => $p->short_description, 'description' => $p->description_ar,
             'highlights' => json_decode($p->highlights ?? '[]', true) ?: [],
             'specs' => json_decode($p->specs ?? '[]', true) ?: [],
+            'super' => \App\Services\SuperProduct::enabled() ? \App\Services\SuperProduct::decode($p->super_content ?? null) : null,
             'meta_title' => $p->meta_title, 'meta_description' => $p->meta_description,
             'price' => $v ? (float) ($sale ? $v->compare_at_price : $v->price) : 0,
             'sale_price' => $sale ? (float) $v->price : null,

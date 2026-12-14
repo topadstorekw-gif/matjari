@@ -367,6 +367,11 @@
     finally { btn.disabled = false; btn.textContent = 'أعلمني'; }
   });
 
+  // ===== المنتج الخارق: بلوكات العرض تحت معلومات المنتج (js/super-product.js) =====
+  if (x.super && window.SuperProduct) {
+    SuperProduct.render($('pdSuper'), x.super, { sticky: true, product: { name: p.name, price: kwd(p.price), img: gallery[0] } });
+  }
+
   // ===== صفوف أسفل الصفحة من لوحة التحكم (واجهة المتجر ← صفحة المنتج): يشترون أيضاً، الأكثر مبيعاً، من نفس القسم... =====
   const rows = $('pdRows');
   const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;

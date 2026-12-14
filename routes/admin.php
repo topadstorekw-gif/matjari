@@ -156,6 +156,7 @@ Route::middleware('admin.role:owner,manager')->group(function () {
 // المنتجات
 Route::get('products', [AdminProducts::class, 'index']);
 Route::get('products/{id}', [AdminProducts::class, 'show'])->whereNumber('id');
+Route::get('products/super-sources', [AdminProducts::class, 'superSources']);   // «المنتج الخارق»: منتجات فيها بلوكات للنسخ منها
 Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('products', [AdminProducts::class, 'store']);
     Route::post('products/bulk', [AdminProducts::class, 'bulk']);

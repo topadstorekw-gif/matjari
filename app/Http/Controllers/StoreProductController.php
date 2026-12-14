@@ -40,6 +40,7 @@ class StoreProductController extends Controller
             'short_description' => $p->short_description, 'description' => $p->description_ar,
             'highlights' => json_decode($p->highlights ?? '[]', true) ?: [],
             'specs' => json_decode($p->specs ?? '[]', true) ?: [],
+            'super' => \App\Services\SuperProduct::enabled() ? \App\Services\SuperProduct::forStore($p->super_content ?? null) : null,
             'meta_title' => $p->meta_title, 'meta_description' => $p->meta_description,
             'price' => $v ? (float) $v->price : 0,
             'old' => $v && $v->compare_at_price !== null ? (float) $v->compare_at_price : null,
@@ -159,6 +160,9 @@ class StoreProductController extends Controller
             '<meta name="twitter:card" content="summary_large_image">',
             '<script type="application/ld+json">'.$json($schema).'</script>',
             '<script type="application/ld+json">'.$json(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $crumbs]).'</script>',
+            // «المنتج الخارق»: الأسئلة الشائعة تظهر في جوجل
+            ($faq = \App\Services\SuperProduct::faq($d['super'])) ? '<script type="application/ld+json">'.$json(['@context' => 'https://schema.org', '@type' => 'FAQPage',
+                'mainEntity' => array_map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]], $faq)]).'</script>' : null,
         ]));
 
         // صورة المنتج الرئيسية موجودة في HTML من الخادم (لا تنتظر الجافاسكربت) — جوجل يعتمدها صورةً للنتيجة

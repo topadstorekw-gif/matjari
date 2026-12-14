@@ -424,6 +424,27 @@
                 <p class="pe-ed-foot"><span id="peWords"></span> · العناوين في الوصف تبدأ من «عنوان 2» لأن اسم المنتج هو العنوان الرئيسي للصفحة</p>
               </div>
 
+              <!-- المنتج الخارق: بلوكات عرض فخمة تحت معلومات المنتج (js/dashboard-super.js) -->
+              <div class="card spe" id="spEd">
+                <div class="pe-card-head"><div><h3><span class="spe-badge">⚡</span> المنتج الخارق</h3><p class="s">صفحة عرض فخمة تحت معلومات المنتج: صور كبيرة، مميزات، أرقام، فيديو، مواصفات وأسئلة <span id="speCount"></span></p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-label="تشغيل المنتج الخارق" id="speOn"></button></div>
+                <p class="sw-warn" id="speWarn" hidden>المنتج الخارق متوقف — البلوكات محفوظة لكنها لا تظهر في المتجر حتى تشغّله.</p>
+                <div class="spe-tools">
+                  <button type="button" class="btn" id="speAdd">+ إضافة بلوك</button>
+                  <button type="button" class="btn o" id="speTpl">قوالب جاهزة</button>
+                  <button type="button" class="btn o" id="speCopy">نسخ من منتج</button>
+                  <button type="button" class="btn o" id="speImgs">رفع صور دفعة</button>
+                  <button type="button" class="btn o spe-pv-btn" id="spePv">👁 معاينة</button>
+                </div>
+                <div class="spe-opts">
+                  <label class="spe-opt"><button type="button" class="tg on" role="switch" aria-checked="true" id="speAnim"></button>حركة الظهور عند النزول</label>
+                  <label class="spe-opt"><button type="button" class="tg on" role="switch" aria-checked="true" id="speSticky"></button>شريط علوي ثابت (الأقسام + السعر + زر السلة)</label>
+                  <label class="spe-opt"><button type="button" class="tg" role="switch" aria-checked="false" id="speEn"></button>حقول إنجليزي</label>
+                </div>
+                <ol class="spe-list" id="speList"></ol>
+                <button type="button" class="spe-empty" id="speEmpty"><b>ابدأ بإضافة أول بلوك</b><small>أو اختر «قوالب جاهزة» تبدأ بصور المنتج ومواصفاته</small></button>
+                <button type="button" class="link spe-add2" id="speAdd2">+ إضافة بلوك</button>
+              </div>
+
               <div class="card">
                 <div class="pe-card-head"><div><h3>صور المنتج</h3><p class="s">الصورة الأولى هي الرئيسية. رتّب الصور بالأسهم، وأضف نصاً بديلاً لكل صورة من مكتبة الوسائط</p></div><button type="button" class="btn o" id="peAddImg">+ إضافة صور</button></div>
                 <ul class="pe-imgs" id="peImgs"></ul>
@@ -2813,6 +2834,8 @@
 <script src="js/dashboard-pages.js"></script>
 <script src="vendor/quill/quill.js"></script>
 <script src="js/editor-tools.js"></script>
+<script src="js/super-product.js"></script>
+<script src="js/dashboard-super.js"></script>
 <script src="js/dashboard-products.js"></script>
 <script src="js/dashboard-pos.js"></script>
 <!-- نوافذ نقطة البيع وتنبيهاتها -->

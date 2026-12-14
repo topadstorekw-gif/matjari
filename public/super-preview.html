@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>معاينة المنتج الخارق</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/super-product.css">
+  <style>
+    body { background: #fff; min-height: 0; }
+    .spv-empty { padding: 80px 20px; text-align: center; color: #6e6e73; font: 600 16px/1.8 system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <!-- معاينة لوحة التحكم ← محرر المنتج ← المنتج الخارق (js/dashboard-super.js يرسل المسودة بـ postMessage) -->
+  <section class="sp-wrap preview" id="pdSuper" hidden></section>
+  <p class="spv-empty" id="spvEmpty">أضف بلوكات لتظهر هنا</p>
+  <script src="js/super-product.js"></script>
+  <script>
+    var drawn = false;
+    addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || !e.data.sp) return;
+      var y = scrollY;
+      SuperProduct.render(document.getElementById('pdSuper'), e.data.sp, { preview: true, still: drawn });
+      drawn = true;
+      document.getElementById('spvEmpty').hidden = !document.getElementById('pdSuper').hidden;
+      scrollTo(0, y);
+    });
+  </script>
+</body>
+</html>

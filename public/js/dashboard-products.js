@@ -571,6 +571,15 @@
   $('peSlug').addEventListener('blur', () => { if ($('peSlug').value.trim()) $('peSlug').value = slugify($('peSlug').value); updateSeo(); });
 
   function markDirty() { if (!form.hidden) dirty = true; }
+  // «المنتج الخارق»: أي تعديل = تغييرات غير محفوظة، والقوالب تأخذ صور المنتج ومواصفاته من المحرر
+  window.SuperEditor?.configure({
+    onChange: markDirty,
+    product: () => ({
+      id: editingId,
+      images: images.map(i => ({ url: i.url })),
+      specs: [...$('peSpecs').children].map(li => { const [k, v] = li.querySelectorAll('input'); return { k: k.value.trim(), v: v.value.trim() }; }).filter(s => s.k && s.v)
+    })
+  });
   form.addEventListener('input', e => {
     e.target.closest('.fld')?.classList.remove('invalid');
     if (e.target.id !== 'peCatQ') markDirty();
@@ -634,6 +643,7 @@
     tg('pePreorder', p ? !!p.preorder : false);
     $('pePreNote').value = p?.preorder_note || '';
     $('pePreNoteWrap').hidden = !isOn('pePreorder');
+    window.SuperEditor?.set(p?.super);   // «المنتج الخارق» (js/dashboard-super.js)
     $('peView').hidden = !p;
     if (p) $('peView').href = `/p/${encodeURIComponent(p.slug)}`;
     $('peDup').hidden = !p || !canEdit;
@@ -742,7 +752,8 @@
       is_featured: isOn('peFeatured'),
       preorder: isOn('pePreorder'),
       preorder_note: $('pePreNote').value.trim(),
-      ...posPayload(num)
+      ...posPayload(num),
+      ...(window.SuperEditor ? { super: SuperEditor.get() } : {})
     };
   }
   function fieldError(name, text) {
