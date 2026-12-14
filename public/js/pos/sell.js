@@ -169,7 +169,7 @@
       bindCards();
     }
     function bindCards() {
-      $$('[data-v]', grid).forEach(b => b.onclick = () => { const p = products.find(x => x.variant_id == b.dataset.v); p && addProduct(p); if (matchMedia('(min-width: 900px)').matches) q.focus(); });
+      $$('[data-v]', grid).forEach(b => b.onclick = () => { const p = products.find(x => x.variant_id == b.dataset.v); p && addProduct(p); if (matchMedia('(min-width: 900px)').matches) q.focus({ preventScroll: true }); });
     }
     let seq = 0, page = 1, pages = 1, more = null;
     // جميع المنتجات (مع البحث والقسم والعلامة)، والمزيد عند الوصول لآخر القائمة
