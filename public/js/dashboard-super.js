@@ -164,6 +164,7 @@
     $('speEmpty').hidden = S.blocks.length > 0;
     $('speCount').textContent = S.blocks.length ? `${S.blocks.length} ${S.blocks.length === 1 ? 'بلوك' : S.blocks.length === 2 ? 'بلوكين' : 'بلوكات'}` : '';
     $('speWarn').hidden = !(S.blocks.length && !S.enabled);
+    if ($('peSuper')) $('peSuper').hidden = S.enabled || !!$('peSave')?.hidden;   // زر أعلى المحرر: يظهر للمنتج العادي فقط
     preview();
   }
   function changed(full = true) { if (full) render(); else preview(); onChange(); }
@@ -343,6 +344,14 @@
     addBlocks(TPL[t.dataset.tpl][2](), tplDlg.querySelector('#speTplRep').classList.contains('on'));
   });
   $('speTpl').addEventListener('click', () => { tplDlg.querySelector('#speTplMode').hidden = !S.blocks.length; tplDlg.showModal(); });
+
+  // زر «تحويله لمنتج خارق» أعلى محرر المنتج العادي: يشغّله وينزل للبطاقة، ولو ما فيه بلوكات يفتح القوالب الجاهزة
+  $('peSuper')?.addEventListener('click', () => {
+    S.enabled = true;
+    changed();
+    card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (!S.blocks.length) setTimeout(() => $('speTpl').click(), 350);
+  });
 
   // نسخ البلوكات من منتج آخر
   const cpDlg = dlg('speCopyDlg', 'نسخ من منتج آخر', `<input class="fi" id="speCopyQ" placeholder="ابحث باسم المنتج" type="search"><ul class="spe-src" id="speCopyList"></ul>

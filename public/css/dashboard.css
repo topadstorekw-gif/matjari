@@ -2016,3 +2016,5 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
   .spe-pv .dlg-body { padding: 8px; }
   .spe-pv-stage.mob iframe { border-radius: 0; box-shadow: none; max-width: 100%; }
 }
+.spe-make { background: linear-gradient(135deg, #ff9900, #e1306c); border-color: transparent; color: #fff; }
+.spe-make:hover { background: linear-gradient(135deg, #f08c00, #c92a5f); }
