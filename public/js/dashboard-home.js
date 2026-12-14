@@ -8,7 +8,8 @@
   const TYPE = {
     hero: ['البنر الرئيسي', 'الصورة الكبيرة أعلى الصفحة'],
     categories: ['بطاقات الأقسام', 'بطاقات تحت البنر، في كل بطاقة عنوان وأقسام بصورها'],
-    brands: ['العلامات التجارية', 'شعارات الشركات ورابط «عرض كل الشركات»']
+    brands: ['العلامات التجارية', 'شعارات الشركات ورابط «عرض كل الشركات»'],
+    deals: ['بوكس العروض', 'المنتجات المخفّضة تلقائياً بخلفية ملوّنة']
   };
   const ICON = {
     up: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
@@ -20,6 +21,7 @@
     hero: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="m3 15 5-4 4 3 3-2 6 4"/></svg>',
     categories: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
     brands: '<svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>',
+    deals: '<svg viewBox="0 0 24 24"><path d="m19 5-14 14"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>',
     carousel: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="5" height="10" rx="1"/><rect x="9.5" y="7" width="5" height="10" rx="1"/><rect x="17" y="7" width="5" height="10" rx="1"/></svg>',
     grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>'
   };
@@ -35,22 +37,24 @@
 
   function render() {
     list.innerHTML = sections.map((s, i) => {
-      const prod = s.type === 'products';
+      const prod = s.type === 'products', deals = s.type === 'deals';
       const extraCards = s.type === 'categories' && s.deletable;
-      const [name, sub] = prod || extraCards ? [s.title, null] : TYPE[s.type];
-      const detail = prod
+      const [name, sub] = prod || extraCards ? [s.title, null] : deals ? [`بوكس العروض: ${s.title}`, null] : TYPE[s.type];
+      const detail = deals
+        ? `<span class="dl-dot" style="background:${/^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '#ec6b2c'}"></span>المنتجات المخفّضة تلقائياً · حتى ${s.item_limit} منتج`
+        : prod
         ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج`
         : s.type === 'categories'
           ? (Array.isArray(s.cards) ? (s.cards.length ? `${s.cards.length === 1 ? 'بطاقة واحدة' : s.cards.length === 2 ? 'بطاقتان' : s.cards.length + ' بطاقات'}: ${esc(s.cards.map(c => c.title).join('، '))}` : 'لا توجد بطاقات') : 'التصميم الحالي · اضغط ✎ لاختيار البطاقات والأقسام')
           : esc(sub);
-      const empty = prod && s.products === 0;
+      const empty = (prod || deals) && s.products === 0;
       return `<li data-id="${s.id}" class="${s.is_active ? '' : 'off'}">
         ${canEdit ? `<button type="button" class="grip" aria-label="اسحب لتغيير مكان ${esc(name)} (أو استخدم الأسهم)" title="اسحب للأعلى أو للأسفل"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>` : ''}
         <span class="hs-n">${i + 1}</span>
         <span class="hs-ico ${prod ? s.layout : s.type}">${prod ? ICON[s.layout] : ICON[s.type]}</span>
         <div class="cname">
           <b>${esc(name)}</b>
-          <small>${detail}${prod ? ` · ${s.products} ${s.products === 1 ? 'منتج ظاهر' : 'منتجات ظاهرة'}` : ''}${s.is_active ? '' : ' · <em>مخفي</em>'}</small>
+          <small>${detail}${prod || deals ? ` · ${s.products} ${s.products === 1 ? 'منتج ظاهر' : 'منتجات ظاهرة'}` : ''}${s.is_active ? '' : ' · <em>مخفي</em>'}</small>
           ${empty && s.is_active ? '<small class="hs-warn">⚠ لا توجد منتجات ظاهرة، لن يظهر هذا القسم للعملاء</small>' : ''}
         </div>
         <div class="cact">
@@ -61,6 +65,8 @@
           <button type="button" class="cbtn" data-act="down" aria-label="إنزال" title="إنزال"${i === sections.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
           <button type="button" class="cbtn" data-act="bottom" aria-label="نقل لأسفل الصفحة" title="لأسفل الصفحة"${i === sections.length - 1 ? ' disabled' : ''}>${ICON.bottom}</button>
           ${prod ? `<button type="button" class="cbtn" data-act="edit" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
+          <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
+            : deals ? `<button type="button" class="cbtn" data-act="deals" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
           <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
             : s.type === 'categories' ? `<button type="button" class="cbtn" data-act="cards" aria-label="تعديل بطاقات ${esc(name)}" title="تعديل البطاقات">${ICON.edit}</button>${s.deletable ? `<button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>` : '<span class="hs-fixed hs-fixed-1" title="البلوك الأساسي: يمكن إخفاؤه فقط"></span>'}`
             : '<span class="hs-fixed" title="قسم أساسي: يمكن إخفاؤه فقط"></span>'}` : ''}
@@ -76,13 +82,14 @@
     const act = b.dataset.act;
     if (act === 'edit') return openForm(s);
     if (act === 'cards') return openCards(s);
+    if (act === 'deals') return openDeals(s);
     b.disabled = true;
     try {
       if (act === 'active') {
         const r = await Api.patch(`admin/home-sections/${s.id}/active`, { is_active: !s.is_active });
         Object.assign(s, r.section); render(); msg('✓ ' + r.message, 'ok');
       } else if (act === 'del') {
-        if (!confirm(s.type === 'categories' ? `حذف بلوك «${s.title}» من الصفحة الرئيسية؟ الأقسام نفسها لن تُحذف.` : `حذف «${s.title}» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.`)) { b.disabled = false; return; }
+        if (!confirm(s.type === 'deals' ? `حذف «بوكس العروض» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.` : s.type === 'categories' ? `حذف بلوك «${s.title}» من الصفحة الرئيسية؟ الأقسام نفسها لن تُحذف.` : `حذف «${s.title}» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.`)) { b.disabled = false; return; }
         const r = await Api.del(`admin/home-sections/${s.id}`); await load(); msg('✓ ' + r.message, 'ok');
       } else {
         sections = (await Api.post(`admin/home-sections/${s.id}/move`, { dir: act })).sections;
@@ -340,10 +347,68 @@
     }
   });
 
+  // ===== بوكس العروض =====
+  const dlDlg = $('dlDlg'), DL_BG = '#ec6b2c';
+  const DL_COLORS = ['#ec6b2c', '#c7253e', '#e47911', '#febd69', '#232f3e', '#007185', '#067d62', '#6b3fc7', '#0f1111', '#f0f2f2'];
+  let dlSection = null;
+  const dlFg = hex => {   // نفس حساب المتجر (home.js): نص غامق على اللون الفاتح
+    const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.4 ? '#0f1111' : '#fff';
+  };
+  function dlPaint() {
+    const bg = $('dlBg').value.toLowerCase();
+    $('dlHex').textContent = bg;
+    $('dlDemo').style.background = bg; $('dlDemo').style.color = dlFg(bg);
+    $('dlDemoT').textContent = $('dlTitle').value.trim() || 'أفضل العروض';
+    $('dlDemo').querySelector('u').hidden = !$('dlLink').checked;
+    $('dlSw').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === bg)));
+  }
+  $('dlSw').innerHTML = DL_COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="لون ${c}" title="${c}${c === DL_BG ? ' (تلقائي)' : ''}"></button>`).join('');
+  $('dlSw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { $('dlBg').value = b.dataset.c; dlPaint(); } });
+  $('dlAuto').addEventListener('click', () => { $('dlBg').value = DL_BG; dlPaint(); });
+  ['dlBg', 'dlTitle', 'dlLink'].forEach(id => $(id).addEventListener('input', dlPaint));
+  $('dlLink').addEventListener('change', dlPaint);
+  function openDeals(s) {
+    dlSection = s || null;
+    $('dlDlgTitle').textContent = s ? 'تعديل بوكس العروض' : 'بوكس العروض الجديد';
+    $('dlTitle').value = s?.title || 'أفضل العروض';
+    $('dlBg').value = s?.bg || DL_BG;
+    $('dlLimit').value = s?.item_limit || 12;
+    $('dlLink').checked = s ? s.show_link : true;
+    $('dlSave').textContent = s ? 'حفظ' : 'إضافة البوكس';
+    $('dlMsg').textContent = '';
+    dlDlg.querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
+    dlPaint();
+    dlDlg.showModal();
+  }
+  $('hsAddDeals').addEventListener('click', () => openDeals(null));
+  dlDlg.addEventListener('click', e => { if (e.target === dlDlg) dlDlg.close(); });
+  dlDlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => dlDlg.close()));
+  $('dlForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('dlSave');
+    btn.disabled = true;
+    dlDlg.querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
+    $('dlMsg').textContent = 'جارٍ الحفظ…'; $('dlMsg').className = 'save-msg';
+    const data = { type: 'deals', title: $('dlTitle').value.trim(), bg: $('dlBg').value.toLowerCase(), item_limit: Number($('dlLimit').value) || 12, show_link: $('dlLink').checked };
+    try {
+      const r = await Api.post(dlSection ? `admin/home-sections/${dlSection.id}` : 'admin/home-sections', data);
+      dlDlg.close();
+      await load();
+      msg('✓ ' + r.message, 'ok');
+      const li = list.querySelector(`li[data-id="${r.section.id}"]`);
+      li?.classList.add('flash'); li?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (err) {
+      Object.entries(err.fields || {}).forEach(([k, m]) => { const el = dlDlg.querySelector(`.ferr[data-for="${k}"]`); if (el) el.textContent = m[0]; });
+      $('dlMsg').textContent = err.message; $('dlMsg').className = 'save-msg err';
+    } finally { btn.disabled = false; }
+  });
+
   function applyRole(admin) {
     canEdit = admin.role !== 'staff';
     $('hsAdd').hidden = !canEdit;
     $('hsAddCards').hidden = !canEdit;
+    $('hsAddDeals').hidden = !canEdit;
     $('hsReadonly').hidden = canEdit;
     if (loaded) render();
   }

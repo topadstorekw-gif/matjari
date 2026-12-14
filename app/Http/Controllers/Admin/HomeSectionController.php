@@ -13,6 +13,9 @@ use Illuminate\Validation\Rule;
 class HomeSectionController extends Controller
 {
     public const CACHE_KEY = 'home.data';
+    /** بوكس العروض: لون الخلفية الافتراضي (برتقالي) */
+    public const DEALS_BG = '#ec6b2c';
+
     public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 
     /** GET /api/home — الصفحة الرئيسية للمتجر بالترتيب، مع منتجات كل قسم */
@@ -30,6 +33,14 @@ class HomeSectionController extends Controller
             foreach ($sections as $s) {
                 if ($s->type === 'categories') {
                     $out[] = ['type' => 'categories', 'title' => $s->title, 'cards' => self::cards($s)];
+                    continue;
+                }
+                if ($s->type === 'deals') {
+                    // بوكس العروض: المنتجات المخفّضة تلقائياً بخلفية ملوّنة
+                    if ($products = self::products($s)) {
+                        $out[] = ['type' => 'deals', 'id' => $s->id, 'title' => $s->title, 'bg' => self::dealsBg($s),
+                            'link' => $s->show_link ? '/deals' : null, 'products' => $products];
+                    }
                     continue;
                 }
                 if ($s->type !== 'products') {
@@ -106,9 +117,18 @@ class HomeSectionController extends Controller
         return array_values(array_unique(array_map('intval', $ids)));
     }
 
+    /** لون خلفية بوكس العروض (#rrggbb) */
+    public static function dealsBg(object $s): string
+    {
+        $bg = json_decode($s->config ?? 'null', true)['bg'] ?? null;
+
+        return is_string($bg) && preg_match('/^#[0-9a-f]{6}$/i', $bg) ? strtolower($bg) : self::DEALS_BG;
+    }
+
     /** منتجات قسم: الظاهرة فقط، مع السعر والمخزون والصورة الأولى */
     public static function products(object $s): array
     {
+        $deals = ($s->type ?? null) === 'deals';
         if ($s->source === 'best') {
             $limit = max(1, min(24, (int) $s->item_limit));
 
@@ -128,8 +148,11 @@ class HomeSectionController extends Controller
             $q->where(fn ($w) => $w->whereIn('p.category_id', $ids)
                 ->orWhereExists(fn ($e) => $e->from('category_product')->whereColumn('product_id', 'p.id')->whereIn('category_id', $ids)));
         }
-        if ($s->source === 'sale') {
+        if ($s->source === 'sale' || $deals) {
             $q->whereNotNull('v.compare_at_price')->whereColumn('v.compare_at_price', '>', 'v.price');
+        }
+        if ($deals) {
+            $q->orderByRaw('v.stock_qty = 0')->orderByRaw('(v.compare_at_price - v.price) / v.compare_at_price DESC');   // المتوفر ثم الخصم الأكبر
         }
         if ($s->source === 'featured') {
             $q->where('p.is_featured', true);
@@ -176,6 +199,17 @@ class HomeSectionController extends Controller
 
             return response()->json(['section' => $this->find($id), 'message' => 'تمت إضافة بلوك بطاقات أقسام. أضف البطاقات الآن.'], 201);
         }
+        if ($request->input('type') === 'deals') {
+            $d = $this->dealsValidated($request);
+            $id = DB::table('home_sections')->insertGetId($d + [
+                'type' => 'deals', 'source' => 'sale',
+                'sort_order' => (int) DB::table('home_sections')->max('sort_order') + 1,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->touch($request, 'home.create', $id);
+
+            return response()->json(['section' => $this->find($id), 'message' => 'تمت إضافة بوكس العروض إلى الصفحة الرئيسية.'], 201);
+        }
         $d = $this->validated($request);
         $id = DB::table('home_sections')->insertGetId($d + [
             'type' => 'products',
@@ -193,6 +227,8 @@ class HomeSectionController extends Controller
         $s = DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
         if ($s->type === 'products') {
             DB::table('home_sections')->where('id', $id)->update($this->validated($request) + ['updated_at' => now()]);
+        } elseif ($s->type === 'deals') {
+            DB::table('home_sections')->where('id', $id)->update($this->dealsValidated($request) + ['updated_at' => now()]);
         } else {
             // البنر والعلامات: العنوان فقط. بطاقات الأقسام: العنوان + البطاقات
             $rules = ['title' => ['nullable', 'string', 'max:120']];
@@ -378,10 +414,33 @@ class HomeSectionController extends Controller
         return $d;
     }
 
+    /** بوكس العروض: العنوان، لون الخلفية، عدد المنتجات، زر «اكتشف كل العروض» */
+    private function dealsValidated(Request $request): array
+    {
+        $d = $request->validate([
+            'title' => ['nullable', 'string', 'max:120'],
+            'bg' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'item_limit' => ['nullable', 'integer', 'min:2', 'max:24'],
+            'show_link' => ['nullable', 'boolean'],
+        ], [
+            'bg.regex' => 'اختر لوناً صحيحاً.',
+            'item_limit.min' => 'أقل عدد منتجين.',
+            'item_limit.max' => 'أكثر عدد 24 منتجاً.',
+            'title.max' => 'العنوان طويل جداً.',
+        ]);
+
+        return [
+            'title' => trim((string) ($d['title'] ?? '')) ?: 'أفضل العروض',
+            'item_limit' => (int) ($d['item_limit'] ?? 12),
+            'show_link' => (bool) ($d['show_link'] ?? true),
+            'config' => json_encode(['bg' => strtolower($d['bg'] ?? self::DEALS_BG)]),
+        ];
+    }
+
     /** أقسام المنتجات وبلوكات البطاقات الإضافية تُحذف؛ البنر والعلامات وأول بلوك بطاقات أساسية (تُخفى فقط) */
     private function deletable(object $s): bool
     {
-        if ($s->type === 'products') {
+        if ($s->type === 'products' || $s->type === 'deals') {
             return true;
         }
         if ($s->type === 'categories') {
@@ -398,7 +457,7 @@ class HomeSectionController extends Controller
 
     private function present(object $s): array
     {
-        $count = $s->type === 'products' ? count(self::products($s)) : null;
+        $count = $s->type === 'products' || $s->type === 'deals' ? count(self::products($s)) : null;
         $ids = self::catIds($s);
         $names = $ids ? DB::table('categories')->whereIn('id', $ids)->pluck('name_ar', 'id') : collect();
 
@@ -410,6 +469,7 @@ class HomeSectionController extends Controller
             'is_active' => (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
             'deletable' => $this->deletable($s),
+            'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
         ];
     }
 

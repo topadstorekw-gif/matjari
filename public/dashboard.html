@@ -972,7 +972,7 @@
       <section id="storefront" class="view" hidden>
         <div class="head mb">
           <div><h2>واجهة المتجر</h2><p>رتّب أقسام الصفحة الرئيسية وصفوف صفحة المنتج، وأضف أقساماً، وأظهر أو أخفِ أي قسم</p></div>
-          <div class="tools"><a class="btn o" href="/" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
+          <div class="tools"><a class="btn o" href="/" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn o" type="button" id="hsAddDeals">+ بوكس العروض</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
         </div>
         <p class="readonly-note" id="hsReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
         <!-- سلايدر الصفحة الرئيسية -->
@@ -1196,6 +1196,47 @@
             <span class="save-msg" id="hsFormMsg" role="status"></span>
             <button type="button" class="btn o" data-close>إلغاء</button>
             <button type="submit" class="btn" id="hsSave">حفظ</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- نافذة بوكس العروض (المنتجات المخفّضة تلقائياً بخلفية ملوّنة) — js/dashboard-home.js -->
+      <dialog class="dlg dlg-sm" id="dlDlg" aria-labelledby="dlDlgTitle">
+        <form id="dlForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="dlDlgTitle">بوكس العروض</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <p class="s">تظهر فيه المنتجات المخفّضة تلقائياً (اللي لها «السعر قبل الخصم»)، الخصم الأكبر أولاً.</p>
+            <div class="fld">
+              <label for="dlTitle">العنوان</label>
+              <input class="fi" id="dlTitle" maxlength="120" placeholder="أفضل العروض">
+              <small class="ferr" data-for="title"></small>
+            </div>
+            <div class="fld">
+              <label for="dlBg">لون الخلفية</label>
+              <div class="dl-colors" id="dlSw"></div>
+              <div class="dl-pick"><input type="color" id="dlBg" value="#ec6b2c" aria-label="اختر لوناً"><span class="ltr" id="dlHex">#ec6b2c</span><button type="button" class="btn o sm" id="dlAuto">تلقائي (برتقالي)</button></div>
+              <small class="ferr" data-for="bg"></small>
+            </div>
+            <div class="dl-demo" id="dlDemo"><b id="dlDemoT">أفضل العروض</b><u>اكتشف كل العروض</u><i></i><i></i><i></i></div>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="dlLimit">عدد المنتجات</label>
+                <input class="fi ltr" id="dlLimit" type="number" min="2" max="24" value="12">
+                <small class="ferr" data-for="item_limit"></small>
+              </div>
+              <div class="fld">
+                <label>&nbsp;</label>
+                <label class="chk-row"><input type="checkbox" id="dlLink" checked> زر «اكتشف كل العروض»</label>
+              </div>
+            </div>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="dlMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="dlSave">حفظ</button>
           </div>
         </form>
       </dialog>

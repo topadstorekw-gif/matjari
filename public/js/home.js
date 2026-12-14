@@ -25,6 +25,29 @@
         <a href="${esc(c.link)}" class="lk">عرض المزيد</a>
       </div>`).join('');
 
+  // بوكس العروض: خلفية ملوّنة من لوحة التحكم + بطاقات بيضاء (الخصم «عرض لمدة محدودة» والسعر القديم مشطوب)
+  const dealsFg = hex => {
+    const n = parseInt(String(hex).slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.4 ? '#0f1111' : '#fff';   // نص فاتح على الخلفية الغامقة والعكس
+  };
+  const dealCard = p => {
+    const url = '/p/' + encodeURIComponent(p.slug);
+    const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
+    return `<a class="dl-card" href="${url}">
+        <span class="dl-img"><img src="${esc(p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"></span>
+        <span class="dl-name">${esc(p.name)}</span>
+        ${off > 0 ? `<span class="dl-tags"><b class="dl-off">خصم ${off}%</b><em>عرض لمدة محدودة</em></span>` : ''}
+        <span class="dl-prices">${Catalog.priceHtml(p.price)}${p.old ? `<s>${Catalog.fmt(p.old)} د.ك</s>` : ''}</span>
+      </a>`;
+  };
+  const dealsHtml = s => {
+    const bg = /^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '#ec6b2c';
+    return `<section class="deals" style="--dl-bg:${bg};--dl-fg:${dealsFg(bg)}" aria-labelledby="t-d${s.id}">
+      <div class="dl-head"><h2 id="t-d${s.id}">${esc(s.title)}</h2>${s.link ? `<a href="${esc(s.link)}" class="dl-all">اكتشف كل العروض</a>` : ''}</div>
+      <div class="dl-track">${s.products.map(dealCard).join('')}</div>
+    </section>`;
+  };
+
   function fail() {
     // بدون خادم: لا نعرض منتجات أو أقسام وهمية
     root.remove();
@@ -59,6 +82,15 @@
     let cats = null;   // بلوكات «بطاقات الأقسام» المتتالية تُدمج في صف واحد (بطاقتان + بطاقة = 3 بجانب بعض)
     r.sections.forEach(s => {
       if (s.type !== 'categories') cats = null;
+      if (s.type === 'deals') {
+        rows = null;
+        if (!Array.isArray(s.products) || !s.products.length) return;
+        const w = document.createElement('div');
+        w.className = 'rows-wrap deals-wrap';
+        w.innerHTML = dealsHtml(s);
+        frag.appendChild(w);
+        return;
+      }
       if (s.type !== 'products') {
         rows = null;
         if (s.type === 'categories') {

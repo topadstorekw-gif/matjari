@@ -2561,3 +2561,43 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .pq-msg { font-size: 13.5px; }
 .pq-msg.ok { color: #067647; } .pq-msg.bad { color: #b42318; }
 .pq-empty { color: #6b7280; margin: 10px 0 0; }
+
+/* ===== بوكس العروض (واجهة المتجر ← بوكس العروض؛ اللون من لوحة التحكم) ===== */
+.deals-wrap { margin-block: 16px; }
+.deals { background: var(--dl-bg, #ec6b2c); color: var(--dl-fg, #fff); border-radius: 10px; padding: 18px 16px 18px; min-width: 0; }
+.dl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.dl-head h2 { font-size: 24px; font-weight: 800; color: inherit; }
+.dl-all { color: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; flex: none; }
+.dl-all:hover { opacity: .85; }
+.dl-track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 220px; gap: 12px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; padding-bottom: 2px;
+}
+.dl-track::-webkit-scrollbar { display: none; }
+.dl-card {
+  scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  background: #fff; color: #0f1111; border-radius: 12px; padding: 12px; transition: transform .15s, box-shadow .15s;
+}
+.dl-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.15); }
+.dl-card:focus-visible { outline: 3px solid var(--dl-fg, #fff); outline-offset: 2px; }
+.dl-img { display: block; aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+.dl-img img { width: 100%; height: 100%; object-fit: contain; }
+.dl-name { font-size: 16px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-tags { display: flex; align-items: center; gap: 8px; }
+.dl-off { flex: none; background: #c7253e; color: #fff; font-size: 13px; font-weight: 600; padding: 5px 9px; border-radius: 6px; }
+.dl-tags em { font-style: normal; color: #c7253e; font-size: 12px; font-weight: 700; line-height: 1.3; }
+.dl-prices { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: auto; }
+.dl-prices s { color: #565959; font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 768px) {
+  .deals-wrap { margin-block: 10px; }
+  .deals { border-radius: 8px; padding: 14px 10px; }
+  .dl-head { margin-bottom: 10px; }
+  .dl-head h2 { font-size: 19px; }
+  .dl-all { font-size: 13px; }
+  .dl-track { grid-auto-columns: 46%; gap: 8px; }
+  .dl-card { padding: 8px; border-radius: 10px; gap: 6px; }
+  .dl-name { font-size: 14px; }
+  .dl-off { font-size: 12px; padding: 4px 7px; }
+  .dl-tags em { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .dl-card, .dl-track { transition: none; scroll-behavior: auto; } }
