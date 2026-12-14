@@ -103,6 +103,8 @@
               {{ $i['name'] }}
               @if (! empty($i['variant']))<br><small>{{ $i['variant'] }}</small>@endif
               @if (! empty($i['sku']))<br><small><bdo dir="ltr">{{ $i['sku'] }}</bdo></small>@endif
+              @if (! empty($i['serials']))<br><small style="color:#111">IMEI / سيريال: <bdo dir="ltr">{{ implode(' ، ', $i['serials']) }}</bdo></small>@endif
+              @if (! empty($i['warranty_months']))<br><small style="color:#047857">الضمان {{ $i['warranty_months'] }} شهر · من <bdo dir="ltr">{{ $i['warranty_start'] }}</bdo> إلى <bdo dir="ltr">{{ $i['warranty_until'] }}</bdo></small>@endif
             </td>
           </tr></table>
         </td>

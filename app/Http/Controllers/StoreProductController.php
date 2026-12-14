@@ -46,6 +46,7 @@ class StoreProductController extends Controller
             'old' => $v && $v->compare_at_price !== null ? (float) $v->compare_at_price : null,
             'sku' => $v->sku ?? null, 'stock' => (int) ($v->stock_qty ?? 0),
             'preorder' => ! empty($p->preorder), 'preorder_note' => $p->preorder_note ?? null,
+            'warranty_months' => (int) ($p->warranty_months ?? 0) ?: null,
             'weight_grams' => isset($v->weight_grams) ? (int) $v->weight_grams : null,
             'brand' => $brand ? ['name' => $brand->name, 'name_ar' => $brand->name_ar ?? $brand->name, 'logo' => $brand->logo_url, 'slug' => $brand->slug] : null,
             'images' => $images->map(fn ($i) => ['url' => $i->url, 'alt' => $i->alt_ar ?: $p->name_ar])->all(),

@@ -127,7 +127,8 @@ class OrderController extends Controller
                     }
                 }
                 $hasPre = \App\Support\Has::column('products', 'preorder');
-                $products = DB::table('products')->whereIn('id', $ids)->get(array_merge(['id', 'slug', 'name_ar', 'is_visible'], $hasPre ? ['preorder'] : []))->keyBy('id');
+                $hasWr = \App\Support\Has::column('order_items', 'warranty_months') && \App\Support\Has::column('products', 'warranty_months');
+                $products = DB::table('products')->whereIn('id', $ids)->get(array_merge(['id', 'slug', 'name_ar', 'is_visible'], $hasPre ? ['preorder'] : [], $hasWr ? ['warranty_months'] : []))->keyBy('id');
                 // أول نسخة من كل منتج، مع قفلها حتى ينتهي الطلب (لا يشتري عميلان نفس القطعة الأخيرة)
                 $variants = DB::table('product_variants')->whereIn('product_id', $ids)->orderBy('id')->lockForUpdate()->get()
                     ->groupBy('product_id')->map(fn ($v) => $v->first());
@@ -168,7 +169,8 @@ class OrderController extends Controller
                     $img = ($images[$pid] ?? collect())->first();
                     $items[] = ['product_id' => $pid, 'variant_id' => $v->id, 'name_ar' => $p->name_ar, 'variant_ar' => $v->name_ar, 'sku' => $v->sku,
                         'image_url' => $img->url ?? null, 'unit_price' => $price, 'qty' => $l['qty'], 'line_total' => round($price * $l['qty'], 3)]
-                        + ($hasPre ? ['preorder' => $pre] : []);
+                        + ($hasPre ? ['preorder' => $pre] : [])
+                        + ($hasWr ? ['warranty_months' => (int) ($p->warranty_months ?? 0) ?: null] : []);   // مدة الضمان وقت الطلب
                     $subtotal += $price * $l['qty'];
                 }
                 if ($issues) {
@@ -391,15 +393,35 @@ class OrderController extends Controller
             'created_at' => CarbonImmutable::parse($o->created_at)->toIso8601String(),
             'items' => DB::table('order_items as i')->leftJoin('products as p', 'p.id', '=', 'i.product_id')->where('i.order_id', $o->id)->orderBy('i.id')
                 ->get(array_merge(['i.id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'p.slug'],
-                    \App\Support\Has::column('order_items', 'preorder') ? ['i.preorder'] : []))
+                    \App\Support\Has::column('order_items', 'preorder') ? ['i.preorder'] : [],
+                    \App\Support\Has::column('order_items', 'serials') ? ['i.serials', 'i.warranty_months'] : []))
                 ->map(fn ($i) => ['id' => $i->id, 'name' => $i->name_ar, 'variant' => $i->variant_ar, 'sku' => $i->sku, 'image' => $i->image_url, 'slug' => $i->slug,
-                    'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total, 'preorder' => (bool) ($i->preorder ?? false)]),
+                    'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total, 'preorder' => (bool) ($i->preorder ?? false)]
+                    + self::itemWarranty($o, $i)),
             'history' => $history->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,
                 'at' => CarbonImmutable::parse($h->created_at)->toIso8601String()]),
             'source' => $o->source ?? null,
             'cancel_reason' => $o->cancel_reason ?? null,
         ] + \App\Services\OrderRequests::forOrder($o) + [
             'store' => ['name' => $store['name_ar'] ?? 'متجري', 'name_en' => $store['name_en'] ?? '', 'email' => $store['email'] ?? '', 'phone' => $store['phone'] ?? '', 'url' => url('/'), 'logo' => $this->settings->logoUrl(false)],
+        ];
+    }
+
+    /**
+     * IMEI / السيريال والضمان لمنتج في الطلب: الضمان من يوم الطلب (بتوقيت الكويت) لمدة ضمان المنتج وقت الطلب.
+     *
+     * @return array{serials: string[], warranty_months: ?int, warranty_start: ?string, warranty_until: ?string}
+     */
+    public static function itemWarranty(object $o, object $i): array
+    {
+        $m = (int) ($i->warranty_months ?? 0);
+        $start = CarbonImmutable::parse($o->created_at)->setTimezone('Asia/Kuwait')->startOfDay();
+
+        return [
+            'serials' => array_values(array_filter((array) (json_decode((string) ($i->serials ?? ''), true) ?: []), 'is_string')),
+            'warranty_months' => $m ?: null,
+            'warranty_start' => $m ? $start->toDateString() : null,
+            'warranty_until' => $m ? $start->addMonthsNoOverflow($m)->toDateString() : null,
         ];
     }
 

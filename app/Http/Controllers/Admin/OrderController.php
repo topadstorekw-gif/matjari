@@ -267,6 +267,42 @@ class OrderController extends Controller
         return response()->json($this->show($id)->getData(true) + ['message' => $msg]);
     }
 
+    /**
+     * PUT admin/orders/{id}/serials {items: [{id, serials: string[]|نص سطر لكل رقم}]} — IMEI / السيريال لمنتجات الطلب
+     * (عددها ≤ الكمية). تظهر للعميل في صفحة الطلب والفاتورة PDF مع الضمان.
+     */
+    public function serials(Request $request, int $id): JsonResponse
+    {
+        $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
+        abort_unless(\App\Support\Has::column('order_items', 'serials'), 422, 'حدّث المتجر أولاً («تحديث الآن»).');
+        $d = $request->validate(['items' => ['required', 'array', 'max:100'], 'items.*.id' => ['required', 'integer'], 'items.*.serials' => ['nullable']]);
+        $rows = DB::table('order_items as i')->leftJoin('products as p', 'p.id', '=', 'i.product_id')->where('i.order_id', $id)
+            ->get(['i.id', 'i.qty', 'i.name_ar', 'i.warranty_months', 'p.warranty_months as product_warranty'])->keyBy('id');
+        $save = [];
+        foreach ($d['items'] as $k => $it) {
+            $r = $rows[(int) $it['id']] ?? null;
+            if (! $r) {
+                throw ValidationException::withMessages(["items.$k" => 'المنتج غير موجود في هذا الطلب.']);
+            }
+            $raw = is_array($it['serials'] ?? null) ? implode("\n", $it['serials']) : (string) ($it['serials'] ?? '');
+            $sn = array_values(array_unique(array_filter(array_map(fn ($x) => mb_substr(trim($x), 0, 80), preg_split('/[\n,،]+/u', $raw)), fn ($x) => $x !== '')));
+            if (count($sn) > (int) $r->qty) {
+                throw ValidationException::withMessages(["items.$k.serials" => "عدد أرقام IMEI / السيريال أكبر من الكمية ({$r->qty}): {$r->name_ar}"]);
+            }
+            $save[$r->id] = ['serials' => $sn ? json_encode($sn, JSON_UNESCAPED_UNICODE) : null]
+                // طلب قديم بدون مدة ضمان محفوظة ← مدة ضمان المنتج الحالية
+                + ($sn && $r->warranty_months === null && (int) $r->product_warranty > 0 ? ['warranty_months' => (int) $r->product_warranty] : []);
+        }
+        DB::transaction(function () use ($save) {
+            foreach ($save as $iid => $row) {
+                DB::table('order_items')->where('id', $iid)->update($row);
+            }
+        });
+        $this->log($request, 'order.serials', $id, ['count' => array_sum(array_map(fn ($r) => count(json_decode($r['serials'] ?? '[]', true) ?: []), $save))]);
+
+        return response()->json($this->show($id)->getData(true) + ['message' => 'تم حفظ أرقام IMEI / السيريال.']);
+    }
+
     /** PUT admin/orders/{id}/delivery-cost {delivery_cost|null} — أجرة المندوب/شركة الشحن لهذا الطلب فقط (المالك والمدير) */
     public function deliveryCost(Request $request, int $id): JsonResponse
     {
@@ -433,8 +469,9 @@ class OrderController extends Controller
 
                 // المنتجات: من قاعدة البيانات (السعر قابل للتعديل)، أو منتج يدوي بدون مخزون
                 $vids = collect($d['items'])->pluck('variant_id')->filter()->unique();
+                $hasWr = \App\Support\Has::column('order_items', 'warranty_months') && \App\Support\Has::column('products', 'warranty_months');
                 $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->whereIn('v.id', $vids)
-                    ->get(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar'])->keyBy('id');
+                    ->get(array_merge(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar'], $hasWr ? ['p.warranty_months'] : []))->keyBy('id');
                 $images = DB::table('product_images')->whereIn('product_id', $variants->pluck('product_id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
                 $oldItems = $id ? DB::table('order_items')->where('order_id', $id)->get()->keyBy('variant_id') : collect();
                 $hasPre = \App\Support\Has::column('order_items', 'preorder');
@@ -449,7 +486,9 @@ class OrderController extends Controller
                         'sku' => $v->sku ?? ($prev->sku ?? 'MANUAL'),
                         'image_url' => $v ? (($images[$v->product_id] ?? collect())->first()->url ?? ($prev->image_url ?? null)) : null,
                         'unit_price' => $price, 'qty' => (int) $i['qty'], 'line_total' => round($price * (int) $i['qty'], 3),
-                    ] + ($hasPre ? ['preorder' => ! empty($prev->preorder)] : []);   // منتج حجز مسبق يبقى كما هو (لا يُخصم من المخزون)
+                    ] + ($hasPre ? ['preorder' => ! empty($prev->preorder)] : [])   // منتج حجز مسبق يبقى كما هو (لا يُخصم من المخزون)
+                      // IMEI والضمان يبقيان مع المنتج عند تعديل الطلب؛ المنتج الجديد يأخذ مدة ضمانه الحالية
+                      + ($hasWr ? ['serials' => $prev->serials ?? null, 'warranty_months' => $prev ? $prev->warranty_months : ((int) ($v->warranty_months ?? 0) ?: null)] : []);
                 }
                 $subtotal = round(array_sum(array_column($items, 'line_total')), 3);
                 $discount = min(round((float) ($d['discount'] ?? 0), 3), $subtotal);

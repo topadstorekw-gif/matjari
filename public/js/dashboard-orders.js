@@ -105,13 +105,24 @@
     $('orEditBtn').hidden = $('orDelete').hidden = !canEdit;
     // المنتجات
     const pre = new Set((o.items || []).filter(i => i.preorder).map(i => i.id));
+    const info = Object.fromEntries((o.items || []).map(i => [i.id, i]));
+    // IMEI / السيريال والضمان لكل منتج (تظهر للعميل في صفحة الطلب والفاتورة PDF)
+    const snLine = x => (x?.serials?.length ? `<small class="or-sn">🔢 IMEI / سيريال: <b dir="ltr">${x.serials.map(esc).join('، ')}</b></small>` : '')
+      + (x?.warranty_months ? `<small class="or-wr">🛡 الضمان ${x.warranty_months} شهر · من <bdi dir="ltr">${esc(x.warranty_start)}</bdi> إلى <bdi dir="ltr">${esc(x.warranty_until)}</bdi></small>` : '');
     $('orItems').innerHTML = o.edit_items.map(i => `
       <div class="or-item">
         <span class="or-img">${i.image ? `<img src="${esc(i.image)}" alt="">` : ''}</span>
-        <span class="or-iname"><b>${esc(i.name)}</b>${pre.has(i.id) ? '<small class="pill p-pr">حجز مسبق — يُشحن عند التوفر</small>' : ''}<small dir="ltr">${esc(i.sku)}</small>${i.stock !== null ? `<small>المخزون الآن: ${i.stock}</small>` : '<small>منتج يدوي</small>'}</span>
+        <span class="or-iname"><b>${esc(i.name)}</b>${pre.has(i.id) ? '<small class="pill p-pr">حجز مسبق — يُشحن عند التوفر</small>' : ''}<small dir="ltr">${esc(i.sku)}</small>${i.stock !== null ? `<small>المخزون الآن: ${i.stock}</small>` : '<small>منتج يدوي</small>'}${snLine(info[i.id])}</span>
         <span class="or-iqty">${i.qty} × ${kwd(i.price)}</span>
         <b class="or-itotal">${kwd(i.total)}</b>
-      </div>`).join('');
+      </div>`).join('') + `<div class="or-sn-bar"><button type="button" class="btn o" data-sn-edit>🔢 ${(o.items || []).some(i => i.serials?.length) ? 'تعديل' : 'إضافة'} IMEI / السيريال</button></div>
+      <form class="or-sn-ed" data-sn-form hidden novalidate>
+        <p class="hint">اكتب رقم كل جهاز في سطر. يظهر للعميل في صفحة الطلب والفاتورة مع الضمان.</p>
+        ${(o.items || []).map(i => `<label class="fld"><span>${esc(i.name)} <small class="mut">× ${i.qty}</small></span>
+          <textarea class="fi" rows="${Math.min(Math.max(i.qty, 1), 4)}" dir="ltr" data-sn="${i.id}" placeholder="IMEI / سيريال">${esc((i.serials || []).join('\n'))}</textarea>
+          <small class="ferr" data-err="sn${i.id}"></small></label>`).join('')}
+        <div class="or-ship-acts"><button type="submit" class="btn">حفظ</button><button type="button" class="link" data-sn-cancel>إلغاء</button></div>
+      </form>`;
     $('orTotals').innerHTML = sumHtml(o.subtotal, o.discount, o.shipping_fee, o.total, o.coupon);
     // أجرة التوصيل على المتجر (المالك والمدير فقط)
     const dc = o.delivery_cost;
@@ -279,6 +290,27 @@
   $('orDCost').addEventListener('submit', e => { e.preventDefault(); if (canEdit) saveDCost($('odcVal').value === '' ? null : Number($('odcVal').value)); });
   $('odcDef').addEventListener('click', () => saveDCost(current.delivery_cost.default));
   $('orBack').addEventListener('click', () => { current = null; show('list'); setHash('orders'); load(true); });
+  // IMEI / السيريال لمنتجات الطلب — PUT admin/orders/{id}/serials
+  $('orItems').addEventListener('click', e => {
+    const f = $('orItems').querySelector('[data-sn-form]'), bar = $('orItems').querySelector('.or-sn-bar');
+    if (e.target.closest('[data-sn-edit]')) { f.hidden = false; bar.hidden = true; f.querySelector('textarea')?.focus(); }
+    if (e.target.closest('[data-sn-cancel]')) { f.hidden = true; bar.hidden = false; }
+  });
+  $('orItems').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('[type=submit]');
+    f.querySelectorAll('.ferr').forEach(x => x.textContent = '');
+    const ta = [...f.querySelectorAll('[data-sn]')];
+    btn.disabled = true;
+    try {
+      const r = await Api.put(`admin/orders/${current.id}/serials`, { items: ta.map(x => ({ id: +x.dataset.sn, serials: x.value })) });
+      current = r.order; draw(); msg($('orVMsg'), '✓ ' + r.message, 'ok');
+    } catch (err) {
+      let shown = false;
+      Object.entries(err.fields || {}).forEach(([k, v]) => { const n = k.split('.')[1], el = ta[+n] && f.querySelector(`[data-err=sn${ta[+n].dataset.sn}]`); if (el) { el.textContent = v[0]; shown = true; } });
+      if (!shown) msg($('orVMsg'), err.message, 'err');
+    } finally { btn.disabled = false; }
+  });
   $('orCustomer').addEventListener('click', e => { const b = e.target.closest('[data-customer]'); if (b) location.hash = 'customers/' + b.dataset.customer; });
 
   $('orStatusForm').addEventListener('submit', async e => {

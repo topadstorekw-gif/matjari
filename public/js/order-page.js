@@ -92,8 +92,11 @@
     $('invBill').innerHTML = [`<b>${esc(o.customer.name)}</b>`, `<span dir="ltr">${esc(o.customer.phone)}</span>`, o.customer.email && esc(o.customer.email)].filter(Boolean).join('<br>');
     $('invShip').innerHTML = addressLines({ ...a, recipient: null, phone: null });
     $('invPay').innerHTML = `<b>${esc(o.payment_label)}</b><br><span class="inv-paystate ${o.payment_status === 'paid' ? 'paid' : ''}">${esc(o.payment_status_ar)}</span>`;
+    // IMEI / السيريال والضمان (من يوم الطلب)
+    const snHtml = i => (i.serials?.length ? `<small class="inv-sn">IMEI / سيريال: <bdi dir="ltr">${i.serials.map(esc).join('، ')}</bdi></small>` : '')
+      + (i.warranty_months ? `<small class="inv-wr">🛡 الضمان ${i.warranty_months} شهر · من <bdi dir="ltr">${esc(i.warranty_start)}</bdi> إلى <bdi dir="ltr">${esc(i.warranty_until)}</bdi></small>` : '');
     $('invItems').innerHTML = o.items.map(i => `<tr>
-      <td class="inv-c-prod"><span class="inv-prod">${i.image ? `<img src="${esc(i.image)}" alt="">` : '<i></i>'}<span>${i.slug ? `<a href="/p/${encodeURIComponent(i.slug)}">${esc(i.name)}</a>` : esc(i.name)}${i.variant ? `<small>${esc(i.variant)}</small>` : ''}<small dir="ltr" class="inv-sku">${esc(i.sku)}</small></span></span></td>
+      <td class="inv-c-prod"><span class="inv-prod">${i.image ? `<img src="${esc(i.image)}" alt="">` : '<i></i>'}<span>${i.slug ? `<a href="/p/${encodeURIComponent(i.slug)}">${esc(i.name)}</a>` : esc(i.name)}${i.variant ? `<small>${esc(i.variant)}</small>` : ''}<small dir="ltr" class="inv-sku">${esc(i.sku)}</small>${snHtml(i)}</span></span></td>
       <td data-l="السعر">${kwd(i.price)}</td>
       <td data-l="الكمية">${i.qty}</td>
       <td class="inv-c-total" data-l="الإجمالي">${kwd(i.total)}</td>

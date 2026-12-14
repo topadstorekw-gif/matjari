@@ -2133,6 +2133,10 @@ body.site-closed { overflow: hidden; }
 .inv-prod a:hover { color: #c7511f; }
 .inv-prod small { display: block; color: #565959; font-size: 12px; margin-top: 2px; }
 .inv-sku { text-align: right; }
+.inv-prod small.inv-sn { color: #0f1111; font-weight: 600; overflow-wrap: anywhere; }
+.inv-prod small.inv-wr { display: inline-block; color: #067d62; background: #e8f6f1; border-radius: 6px; padding: 2px 7px; margin-top: 4px; }
+.inv-sn bdi, .inv-wr bdi { white-space: nowrap; }
+.pd-warranty { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #067d62; background: #e8f6f1; border-radius: 8px; padding: 5px 10px; margin: -2px 0 12px; }
 .inv-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 16px 24px 20px; }
 .inv-notes { margin: 0; flex: 1; font-size: 13.5px; color: #333; background: #f7f8f8; border-radius: 8px; padding: 10px 12px; line-height: 1.7; }
 .inv-sum { margin: 0 0 0 0; margin-inline-start: auto; width: min(320px, 100%); display: grid; gap: 8px; font-size: 14px; }

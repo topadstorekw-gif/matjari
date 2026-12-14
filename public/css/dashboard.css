@@ -919,6 +919,12 @@ tr.click:hover td { background: var(--soft); }
 .or-item, .oe-item { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .or-iname, .oe-iname { display: flex; flex-direction: column; min-width: 0; }
 .or-iname small, .oe-iname small { color: var(--mut); font-size: 12px; }
+.or-iname small.or-sn { color: var(--ink, #1f2328); overflow-wrap: anywhere; }
+.or-iname small.or-wr { align-self: flex-start; color: #067d62; background: #e8f6f1; border-radius: 6px; padding: 2px 7px; margin-top: 3px; }
+.or-wr bdi { white-space: nowrap; }
+.or-sn-bar { padding: 10px 0 2px; }
+.or-sn-ed { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 4px; border-bottom: 1px solid var(--line); }
+.or-sn-ed .fld > span { font-weight: 600; font-size: 13px; }
 .or-iqty { color: var(--mut); font-size: 13px; white-space: nowrap; }
 .or-itotal, .oe-itotal { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .or-sum { margin: 12px 0 0; margin-inline-start: auto; max-width: 320px; display: grid; gap: 6px; font-size: 14px; }

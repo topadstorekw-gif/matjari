@@ -52,6 +52,8 @@
   }
   drawStock();
   document.addEventListener('store:status', drawStock);
+  // مدة الضمان (من «مدة الضمان» في تحرير المنتج)
+  if (x && x.warranty_months) { $('pdWarranty').hidden = false; $('pdWarranty').textContent = `🛡 ضمان ${x.warranty_months} شهر`; }
   $('pdShort').textContent = d.desc;
   $('pdShort').hidden = !d.desc;
   $('pdHighlights').innerHTML = d.highlights.map(h => `<li>${esc(h)}</li>`).join('');
