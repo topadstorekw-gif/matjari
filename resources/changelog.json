@@ -14,7 +14,7 @@
         "إذا ما فيه منتجات مخفّضة ما يظهر في المتجر"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "02ce3f6"
     },
     {
       "id": "products-editor-back",
