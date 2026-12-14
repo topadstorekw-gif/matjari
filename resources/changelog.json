@@ -12,7 +12,7 @@
         "IMEI / السيريال يطلع في كل الفواتير دائماً، سواء الضمان شغّال أو مطفي"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "20f71cd"
     },
     {
       "id": "pos-used-imei-warranty",
