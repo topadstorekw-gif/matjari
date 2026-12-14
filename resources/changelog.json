@@ -15,7 +15,7 @@
         "ما يقبل نفس IMEI مرتين في المخزون من فاتورتين شراء مختلفتين"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "f667c5d"
     },
     {
       "id": "super-product-button",
