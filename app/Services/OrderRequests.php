@@ -115,6 +115,7 @@ class OrderRequests
             OrderStock::apply(OrderStock::ofOrder($orderId), []);
             DB::table('orders')->where('id', $orderId)->update(['status' => 'cancelled', 'updated_at' => now()]
                 + (\App\Support\Has::column('orders', 'cancel_reason') ? ['cancel_reason' => mb_substr($text, 0, 300)] : []));
+            OrderSerials::sync($orderId);   // IMEI يرجع «في المخزون»
             DB::table('order_status_history')->insert(['order_id' => $orderId, 'from_status' => $o->status, 'to_status' => 'cancelled',
                 'note' => 'ألغاه العميل: '.$text, 'created_at' => now()]);
         });

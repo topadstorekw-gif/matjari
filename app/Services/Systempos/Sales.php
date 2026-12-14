@@ -457,6 +457,7 @@ class Sales
             foreach ($sn as $x) {
                 DB::table('pos_serials')->updateOrInsert(['product_id' => $l['product_id'], 'serial' => $x], [
                     'variant_id' => $l['variant_id'], 'status' => 'sold', 'sale_id' => $saleId, 'sold_at' => now(), 'warranty_until' => $l['warranty_until'],
+                ] + self::noOrder() + [
                     'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, NOW())'),
                 ]);
             }
@@ -475,25 +476,35 @@ class Sales
             return;
         }
         (clone $query)->whereNull('purchase_id')->delete();
-        (clone $query)->whereNotNull('purchase_id')->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
+        (clone $query)->whereNotNull('purchase_id')->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()] + self::noOrder());
     }
 
     /**
      * تنظيف إجباري للأرقام التسلسلية/الضمان: أي رقم فاتورته محذوفة أو ملغاة أو مرتجع
      * يُحذف (لو سُجّل عند البيع) أو يرجع «في المخزون» (لو مستلم من فاتورة شراء موجودة).
      */
+    /** @return array{order_id?: null} فك ربط الرقم بطلب المتجر (لو العمود موجود) */
+    private static function noOrder(): array
+    {
+        return \App\Support\Has::column('pos_serials', 'order_id') ? ['order_id' => null] : [];
+    }
+
     public static function pruneSerials(): int
     {
         if (! \App\Support\Has::table('pos_serials')) {
             return 0;
         }
+        // المباع في طلب أونلاين قائم (غير ملغي/مسترجع) سليم — App\Services\OrderSerials
+        $byOrder = \App\Support\Has::column('pos_serials', 'order_id');
         $bad = fn () => DB::table('pos_serials')->where(fn ($w) => $w->where('status', 'returned')
             ->orWhere(fn ($x) => $x->where('status', 'sold')->where(fn ($y) => $y->whereNull('sale_id')
-                ->orWhereNotExists(fn ($z) => $z->from('pos_sales as s')->whereColumn('s.id', 'pos_serials.sale_id')->where('s.status', 'completed'))))
+                ->orWhereNotExists(fn ($z) => $z->from('pos_sales as s')->whereColumn('s.id', 'pos_serials.sale_id')->where('s.status', 'completed')))
+                ->when($byOrder, fn ($y) => $y->whereNot(fn ($z) => $z->whereNull('sale_id')->whereExists(fn ($e) => $e->from('orders as o')->whereColumn('o.id', 'pos_serials.order_id')
+                    ->whereNotIn('o.status', ['cancelled', 'refunded'])))))
             ->orWhere(fn ($x) => $x->where('status', 'in_stock')->whereNull('purchase_id')));
         $hasPurchase = fn ($q) => $q->whereNotNull('purchase_id')->whereExists(fn ($z) => $z->from('pos_purchases as pu')->whereColumn('pu.id', 'pos_serials.purchase_id'));
         $n = $bad()->where(fn ($w) => $w->whereNull('purchase_id')->orWhereNotExists(fn ($z) => $z->from('pos_purchases as pu')->whereColumn('pu.id', 'pos_serials.purchase_id')))->delete();
-        $n += $hasPurchase($bad())->where('status', '!=', 'in_stock')->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()]);
+        $n += $hasPurchase($bad())->where('status', '!=', 'in_stock')->update(['status' => 'in_stock', 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'updated_at' => now()] + self::noOrder());
 
         return $n;
     }

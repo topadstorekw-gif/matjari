@@ -536,9 +536,12 @@ class PurchaseController extends Base
                 DB::raw('(SELECT im.url FROM product_images im WHERE im.product_id = i.product_id ORDER BY im.sort_order, im.id LIMIT 1) as image')]);
         $sup = $p->supplier_id ? DB::table('pos_suppliers')->find($p->supplier_id, ['phone']) : null;
         // حالة كل IMEI/سيريال من هذه الفاتورة: مباع ← فاتورة البيع
+        $byOrder = \App\Support\Has::column('pos_serials', 'order_id');
         $snState = \App\Support\Has::table('pos_serials') ? DB::table('pos_serials as sn')->leftJoin('pos_sales as sa', 'sa.id', '=', 'sn.sale_id')
+            ->when($byOrder, fn ($q) => $q->leftJoin('orders as o', 'o.id', '=', 'sn.order_id'))
             ->whereIn('sn.product_id', $items->pluck('product_id')->filter())->whereIn('sn.serial', $items->flatMap(fn ($i) => json_decode($i->serials ?? '[]', true) ?: []))
-            ->get(['sn.product_id', 'sn.serial', 'sn.status', 'sn.sale_id', 'sa.number as sale_number'])->keyBy(fn ($r) => $r->product_id.'|'.$r->serial) : collect();
+            ->get(array_merge(['sn.product_id', 'sn.serial', 'sn.status', 'sn.sale_id', 'sa.number as sale_number'], $byOrder ? ['sn.order_id', 'o.order_number'] : []))
+            ->keyBy(fn ($r) => $r->product_id.'|'.$r->serial) : collect();
         $payments = DB::table('pos_supplier_payments')->where('purchase_id', $id)->orderBy('id')->get();
         $paid = (float) $payments->sum('amount');
 
@@ -553,8 +556,11 @@ class PurchaseController extends Base
                 'landed_cost' => self::money($i->landed_cost), 'line_total' => self::money($i->line_total),
                 'price' => $i->price !== null ? (float) $i->price : null, 'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null,
                 'expiry_date' => $i->expiry_date, 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'track_serial' => (bool) $i->track_serial,
-                'serial_sales' => (object) collect(json_decode($i->serials ?? '[]', true) ?: [])->mapWithKeys(fn ($x) => [$x => ($r = $snState[$i->product_id.'|'.$x] ?? null) && $r->status === 'sold' && $r->sale_id
-                    ? ['id' => (int) $r->sale_id, 'number' => $r->sale_number] : null])->filter()->all(),
+                // مباع في المحل ← {id, number}، أو في طلب أونلاين ← {order: true, id, number}
+                'serial_sales' => (object) collect(json_decode($i->serials ?? '[]', true) ?: [])->mapWithKeys(fn ($x) => [$x => ($r = $snState[$i->product_id.'|'.$x] ?? null) && $r->status === 'sold'
+                    ? ($r->sale_id ? ['id' => (int) $r->sale_id, 'number' => $r->sale_number]
+                        : (! empty($r->order_id) ? ['order' => true, 'id' => (int) $r->order_id, 'number' => (string) ($r->order_number ?: $r->order_id)] : null))
+                    : null])->filter()->all(),
             ]),
             'payments' => $payments->map(fn ($x) => ['id' => (int) $x->id, 'amount' => self::money($x->amount), 'method' => $x->method,
                 'method_label' => SupplierController::METHODS[$x->method] ?? $x->method, 'paid_on' => $x->paid_on, 'note' => $x->note]),

@@ -125,7 +125,7 @@
 |---|---|---|
 | GET | `purchases?status=draft\|received\|cancelled&supplier=&q=&page=` | ← `{purchases, total, page, pages}` — `q` = رقم الفاتورة/رقم المورد/اسم المورد/اسم المنتج/IMEI أو سيريال؛ مع `q` كل فاتورة فيها `hits: [{serial, name} \| {name, qty}]` (حتى 6) |
 | POST | `purchases` | فاتورة جديدة (مسودة، أو `receive: true` للاستلام مباشرة) |
-| GET | `purchases/{id}` | التفاصيل مع `items` (فيها `image`, `serials[]`, `serial_sales: {serial: {id, number}}` للمباع), `extras`, `payments` |
+| GET | `purchases/{id}` | التفاصيل مع `items` (فيها `image`, `serials[]`, `serial_sales: {serial: {id, number} | {order: true, id, number}}` للمباع في المحل أو في طلب أونلاين), `extras`, `payments` |
 | POST | `purchases/{id}` | تعديل المسودة (بعد الاستلام: `supplier_ref`, `due_date`, `notes` فقط) |
 | POST | `purchases/{id}/receive` | `{pay_amount?, pay_method?}` استلام: يزيد المخزون ويحدّث متوسط التكلفة |
 | POST | `purchases/{id}/cancel` | المسودة تُلغى؛ المستلمة ترجع كمياتها وتكلفتها (يُرفض إن بيعت الكمية أو عليها دفعات) |
@@ -274,3 +274,4 @@
 ### IMEI / السيريال في المشتريات والمبيعات
 - `POST purchases` و `POST purchases/{id}`: كل بند يقبل `serials[]` (نص ≤80، العدد ≤ الكمية وإلا 422 على `items.N.serials`). تُحفظ في الفاتورة وتُسجَّل في `pos_serials` عند الاستلام؛ رقم موجود «في المخزون» من فاتورة شراء أخرى ← 422.
 - `GET sales?q=` يبحث أيضاً في IMEI/السيريال لبنود الفاتورة (ومنها الأجهزة المستعملة)، ومع `q` كل فاتورة فيها `hits: [{serial, name}]`.
+- طلبات المتجر: `PUT /api/admin/orders/{id}/serials {items:[{id, serials[]}]}` — الرقم يصير «مباع» في `pos_serials` مربوطاً بالطلب (`order_id`)، ويرجع للمخزون عند مسحه أو إلغاء/حذف الطلب. `GET serials` فيه `order_id`, `order_number`.

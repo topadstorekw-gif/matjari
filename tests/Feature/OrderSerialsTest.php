@@ -83,6 +83,55 @@ class OrderSerialsTest extends TestCase
         $this->putJson("$base/serials", ['items' => [['id' => $it->id, 'serials' => '']]])->assertOk()->assertJsonPath('order.items.0.serials', []);
     }
 
+    public function test_online_order_imei_marks_purchase_serial_sold(): void
+    {
+        \App\Services\Systempos\Inventory::resetReady();
+        $owner = Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]);
+        $this->actingAs($owner, 'admin');
+        $api = '/api/admin/systempos';
+        $p = $this->postJson('/api/admin/products', ['name_ar' => 'آيفون 16', 'price' => 300, 'stock_qty' => 0])->assertCreated()->json('product');
+        $vid = (int) DB::table('product_variants')->where('product_id', $p['id'])->value('id');
+        $po = $this->postJson("$api/purchases", ['receive' => true, 'items' => [['product_id' => $p['id'], 'qty' => 2, 'unit_cost' => 200, 'serials' => ['357000111', '357000222']]]])
+            ->assertCreated()->json('purchase');
+
+        // طلب من اللوحة + IMEI ← «مباع ← طلب»
+        $o = $this->postJson('/api/admin/orders', ['name' => 'سالم', 'phone' => '+96551234567', 'country' => 'KW', 'area' => 'الشامية', 'block' => '1', 'street' => '2', 'building' => '3',
+            'shipping_fee' => 0, 'payment_status' => 'pending', 'status' => 'processing', 'items' => [['product_id' => $p['id'], 'variant_id' => $vid, 'name' => 'x', 'price' => 300, 'qty' => 1]]])
+            ->assertCreated()->json('order');
+        $item = $o['items'][0]['id'];
+        $this->putJson("/api/admin/orders/{$o['id']}/serials", ['items' => [['id' => $item, 'serials' => '357000111']]])->assertOk();
+        $sn = DB::table('pos_serials')->where('serial', '357000111')->first();
+        $this->assertSame(['sold', $o['id'], null, $po['id']], [$sn->status, (int) $sn->order_id, $sn->sale_id, (int) $sn->purchase_id]);
+        $this->getJson("$api/purchases/{$po['id']}")->assertOk()
+            ->assertJsonPath('purchase.items.0.serial_sales.357000111', ['order' => true, 'id' => $o['id'], 'number' => $o['number']]);
+        // صفحة الأرقام التسلسلية: الطلب + التنظيف الإجباري لا يرجّعه للمخزون
+        $this->getJson("$api/serials?q=357000111")->assertOk()->assertJsonPath('serials.0.order_number', $o['number'])->assertJsonPath('serials.0.status', 'sold');
+
+        // تغيير الرقم ← القديم يرجع للمخزون والجديد مباع
+        $this->putJson("/api/admin/orders/{$o['id']}/serials", ['items' => [['id' => $item, 'serials' => '357000222']]])->assertOk();
+        $this->assertSame('in_stock', DB::table('pos_serials')->where('serial', '357000111')->value('status'));
+        $this->assertNull(DB::table('pos_serials')->where('serial', '357000111')->value('order_id'));
+        $this->assertSame('sold', DB::table('pos_serials')->where('serial', '357000222')->value('status'));
+
+        // إلغاء الطلب ← يرجع للمخزون، وإعادة تفعيله ← مباع مرة ثانية
+        $this->postJson("/api/admin/orders/{$o['id']}/status", ['status' => 'cancelled'])->assertOk();
+        $this->assertSame('in_stock', DB::table('pos_serials')->where('serial', '357000222')->value('status'));
+        $this->postJson("/api/admin/orders/{$o['id']}/status", ['status' => 'processing'])->assertOk();
+        $this->assertSame('sold', DB::table('pos_serials')->where('serial', '357000222')->value('status'));
+
+        // رقم بدون فاتورة شراء يُسجَّل مباعاً، وحذف الطلب يحذفه ويرجّع رقم الشراء للمخزون
+        $this->putJson("/api/admin/orders/{$o['id']}/serials", ['items' => [['id' => $item, 'serials' => '357000222']]])->assertOk();
+        $o2 = $this->postJson('/api/admin/orders', ['name' => 'علي', 'phone' => '+96551234568', 'country' => 'KW', 'area' => 'الشامية', 'block' => '1', 'street' => '2', 'building' => '3',
+            'shipping_fee' => 0, 'payment_status' => 'pending', 'status' => 'processing', 'items' => [['product_id' => $p['id'], 'variant_id' => $vid, 'name' => 'x', 'price' => 300, 'qty' => 1]]])
+            ->assertCreated()->json('order');
+        $this->putJson("/api/admin/orders/{$o2['id']}/serials", ['items' => [['id' => $o2['items'][0]['id'], 'serials' => '999888777']]])->assertOk();
+        $this->assertSame('sold', DB::table('pos_serials')->where('serial', '999888777')->value('status'));
+        $this->deleteJson("/api/admin/orders/{$o2['id']}")->assertOk();
+        $this->assertFalse(DB::table('pos_serials')->where('serial', '999888777')->exists());
+        $this->deleteJson("/api/admin/orders/{$o['id']}")->assertOk();
+        $this->assertSame('in_stock', DB::table('pos_serials')->where('serial', '357000222')->value('status'));
+    }
+
     public function test_product_without_warranty(): void
     {
         DB::table('products')->insert(['slug' => 'cable', 'name_ar' => 'كيبل', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);

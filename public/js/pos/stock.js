@@ -22,7 +22,7 @@
       if (!alive()) return;
       list.innerHTML = d.serials.length ? `<div class="list">${d.serials.map(x => `<div class="li"><span class="tx"><b dir="ltr" style="text-align:start">${esc(x.serial)}</b><small><span>${esc(x.name)}</span>
           <span class="badge ${x.status === 'sold' ? 'b' : x.status === 'in_stock' ? 'g' : 'y'}">${esc(x.status_label)}</span>
-          ${x.sale_id ? `<a href="#pos/sale/${x.sale_id}" dir="ltr">${esc(x.sale_number)}</a>` : ''}${x.customer ? `<span>${esc(x.customer)}</span>` : ''}${x.sold_at ? `<span>${dOnly(String(x.sold_at).slice(0, 10))}</span>` : ''}
+          ${x.sale_id ? `<a href="#pos/sale/${x.sale_id}" dir="ltr">${esc(x.sale_number)}</a>` : x.order_id ? `<a href="#orders/${x.order_id}">طلب <span dir="ltr">#${esc(x.order_number)}</span></a>` : ''}${x.customer ? `<span>${esc(x.customer)}</span>` : ''}${x.sold_at ? `<span>${dOnly(String(x.sold_at).slice(0, 10))}</span>` : ''}
           ${x.warranty_until ? `<span class="badge ${x.in_warranty ? 'g' : 'r'}">${x.in_warranty ? 'في الضمان حتى' : 'انتهى الضمان'} ${dOnly(x.warranty_until)}</span>` : ''}
           ${x.purchase_id ? `<a href="#pos/purchase/${x.purchase_id}" dir="ltr">${esc(x.purchase_number)}</a>` : ''}</small></span>${S.boot?.admin?.role === 'owner' ? `<button class="btn d sm" data-delsn="${x.id}" data-sn="${esc(x.serial)}">حذف</button>` : ''}</div>`).join('')}</div>`
         : emptyState(q ? 'لا يوجد رقم مطابق.' : 'لا توجد أرقام تسلسلية بعد. فعّل «يتطلب رقماً تسلسلياً» في المنتج، وأدخل الأرقام عند استلام فاتورة الشراء.', X.sn);

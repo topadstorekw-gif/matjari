@@ -160,6 +160,7 @@ class OrderController extends Controller
     {
         $d = $this->validated($request, true);
         $id = $this->save(null, $d, $request);
+        \App\Services\OrderSerials::sync($id);
         $msg = 'تم إنشاء الطلب.';
         if (! empty($d['notify'])) {
             $err = $this->notifier->send($id, 'placed', null, $request->user('admin')->id);
@@ -176,6 +177,7 @@ class OrderController extends Controller
         DB::table('orders')->where('id', $id)->exists() || abort(404, 'الطلب غير موجود.');
         $d = $this->validated($request, false);
         $this->save($id, $d, $request);
+        \App\Services\OrderSerials::sync($id);   // منتج محذوف من الطلب ← أرقامه ترجع للمخزون
         $msg = 'تم حفظ تعديلات الطلب.';
         $num = \App\Services\OrderNumber::of(DB::table('orders')->find($id));
         \App\Services\Apns::later('order_updated', "✏️ تعديل الطلب {$num}", 'عدّل '.$request->user('admin')->name.' تفاصيل الطلب.', ['order_id' => $id, 'number' => $num], $request->user('admin')->id);
@@ -230,6 +232,7 @@ class OrderController extends Controller
                 DB::table('orders')->where('id', $id)->update($upd);
                 DB::table('order_status_history')->insert(['order_id' => $id, 'from_status' => $o->status, 'to_status' => $d['status'],
                     'note' => trim((string) ($d['note'] ?? '')) ?: null, 'admin_id' => $adminId, 'created_at' => now()]);
+                \App\Services\OrderSerials::sync($id);   // ملغي/مسترجع ← IMEI يرجع «في المخزون»
             });
         } catch (StockException $e) {
             throw ValidationException::withMessages(['status' => 'لا يمكن إعادة تفعيل الطلب. '.$e->getMessage()]);
@@ -293,10 +296,11 @@ class OrderController extends Controller
                 // طلب قديم بدون مدة ضمان محفوظة ← مدة ضمان المنتج الحالية
                 + ($sn && $r->warranty_months === null && (int) $r->product_warranty > 0 ? ['warranty_months' => (int) $r->product_warranty] : []);
         }
-        DB::transaction(function () use ($save) {
+        DB::transaction(function () use ($save, $id) {
             foreach ($save as $iid => $row) {
                 DB::table('order_items')->where('id', $iid)->update($row);
             }
+            \App\Services\OrderSerials::sync($id);   // «مباع ← طلب» في فاتورة الشراء
         });
         $this->log($request, 'order.serials', $id, ['count' => array_sum(array_map(fn ($r) => count(json_decode($r['serials'] ?? '[]', true) ?: []), $save))]);
 
@@ -375,6 +379,7 @@ class OrderController extends Controller
                 OrderStock::$orderId = $id;
                 OrderStock::apply(OrderStock::ofOrder($id), []);
             }
+            \App\Services\OrderSerials::release($id);
             DB::table('orders')->where('id', $id)->delete();   // المنتجات والسجل تُحذف معه
 
             return \App\Services\OrderNumber::of($o);

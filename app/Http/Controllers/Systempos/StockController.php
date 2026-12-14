@@ -19,16 +19,20 @@ class StockController extends Base
     {
         \App\Services\Systempos\Sales::pruneSerials();
         $q = trim((string) $request->query('q', ''));
+        $byOrder = \App\Support\Has::column('pos_serials', 'order_id');
         $base = DB::table('pos_serials as sn')->leftJoin('products as p', 'p.id', '=', 'sn.product_id')->leftJoin('product_variants as v', 'v.id', '=', 'sn.variant_id')
-            ->leftJoin('pos_sales as s', 's.id', '=', 'sn.sale_id')->leftJoin('pos_purchases as pu', 'pu.id', '=', 'sn.purchase_id');
+            ->leftJoin('pos_sales as s', 's.id', '=', 'sn.sale_id')->leftJoin('pos_purchases as pu', 'pu.id', '=', 'sn.purchase_id')
+            ->when($byOrder, fn ($q) => $q->leftJoin('orders as o', 'o.id', '=', 'sn.order_id'));
         $rows = $q === '' ? $base->orderByDesc('sn.updated_at')->limit(30) : $base->where('sn.serial', 'like', '%'.addcslashes($q, '%_\\').'%')->limit(50);
         $today = self::today();
 
-        return response()->json(['serials' => $rows->get(['sn.*', 'p.name_ar', 'v.name_ar as variant', 's.number as sale_number', 's.customer_name', 's.customer_phone', 'pu.number as purchase_number'])
+        return response()->json(['serials' => $rows->get(array_merge(['sn.*', 'p.name_ar', 'v.name_ar as variant', 's.number as sale_number', 's.customer_name', 's.customer_phone', 'pu.number as purchase_number'],
+            $byOrder ? ['o.order_number', 'o.customer_name as order_customer', 'o.customer_phone as order_phone'] : []))
             ->map(fn ($r) => [
                 'id' => (int) $r->id, 'serial' => $r->serial, 'product_id' => $r->product_id, 'name' => trim($r->name_ar.($r->variant ? ' — '.$r->variant : '')),
                 'status' => $r->status, 'status_label' => ['in_stock' => 'في المخزون', 'sold' => 'مباع', 'returned' => 'مرتجع'][$r->status] ?? $r->status,
-                'sale_id' => $r->sale_id, 'sale_number' => $r->sale_number, 'customer' => $r->customer_name, 'phone' => $r->customer_phone,
+                'sale_id' => $r->sale_id, 'sale_number' => $r->sale_number, 'customer' => $r->customer_name ?? ($r->order_customer ?? null), 'phone' => $r->customer_phone ?? ($r->order_phone ?? null),
+                'order_id' => $r->order_id ?? null, 'order_number' => ! empty($r->order_id) ? (string) ($r->order_number ?: $r->order_id) : null,
                 'purchase_id' => $r->purchase_id, 'purchase_number' => $r->purchase_number, 'sold_at' => $r->sold_at,
                 'warranty_until' => $r->warranty_until, 'in_warranty' => $r->warranty_until !== null && $r->warranty_until >= $today,
             ])]);
