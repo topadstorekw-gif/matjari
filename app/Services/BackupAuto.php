@@ -2,10 +2,9 @@
 
 namespace App\Services;
 
-use App\Mail\BackupEmail;
+use App\Mail\StoreEmail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -101,9 +100,9 @@ class BackupAuto
             $res['last_error'] = mb_substr($e->getMessage(), 0, 300);
         }
 
-        // 2) نسخة البيانات المشفّرة إلى البريد
-        if (! empty($c['email_enabled'])) {
-            $err = $this->email($c);
+        // 2) رابط تحميل النسخة إلى البريد (إذا نجحت النسخة)
+        if (! empty($c['email_enabled']) && $res['last_name']) {
+            $err = $this->email($c, $res['last_name'], $res['last_size']);
             $res['last_email'] = $err ? 'error' : 'ok';
             $res['last_email_error'] = $err;
             if ($err) {
@@ -116,44 +115,34 @@ class BackupAuto
         return $this->settings->get(self::KEY);
     }
 
-    /** يرسل نسخة البيانات فقط مشفّرة. يرجع رسالة الخطأ أو null */
-    public function email(array $c): ?string
+    /** يرسل رابط تحميل نسخة السيرفر الكاملة (يفتح لوحة التحكم ← النسخ الاحتياطي ويحمّلها للمالك فقط). يرجع رسالة الخطأ أو null */
+    public function email(array $c, string $name, ?int $size): ?string
     {
         $to = $this->recipient($c);
-        $pass = $this->password($c);
         if (! $to) {
-            return 'لا يوجد بريد لإرسال النسخة.';
-        }
-        if (! $pass) {
-            return 'ضع كلمة مرور لنسخة البريد.';
+            return 'لا يوجد بريد لإرسال الرابط.';
         }
         if (! $this->mailer->configured()) {
             return 'إعدادات البريد (SMTP) غير مضبوطة في لوحة التحكم ← الإعدادات.';
         }
-        $tmp = sys_get_temp_dir().'/mjbk-'.bin2hex(random_bytes(6));
-        @mkdir($tmp, 0700, true);
         try {
-            $name = $this->backup->create($pass, false, 'matjari-data', $tmp);
-            $file = $tmp.'/'.$name;
-            $size = filesize($file);
-            if ($size > self::MAX_EMAIL) {
-                return 'نسخة البيانات أكبر من '.round(self::MAX_EMAIL / 1048576).'MB ولا يمكن إرسالها بالبريد.';
-            }
-            $info = Backup::inspect($file);
+            $info = Backup::inspect(Backup::dir().'/'.$name);
             $store = $this->settings->get('store');
             $date = now()->setTimezone(self::TZ)->format('Y-m-d H:i');
+            $mb = $size ? max(0.1, round($size / 1048576, 1)).' MB' : '';
+            $days = (int) ($c['keep_days'] ?? 7);
 
-            return $this->mailer->send($to, new BackupEmail(
-                $file, $name,
-                subjectLine: 'نسخة احتياطية — '.($store['name_ar'] ?? 'المتجر').' — '.$date,
-                heading: 'النسخة الاحتياطية اليومية',
+            return $this->mailer->send($to, new StoreEmail(
+                subjectLine: 'نسخة احتياطية جاهزة — '.($store['name_ar'] ?? 'المتجر').' — '.$date,
+                heading: 'نسخة اليوم جاهزة',
                 lines: [
-                    'مرفق نسخة من بيانات المتجر بتاريخ '.$date.' (بتوقيت الكويت): الطلبات، المبيعات، المنتجات، العملاء، المخزون، الموردين والإعدادات.',
-                    'عدد السجلات: '.number_format((int) ($info['rows'] ?? 0)).' — حجم الملف: '.max(1, round($size / 1024)).' KB.',
-                    'الملف مشفّر بكلمة مرور النسخ التلقائي التي وضعتها في لوحة التحكم. بدونها لا يمكن فتحه.',
-                    'الصور غير موجودة في هذا الملف (حجمها كبير على البريد)، وتبقى نسخة كاملة بالصور على السيرفر.',
+                    'انحفظت نسخة كاملة من المتجر على السيرفر بتاريخ '.$date.' (بتوقيت الكويت): قاعدة البيانات كاملة وكل الصور والإعدادات.',
+                    'عدد السجلات: '.number_format((int) ($info['rows'] ?? 0)).' — عدد الصور: '.number_format((int) ($info['files'] ?? 0)).($mb ? ' — الحجم: '.$mb : '').'.',
+                    'تقدر تحمّلها لجهازك من الزر تحت، أو تتجاهل هالرسالة وتبقى النسخة على السيرفر '.$days.' أيام.',
                 ],
-                after: ['للاستعادة: لوحة التحكم ← النسخ الاحتياطي ← استعادة ← «رفع ملف نسخة من جهازي» ثم اكتب كلمة المرور.', 'احتفظ بهذه الرسائل ولا تعيد إرسالها لأحد.'],
+                buttonText: 'تحميل النسخة',
+                buttonUrl: url('/dashboard').'#backups/'.rawurlencode($name),
+                after: ['الرابط يفتح لوحة التحكم ويحمّل النسخة فقط إذا كنت داخل بحساب المالك.', 'حمّل نسخة لجهازك كل فترة: إذا تعطل السيرفر تبقى عندك.'],
                 storeName: $store['name_ar'] ?? 'متجري',
                 storeUrl: url('/'),
             ));
@@ -161,11 +150,6 @@ class BackupAuto
             report($e);
 
             return mb_substr($e->getMessage(), 0, 300);
-        } finally {
-            foreach (glob($tmp.'/*') ?: [] as $f) {
-                @unlink($f);
-            }
-            @rmdir($tmp);
         }
     }
 
@@ -198,28 +182,14 @@ class BackupAuto
         return DB::table('admins')->where('role', 'owner')->where('is_active', true)->orderBy('id')->value('email') ?: null;
     }
 
-    public function password(?array $c = null): ?string
-    {
-        $c ??= $this->config();
-        if (empty($c['password'])) {
-            return null;
-        }
-        try {
-            return Crypt::decryptString($c['password']);
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
-    /** للوحة التحكم (بدون كلمة المرور) */
+    /** للوحة التحكم */
     public function present(): array
     {
         $c = $this->config();
-        unset($c['password']);
+        unset($c['password']);   // حقل قديم (كانت نسخة البريد مشفّرة بكلمة مرور)
         $next = $this->slot()->addDay();
 
         return $c + [
-            'has_password' => (bool) $this->password(),
             'default_email' => $this->ownerEmail(),
             'mail_ready' => $this->mailer->configured(),
             'next_run' => ! empty($c['enabled']) ? ($this->due() ? now()->toIso8601String() : $next->toIso8601String()) : null,

@@ -47,9 +47,8 @@ class Settings
             'enabled' => true,          // نسخة كاملة يومية على السيرفر
             'hour' => 3,
             'keep_days' => 7,
-            'email_enabled' => false,   // نسخة البيانات المشفّرة إلى البريد (تحتاج كلمة مرور)
+            'email_enabled' => false,   // رابط تحميل النسخة إلى البريد بعد كل نسخة
             'email' => '',              // فارغ = بريد المالك
-            'password' => '',           // مشفّرة بـ Crypt
             'last_run' => null, 'last_status' => null, 'last_error' => null, 'last_name' => null, 'last_size' => null,
             'last_email' => null, 'last_email_error' => null,
         ],

@@ -346,12 +346,17 @@
       applyReadonly();
       root.classList.remove('auth-pending');
       window.AdminMe = admin;
+      try { sessionStorage.removeItem('mj-after-login'); } catch (e) { /* */ }
       checkSystem(admin);
       // ننتظر تحميل كل ملفات اللوحة حتى لا يفوت الحدث ملفاً تأخر تحميله (فتختفي أزرار مثل «إشعارات التطبيق»)
       const ready = () => document.dispatchEvent(new CustomEvent('admin:ready', { detail: admin }));
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true }); else ready();
     })
-    .catch(() => { location.replace(loginUrl()); });
+    .catch(() => {
+      // رابط من البريد (مثل #backups/<نسخة>): نرجع له بعد تسجيل الدخول في نفس التبويب
+      try { if (location.hash.length > 1) sessionStorage.setItem('mj-after-login', JSON.stringify({ h: location.hash, t: Date.now() })); } catch (e) { /* */ }
+      location.replace(loginUrl());
+    });
 
   // ===== تحديث قاعدة البيانات بعد رفع نسخة جديدة =====
   async function checkSystem(admin) {
@@ -402,5 +407,9 @@
     if (sub) { history.replaceState(null, '', '#' + v + '/' + sub); document.dispatchEvent(new CustomEvent('dash:open', { detail: { view: v, id: sub } })); }
   };
   window.addEventListener('hashchange', fromHash);
+  try {
+    const back = JSON.parse(sessionStorage.getItem('mj-after-login') || 'null');
+    if (back && !location.hash && Date.now() - back.t < 30 * 60 * 1000) history.replaceState(null, '', back.h);
+  } catch (e) { /* */ }
   fromHash();
 })();

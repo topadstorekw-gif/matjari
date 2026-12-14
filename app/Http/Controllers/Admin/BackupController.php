@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Backup;
 use App\Services\BackupAuto;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -71,22 +70,15 @@ class BackupController extends Controller
             'keep_days' => ['required', 'integer', 'in:'.implode(',', BackupAuto::KEEP)],
             'email_enabled' => ['required', 'boolean'],
             'email' => ['nullable', 'email', 'max:190'],
-            'password' => ['nullable', 'string', 'min:8', 'max:100'],
-        ], ['password.min' => 'كلمة مرور النسخ 8 أحرف على الأقل.', 'email.email' => 'اكتب بريداً صحيحاً.']);
-        $hasPass = ! empty($d['password']) || $auto->password();
-        if ($d['email_enabled'] && ! $hasPass) {
-            throw ValidationException::withMessages(['password' => 'ضع كلمة مرور لتشفير نسخة البريد (8 أحرف على الأقل).']);
-        }
+        ], ['email.email' => 'اكتب بريداً صحيحاً.']);
         if ($d['email_enabled'] && ! ($d['email'] ?? null) && ! $auto->ownerEmail()) {
             throw ValidationException::withMessages(['email' => 'اكتب البريد الذي تصله النسخة.']);
         }
-        $save = ['enabled' => $d['enabled'], 'hour' => $d['hour'], 'keep_days' => $d['keep_days'], 'email_enabled' => $d['email_enabled'], 'email' => trim((string) ($d['email'] ?? ''))];
-        if (! empty($d['password'])) {
-            $save['password'] = Crypt::encryptString($d['password']);
-        }
+        $save = ['enabled' => $d['enabled'], 'hour' => $d['hour'], 'keep_days' => $d['keep_days'], 'email_enabled' => $d['email_enabled'], 'email' => trim((string) ($d['email'] ?? '')),
+            'password' => ''];   // يمسح كلمة مرور نسخة البريد القديمة
         app(\App\Services\Settings::class)->set(BackupAuto::KEY, $save);
         \Illuminate\Support\Facades\Cache::forget('backup_auto.next_check');
-        $this->log($request, 'backup.auto', ['enabled' => $d['enabled'], 'email' => $d['email_enabled'], 'password_changed' => ! empty($d['password'])]);
+        $this->log($request, 'backup.auto', ['enabled' => $d['enabled'], 'email' => $d['email_enabled']]);
 
         return response()->json(['auto' => $auto->present(), 'message' => 'تم حفظ إعدادات النسخ التلقائي.']);
     }
@@ -104,7 +96,7 @@ class BackupController extends Controller
         }
         $this->log($request, 'backup.auto_run', ['status' => $r['last_status'], 'email' => $r['last_email']]);
         $msg = $r['last_status'] === 'ok'
-            ? 'تمت النسخة على السيرفر'.($r['last_email'] === 'ok' ? ' وأُرسلت نسخة البيانات إلى البريد.' : '.')
+            ? 'تمت النسخة على السيرفر'.($r['last_email'] === 'ok' ? ' وأُرسل رابط التحميل إلى بريدك.' : '.')
             : 'حدثت مشكلة: '.($r['last_error'] ?: $r['last_email_error']);
 
         return response()->json($this->index()->getData(true) + ['message' => $msg, 'ok' => $r['last_status'] === 'ok']);

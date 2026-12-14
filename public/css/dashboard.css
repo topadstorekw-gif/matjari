@@ -1869,6 +1869,7 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .bk-auto .form-grid { margin-bottom: 6px; }
 .bk-auto .bk-foot { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
 .bk-auto .bk-foot .save-msg { flex: 1 1 200px; }
+.bk-hl { outline: 2px solid var(--b, #2563eb); outline-offset: 2px; border-radius: 8px; }
 .bk-tag { display: inline-block; width: fit-content; font-size: 11px; font-weight: 700; color: var(--g); background: var(--gbg); border-radius: 20px; padding: 1px 8px; margin-top: 2px; }
 
 /* بوكس العروض (واجهة المتجر) */

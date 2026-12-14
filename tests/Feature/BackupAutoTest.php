@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\BackupEmail;
+use App\Mail\StoreEmail;
 use App\Models\Admin;
 use App\Services\Backup;
 use App\Services\BackupAuto;
@@ -35,28 +35,24 @@ class BackupAutoTest extends TestCase
         return Admin::create(['name' => 'A '.$role, 'email' => "{$role}@x.com", 'password' => bcrypt('x12345678'), 'role' => $role, 'is_active' => true]);
     }
 
-    public function test_settings_password_required_for_email_and_stored_encrypted(): void
+    public function test_settings_and_permissions(): void
     {
+        // كلمة مرور قديمة (من نسخة البريد المشفّرة السابقة) تنمسح عند الحفظ ولا تظهر
+        app(Settings::class)->set('backup_auto', ['password' => 'old-encrypted']);
         $this->actingAs($this->admin(), 'admin');
         $a = $this->getJson('/api/admin/backups')->assertOk()->json('auto');
         $this->assertTrue($a['enabled']);
         $this->assertSame(3, $a['hour']);
         $this->assertSame(7, $a['keep_days']);
-        $this->assertFalse($a['has_password']);
         $this->assertSame('owner@x.com', $a['default_email']);
         $this->assertArrayNotHasKey('password', $a);
 
         $body = ['enabled' => true, 'hour' => 2, 'keep_days' => 7, 'email_enabled' => true];
-        $this->putJson('/api/admin/backups/auto', $body)->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['password']]]);
-        $this->putJson('/api/admin/backups/auto', $body + ['password' => 'short'])->assertStatus(422);
-        $r = $this->putJson('/api/admin/backups/auto', $body + ['password' => 'secret-pass-1'])->assertOk();
-        $this->assertTrue($r->json('auto.has_password'));
+        $this->putJson('/api/admin/backups/auto', $body + ['email' => 'bad'])->assertStatus(422);
+        $r = $this->putJson('/api/admin/backups/auto', $body)->assertOk();   // بدون كلمة مرور
         $this->assertSame(2, $r->json('auto.hour'));
-        $stored = app(Settings::class)->get('backup_auto')['password'];
-        $this->assertNotSame('secret-pass-1', $stored);
-        $this->assertSame('secret-pass-1', app(BackupAuto::class)->password());
-        // حفظ بدون كلمة مرور يبقي القديمة
-        $this->putJson('/api/admin/backups/auto', $body + ['hour' => 4])->assertOk()->assertJsonPath('auto.has_password', true);
+        $this->assertTrue($r->json('auto.email_enabled'));
+        $this->assertSame('', app(Settings::class)->get('backup_auto')['password'] ?? '');
 
         foreach (['manager', 'staff'] as $role) {
             $this->actingAs($this->admin($role), 'admin');
@@ -80,34 +76,49 @@ class BackupAutoTest extends TestCase
         $this->assertFalse($auto->due());
     }
 
-    public function test_run_saves_server_copy_and_emails_encrypted_data_only_copy(): void
+    public function test_run_saves_full_server_copy_and_emails_download_link(): void
     {
         Mail::fake();
         app(Settings::class)->set('mail', ['host' => 'smtp.example.com', 'from_address' => 'shop@example.com']);
         $this->actingAs($this->admin(), 'admin');
-        $this->putJson('/api/admin/backups/auto', ['enabled' => true, 'hour' => 3, 'keep_days' => 7, 'email_enabled' => true, 'email' => 'me@example.com', 'password' => 'secret-pass-1'])->assertOk();
+        $this->putJson('/api/admin/backups/auto', ['enabled' => true, 'hour' => 3, 'keep_days' => 7, 'email_enabled' => true, 'email' => 'me@example.com'])->assertOk();
 
-        $sent = null;
         Mail::assertNothingSent();
         $r = $this->postJson('/api/admin/backups/auto/run')->assertOk()->assertJsonPath('ok', true);
         $this->assertSame('ok', $r->json('auto.last_status'));
         $this->assertSame('ok', $r->json('auto.last_email'));
         $this->assertFalse(app(BackupAuto::class)->due());
 
-        // نسخة السيرفر كاملة وتظهر «تلقائية»
+        // نسخة واحدة كاملة على السيرفر وتظهر «تلقائية»
         $name = $r->json('auto.last_name');
         $this->assertStringStartsWith('matjari-auto-', $name);
         $row = collect($r->json('backups'))->firstWhere('name', $name);
         $this->assertTrue($row['auto']);
         $this->assertSame('full', $row['kind']);
+        $this->assertCount(1, glob(Backup::dir().'/matjari-auto-*.zip'));
+        $this->assertEmpty(glob(Backup::dir().'/matjari-data-*.zip'));
 
-        Mail::assertSent(BackupEmail::class, function (BackupEmail $m) use (&$sent) {
-            $sent = $m;
-
-            return $m->hasTo('me@example.com') && str_starts_with($m->fileName, 'matjari-data-');
+        // البريد: رابط تحميل (بدون مرفق) يفتح النسخة في لوحة التحكم
+        Mail::assertSent(StoreEmail::class, function (StoreEmail $m) use ($name) {
+            return $m->hasTo('me@example.com') && $m->buttonUrl === url('/dashboard').'#backups/'.rawurlencode($name)
+                && get_class($m) === StoreEmail::class;   // رسالة عادية بدون مرفق
         });
-        // ملف البريد مؤقت ويُحذف بعد الإرسال
-        $this->assertFileDoesNotExist($sent->file);
+        // الرابط يحمّل للمالك فقط
+        $this->get('/api/admin/backups/'.$name.'/download')->assertOk();
+        $this->actingAs($this->admin('manager'), 'admin');
+        $this->get('/api/admin/backups/'.$name.'/download')->assertForbidden();
+    }
+
+    public function test_no_email_when_server_copy_fails(): void
+    {
+        Mail::fake();
+        app(Settings::class)->set('mail', ['host' => 'smtp.example.com', 'from_address' => 'shop@example.com']);
+        app(Settings::class)->set('backup_auto', ['email_enabled' => true, 'email' => 'me@example.com']);
+        $this->mock(Backup::class, fn ($m) => $m->shouldReceive('create')->andThrow(new \RuntimeException('disk')));
+        $r = app(BackupAuto::class)->run();
+        $this->assertSame('error', $r['last_status']);
+        $this->assertNull($r['last_email']);
+        Mail::assertNothingSent();
     }
 
     public function test_data_only_copy_is_encrypted_without_images(): void

@@ -19,13 +19,12 @@
     if (!a) return;
     $('baEnabled').checked = !!a.enabled; $('baHour').value = String(a.hour ?? 3); $('baKeep').value = String(a.keep_days ?? 7);
     $('baEmailOn').checked = !!a.email_enabled; $('baEmail').value = a.email || ''; $('baEmail').placeholder = a.default_email || 'you@example.com';
-    $('baPass').value = ''; $('baPass').placeholder = a.has_password ? 'محفوظة ✓ — اكتب جديدة لتغييرها' : '8 أحرف على الأقل';
     emailBox();
     const st = [];
     if (a.last_run) {
       st.push(`<div><span>آخر نسخة</span><b>${dt(a.last_run)}</b></div>`);
       st.push(a.last_error ? `<div class="bad"><span>السيرفر</span><b>${esc(a.last_error)}</b></div>` : `<div class="good"><span>السيرفر</span><b>✓ تمت${a.last_size ? ' · ' + size(a.last_size) : ''}</b></div>`);
-      if (a.last_email) st.push(a.last_email === 'ok' ? `<div class="good"><span>البريد</span><b>✓ أُرسلت</b></div>` : `<div class="bad"><span>البريد</span><b>${esc(a.last_email_error || 'لم تُرسل')}</b></div>`);
+      if (a.last_email) st.push(a.last_email === 'ok' ? `<div class="good"><span>البريد</span><b>✓ أُرسل الرابط</b></div>` : `<div class="bad"><span>البريد</span><b>${esc(a.last_email_error || 'لم تُرسل')}</b></div>`);
     } else st.push('<div><span>آخر نسخة</span><b>لم تعمل بعد</b></div>');
     st.push(`<div><span>النسخة الجاية</span><b>${a.enabled && a.next_run ? dt(a.next_run) : 'متوقف'}</b></div>`);
     if (a.email_enabled && !a.mail_ready) st.push('<div class="bad"><span>تنبيه</span><b>إعدادات البريد (SMTP) غير مضبوطة: الإعدادات ← البريد</b></div>');
@@ -35,7 +34,7 @@
     clearErr(); const b = $('baSave'); b.disabled = true;
     try {
       const r = await Api.put('admin/backups/auto', { enabled: $('baEnabled').checked, hour: +$('baHour').value, keep_days: +$('baKeep').value,
-        email_enabled: $('baEmailOn').checked, email: $('baEmail').value.trim() || null, password: $('baPass').value || null });
+        email_enabled: $('baEmailOn').checked, email: $('baEmail').value.trim() || null });
       drawAuto(r.auto); msg($('baMsg'), '✓ ' + r.message, 'ok');
     } catch (e) {
       if (e.fields) Object.entries(e.fields).forEach(([k, v]) => { const el = errBox(k) || errBox('auto'); el.textContent = [].concat(v)[0]; });
@@ -60,7 +59,7 @@
       <span class="bk-ico" aria-hidden="true">${b.encrypted ? '🔒' : '🗄️'}</span>
       <span class="bk-info"><b dir="ltr">${esc(b.name)}</b>${b.auto ? '<span class="bk-tag">تلقائية</span>' : ''}
         <small>${dt(b.created_at)} · ${size(b.size)}${b.valid ? ` · ${b.rows ?? '?'} صف · ${b.files ?? 0} صورة` : ' · <span class="or-warn">ملف غير صالح</span>'}${b.encrypted ? ' · محمية بكلمة مرور' : ''}${b.app_url ? ' · من ' + esc(b.app_url.replace(/^https?:\/\//, '')) : ''}</small></span>
-      <a class="btn o" href="/api/admin/backups/${encodeURIComponent(b.name)}/download" download>تنزيل</a>
+      <a class="btn o" href="/api/admin/backups/${encodeURIComponent(b.name)}/download" download data-dl="${esc(b.name)}">تنزيل</a>
       <button type="button" class="cbtn danger" data-del="${esc(b.name)}" aria-label="حذف النسخة" title="حذف">✕</button></li>`).join('')
       : '<li class="mut">لا توجد نسخ بعد. أنشئ أول نسخة بالأعلى.</li>';
     const keep = $('bkSource').value;
@@ -68,9 +67,22 @@
     if ([...$('bkSource').options].some(o => o.value === keep)) $('bkSource').value = keep;
     $('bkFileBox').hidden = $('bkSource').value !== '__upload';
   }
-  async function load() {
-    try { draw(await Api.get('admin/backups')); } catch (e) { msg($('bkMsg'), e.message, 'err'); }
+  async function load(want) {
+    try { draw(await Api.get('admin/backups')); } catch (e) { msg($('bkMsg'), e.message, 'err'); return; }
+    if (want) fromEmail(want);
   }
+  // رابط «تحميل النسخة» من البريد: #backups/<اسم النسخة> ← نبرز النسخة ونبدأ تحميلها
+  function fromEmail(name) {
+    history.replaceState(null, '', '#backups');
+    const a = [...$('bkList').querySelectorAll('[data-dl]')].find(x => x.dataset.dl === name);
+    if (!a) { msg($('bkMsg'), `النسخة ${name} ما عادت موجودة على السيرفر (انحذفت لأنها أقدم من مدة الاحتفاظ).`, 'err'); $('bkList').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    const li = a.closest('li');
+    li.classList.add('bk-hl');
+    li.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    msg($('bkMsg'), `✓ بدأ تحميل النسخة ${name}. إذا ما بدأ، اضغط «تنزيل» جنبها.`, 'ok');
+    a.click();
+  }
+  const wanted = () => { const [v, n] = location.hash.slice(1).split('/'); return v === 'backups' && n ? decodeURIComponent(n) : null; };
   $('bkSource').addEventListener('change', () => { $('bkFileBox').hidden = $('bkSource').value !== '__upload'; });
 
   $('bkCreate').addEventListener('click', async () => {
@@ -121,6 +133,7 @@
   function applyRole(admin) { $('navBackups').hidden = admin.role !== 'owner'; }
   if (window.AdminMe) applyRole(window.AdminMe);
   document.addEventListener('admin:ready', e => applyRole(e.detail));
-  document.addEventListener('dash:view', e => { if (e.detail === 'backups') load(); });
-  if (location.hash === '#backups') load();
+  document.addEventListener('dash:view', e => { if (e.detail === 'backups' && !wanted()) load(); });
+  document.addEventListener('dash:open', e => { if (e.detail.view === 'backups') load(decodeURIComponent(e.detail.id)); });
+  if (location.hash.split('/')[0] === '#backups') load(wanted());
 })();
