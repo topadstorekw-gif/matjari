@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Backup;
+use App\Services\BackupAuto;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,7 @@ class BackupController extends Controller
             'free_space' => @disk_free_space(storage_path()) ?: null,
             'uploads_size' => $this->dirSize(public_path('uploads')),
             'folder' => 'matjari-app/storage/'.Backup::DIR,
+            'auto' => app(BackupAuto::class)->present(),
         ]);
     }
 
@@ -57,6 +60,54 @@ class BackupController extends Controller
         $this->log($request, 'backup.create', ['name' => $name, 'encrypted' => ! empty($d['password'])]);
 
         return response()->json($this->index()->getData(true) + ['created' => $name, 'message' => 'تم إنشاء النسخة الاحتياطية. نزّلها واحفظها في مكان آمن.']);
+    }
+
+    /** PUT /api/admin/backups/auto {enabled, hour, keep_days, email_enabled, email?, password?} — إعدادات النسخ التلقائي */
+    public function saveAuto(Request $request, BackupAuto $auto): JsonResponse
+    {
+        $d = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'hour' => ['required', 'integer', 'between:0,23'],
+            'keep_days' => ['required', 'integer', 'in:'.implode(',', BackupAuto::KEEP)],
+            'email_enabled' => ['required', 'boolean'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'password' => ['nullable', 'string', 'min:8', 'max:100'],
+        ], ['password.min' => 'كلمة مرور النسخ 8 أحرف على الأقل.', 'email.email' => 'اكتب بريداً صحيحاً.']);
+        $hasPass = ! empty($d['password']) || $auto->password();
+        if ($d['email_enabled'] && ! $hasPass) {
+            throw ValidationException::withMessages(['password' => 'ضع كلمة مرور لتشفير نسخة البريد (8 أحرف على الأقل).']);
+        }
+        if ($d['email_enabled'] && ! ($d['email'] ?? null) && ! $auto->ownerEmail()) {
+            throw ValidationException::withMessages(['email' => 'اكتب البريد الذي تصله النسخة.']);
+        }
+        $save = ['enabled' => $d['enabled'], 'hour' => $d['hour'], 'keep_days' => $d['keep_days'], 'email_enabled' => $d['email_enabled'], 'email' => trim((string) ($d['email'] ?? ''))];
+        if (! empty($d['password'])) {
+            $save['password'] = Crypt::encryptString($d['password']);
+        }
+        app(\App\Services\Settings::class)->set(BackupAuto::KEY, $save);
+        \Illuminate\Support\Facades\Cache::forget('backup_auto.next_check');
+        $this->log($request, 'backup.auto', ['enabled' => $d['enabled'], 'email' => $d['email_enabled'], 'password_changed' => ! empty($d['password'])]);
+
+        return response()->json(['auto' => $auto->present(), 'message' => 'تم حفظ إعدادات النسخ التلقائي.']);
+    }
+
+    /** POST /api/admin/backups/auto/run — تشغيل النسخ التلقائي الآن (وتجربة البريد) */
+    public function runAuto(Request $request, BackupAuto $auto): JsonResponse
+    {
+        if (! \Illuminate\Support\Facades\Cache::add('backup_auto.lock', 1, 3600)) {
+            throw ValidationException::withMessages(['auto' => 'يوجد نسخ يعمل الآن، انتظر قليلاً.']);
+        }
+        try {
+            $r = $auto->run();
+        } finally {
+            \Illuminate\Support\Facades\Cache::forget('backup_auto.lock');
+        }
+        $this->log($request, 'backup.auto_run', ['status' => $r['last_status'], 'email' => $r['last_email']]);
+        $msg = $r['last_status'] === 'ok'
+            ? 'تمت النسخة على السيرفر'.($r['last_email'] === 'ok' ? ' وأُرسلت نسخة البيانات إلى البريد.' : '.')
+            : 'حدثت مشكلة: '.($r['last_error'] ?: $r['last_email_error']);
+
+        return response()->json($this->index()->getData(true) + ['message' => $msg, 'ok' => $r['last_status'] === 'ok']);
     }
 
     /** GET /api/admin/backups/{name}/download */

@@ -8,14 +8,57 @@
   function msg(el, t, type) { el.textContent = t || ''; el.className = 'save-msg ' + (type || ''); }
   let list = [], limit = 0;
 
+  // ===== النسخ التلقائي اليومي =====
+  const hr = h => { const d = h % 12 || 12; return `${d}:00 ${h < 12 ? 'صباحاً' : 'مساءً'}`; };
+  $('baHour').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${hr(h)}</option>`).join('');
+  const errBox = k => document.querySelector(`#bkAuto [data-err=${k}]`);
+  const clearErr = () => document.querySelectorAll('#bkAuto [data-err]').forEach(e => { e.textContent = ''; });
+  function emailBox() { $('baEmailBox').hidden = !$('baEmailOn').checked; }
+  $('baEmailOn').addEventListener('change', emailBox);
+  function drawAuto(a) {
+    if (!a) return;
+    $('baEnabled').checked = !!a.enabled; $('baHour').value = String(a.hour ?? 3); $('baKeep').value = String(a.keep_days ?? 7);
+    $('baEmailOn').checked = !!a.email_enabled; $('baEmail').value = a.email || ''; $('baEmail').placeholder = a.default_email || 'you@example.com';
+    $('baPass').value = ''; $('baPass').placeholder = a.has_password ? 'محفوظة ✓ — اكتب جديدة لتغييرها' : '8 أحرف على الأقل';
+    emailBox();
+    const st = [];
+    if (a.last_run) {
+      st.push(`<div><span>آخر نسخة</span><b>${dt(a.last_run)}</b></div>`);
+      st.push(a.last_error ? `<div class="bad"><span>السيرفر</span><b>${esc(a.last_error)}</b></div>` : `<div class="good"><span>السيرفر</span><b>✓ تمت${a.last_size ? ' · ' + size(a.last_size) : ''}</b></div>`);
+      if (a.last_email) st.push(a.last_email === 'ok' ? `<div class="good"><span>البريد</span><b>✓ أُرسلت</b></div>` : `<div class="bad"><span>البريد</span><b>${esc(a.last_email_error || 'لم تُرسل')}</b></div>`);
+    } else st.push('<div><span>آخر نسخة</span><b>لم تعمل بعد</b></div>');
+    st.push(`<div><span>النسخة الجاية</span><b>${a.enabled && a.next_run ? dt(a.next_run) : 'متوقف'}</b></div>`);
+    if (a.email_enabled && !a.mail_ready) st.push('<div class="bad"><span>تنبيه</span><b>إعدادات البريد (SMTP) غير مضبوطة: الإعدادات ← البريد</b></div>');
+    $('bkAutoStatus').innerHTML = st.join('');
+  }
+  $('baSave').addEventListener('click', async () => {
+    clearErr(); const b = $('baSave'); b.disabled = true;
+    try {
+      const r = await Api.put('admin/backups/auto', { enabled: $('baEnabled').checked, hour: +$('baHour').value, keep_days: +$('baKeep').value,
+        email_enabled: $('baEmailOn').checked, email: $('baEmail').value.trim() || null, password: $('baPass').value || null });
+      drawAuto(r.auto); msg($('baMsg'), '✓ ' + r.message, 'ok');
+    } catch (e) {
+      if (e.fields) Object.entries(e.fields).forEach(([k, v]) => { const el = errBox(k) || errBox('auto'); el.textContent = [].concat(v)[0]; });
+      msg($('baMsg'), e.fields ? '' : e.message, 'err');
+    } finally { b.disabled = false; }
+  });
+  $('baRun').addEventListener('click', async () => {
+    clearErr(); const b = $('baRun'); b.disabled = true; b.innerHTML = '<span class="pc-spin" aria-hidden="true"></span> جارٍ النسخ…';
+    msg($('baMsg'), 'قد يستغرق ذلك دقيقة إذا كانت الصور كثيرة…');
+    try { const r = await Api.post('admin/backups/auto/run', {}); draw(r); msg($('baMsg'), (r.ok ? '✓ ' : '') + r.message, r.ok ? 'ok' : 'err'); }
+    catch (e) { msg($('baMsg'), e.fields ? Object.values(e.fields).map(v => [].concat(v)[0])[0] : e.message, 'err'); }
+    finally { b.disabled = false; b.textContent = 'شغّل النسخ الآن'; }
+  });
+
   function draw(r) {
+    drawAuto(r.auto);
     list = r.backups; limit = r.upload_limit;
     $('bkFolder').textContent = r.folder;
     $('bkSizeHint').textContent = r.uploads_size ? `حجم الصور الحالي تقريباً ${size(r.uploads_size)}.` : '';
     $('bkLimit').textContent = `الحد الأقصى للرفع في سيرفرك: ${size(limit)}. للملفات الأكبر ارفعها لمجلد النسخ بمدير الملفات ثم اخترها من القائمة.`;
     $('bkList').innerHTML = list.length ? list.map(b => `<li>
       <span class="bk-ico" aria-hidden="true">${b.encrypted ? '🔒' : '🗄️'}</span>
-      <span class="bk-info"><b dir="ltr">${esc(b.name)}</b>
+      <span class="bk-info"><b dir="ltr">${esc(b.name)}</b>${b.auto ? '<span class="bk-tag">تلقائية</span>' : ''}
         <small>${dt(b.created_at)} · ${size(b.size)}${b.valid ? ` · ${b.rows ?? '?'} صف · ${b.files ?? 0} صورة` : ' · <span class="or-warn">ملف غير صالح</span>'}${b.encrypted ? ' · محمية بكلمة مرور' : ''}${b.app_url ? ' · من ' + esc(b.app_url.replace(/^https?:\/\//, '')) : ''}</small></span>
       <a class="btn o" href="/api/admin/backups/${encodeURIComponent(b.name)}/download" download>تنزيل</a>
       <button type="button" class="cbtn danger" data-del="${esc(b.name)}" aria-label="حذف النسخة" title="حذف">✕</button></li>`).join('')

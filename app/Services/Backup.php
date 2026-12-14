@@ -43,7 +43,8 @@ class Backup
             $info = self::inspect($f);
             $out[] = ['name' => basename($f), 'size' => filesize($f), 'created_at' => $info['created_at'] ?? date('c', filemtime($f)),
                 'encrypted' => $info['encrypted'] ?? false, 'valid' => $info['valid'] ?? false, 'rows' => $info['rows'] ?? null,
-                'files' => $info['files'] ?? null, 'app_url' => $info['app_url'] ?? null];
+                'files' => $info['files'] ?? null, 'app_url' => $info['app_url'] ?? null, 'kind' => $info['kind'] ?? 'full',
+            'auto' => str_starts_with(basename($f), 'matjari-auto-')];
         }
         usort($out, fn ($a, $b) => strcmp($b['created_at'], $a['created_at']));
 
@@ -73,12 +74,16 @@ class Backup
     }
 
     /** ينشئ نسخة احتياطية كاملة، ويرجع اسم الملف */
-    public function create(?string $password = null): string
+    /**
+     * $uploads=false: نسخة البيانات فقط (بدون الصور) — لنسخة البريد التلقائية؛ الاستعادة منها لا تمس الصور الموجودة.
+     * $prefix: بداية اسم الملف (matjari-auto للنسخ التلقائية). $dir: مجلد آخر غير مجلد النسخ (ملف مؤقت).
+     */
+    public function create(?string $password = null, bool $uploads = true, string $prefix = 'matjari-backup', ?string $dir = null): string
     {
         @set_time_limit(0);
         @ini_set('memory_limit', '512M');
-        $name = 'matjari-backup-'.date('Y-m-d-His').'-'.Str::lower(Str::random(6)).'.zip';
-        $file = self::dir().'/'.$name;
+        $name = $prefix.'-'.date('Y-m-d-His').'-'.Str::lower(Str::random(6)).'.zip';
+        $file = ($dir ?? self::dir()).'/'.$name;
         $sql = tempnam(sys_get_temp_dir(), 'mjsql');
         [$tables, $rows] = $this->dumpSql($sql);
 
@@ -96,8 +101,9 @@ class Backup
 
         // الصور المرفوعة
         $files = 0;
+        $withUploads = $uploads;
         $uploads = public_path('uploads');
-        if (is_dir($uploads)) {
+        if ($withUploads && is_dir($uploads)) {
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($uploads, \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $f) {
                 if ($f->isFile()) {
@@ -115,7 +121,7 @@ class Backup
         $info = [
             'app' => 'matjari', 'format' => 1, 'created_at' => now()->toIso8601String(),
             'app_url' => config('app.url'), 'version' => trim((string) @file_get_contents(public_path('version.txt'))) ?: null,
-            'tables' => $tables, 'rows' => $rows, 'files' => $files, 'encrypted' => $password !== null && $password !== '',
+            'tables' => $tables, 'rows' => $rows, 'files' => $files, 'encrypted' => $password !== null && $password !== '', 'kind' => $withUploads ? 'full' : 'data',
             'store' => app(Settings::class)->get('store')['name_ar'] ?? null,
         ];
         $zip->addFromString('info.json', json_encode($info, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));

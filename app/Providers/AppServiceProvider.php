@@ -26,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationEnded::class, $flush);
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationsEnded::class, $flush);
 
+        // النسخ الاحتياطي التلقائي: فحص سريع بعد إرسال الرد، ويعمل فقط إذا حان موعده (للسيرفر بدون cron)
+        $this->app->terminating(fn () => \App\Services\BackupAuto::tick());
+
         // محاولات الدخول من نفس الجهاز: 30 محاولة كل 15 دقيقة
         RateLimiter::for('admin-auth', fn (Request $request) => Limit::perMinutes(15, 30)
             ->by($request->ip())

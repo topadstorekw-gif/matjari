@@ -42,6 +42,17 @@ class Settings
             'email_verification' => true, // الحساب الجديد لا يعمل إلا بعد تفعيله من رابط البريد
             'reset_whatsapp' => true,     // استعادة كلمة المرور برمز يصل على واتساب (يعمل فقط إذا كان واتساب مضبوطاً)
         ],
+        // النسخ الاحتياطي التلقائي (App\Services\BackupAuto) — الساعة بتوقيت الكويت
+        'backup_auto' => [
+            'enabled' => true,          // نسخة كاملة يومية على السيرفر
+            'hour' => 3,
+            'keep_days' => 7,
+            'email_enabled' => false,   // نسخة البيانات المشفّرة إلى البريد (تحتاج كلمة مرور)
+            'email' => '',              // فارغ = بريد المالك
+            'password' => '',           // مشفّرة بـ Crypt
+            'last_run' => null, 'last_status' => null, 'last_error' => null, 'last_name' => null, 'last_size' => null,
+            'last_email' => null, 'last_email_error' => null,
+        ],
         // البريد الصادر (SMTP) لرسائل التفعيل واستعادة كلمة المرور
         'mail' => [
             'host' => '', 'port' => 587, 'encryption' => 'tls', 'username' => '',

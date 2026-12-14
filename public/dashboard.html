@@ -1583,6 +1583,26 @@
           <div><h2>النسخ الاحتياطي</h2><p>نسخة كاملة من المتجر في ملف واحد: قاعدة البيانات والصور والإعدادات. للحفظ أو للنقل إلى سيرفر آخر.</p></div>
         </div>
 
+        <div class="card bk-auto" id="bkAuto">
+          <h3>النسخ التلقائي اليومي</h3>
+          <p class="s">كل يوم في الوقت اللي تختاره تنحفظ نسخة كاملة بالصور على السيرفر، والقديمة تنحذف تلقائياً. وتقدر توصلك نسخة البيانات على بريدك مشفّرة بكلمة مرور.</p>
+          <div class="bk-status" id="bkAutoStatus"></div>
+          <label class="chk-row"><input type="checkbox" id="baEnabled"> <span>نسخة يومية تلقائية على السيرفر (مع الصور)</span></label>
+          <div class="form-grid">
+            <div class="fld"><label for="baHour">وقت النسخ (بتوقيت الكويت)</label><select class="fi" id="baHour"></select></div>
+            <div class="fld"><label for="baKeep">الاحتفاظ بالنسخ التلقائية</label><select class="fi" id="baKeep"><option value="7">آخر 7 أيام</option><option value="14">آخر 14 يوم</option><option value="30">آخر 30 يوم</option></select></div>
+          </div>
+          <label class="chk-row"><input type="checkbox" id="baEmailOn"> <span>إرسال نسخة البيانات إلى بريدي كل يوم (بدون الصور)</span></label>
+          <div class="form-grid" id="baEmailBox">
+            <div class="fld"><label for="baEmail">البريد</label><input class="fi ltr" id="baEmail" type="email" maxlength="190" autocomplete="off"><small class="ferr" data-err="email"></small></div>
+            <div class="fld"><label for="baPass">كلمة مرور تشفير النسخة</label><input class="fi ltr" id="baPass" type="password" autocomplete="new-password" maxlength="100" placeholder="8 أحرف على الأقل">
+              <small class="hint" id="baPassHint">احفظها في مكان آمن: بدونها ما ينفتح ملف النسخة.</small><small class="ferr" data-err="password"></small></div>
+          </div>
+          <small class="ferr" data-err="auto"></small>
+          <div class="bk-foot"><span class="save-msg" id="baMsg" role="status"></span>
+            <button type="button" class="btn o" id="baRun">شغّل النسخ الآن</button><button type="button" class="btn" id="baSave">حفظ</button></div>
+        </div>
+
         <div class="card">
           <h3>إنشاء نسخة احتياطية</h3>
           <p class="s">تشمل المنتجات والأقسام والطلبات والعملاء والإعدادات وكل الصور المرفوعة. <span id="bkSizeHint"></span></p>

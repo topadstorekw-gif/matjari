@@ -21,3 +21,21 @@ Artisan::command('app-push:due', function () {
     $this->info('sent: '.app(\App\Services\AppPush::class)->runDue());
 })->purpose('Send scheduled mobile app notifications that are due');
 \Illuminate\Support\Facades\Schedule::command('app-push:due')->everyMinute();
+
+// النسخ الاحتياطي التلقائي اليومي (يعمل أيضاً تلقائياً بعد أي زيارة للموقع إذا حان موعده ولم يوجد cron)
+Artisan::command('backup:auto {--force}', function () {
+    $auto = app(\App\Services\BackupAuto::class);
+    if (! $this->option('force') && ! $auto->due()) {
+        return $this->info('not due');
+    }
+    if (! \Illuminate\Support\Facades\Cache::add('backup_auto.lock', 1, 3600)) {
+        return $this->info('already running');
+    }
+    try {
+        $r = $auto->run();
+    } finally {
+        \Illuminate\Support\Facades\Cache::forget('backup_auto.lock');
+    }
+    $this->info('status: '.$r['last_status'].' '.($r['last_error'] ?? '').' email: '.($r['last_email'] ?? '-').' '.($r['last_email_error'] ?? ''));
+})->purpose('Daily automatic backup (server copy + encrypted data copy by email)');
+\Illuminate\Support\Facades\Schedule::command('backup:auto')->hourly();

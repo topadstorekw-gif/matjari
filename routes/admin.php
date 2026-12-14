@@ -77,6 +77,8 @@ Route::middleware('admin.role:owner')->group(function () {
     Route::get('backups', [AdminBackups::class, 'index']);
     Route::post('backups', [AdminBackups::class, 'store'])->middleware('throttle:6,1');
     Route::post('backups/restore', [AdminBackups::class, 'restore'])->middleware('throttle:3,1');
+    Route::put('backups/auto', [AdminBackups::class, 'saveAuto'])->middleware('throttle:20,1,bkauto');
+    Route::post('backups/auto/run', [AdminBackups::class, 'runAuto'])->middleware('throttle:4,10,bkrun');
     Route::get('backups/{name}/download', [AdminBackups::class, 'download'])->where('name', '[A-Za-z0-9._-]+\.zip');
     Route::delete('backups/{name}', [AdminBackups::class, 'destroy'])->where('name', '[A-Za-z0-9._-]+\.zip');
 });
