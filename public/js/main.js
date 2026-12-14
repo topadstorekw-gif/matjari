@@ -87,7 +87,11 @@ document.addEventListener('keydown', e => {
     window.StoreCategories = roots;
     document.dispatchEvent(new CustomEvent('categories:ready', { detail: roots }));
     if (!roots.length) { grid.innerHTML = '<p class="cat-none">لا توجد أقسام بعد.</p>'; return; }
-    render();
+    // صور الأقسام تُرسم أول ما تنفتح القائمة فقط: لو كانت في الصفحة من البداية، جوجل يأخذ صورة قسم
+    // (مثل «الوصلات والادبترات») كصورة لصفحة المنتج في نتائج البحث بدل صورة المنتج نفسه
+    if (body.classList.contains('drawer-open')) { render(); return; }
+    const mo = new MutationObserver(() => { if (body.classList.contains('drawer-open')) { mo.disconnect(); render(); } });
+    mo.observe(body, { attributes: true, attributeFilter: ['class'] });
   }).catch(() => { grid.innerHTML = '<p class="cat-none">تعذّر تحميل الأقسام. حدّث الصفحة.</p>'; });
 })();
 
