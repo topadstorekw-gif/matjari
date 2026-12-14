@@ -11,7 +11,7 @@
         "إذا عندك تغييرات ما حفظتها يسألك قبل ما يرجع"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "219d9e0"
     },
     {
       "id": "products-no-desc-filter",
