@@ -201,7 +201,10 @@ class SaleController extends Base
             ->when(trim((string) $request->input('q')), function ($w, $v) {
                 $ph = Sales::phone($v);
                 $w->where(fn ($x) => $x->where('s.number', 'like', "%{$v}%")->orWhere('s.customer_name', 'like', "%{$v}%")
-                    ->when($ph, fn ($y) => $y->orWhere('s.customer_phone', 'like', '%'.substr($ph, -8).'%')));
+                    ->when($ph, fn ($y) => $y->orWhere('s.customer_phone', 'like', '%'.substr($ph, -8).'%'))
+                    // IMEI / السيريال المباع في الفاتورة
+                    ->orWhereExists(fn ($e) => $e->from('pos_sale_items as si')->whereColumn('si.sale_id', 's.id')
+                        ->whereRaw('LOWER(CAST(si.serials AS CHAR)) LIKE ?', ['%'.mb_strtolower($v).'%'])));
             });
     }
 
@@ -255,7 +258,11 @@ class SaleController extends Base
         $rows = $q->orderByDesc('s.id')->forPage($page, 40)->get(['s.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
             's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin', ...(\App\Support\Has::column('pos_sales', 'delivery_cost') ? ['s.delivery_cost'] : [])]);
         $ids = $rows->pluck('id');
-        $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty'])->groupBy('sale_id');
+        $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty', 'serials'])->groupBy('sale_id');
+        // البحث بـ IMEI / السيريال: يظهر الرقم المطابق والمنتج في كل فاتورة
+        $lq = mb_strtolower(trim((string) $request->input('q')));
+        $hits = fn ($sid) => $lq === '' ? [] : ($items[$sid] ?? collect())->flatMap(fn ($i) => collect(json_decode($i->serials ?? '[]', true) ?: [])
+            ->filter(fn ($x) => str_contains(mb_strtolower((string) $x), $lq))->map(fn ($x) => ['serial' => $x, 'name' => $i->name]))->take(6)->values()->all();
         $methods = DB::table('pos_sale_payments')->whereIn('sale_id', $ids)->where('kind', 'payment')->where('amount', '>', 0)
             ->select('sale_id', 'method')->distinct()->get()->groupBy('sale_id');
         $cods = DB::table('pos_sale_payments')->whereIn('sale_id', $ids)->where('method', 'cod')->distinct()->pluck('sale_id')->flip();
@@ -268,6 +275,7 @@ class SaleController extends Base
             'count' => (int) ($items[$s->id] ?? collect())->sum('qty'), 'lines' => ($items[$s->id] ?? collect())->count(),
             'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values(),
             'cod' => isset($cods[$s->id]),
+            'hits' => $hits($s->id),
             ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) ($costs[$s->id] ?? 0) - (float) ($s->delivery_cost ?? 0), 3) : 0] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40)), 'summary' => $sum]);
     }

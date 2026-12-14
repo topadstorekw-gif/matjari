@@ -50,7 +50,7 @@
     const filters = () => { const r = periodRange(period); return { q, status: status === 'void' ? 'void' : '', pay: ['paid', 'due', 'cod'].includes(status) ? status : '', from: r.from, to: r.to }; };
     v.innerHTML = `<div class="inv-sum" data-sum>${skeleton(1)}</div>
       <div class="inv-tools">
-        <label class="inv-search">${I.search || ''}<input type="search" placeholder="ابحث برقم الفاتورة أو اسم/جوال العميل" data-q></label>
+        <label class="inv-search">${I.search || ''}<input type="search" placeholder="ابحث برقم الفاتورة، اسم/جوال العميل، IMEI أو السيريال" data-q></label>
         <div class="seg sm inv-st-seg" data-st>${[['', 'الكل'], ['paid', 'مدفوعة'], ['due', 'مستحقة'], ['cod', 'عند الاستلام'], ['void', 'ملغاة']].map(([k, l]) => `<button type="button" data-s="${k}" class="${k === status ? 'on' : ''}">${l}</button>`).join('')}</div>
       </div>
       <div class="inv-bar2"><div class="chips" data-pr>${PERIODS.map(([k, l]) => `<button class="chip ${k === period ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
@@ -67,6 +67,7 @@
         <span class="inv-main">
           <span class="inv-top"><b class="inv-who">${esc(who)}</b><span class="inv-no" dir="ltr">${esc(x.number || '—')}</span></span>
           <span class="inv-items">${x.items.length ? x.items.map(esc).join('، ') + (x.lines > x.items.length ? ` <em>+${int(x.lines - x.items.length)}</em>` : '') : '—'}</span>
+          ${window.PosSnHits ? PosSnHits(x.hits) : ''}
           <span class="inv-meta"><span>🕒 ${kwTime(x.at)}</span><span>${int(x.count)} قطعة</span>${x.who ? `<span>👤 ${esc(x.who)}</span>` : ''}${meths}</span>
         </span>
         <span class="inv-end"><b>${money(x.total)}</b><small>د.ك</small><span class="inv-st ${cls}">${lbl}</span>${'profit' in x && x.status === 'completed' ? `<span class="inv-pf ${x.profit < 0 ? 'neg' : ''}">ربح ${money(x.profit)}</span>` : ''}</span>

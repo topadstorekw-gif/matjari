@@ -26,7 +26,10 @@ class PurchaseController extends Base
         $base = DB::table('pos_purchases as pu')->leftJoin('pos_suppliers as s', 's.id', '=', 'pu.supplier_id')
             ->when($request->filled('status'), fn ($w) => $w->where('pu.status', $request->query('status')))
             ->when($request->filled('supplier'), fn ($w) => $w->where('pu.supplier_id', $request->integer('supplier')))
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('pu.number', 'like', "%$q%")->orWhere('pu.supplier_ref', 'like', "%$q%")->orWhere('s.name', 'like', "%$q%")));
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('pu.number', 'like', "%$q%")->orWhere('pu.supplier_ref', 'like', "%$q%")->orWhere('s.name', 'like', "%$q%")
+                // اسم المنتج أو IMEI/السيريال داخل الفاتورة
+                ->orWhereExists(fn ($e) => $e->from('pos_purchase_items as i')->whereColumn('i.purchase_id', 'pu.id')
+                    ->where(fn ($y) => $y->where('i.name', 'like', "%$q%")->orWhereRaw('LOWER(CAST(i.serials AS CHAR)) LIKE ?', ['%'.mb_strtolower($q).'%'])))));
         $total = (clone $base)->count();
         $pages = max(1, (int) ceil($total / $per));
         $page = max(1, min($request->integer('page', 1), $pages));
@@ -35,8 +38,10 @@ class PurchaseController extends Base
         $counts = DB::table('pos_purchase_items')->whereIn('purchase_id', $rows->pluck('id'))->groupBy('purchase_id')->pluck(DB::raw('SUM(qty)'), 'purchase_id');
         $paid = $this->paidMap($rows->pluck('id')->all());
 
+        $hits = $q !== '' ? self::hits($rows->pluck('id')->all(), $q) : [];
+
         return response()->json([
-            'purchases' => $rows->map(fn ($p) => $this->summary($p, (int) ($counts[$p->id] ?? 0), $paid[$p->id] ?? 0)),
+            'purchases' => $rows->map(fn ($p) => $this->summary($p, (int) ($counts[$p->id] ?? 0), $paid[$p->id] ?? 0) + ($q !== '' ? ['hits' => $hits[$p->id] ?? []] : [])),
             'total' => $total, 'page' => $page, 'pages' => $pages,
         ]);
     }
@@ -339,8 +344,14 @@ class PurchaseController extends Base
                 if (! $isService) {
                     Inventory::receive((int) $it->variant_id, (int) $it->qty, $landed, 'purchase', 'purchase', $id, $p->number);
                 }
-                // الأرقام التسلسلية المستلمة تدخل المخزون (20)
-                foreach (json_decode($it->serials ?? '[]', true) ?: [] as $sn) {
+                // الأرقام التسلسلية المستلمة تدخل المخزون (20) — الرقم الموجود في المخزون من فاتورة ثانية مرفوض
+                $sns = json_decode($it->serials ?? '[]', true) ?: [];
+                $dup = $sns ? DB::table('pos_serials')->where('product_id', $it->product_id)->whereIn('serial', $sns)->where('status', 'in_stock')
+                    ->where(fn ($w) => $w->whereNull('purchase_id')->orWhere('purchase_id', '!=', $id))->pluck('serial')->all() : [];
+                if ($dup) {
+                    throw ValidationException::withMessages(['items' => 'رقم IMEI / سيريال موجود في المخزون مسبقاً: '.implode('، ', $dup)]);
+                }
+                foreach ($sns as $sn) {
                     DB::table('pos_serials')->updateOrInsert(['product_id' => $it->product_id, 'serial' => $sn],
                         ['variant_id' => $it->variant_id, 'status' => 'in_stock', 'purchase_id' => $id, 'sale_id' => null, 'sold_at' => null, 'warranty_until' => null, 'created_at' => now(), 'updated_at' => now()]);
                 }
@@ -410,7 +421,10 @@ class PurchaseController extends Base
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:999999'],
             'items.*.price' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'items.*.serials' => ['nullable', 'array', 'max:1000'],   // IMEI / السيريال لكل قطعة (اختياري)
+            'items.*.serials.*' => ['nullable', 'string', 'max:80'],
         ], [
+            'items.*.serials.*.max' => 'رقم IMEI / السيريال طويل جداً.',
             'items.required' => 'أضف منتجاً واحداً على الأقل.',
             'items.min' => 'أضف منتجاً واحداً على الأقل.',
             'items.*.qty.*' => 'اكتب كمية صحيحة لكل منتج.',
@@ -419,6 +433,13 @@ class PurchaseController extends Base
             'extras.*.amount.*' => 'اكتب مبلغ المصروف.',
             'supplier_id.exists' => 'المورد غير موجود.',
         ]);
+        foreach ($d['items'] as $k => &$it) {
+            $it['serials'] = array_values(array_unique(array_filter(array_map(fn ($x) => trim((string) $x), $it['serials'] ?? []), fn ($x) => $x !== '')));
+            if (count($it['serials']) > $it['qty']) {
+                throw ValidationException::withMessages(["items.$k.serials" => 'عدد أرقام IMEI / السيريال أكبر من الكمية.']);
+            }
+        }
+        unset($it);
         $sub = 0;
         foreach ($d['items'] as $it) {
             $sub += $it['qty'] * $it['unit_cost'];
@@ -458,6 +479,7 @@ class PurchaseController extends Base
             DB::table('pos_purchase_items')->insert([
                 'purchase_id' => $id, 'product_id' => $p->id, 'variant_id' => $opt->id ?? $p->variant_id, 'name' => $p->name_ar.($opt && $opt->name_ar ? ' — '.$opt->name_ar : ''),
                 'qty' => $it['qty'], 'unit_cost' => round($it['unit_cost'], 3), 'line_total' => round($it['qty'] * $it['unit_cost'], 3),
+                'serials' => $it['serials'] ? json_encode($it['serials'], JSON_UNESCAPED_UNICODE) : null,
             ]);
             // تحديث سعر البيع من فاتورة الشراء (اختياري)
             if (! $opt && isset($it['price']) && $it['price'] !== null && round((float) $it['price'], 3) !== round((float) $p->price, 3) && $p->compare_at_price === null) {
@@ -465,6 +487,24 @@ class PurchaseController extends Base
                 Inventory::priceChanged((int) $p->id, (int) $p->variant_id, 'price', (float) $p->price, (float) $it['price'], 'purchase');
             }
         }
+    }
+
+    /** نتائج البحث داخل الفواتير: IMEI/سيريال مطابق ({serial, name}) أو منتج مطابق ({name, qty}) */
+    private static function hits(array $ids, string $q): array
+    {
+        $out = [];
+        $lq = mb_strtolower($q);
+        foreach (DB::table('pos_purchase_items')->whereIn('purchase_id', $ids)->orderBy('id')->get(['purchase_id', 'name', 'qty', 'serials']) as $i) {
+            $sn = array_values(array_filter(json_decode($i->serials ?? '[]', true) ?: [], fn ($x) => str_contains(mb_strtolower((string) $x), $lq)));
+            foreach ($sn as $x) {
+                $out[$i->purchase_id][] = ['serial' => $x, 'name' => $i->name];
+            }
+            if (! $sn && str_contains(mb_strtolower((string) $i->name), $lq)) {
+                $out[$i->purchase_id][] = ['name' => $i->name, 'qty' => (int) $i->qty];
+            }
+        }
+
+        return array_map(fn ($h) => array_slice($h, 0, 6), $out);
     }
 
     private function paidMap(array $ids): array
@@ -495,6 +535,10 @@ class PurchaseController extends Base
             ->get(['i.*', 'v.barcode', 'v.sku', 'v.price', 'v.stock_qty', 'pr.track_serial',
                 DB::raw('(SELECT im.url FROM product_images im WHERE im.product_id = i.product_id ORDER BY im.sort_order, im.id LIMIT 1) as image')]);
         $sup = $p->supplier_id ? DB::table('pos_suppliers')->find($p->supplier_id, ['phone']) : null;
+        // حالة كل IMEI/سيريال من هذه الفاتورة: مباع ← فاتورة البيع
+        $snState = \App\Support\Has::table('pos_serials') ? DB::table('pos_serials as sn')->leftJoin('pos_sales as sa', 'sa.id', '=', 'sn.sale_id')
+            ->whereIn('sn.product_id', $items->pluck('product_id')->filter())->whereIn('sn.serial', $items->flatMap(fn ($i) => json_decode($i->serials ?? '[]', true) ?: []))
+            ->get(['sn.product_id', 'sn.serial', 'sn.status', 'sn.sale_id', 'sa.number as sale_number'])->keyBy(fn ($r) => $r->product_id.'|'.$r->serial) : collect();
         $payments = DB::table('pos_supplier_payments')->where('purchase_id', $id)->orderBy('id')->get();
         $paid = (float) $payments->sum('amount');
 
@@ -509,6 +553,8 @@ class PurchaseController extends Base
                 'landed_cost' => self::money($i->landed_cost), 'line_total' => self::money($i->line_total),
                 'price' => $i->price !== null ? (float) $i->price : null, 'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null,
                 'expiry_date' => $i->expiry_date, 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'track_serial' => (bool) $i->track_serial,
+                'serial_sales' => (object) collect(json_decode($i->serials ?? '[]', true) ?: [])->mapWithKeys(fn ($x) => [$x => ($r = $snState[$i->product_id.'|'.$x] ?? null) && $r->status === 'sold' && $r->sale_id
+                    ? ['id' => (int) $r->sale_id, 'number' => $r->sale_number] : null])->filter()->all(),
             ]),
             'payments' => $payments->map(fn ($x) => ['id' => (int) $x->id, 'amount' => self::money($x->amount), 'method' => $x->method,
                 'method_label' => SupplierController::METHODS[$x->method] ?? $x->method, 'paid_on' => $x->paid_on, 'note' => $x->note]),

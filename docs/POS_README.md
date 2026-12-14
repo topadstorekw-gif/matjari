@@ -216,3 +216,4 @@
 # تحتاج MySQL (الـ migrations فيها أوامر MySQL)
 DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_DATABASE=matjari_test DB_USERNAME=... DB_PASSWORD=... php artisan test --filter=Systempos
 ```
+- ✅ IMEI/السيريال في فواتير الشراء (خانة لكل منتج، عدد ≤ الكمية)، والبحث في المشتريات بالمورد/رقم الفاتورة/المنتج/IMEI يطلع «IMEI … في هذه الفاتورة»؛ صفحة فاتورة الشراء تعرض حالة كل رقم (في المخزون / مباع ← فاتورة البيع)؛ البحث في المبيعات بـ IMEI/السيريال (يشمل المستعمل). اختبار SystemposImeiSearchTest.
