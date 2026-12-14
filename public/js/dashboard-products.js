@@ -283,7 +283,11 @@
   const form = $('pedit');
   let editingId = null, state = null, dirty = false, quill = null, slugTouched = false, sourceMode = false, storeName = 'متجري';
 
+  // زر الرجوع في المتصفح/سفاري: فتح المحرر يضيف خطوة في السجل (#products/<id>)، والرجوع يقفله ويعرض القائمة
+  let pePushed = false;
+  const peHash = () => '#products/' + (editingId || 'new');
   function showList() {
+    if (pePushed) { pePushed = false; if (history.state && history.state.pe) history.back(); }
     form.hidden = true;
     $('plist').hidden = false;
     editingId = null; dirty = false;
@@ -295,6 +299,15 @@
     showList();
     return true;
   }
+  window.addEventListener('popstate', async e => {
+    if (!pePushed || form.hidden || (e.state && e.state.pe)) return;
+    pePushed = false;
+    if (dirty && !await confirmBox('تجاهل التغييرات؟', 'لديك تغييرات غير محفوظة على هذا المنتج.', 'تجاهل التغييرات')) {
+      history.pushState({ pe: 1 }, '', peHash()); pePushed = true; return;
+    }
+    dirty = false;
+    showList();
+  });
   $('peBack').addEventListener('click', leaveEditor);
   $('peCancel').addEventListener('click', leaveEditor);
   window.addEventListener('beforeunload', e => { if (dirty && !form.hidden) { e.preventDefault(); e.returnValue = ''; } });
@@ -569,6 +582,8 @@
     if (!form.hidden && dirty && !await confirmBox('تجاهل التغييرات؟', 'لديك تغييرات غير محفوظة.', 'تجاهل التغييرات')) return;
     $('plist').hidden = true;
     form.hidden = false;
+    if (pePushed && history.state && history.state.pe) history.replaceState({ pe: 1 }, '', '#products/' + (id || 'new'));
+    else { history.pushState({ pe: 1 }, '', '#products/' + (id || 'new')); pePushed = true; }
     window.scrollTo(0, 0);
     $('peMsg').textContent = 'جارٍ التحميل…';
     $('peMsg').className = 'save-msg';
@@ -768,6 +783,7 @@
       state = r.product;
       editingId = r.product.id;
       dirty = false;
+      if (pePushed && history.state && history.state.pe) history.replaceState({ pe: 1 }, '', peHash());
       fill(r.product);
       $('peMsg').textContent = '✓ ' + r.message; $('peMsg').className = 'save-msg ok';
     } catch (err) {
