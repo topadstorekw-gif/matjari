@@ -121,7 +121,7 @@ class SeoController extends Controller
         $seo = $this->settings->get('seo');
         $store = $this->settings->get('store');
         $p = DB::table('products')->where('is_visible', true);
-        $noDesc = (clone $p)->whereNull('meta_description')->where(fn ($w) => $w->whereNull('short_description')->orWhere('short_description', ''))->count();
+        $noDesc = ProductController::noDesc(clone $p)->count();
         $noImg = (clone $p)->whereNotExists(fn ($e) => $e->from('product_images')->whereColumn('product_id', 'products.id'))->count();
         $noAlt = DB::table('product_images as i')->join('products as p', 'p.id', '=', 'i.product_id')->where('p.is_visible', true)
             ->leftJoin('media as m', 'm.id', '=', 'i.media_id')
@@ -131,14 +131,14 @@ class SeoController extends Controller
         $cats = DB::table('categories')->where('is_active', true)->count();
         $brandsNoDesc = DB::table('brands')->where('is_active', true)->where(fn ($w) => $w->whereNull('description')->orWhere('description', ''))->count();
 
-        $c = fn ($ok, $title, $text, $go = null) => ['ok' => (bool) $ok, 'title' => $title, 'text' => $text, 'go' => $go];
+        $c = fn ($ok, $title, $text, $go = null, $filter = null) => ['ok' => (bool) $ok, 'title' => $title, 'text' => $text, 'go' => $go, 'filter' => $filter];
 
         return [
             $c(trim($seo['home_description']) !== '', 'وصف المتجر في جوجل', trim($seo['home_description']) !== '' ? 'مكتوب.' : 'اكتب وصفاً للمتجر بالأعلى (يظهر تحت اسم المتجر في نتائج البحث).'),
             $c($seo['google_verification'] !== '', 'ربط Google Search Console', $seo['google_verification'] !== '' ? 'كود التحقق مضاف.' : 'أضف كود التحقق ثم أرسل خريطة الموقع في Search Console.'),
             $c(! empty($store['logo']), 'شعار المتجر', ! empty($store['logo']) ? 'مضاف (يظهر في جوجل وعند المشاركة).' : 'ارفع شعار المتجر من الإعدادات.', 'settings'),
             $c(! empty($store['phone']) || ! empty($store['email']), 'بيانات التواصل', ! empty($store['phone']) || ! empty($store['email']) ? 'مضافة (تزيد ثقة جوجل والعملاء).' : 'أضف رقم الهاتف والبريد من الإعدادات.', 'settings'),
-            $c($noDesc === 0, 'وصف المنتجات', $noDesc === 0 ? 'كل المنتجات لها وصف.' : "{$noDesc} منتج بدون وصف مختصر أو وصف جوجل.", 'products'),
+            $c($noDesc === 0, 'وصف المنتجات', $noDesc === 0 ? 'كل المنتجات لها وصف.' : "{$noDesc} منتج بدون وصف مختصر أو وصف جوجل.", 'products', 'no_desc'),
             $c($noImg === 0, 'صور المنتجات', $noImg === 0 ? 'كل المنتجات لها صور.' : "{$noImg} منتج بدون صورة.", 'products'),
             $c($noAlt === 0, 'النص البديل للصور (Alt)', $noAlt === 0 ? 'كل صور المنتجات لها نص بديل.' : "{$noAlt} صورة منتج بدون نص بديل (اكتبه من مكتبة الوسائط).", 'media'),
             $c($catsNoAbout === 0, 'النص التعريفي للأقسام', $catsNoAbout === 0 ? 'كل الأقسام لها نص تعريفي.' : "{$catsNoAbout} من {$cats} قسم بدون نص تعريفي (عدّل القسم ← تحسين الظهور في جوجل).", 'categories'),

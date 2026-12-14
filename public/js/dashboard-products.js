@@ -42,7 +42,7 @@
   // =====================================================================
   // القائمة
   // =====================================================================
-  let rows = [], page = 1, pages = 1, total = 0, listLoaded = false, listToken = 0;
+  let rows = [], page = 1, pages = 1, total = 0, listLoaded = false, listToken = 0, noDesc = 0;
   const checked = new Set();
   function msg(t, type) { const m = $('pMsg'); m.textContent = t; m.className = 'save-msg ' + (type || ''); }
 
@@ -50,12 +50,12 @@
   async function fetchList(p) {
     const token = ++listToken;
     const qs = new URLSearchParams({ page: p });
-    [['q', 'pQ'], ['category', 'pCat'], ['brand', 'pBrand'], ['status', 'pStatus'], ['stock', 'pStock'], ['filter', 'pPos']].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) qs.set(k, v); });
+    [['q', 'pQ'], ['category', 'pCat'], ['brand', 'pBrand'], ['status', 'pStatus'], ['stock', 'pStock'], ['seo', 'pSeo'], ['filter', 'pPos']].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) qs.set(k, v); });
     $('pRows').setAttribute('aria-busy', 'true');
     try {
       const r = await Api.get('admin/products?' + qs);
       if (token !== listToken) return;
-      rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true; costSum = r.cost_summary || null; capAll = r.capital || null;
+      rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true; costSum = r.cost_summary || null; capAll = r.capital || null; noDesc = r.no_desc || 0;
       setPos(!!r.pos); seesCost = !!r.sees_cost;
       renderList();
       msg('');
@@ -67,7 +67,7 @@
     $('pPos').hidden = !on;
     $('pQ').placeholder = on ? 'ابحث بالاسم أو SKU أو الباركود' : 'ابحث بالاسم أو SKU';
   }
-  const filtered = () => ['pQ', 'pCat', 'pBrand', 'pStatus', 'pStock', 'pPos'].some(id => $(id).value.trim());
+  const filtered = () => ['pQ', 'pCat', 'pBrand', 'pStatus', 'pStock', 'pSeo', 'pPos'].some(id => $(id).value.trim());
 
   function renderList() {
     $('pRows').innerHTML = rows.map(p => {
@@ -78,7 +78,7 @@
           <span class="thumb cthumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ICON.img}</span>
           <div class="cname">
             <button type="button" class="pname" data-act="edit">${esc(p.name)}</button>
-            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_service ? '<span class="ptag">خدمة</span>' : ''}</small>
+            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_service ? '<span class="ptag">خدمة</span>' : ''}${p.no_desc ? '<span class="ptag r" title="لا يوجد وصف بحث ولا وصف مختصر — يظهر ضعيفاً في جوجل">بدون وصف</span>' : ''}</small>
           </div>
           <div class="pnums">
             <div class="pprice"><small class="plbl">السعر</small><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}</div>
@@ -96,6 +96,12 @@
         </div>
       </li>`;
     }).join('');
+    // تنبيه: منتجات ظاهرة في المتجر بدون وصف بحث
+    const seoOn = $('pSeo').value === 'no_desc';
+    $('pSeoWarn').hidden = !noDesc && !seoOn;
+    $('pSeoWarn').innerHTML = seoOn
+      ? `<span>${noDesc ? `تعرض المنتجات بدون وصف بحث. افتح المنتج واكتب «وصف جوجل» من قسم تحسين الظهور.` : '✓ كل المنتجات الظاهرة لها وصف بحث.'}</span><button type="button" class="btn o" data-seo="">عرض الكل</button>`
+      : `<span>⚠️ <b>${word(noDesc)}</b> ظاهر في المتجر بدون وصف بحث (يضعف ظهوره في جوجل).</span><button type="button" class="btn o" data-seo="no_desc">عرضها</button>`;
     $('pEmpty').hidden = rows.length > 0;
     $('pEmpty').innerHTML = filtered() ? '<b>لا توجد منتجات مطابقة</b><p>غيّر البحث أو الفلاتر.</p>' : '<b>لا توجد منتجات بعد</b><p>اضغط «منتج جديد» لإضافة أول منتج.</p>';
     $('pSum').innerHTML = total ? `${word(total)}${pages > 1 ? ` · صفحة ${page} من ${pages}` : ''}${costSum ? ` · ${costSum.units} قطعة · بالتكلفة <b>${kwd(costSum.cost_value)}</b> · بسعر البيع <b>${kwd(costSum.retail_value)}</b>` : ''}` : '';
@@ -119,7 +125,8 @@
 
   let qt;
   $('pQ').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => loadList(1), 300); });
-  ['pCat', 'pBrand', 'pStatus', 'pStock', 'pPos'].forEach(id => $(id).addEventListener('change', () => loadList(1)));
+  ['pCat', 'pBrand', 'pStatus', 'pStock', 'pSeo', 'pPos'].forEach(id => $(id).addEventListener('change', () => loadList(1)));
+  $('pSeoWarn').addEventListener('click', e => { const b = e.target.closest('[data-seo]'); if (b) { $('pSeo').value = b.dataset.seo; loadList(1); } });
   $('pPager').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) { loadList(Number(b.dataset.page)); $('plist').scrollIntoView({ block: 'start' }); } });
   $('pAll').addEventListener('change', e => { rows.forEach(r => e.target.checked ? checked.add(r.id) : checked.delete(r.id)); renderList(); });
   $('pBulkClear').addEventListener('click', () => { checked.clear(); renderList(); });
@@ -791,8 +798,8 @@
     let f = null;
     try { f = sessionStorage.getItem('p-filter'); sessionStorage.removeItem('p-filter'); } catch (e) {}
     if (f !== null) {
-      ['pQ', 'pCat', 'pBrand', 'pStatus', 'pStock', 'pPos'].forEach(id => { $(id).value = ''; });
-      if (f === 'low' || f === 'out') $('pStock').value = f; else if (f) $('pPos').value = f;
+      ['pQ', 'pCat', 'pBrand', 'pStatus', 'pStock', 'pSeo', 'pPos'].forEach(id => { $(id).value = ''; });
+      if (f === 'low' || f === 'out') $('pStock').value = f; else if (f === 'no_desc') $('pSeo').value = f; else if (f) $('pPos').value = f;
     }
     if (!form.hidden) { showList(); return; }
     const lp = loadList(1);

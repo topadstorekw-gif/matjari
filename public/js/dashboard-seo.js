@@ -57,10 +57,12 @@ const SeoBox = (function () {
     $('seoImgPrev').style.backgroundSize = img ? 'cover' : 'contain';
     $('seoImgDel').hidden = !img || !canEdit;
   }
+  // زر «عرضها» في فحص وصف المنتجات: يفتح المنتجات بفلتر «بدون وصف بحث»
+  $('seoChecks').addEventListener('click', e => { const b = e.target.closest('[data-pfilter]'); if (b) try { sessionStorage.setItem('p-filter', b.dataset.pfilter); } catch (err) {} }, true);
   function drawChecks(list) {
     $('seoChecks').innerHTML = list.map(c => `<li><span class="${c.ok ? 'ic-ok' : 'ic-warn'}" aria-hidden="true">${c.ok ? '✓' : '⚠️'}</span>
       <span style="flex:1"><b>${esc(c.title)}</b><small>${esc(c.text)}</small></span>
-      ${!c.ok && c.go ? `<button type="button" class="btn o" data-v="${esc(c.go)}">فتح</button>` : ''}</li>`).join('');
+      ${!c.ok && c.go ? `<button type="button" class="btn o" data-v="${esc(c.go)}"${c.filter ? ` data-pfilter="${esc(c.filter)}"` : ''}>${c.filter === 'no_desc' ? 'عرضها' : 'فتح'}</button>` : ''}</li>`).join('');
   }
   function fill(r) {
     data = r;

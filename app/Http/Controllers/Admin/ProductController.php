@@ -30,7 +30,14 @@ class ProductController extends Controller
         return mb_substr($s, 0, 90);
     }
 
-    /** GET /api/admin/products?q=&category=&brand=&status=&stock=&page= */
+    /** منتج بدون وصف بحث: لا وصف جوجل (meta_description) ولا وصف مختصر */
+    public static function noDesc($query, string $t = 'products')
+    {
+        return $query->where(fn ($x) => $x->whereNull("$t.meta_description")->orWhere("$t.meta_description", ''))
+            ->where(fn ($x) => $x->whereNull("$t.short_description")->orWhere("$t.short_description", ''));
+    }
+
+    /** GET /api/admin/products?q=&category=&brand=&status=&stock=&seo=&page= */
     public function index(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));
@@ -47,9 +54,11 @@ class ProductController extends Controller
             ->when($request->query('status') === 'visible', fn ($w) => $w->where('p.is_visible', true))
             ->when($request->query('status') === 'hidden', fn ($w) => $w->where('p.is_visible', false))
             ->when($request->query('stock') === 'out', fn ($w) => $w->where('v.stock_qty', 0))
-            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'));
+            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
+            // «بدون وصف بحث»: لا وصف جوجل ولا وصف مختصر (نفس فحص صفحة SEO)
+            ->when($request->query('seo') === 'no_desc', fn ($w) => self::noDesc($w, 'p'));
         // بدون أي بحث/فلتر: رأس المال يشمل كل شيء (حتى المخفي من اللوحة والأجهزة المستعملة) ليطابق «تقارير الشركة»
-        $plain = $q === '' && $filter === '' && ! array_filter($request->only(['category', 'brand', 'status', 'stock']), fn ($x) => $x !== null && $x !== '');
+        $plain = $q === '' && $filter === '' && ! array_filter($request->only(['category', 'brand', 'status', 'stock', 'seo']), fn ($x) => $x !== null && $x !== '');
         $everything = clone $base;
         // المنتجات المخفية من اللوحة (in_dashboard=false) تظهر فقط بفلتر «مخفي من اللوحة» أو عند البحث
         $base->when($pos && $filter !== 'hidden_dash' && $q === '', fn ($w) => $w->where('p.in_dashboard', true));
@@ -83,7 +92,7 @@ class ProductController extends Controller
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost', 'c.name_ar as category', 'b.name as brand',
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.meta_description', 'p.short_description', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost', 'c.name_ar as category', 'b.name as brand',
                 ...($pos ? ['v.barcode', 'p.in_dashboard', 'p.is_service'] : [])]);
         $seesCost = $this->seesCost($request);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
@@ -96,10 +105,13 @@ class ProductController extends Controller
                 'category' => $r->category, 'brand' => $r->brand,
                 'is_visible' => (bool) $r->is_visible, 'is_featured' => (bool) $r->is_featured,
                 'image' => optional(($images[$r->id] ?? collect())->first())->url,
+                'no_desc' => trim((string) $r->meta_description) === '' && trim((string) $r->short_description) === '',
             ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])
               + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost,
             'capital' => $capital,
+            // عدد المنتجات الظاهرة في المتجر بدون وصف بحث (للتنبيه أعلى القائمة)
+            'no_desc' => self::noDesc(DB::table('products as p')->where('p.is_visible', true), 'p')->count(),
             'cost_summary' => $costSum ? ['units' => (int) $costSum->units, 'cost_value' => round((float) $costSum->cost_value, 3), 'retail_value' => round((float) $costSum->retail_value, 3)] : null,
         ]);
     }
