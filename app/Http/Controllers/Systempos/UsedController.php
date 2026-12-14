@@ -119,7 +119,8 @@ class UsedController extends Base
             'qty' => ['required', 'integer', 'min:'.($id ? 0 : 1), 'max:10000'],
             'ram' => ['nullable', 'string', 'max:20'],
             'serials' => ['nullable'],
-            'warranty_months' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'warranty' => ['nullable', 'boolean'],
+            'warranty_months' => [$request->boolean('warranty') ? 'required' : 'nullable', 'integer', 'min:'.($request->boolean('warranty') ? 1 : 0), 'max:120'],
             'media_id' => ['nullable', 'integer', 'exists:media,id'],
             'remove_image' => ['nullable', 'boolean'],
         ], [
@@ -128,7 +129,7 @@ class UsedController extends Base
             'cost.required' => 'اكتب سعر الشراء.',
             'price.required' => 'اكتب سعر البيع.',
             '*.numeric' => 'يجب أن يكون رقماً.',
-            'warranty_months.*' => 'مدة الضمان بالأشهر (من 0 إلى 120).',
+            'warranty_months.*' => 'اكتب مدة الضمان بالأشهر (من 1 إلى 120).',
             'qty.*' => 'الكمية يجب أن تكون رقماً صحيحاً'.($id ? '.' : ' (1 أو أكثر).'),
         ]);
         $raw = is_array($d['serials'] ?? null) ? implode("\n", $d['serials']) : (string) ($d['serials'] ?? '');
@@ -140,7 +141,8 @@ class UsedController extends Base
         $d['cost'] = round((float) $d['cost'], 3);
         $d['price'] = round((float) $d['price'], 3);
         $d['qty'] = (int) $d['qty'];
-        $d['warranty_months'] = (int) ($d['warranty_months'] ?? 0) ?: null;
+        // الضمان مطفي ← بدون مدة (لا يظهر الضمان في الفاتورة، IMEI يظهر دائماً)
+        $d['warranty_months'] = $request->has('warranty') && ! $request->boolean('warranty') ? null : ((int) ($d['warranty_months'] ?? 0) ?: null);
 
         return $d;
     }

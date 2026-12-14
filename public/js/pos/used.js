@@ -68,8 +68,9 @@
           <div class="f2">${fl('سعر الشراء', `<input name="cost" type="number" step="0.001" min="0" inputmode="decimal" value="${d?.cost ?? ''}">`)}
             ${fl('سعر البيع', `<input name="price" type="number" step="0.001" min="0" inputmode="decimal" value="${d?.price ?? ''}">`)}</div>
           <p class="hint ud-pr" data-pr></p>
-          <div class="f2">${fl('الكمية', `<input name="qty" type="number" min="${d ? 0 : 1}" step="1" inputmode="numeric" value="${d ? d.stock : 1}">`)}
-            ${fl('مدة الضمان (بالأشهر)', `<input name="warranty_months" type="number" min="0" max="120" step="1" inputmode="numeric" value="${d?.warranty_months ?? ''}" placeholder="بدون ضمان">`)}</div>
+          ${fl('الكمية', `<input name="qty" type="number" min="${d ? 0 : 1}" step="1" inputmode="numeric" value="${d ? d.stock : 1}">`)}
+          <label class="tgl"><span class="tx"><b>🛡 الضمان</b><small>شغّله تطلع مدة الضمان وبدايتها ونهايتها في الفاتورة. IMEI يطلع في الفاتورة دائماً.</small></span><input type="checkbox" name="warranty" ${d?.warranty_months ? 'checked' : ''}><i></i></label>
+          <div data-wr${d?.warranty_months ? '' : ' hidden'}>${fl('مدة الضمان (بالأشهر)', `<input name="warranty_months" type="number" min="1" max="120" step="1" inputmode="numeric" value="${d?.warranty_months ?? ''}" placeholder="مثال: 3">`)}</div>
           ${fl('السيريال / IMEI', `<textarea name="serials" rows="3" dir="ltr" placeholder="رقم في كل سطر">${esc((d?.serials || []).join('\n'))}</textarea>`, `<button type="button" class="lnk" data-scan>${I.scan || ''} مسح بالكاميرا</button>`)}
           ${d && d.sold.length ? `<p class="hint">مباع: ${d.sold.map(x => d.sold_in?.[x] ? `<span dir="ltr">${esc(x)}</span> ← ${esc(d.sold_in[x].number)}` : `<span dir="ltr">${esc(x)}</span>`).join('، ')}</p>` : ''}
         </form>`,
@@ -100,6 +101,7 @@
       f.ram.oninput = () => { r = f.ram.value.trim(); $$('[data-r]', f).forEach(x => x.classList.remove('on')); };
       const pr = () => { const c = parseFloat(f.cost.value), p = parseFloat(f.price.value); $('[data-pr]', f).innerHTML = isFinite(c) && isFinite(p) && cost ? `الربح: <b class="${p - c < 0 ? 'neg' : 'pos'}">${money(p - c)}</b>` : ''; };
       f.cost.oninput = f.price.oninput = pr; pr();
+      f.warranty.onchange = () => { $('[data-wr]', f).hidden = !f.warranty.checked; if (f.warranty.checked) f.warranty_months.focus(); };
       const lines = () => f.serials.value.split(/[\n,،]+/).map(x => x.trim()).filter(Boolean);
       // عدد السيريالات أكبر من الكمية ← الكمية تزيد تلقائياً
       f.serials.oninput = () => { const n = new Set(lines()).size; if (n > (+f.qty.value || 0)) f.qty.value = n; };
@@ -107,7 +109,7 @@
       f.onsubmit = e => { e.preventDefault(); $('[data-save]', s.el).click(); };
       $('[data-save]', s.el).onclick = e => busy(e.currentTarget, async () => {
         if (up) await up;   // انتظار رفع الصورة
-        const body = { name: f.name.value.trim(), ram: r || '', cost: f.cost.value, price: f.price.value, qty: f.qty.value, serials: f.serials.value, warranty_months: f.warranty_months.value };
+        const body = { name: f.name.value.trim(), ram: r || '', cost: f.cost.value, price: f.price.value, qty: f.qty.value, serials: f.serials.value, warranty: f.warranty.checked, warranty_months: f.warranty.checked ? f.warranty_months.value : 0 };
         if (mediaId) body.media_id = mediaId; else if (rmImg) body.remove_image = true;
         try {
           const res = d ? await Api.post('used/' + d.id, body) : await Api.post('used', body);

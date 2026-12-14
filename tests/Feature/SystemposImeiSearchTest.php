@@ -107,5 +107,21 @@ class SystemposImeiSearchTest extends TestCase
         foreach (['', '?paper=a4'] as $paper) {
             $this->get('/r/'.$key.$paper)->assertOk()->assertSee('351111222333')->assertSee($sale['items'][0]['warranty_until'])->assertSee($sale['items'][0]['warranty_start']);
         }
+
+        // الضمان مفعّل بدون مدة ← خطأ
+        $this->postJson(self::API.'/used', ['name' => 'جهاز', 'cost' => 1, 'price' => 2, 'qty' => 1, 'warranty' => true, 'warranty_months' => ''])
+            ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['warranty_months']]]);
+        // الضمان مطفي ← IMEI يظهر في الفاتورة بدون الضمان
+        $o = $this->postJson(self::API.'/used', ['name' => 'جهاز بدون ضمان', 'cost' => 10, 'price' => 20, 'qty' => 1, 'serials' => '352222333444', 'warranty' => false, 'warranty_months' => 6])
+            ->assertSuccessful()->json('device');
+        $this->assertNull($o['warranty_months']);
+        $vid = (int) DB::table('product_variants')->where('product_id', $o['id'])->value('id');
+        $sale = $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $vid, 'qty' => 1, 'serials' => ['352222333444']]], 'payments' => [['method' => 'cash', 'amount' => 20]]])
+            ->assertCreated()->json('sale');
+        $this->assertNull($sale['items'][0]['warranty_until']);
+        $key = DB::table('pos_sales')->where('id', $sale['id'])->value('receipt_key');
+        foreach (['', '?paper=a4'] as $paper) {
+            $this->get('/r/'.$key.$paper)->assertOk()->assertSee('352222333444')->assertDontSee('الكفالة');
+        }
     }
 }
