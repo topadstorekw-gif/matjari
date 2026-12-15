@@ -511,10 +511,10 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .cs-prev > span { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .cs-prev b { aspect-ratio: 1; border: 1px solid #e3e6e6; border-radius: 2px; background: #fff; }
 .cs-prev u { display: block; height: 4px; width: 45%; background: #007185; border-radius: 2px; justify-self: start; text-decoration: none; }
-.cs-soft { border-radius: 10px; box-shadow: 0 2px 6px rgba(15,17,17,.1); }
+.cs-soft { border-radius: 10px; background: #f6f7f7; border-color: #dde1e1; }
 .cs-soft i { border-inline-start: 3px solid #ff9900; }
-.cs-soft b { border: 0; border-radius: 6px; background: #eef1f2; }
-.cs-soft u { width: 100%; height: 7px; border-radius: 9px; background: #ffe3b3; }
+.cs-soft b { border: 1px solid #e3e6e6; border-radius: 6px; background: #fff; }
+.cs-soft u { width: 100%; height: 7px; border-radius: 9px; background: #dfe3e3; }
 .cs-circles { border-radius: 9px; grid-template-columns: 1fr auto; }
 .cs-circles u { grid-row: 1; grid-column: 2; width: 12px; align-self: center; }
 .cs-circles > span { grid-column: 1 / -1; }
