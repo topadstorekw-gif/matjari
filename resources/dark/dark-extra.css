@@ -55,3 +55,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 /* تصاميم صفحة المنتج: مربع الصورة يبقى رمادياً فاتحاً، ومقبض ورقة «صورة كبيرة» ظاهر */
 main.product-page .pd-main { background: #d5d9de; }
 .pp-wide .pd-info::before { background: #3a4452; }
+
+/* أشكال الهيدر والشريط السفلي: حلقة الفقاعة وزر السلة بلون الشريط الداكن */
+.nb-bubble, .nb-center { --nb-ring: #181c21; }
+.nb-bubble { --nb-acc: #0e9db5; }
+.hd-light { --hd-line: #2a313a; }

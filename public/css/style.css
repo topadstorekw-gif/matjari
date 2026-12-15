@@ -3373,3 +3373,175 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .dl-tags em { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .dl-card, .dl-track { transition: none; scroll-behavior: auto; } }
+
+/* ===== أشكال الهيدر (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى؛ الكلاس hd-<style> من الخادم) =====
+   الألوان المقصودة في متغيرات حتى يبقى الشكل كما هو في الوضع الليلي (إلا الفاتح فيتحول داكناً تلقائياً) */
+
+/* 1) فاتح: أبيض بخط برتقالي علوي */
+.hd-light { background: #fff; color: #0f1111; border-top: 3px solid var(--orange); --hd-line: #e3e6e6; box-shadow: 0 1px 0 var(--hd-line), 0 4px 14px rgba(15,17,17,.06); }
+.hd-light .hover-box:hover { border-color: #0f1111; }
+.hd-light .two-line small { color: #565959; }
+.hd-light .search { background: #f3f4f6; border: 1px solid #d5d9d9; }
+.hd-light .search input { background: transparent; color: #0f1111; }
+.hd-light .search-panel, .hd-light .search-suggest { background: #fff; }
+.hd-light .search-panel { box-shadow: 0 12px 24px rgba(15,17,17,.12); }
+.hd-light .search-suggest span { color: #565959; }
+.hd-light .search-suggest a { border-color: #d5d9d9; color: #0f1111; }
+.hd-light .search-toggle[aria-expanded="true"] { background: #f3f4f6; }
+.hd-light .cart-count { color: #c45500; }
+.hd-light .search { border-radius: 999px; }
+/* على الجوال: الأزرار دوائر رمادية فاتحة والعدّاد شارة */
+@media (max-width: 768px) {
+  .hd-light .header-main { gap: 6px; }
+  .hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { width: 40px; height: 40px; padding: 0; border-radius: 50%; background: #f3f4f6; display: grid; place-items: center; flex: none; }
+  .hd-light .account-mobile small { display: none; }
+  .hd-light .account-mobile svg, .hd-light .menu-toggle svg, .hd-light .search-toggle svg { width: 22px; height: 22px; }
+  .hd-light .cart-icon svg { width: 25px; height: 25px; stroke-width: 1.9; }
+  .hd-light .cart .cart-count { top: -11px; left: auto; right: -12px; transform: none; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: var(--hd-badge, #ff9900); color: var(--hd-badge-fg, #131921); font-size: 11px; line-height: 18px; text-align: center; }
+  .hd-light .logo-text { font-size: 21px; }
+}
+
+/* 2) أزرق: تدرّج أزرق وزر بحث وعدّاد أصفر */
+.hd-blue { --hd-bg: linear-gradient(100deg, #0a3d91, #1a64d6); --nav-bg: #0d4bb0; --hd-acc: #ffd814; background: var(--hd-bg); }
+.hd-blue .search-btn { background: var(--hd-acc); }
+.hd-blue .cart-count { color: var(--hd-acc); }
+.hd-blue .two-line small, .hd-blue .search-suggest span { color: rgba(255,255,255,.78); }
+.hd-blue .search-suggest a { border-color: rgba(255,255,255,.35); }
+.hd-blue .search:focus-within { box-shadow: 0 0 0 3px var(--hd-acc); }
+/* حواف سفلية دائرية وارتفاع أكبر */
+.hd-blue { border-radius: 0 0 22px 22px; box-shadow: 0 6px 18px rgba(10,61,145,.25); }
+.hd-blue .header-main { padding-top: 10px; padding-bottom: 12px; }
+.hd-blue .logo-text { font-size: 28px; }
+.hd-blue .search-panel { border-radius: 0 0 18px 18px; }
+@media (max-width: 768px) { .hd-blue .logo-text { font-size: 23px; } }
+
+/* 3) في الوسط: الشعار في المنتصف، وعلى الكمبيوتر البحث في صف ثانٍ */
+.hd-center .logo { position: absolute; left: 50%; top: 6px; height: 48px; align-items: center; transform: translateX(-50%); margin: 0 !important; }
+.hd-center .search-toggle { margin-inline-start: auto; }
+@media (max-width: 768px) { .hd-center .account-mobile small { display: none; } }
+/* الشاشات الصغيرة: الشعار وحده (بدون الاسم) حتى لا يلمس الأزرار */
+@media (max-width: 400px) { .hd-center .logo.has-logo .logo-text { display: none; } .hd-center .logo.has-logo .logo-img { width: 38px; height: 38px; } .hd-center .logo-text { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (min-width: 1025px) {
+  .hd-center .header-main { flex-wrap: wrap; row-gap: 6px; padding-bottom: 12px; }
+  .hd-center .logo { top: 8px; }
+  .hd-center .header-main .header-spacer { display: block; flex: 1; }
+  .hd-center .search-panel { order: 10; flex: 1 0 100%; max-width: none; }
+  .hd-center .search { max-width: 760px; margin: 0 auto; height: 44px; border-radius: 999px; }
+  .hd-center .search-btn { width: 54px; }
+}
+
+/* 4) بحث دائم: مربع البحث ظاهر دائماً تحت الشريط في الجوال والتابلت، وعريض بحواف دائرية على الكمبيوتر */
+.hd-search { --hd-row: #232f3e; }
+.hd-search .search { border-radius: 999px; }
+.hd-search .search-btn { border-radius: 999px; margin: 3px; width: 40px; }
+@media (max-width: 1024px) {
+  .hd-search .header-main { flex-wrap: wrap; padding-bottom: 0; }
+  .hd-search .search-toggle { display: none; }
+  .hd-search .header-main .logo { margin-left: auto; }
+  .hd-search .search-panel {
+    position: static; order: 10; flex: 1 0 100%; margin: 6px -10px 0; padding: 8px 10px 10px;
+    background: var(--hd-row); box-shadow: none; opacity: 1; visibility: visible; transform: none; transition: none;
+  }
+  .hd-search .search { height: 42px; }
+  .hd-search .search-panel:not(:focus-within):not(:hover) .search-suggest { display: none; }
+@media (max-width: 768px) { .hd-search .search-panel { margin-inline: -6px; } }
+
+@media (min-width: 1025px) {
+  .hd-search .search { height: 46px; max-width: 980px; }
+  .hd-search .search-panel { max-width: 980px; }
+}
+
+/* 5) عائم: الهيدر بطاقة دائرية الحواف بمسافة عن أطراف الشاشة */
+.hd-float { background: transparent; padding: 8px 8px 0; }
+.hd-float .header-main { background: var(--header-bg); border-radius: 16px; box-shadow: 0 8px 22px rgba(15,17,17,.22); max-width: 1500px; margin: 0 auto; }
+.hd-float .search-panel { top: calc(100% + 6px); border-radius: 14px; }
+@media (max-width: 768px) { .hd-float .account-mobile small { display: none; } }
+@media (min-width: 1025px) { .hd-float { padding: 10px 16px 0; } .hd-float .header-main { border-radius: 18px; padding: 8px 18px; } }
+
+/* 6) برتقالي: خلفية برتقالية ونص داكن */
+.hd-orange { --hd-bg: #ff9900; --hd-fg: #131921; --hd-sub: rgba(19,25,33,.72); --hd-btn: #131921; --hd-btn-fg: #ffd814; --nav-bg: #f08804; background: var(--hd-bg); color: var(--hd-fg); }
+.hd-orange .hover-box:hover { border-color: var(--hd-fg); }
+.hd-orange .two-line small, .hd-orange .search-suggest span { color: var(--hd-sub); }
+.hd-orange .search-btn { background: var(--hd-btn); color: var(--hd-btn-fg); }
+.hd-orange .cart-count { color: var(--hd-fg); }
+.hd-orange .search-suggest a { border-color: var(--hd-sub); color: var(--hd-fg); }
+.hd-orange .search:focus-within { box-shadow: 0 0 0 3px var(--hd-fg); }
+/* على الجوال والتابلت: اسم صغير تحت كل أيقونة */
+@media (max-width: 1024px) {
+  .hd-orange .search-toggle, .hd-orange .account, .hd-orange .cart, .hd-orange .menu-toggle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: auto; min-width: 46px; height: 50px; padding: 0 4px; }
+  .hd-orange .search-toggle::after, .hd-orange .menu-toggle::after { content: "بحث"; font-size: 10.5px; font-weight: 700; line-height: 1; }
+  .hd-orange .menu-toggle::after { content: "القائمة"; }
+  .hd-orange .search-toggle[aria-expanded="true"]::after { content: "إغلاق"; }
+  .hd-orange .menu-toggle svg, .hd-orange .search-toggle svg { width: 23px; height: 23px; }
+  .hd-orange .cart { gap: 1px; }
+  .hd-orange .cart-icon svg { width: 27px; height: 27px; }
+  .hd-orange .cart-count { top: -7px; font-size: 13px; }
+  .hd-orange .cart strong.desktop-only { display: block !important; margin: 0; font-size: 10.5px; line-height: 1; }
+  .hd-orange .search-toggle[aria-expanded="true"] { background: var(--nav-bg); border-radius: 10px; }
+}
+@media (max-width: 768px) {
+  .hd-orange .account-mobile { flex-direction: column-reverse; gap: 1px; }
+  .hd-orange .account-mobile svg { width: 23px; height: 23px; }
+  .hd-orange .account-mobile small { display: block !important; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 700; line-height: 1.1; }
+}
+
+/* ===== أشكال الشريط السفلي في الجوال (الكلاس nb-<style> من الخادم) ===== */
+@media (max-width: 768px) {
+  .nbar .ni { transition: background .2s, transform .2s, box-shadow .2s; }
+  .nbar a > span:last-child { white-space: nowrap; }
+
+  /* 1) عائم: كبسولة داكنة بعيدة عن الحواف */
+  .nb-float {
+    --nb-bg: #131921; --nb-fg: #aab4bf; --nb-acc: #febd69;
+    left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 4px; border: 0; border-radius: 22px; background: var(--nb-bg); box-shadow: 0 10px 28px rgba(15,17,17,.3);
+  }
+  .nb-float a { color: var(--nb-fg); }
+  .nb-float a.on { color: var(--nb-acc); }
+  .nb-float a.on::before { display: none; }
+  .nb-float a.on .ni { background: var(--nb-acc); color: var(--nb-bg); border-radius: 12px; }
+  .nb-float b { box-shadow: 0 0 0 2px var(--nb-bg); }
+  body:has(.nb-float) .footer-bottom { padding-bottom: calc(30px + 74px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.nb-float) .cart-sticky { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; }
+
+  /* 2) داكن: شريط كحلي والنشط أصفر بنقطة تحته */
+  .nb-dark { --nb-bg: #131921; --nb-fg: #aab4bf; --nb-acc: #febd69; background: var(--nb-bg); border-top: 0; }
+  .nb-dark a { color: var(--nb-fg); }
+  .nb-dark a.on { color: var(--nb-acc); }
+  .nb-dark a.on::before { top: auto; bottom: -3px; left: 50%; right: auto; width: 5px; height: 5px; border-radius: 50%; transform: translateX(-50%); background: var(--nb-acc); }
+
+  /* 3) فقاعة: أيقونة الصفحة الحالية دائرة مرفوعة فوق الشريط */
+  .nb-bubble { --nb-ring: #fff; --nb-acc: #007185; --nb-on-fg: #fff; border-top: 0; box-shadow: 0 -4px 16px rgba(15,17,17,.08); }
+  .nb-bubble a.on::before { display: none; }
+  .nb-bubble a.on .ni { width: 46px; height: 46px; margin-top: -22px; border-radius: 50%; background: var(--nb-acc); color: var(--nb-on-fg); box-shadow: 0 0 0 5px var(--nb-ring), 0 6px 14px rgba(0,113,133,.35); }
+  .nb-bubble a.on .ni svg { width: 22px; height: 22px; }
+
+  /* 4) أيقونات: أيقونات فقط، والصفحة الحالية كبسولة فيها اسمها */
+  .nb-icons { justify-content: space-between; padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)); }
+  .nb-icons a { flex: 0 0 auto; flex-direction: row; gap: 4px; height: 40px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; }
+  .nb-icons a .ni { width: 28px; }
+  .nb-icons a svg { width: 22px; height: 22px; }
+  .nb-icons a > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nb-icons a.on { background: #e3f1f3; padding-inline-end: 14px; }
+  .nb-icons a.on > span:last-child { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .nb-icons a.on::before { display: none; }
+
+  /* 5) ورقة: حواف علوية دائرية، والنشط مربع ملوّن */
+  .nb-sheet { border-top: 0; border-radius: 20px 20px 0 0; padding-top: 7px; box-shadow: 0 -6px 24px rgba(15,17,17,.12); }
+  .nb-sheet a { padding: 4px 0 3px; border-radius: 14px; margin: 0 2px; }
+  .nb-sheet a.on { background: #fff1dc; color: #b45309; }
+  .nb-sheet a.on::before { display: none; }
+
+  /* 6) سلة في الوسط: زر سلة دائري أصفر مرفوع في المنتصف */
+  .nb-center { --nb-ring: #fff; --nb-cart: #ffd814; --nb-cart-fg: #131921; }
+  .nb-center a:nth-child(3) { order: 4; }
+  .nb-center a:nth-child(4) { order: 5; }
+  .nb-center a:nth-child(5) { order: 3; }
+  .nb-center a:nth-child(5) .ni { width: 54px; height: 54px; margin-top: -26px; border-radius: 50%; background: var(--nb-cart); color: var(--nb-cart-fg); box-shadow: 0 0 0 5px var(--nb-ring), 0 6px 16px rgba(15,17,17,.22); }
+  .nb-center a:nth-child(5) .ni svg { width: 26px; height: 26px; stroke-width: 2; }
+  .nb-center a:nth-child(5) .ni { margin-bottom: 2px; }
+  .nb-center a:nth-child(5) b { top: -2px; inset-inline-end: -2px; }
+  .nb-center a:nth-child(5)::before { display: none; }
+  .nb-center a.on::before { top: auto; bottom: -3px; left: 50%; right: auto; width: 5px; height: 5px; border-radius: 50%; transform: translateX(-50%); }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) { .nbar .ni { transition: none; } }

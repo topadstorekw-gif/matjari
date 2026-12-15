@@ -462,6 +462,35 @@
     try { ppdSay('✓ ' + (await Api.put('admin/appearance', { product_style: v })).message, 'ok'); }
     catch (e) { $('ppdSave').disabled = false; ppdSay(e.message, 'err'); }
   });
+  // تبويب «إعدادات أخرى»: شكل الهيدر وشكل الشريط السفلي (Site::HEADER_STYLES / NBAR_STYLES) — صور images/hd و images/nb
+  const HN = [
+    ['hd', 'header_style', [['classic', 'الحالي'], ['light', 'فاتح بأزرار دائرية'], ['blue', 'أزرق بحواف دائرية'], ['center', 'الشعار في الوسط'], ['search', 'البحث ظاهر دائماً'], ['float', 'عائم'], ['orange', 'برتقالي بأسماء الأزرار']]],
+    ['nb', 'nbar_style', [['classic', 'الحالي'], ['float', 'عائم داكن'], ['dark', 'داكن'], ['bubble', 'فقاعة مرفوعة'], ['icons', 'أيقونات فقط'], ['sheet', 'ورقة بحواف دائرية'], ['center', 'السلة في الوسط']]]
+  ].map(([k, key, list]) => {
+    const box = $(k + 'Styles'), btn = $(k + 'Save'), msg = $(k + 'Msg');
+    const say = (t, type) => { msg.textContent = t || ''; msg.className = 'save-msg ' + (type || ''); };
+    box.innerHTML = list.map(([v, t], i) => `<label class="psx"><input type="radio" name="${k}style" value="${v}"><img src="images/${k}/${v}.webp?v=1" alt="" loading="lazy" width="480" height="${k === 'hd' ? 252 : 153}"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+    box.addEventListener('change', () => { if (canEdit) { btn.disabled = false; say('اضغط «' + btn.textContent + '».'); } });
+    btn.addEventListener('click', async () => {
+      const v = box.querySelector('input:checked')?.value || 'classic';
+      btn.disabled = true; say('جارٍ الحفظ…');
+      try { say('✓ ' + (await Api.put('admin/appearance', { [key]: v })).message, 'ok'); }
+      catch (e) { btn.disabled = false; say(e.message, 'err'); }
+    });
+    return { box, btn, say, key };
+  });
+  // شريط تبويبات واجهة المتجر: «الأقسام والتصميم» و«إعدادات أخرى» (#storefront/other)
+  function sfTab(k) {
+    k = k === 'other' ? 'other' : 'main';
+    $('storefront').classList.toggle('sf-other', k === 'other');
+    $('storefront').querySelectorAll('[data-sft]').forEach(b => { const on = b.dataset.sft === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    if (!$('storefront').hidden) history.replaceState(null, '', k === 'other' ? '#storefront/other' : '#storefront');
+  }
+  $('storefront').querySelector('.sf-tabs').addEventListener('click', e => { const b = e.target.closest('[data-sft]'); if (b) sfTab(b.dataset.sft); });
+  document.addEventListener('dash:open', e => { if (e.detail.view === 'storefront') sfTab(e.detail.id); });
+  if (/^#storefront\/other/.test(location.hash)) sfTab('other');
+  document.addEventListener('dash:view', e => { if (e.detail === 'storefront') setTimeout(() => sfTab($('storefront').classList.contains('sf-other') ? 'other' : 'main'), 0); });
+
   async function dkLoad() {
     try {
       const a = (await Api.get('admin/appearance')).appearance;
@@ -469,6 +498,11 @@
       ($('ppdStyles').querySelector(`input[value="${a.product_style || 'classic'}"]`) || $('ppdStyles').querySelector('input')).checked = true;
       $('ppdStyles').querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
       $('ppdSave').disabled = true; ppdSay('');
+      HN.forEach(h => {
+        (h.box.querySelector(`input[value="${a[h.key] || 'classic'}"]`) || h.box.querySelector('input')).checked = true;
+        h.box.querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
+        h.btn.disabled = true; h.say('');
+      });
     } catch (e) { toggles[0].say(e.message, 'err'); }
   }
 

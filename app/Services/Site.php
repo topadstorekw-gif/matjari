@@ -33,6 +33,26 @@ class Site
         return in_array($st, self::PRODUCT_STYLES, true) ? $st : 'classic';
     }
 
+    /** شكل الهيدر (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى): classic = الأصلي، والكلاس hd-<style> على header.site-header من الخادم */
+    public const HEADER_STYLES = ['classic', 'light', 'blue', 'center', 'search', 'float', 'orange'];
+
+    public static function headerStyle(): string
+    {
+        $st = app(Settings::class)->get('appearance')['header_style'] ?? 'classic';
+
+        return in_array($st, self::HEADER_STYLES, true) ? $st : 'classic';
+    }
+
+    /** شكل الشريط السفلي في الجوال: classic = الأصلي، والكلاس nb-<style> على nav.nbar من الخادم */
+    public const NBAR_STYLES = ['classic', 'float', 'dark', 'bubble', 'icons', 'sheet', 'center'];
+
+    public static function nbarStyle(): string
+    {
+        $st = app(Settings::class)->get('appearance')['nbar_style'] ?? 'classic';
+
+        return in_array($st, self::NBAR_STYLES, true) ? $st : 'classic';
+    }
+
     public const SOCIAL = [
         'instagram' => ['إنستغرام', 'https://instagram.com/'],
         'snapchat' => ['سناب شات', 'https://snapchat.com/add/'],

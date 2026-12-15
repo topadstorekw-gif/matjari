@@ -164,6 +164,16 @@ class Seo
             $html = str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-'.$ps.'">', $html);
         }
 
+        // شكل الهيدر والشريط السفلي من لوحة التحكم ← واجهة المتجر ← إعدادات أخرى
+        $hd = Site::headerStyle();
+        if ($hd !== 'classic') {
+            $html = preg_replace('#<header class="site-header"#', '<header class="site-header hd-'.$hd.'"', $html, 1);
+        }
+        $nb = Site::nbarStyle();
+        if ($nb !== 'classic') {
+            $html = preg_replace('#<nav class="nbar"#', '<nav class="nbar nb-'.$nb.'"', $html, 1);
+        }
+
         return preg_replace('#</head>#', implode("\n", $tags)."\n</head>", $html, 1);
     }
 }

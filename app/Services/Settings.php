@@ -19,6 +19,9 @@ class Settings
             'old_price' => true,
             // تصميم صفحة المنتج: Site::PRODUCT_STYLES
             'product_style' => 'classic',
+            // شكل الهيدر والشريط السفلي في الجوال: Site::HEADER_STYLES و Site::NBAR_STYLES
+            'header_style' => 'classic',
+            'nbar_style' => 'classic',
         ],
         'store' => [
             'name_ar' => 'متجري',

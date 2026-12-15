@@ -540,6 +540,16 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .ppd-pick .psx img { aspect-ratio: 480 / 300; }
 @media (max-width: 480px) { .ppd-pick .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ppd-pick .psx span { font-size: 13px; } }
 .ppd-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+/* واجهة المتجر: تبويب «إعدادات أخرى» (#sfOther) — شكل الهيدر والشريط السفلي */
+#storefront.sf-other > :not(.head):not(.sf-tabs):not(#sfOther):not(#hsReadonly) { display: none !important; }
+#storefront.sf-other > .head .tools > :not(a) { display: none; }
+#storefront:not(.sf-other) > #sfOther { display: none; }
+#sfOther { display: grid; gap: 16px; }
+#sfOther > .card { margin: 0; }
+.hn-pick { margin: 12px 0; padding: 0; }
+.hn-pick .ps-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.hn-pick .psx img { aspect-ratio: auto; height: auto; object-fit: contain; background: #e9edf0; }
+@media (max-width: 480px) { .hn-pick .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .hn-pick .psx { padding: 4px; } .hn-pick .psx span { font-size: 12.5px; } .sf-tabs button { padding: 9px 10px; } }
 .bs-pick { margin: 0; padding: 0; }
 .bs-pick .ps-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .bs-pick .psx img { aspect-ratio: 300 / 500; object-fit: cover; object-position: top; }
