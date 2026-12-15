@@ -243,7 +243,7 @@ class Seo
     {
         $dv = Site::device();
         $diff = false;
-        foreach (array_keys(Site::DEVICE_STYLES) as $k) {
+        foreach (Site::deviceKeys() as $k) {
             $m = Site::deviceStyles($k);
             $diff = $diff || $m['d'] !== $m['t'];
         }

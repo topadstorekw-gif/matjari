@@ -112,6 +112,32 @@ class DeviceStylesTest extends TestCase
         $this->assertSame('classic', Site::styleFor('cart_style', 'd'));
     }
 
+    public function test_footer_style_per_device(): void
+    {
+        $this->actingAs(Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        $base = ['show_quick' => true, 'show_payments' => true];
+        $this->putJson('/api/admin/footer', $base + ['style' => 'black'])->assertOk()->assertJsonPath('footer_devices', ['d' => 'black', 't' => 'black', 'm' => 'black']);
+        $this->putJson('/api/admin/footer', $base + ['style' => 'orange', 'devices' => ['m']])->assertOk()
+            ->assertJsonPath('footer.style', 'black')->assertJsonPath('footer_devices', ['d' => 'black', 't' => 'black', 'm' => 'orange']);
+        $this->putJson('/api/admin/footer', $base + ['style' => 'wave', 'devices' => ['t']])->assertOk();
+        // حفظ الفوتر بدون style لا يغيّر أشكال الأجهزة
+        $this->putJson('/api/admin/footer', $base + ['about' => 'نبذة'])->assertOk()->assertJsonPath('footer_devices', ['d' => 'black', 't' => 'wave', 'm' => 'orange']);
+        $this->putJson('/api/admin/footer', $base + ['style' => 'wave', 'devices' => []])->assertStatus(422);
+        $this->getJson('/api/admin/pages')->assertJsonPath('footer_devices.m', 'orange');
+        $this->app['auth']->forgetGuards();
+
+        $m = $this->page('/', self::IPHONE);
+        $this->assertStringContainsString('<footer class="site-footer fs-orange"', $m);
+        $this->assertStringContainsString('id="ftColor"', $m);   // لون الشكل 7 على الهاتف فقط
+        $t = $this->page('/', self::IPAD);
+        $this->assertStringContainsString('<footer class="site-footer fs-wave"', $t);
+        $this->assertStringNotContainsString('id="ftColor"', $t);
+        $d = $this->page('/', self::MAC);
+        $this->assertStringContainsString('<footer class="site-footer fs-black"', $d);
+        $this->assertStringContainsString('<html data-dv="d" data-dvx', $d);
+        $this->assertStringContainsString('fs-wave', $this->page('/', self::MAC, ['mj_dv' => 't']));
+    }
+
     public function test_same_style_everywhere_has_no_reload_flag(): void
     {
         $h = $this->withHeader('User-Agent', self::MAC)->get('/')->getContent();

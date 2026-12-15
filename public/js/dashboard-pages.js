@@ -28,7 +28,10 @@
   // الاسم + طريقة العرض على الجوال
   const FOOTER_STYLES = [['classic', 'كلاسيكي (الحالي) — قائمة تنفتح'], ['light', 'فاتح — شبكة عمودين'], ['black', 'أسود وذهبي — تبويبات'], ['split', 'الشعار جانبي — قوائم بإطار'], ['card', 'بطاقة — أزرار صغيرة'],
     ['gradient', 'متدرّج — بطاقات بالسحب'], ['wave', 'موجة — مربعات'], ['orange', 'قائمة بأسهم — بلون تختاره'], ['minimal', 'مختصر — سطور'], ['boxed', 'صناديق — مربعين بالصف'], ['center', 'شعار بالوسط — أزرار']];
-  $('ftStyles').innerHTML = FOOTER_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ftstyle" value="${v}"><img src="images/fs/${v}.webp?v=2" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+  $('ftStyles').innerHTML = FOOTER_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ftstyle" value="${v}"><img src="images/fs/${v}.webp?v=2" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span><span class="dv-tags" aria-hidden="true"></span></label>`).join('');
+  // «يظهر الشكل المختار على»: ديسكتوب / تابلت / هاتف (window.DevPick من dashboard-home.js)
+  const ftDev = window.DevPick ? window.DevPick.pick('ft', $('ftStyles'), $('ftSave'), t => msg($('ftMsg'), t), FOOTER_STYLES, () => canEdit) : null;
+  let ftMap = null;
   // لون خلفية الشكل 7 (orange) + أيقونات الأعمدة والروابط (footer.color / footer.icons)
   const FT_COLORS = [['#f2f3f5', 'رمادي'], ['#ffffff', 'أبيض'], ['#ff9900', 'برتقالي'], ['#232f3e', 'كحلي'], ['#0f1111', 'أسود'], ['#067d62', 'أخضر'], ['#0b5cad', 'أزرق']];
   let ftIcons = {}, ftIconSet = [], ftColumns = [], ftPickKey = null;
@@ -37,7 +40,8 @@
     $('ftColor').value = c; $('ftHex').textContent = c;
     $('ftSw').querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
   }
-  const ftColorShow = () => { $('ftColorBox').hidden = $('ftStyles').querySelector('input:checked')?.value !== 'orange'; };
+  // لون الشكل 7: يظهر إذا الشكل المختار أو شكل أي جهاز هو «قائمة بأسهم»
+  const ftColorShow = () => { $('ftColorBox').hidden = $('ftStyles').querySelector('input:checked')?.value !== 'orange' && !(ftMap && Object.values(ftMap).includes('orange')); };
   $('ftStyles').addEventListener('change', ftColorShow);
   $('ftSw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b && canEdit) ftSetColor(b.dataset.c); });
   $('ftColor').addEventListener('input', () => ftSetColor($('ftColor').value.toLowerCase()));
@@ -62,7 +66,8 @@
     msg($('ftMsg'), 'اضغط «حفظ الفوتر» لتظهر الأيقونة في المتجر.');
   });
   $('ftIcoDlg').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $('ftIcoDlg').close()));
-  function fillFooter(f, cols) {
+  function fillFooter(f, cols, devs) {
+    if (devs) { ftMap = devs; if (ftDev) ftDev.paint(devs); }
     ftIcons = { ...(f.icons && !Array.isArray(f.icons) ? f.icons : {}) };
     if (cols) ftColumns = cols;
     ftSetColor((f.color || '#f2f3f5').toLowerCase());
@@ -78,7 +83,7 @@
       const r = await Api.get('admin/pages');
       pages = r.pages; columns = r.columns;
       $('pgCol').innerHTML = Object.entries(columns).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
-      ftIconSet = r.footer_icons || []; draw(); fillFooter(r.footer, r.footer_columns || []); msg($('pgMsg'), '');
+      ftIconSet = r.footer_icons || []; draw(); fillFooter(r.footer, r.footer_columns || [], r.footer_devices); msg($('pgMsg'), '');
       applyRole();
     } catch (e) { msg($('pgMsg'), e.message, 'err'); }
   }
@@ -118,13 +123,15 @@
     $('ftForm').querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
     const body = {
       style: $('ftStyles').querySelector('input:checked')?.value || 'classic',
+      ...(ftDev ? { devices: window.DevPick.devices(ftDev.dv) } : {}),
       color: $('ftColor').value.toLowerCase(), icons: ftIcons,
       col1_title: $('ftC1').value, col2_title: $('ftC2').value, quick_title: $('ftCQ').value, copyright: $('ftCopyIn').value, about: $('ftAbout').value,
       ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-ft]')].map(b => [b.dataset.ft, isOn(b)])),
       ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-social]')].map(i => [i.dataset.social, i.value.trim()]))
     };
+    if (body.devices && !body.devices.length) { msg($('ftMsg'), 'اختر جهازاً واحداً على الأقل (ديسكتوب أو تابلت أو هاتف).', 'err'); return; }
     const b = $('ftSave'); b.disabled = true;
-    try { const r = await Api.put('admin/footer', body); fillFooter(r.footer, r.footer_columns); msg($('ftMsg'), '✓ ' + r.message, 'ok'); }
+    try { const r = await Api.put('admin/footer', body); fillFooter(r.footer, r.footer_columns, r.footer_devices); msg($('ftMsg'), '✓ ' + r.message + (body.devices ? window.DevPick.on(body.devices) : ''), 'ok'); }
     catch (err) {
       Object.entries(err.fields || {}).forEach(([k, v]) => { const el = $('ftForm').querySelector(`[data-err="${k}"]`); if (el) el.textContent = [].concat(v)[0]; });
       msg($('ftMsg'), err.fields ? 'راجع الحقول المعلّمة.' : err.message, 'err');

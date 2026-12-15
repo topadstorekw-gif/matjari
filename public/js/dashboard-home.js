@@ -455,13 +455,13 @@
     ['t', 'تابلت', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>'],
     ['m', 'هاتف', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>']];
   // «يظهر الشكل المختار على»: شرائح ديسكتوب/تابلت/هاتف تحت صور الأشكال + علامة الأجهزة على كل صورة (.dv-tags) + سطر «الحالي»
-  function devPick(k, box, btn, say, list) {
+  function devPick(k, box, btn, say, list, editable = () => canEdit) {
     const dv = document.createElement('div');
     dv.className = 'dv-pick';
     dv.innerHTML = `<b id="${k}DvLbl">يظهر الشكل المختار على:</b><div class="dv-chips" role="group" aria-labelledby="${k}DvLbl">${DEVS.map(([d, t, ic]) =>
       `<label class="dv-chip"><input type="checkbox" value="${d}" checked><span>${ic}${t}</span></label>`).join('')}</div><p class="dv-now"></p>`;
     box.closest('fieldset').after(dv);
-    dv.addEventListener('change', () => { if (canEdit) { btn.disabled = false; say('اضغط «' + btn.textContent + '».'); } });
+    dv.addEventListener('change', () => { if (editable()) { btn.disabled = false; say('اضغط «' + btn.textContent.trim() + '».'); } });
     const names = Object.fromEntries(list.map(([v, t], i) => [v, i ? i + '. ' + t : t]));
     const paint = map => {
       if (!map) return;
@@ -474,6 +474,7 @@
     };
     return { dv, paint };
   }
+  window.DevPick = { pick: devPick, devices: dv => [...dv.querySelectorAll('input:checked')].map(x => x.value), on: (...a) => onDevs(...a) };   // يستخدمه dashboard-pages.js (شكل الفوتر)
   const onDevs = devices => devices && devices.length < 3 ? ' (على: ' + DEVS.filter(([d]) => devices.includes(d)).map(([, t]) => t).join(' و') + ')' : '';
   // تصميم صفحة المنتج (Site::PRODUCT_STYLES) — PUT admin/appearance {product_style}، صور المعاينة images/pp/<style>.webp
   const PP_STYLES = [['classic', 'الحالي'], ['clean', 'نظيف بدون صناديق'], ['wide', 'صورة كبيرة'], ['card', 'بطاقة واحدة'], ['dark', 'داكن'], ['center', 'بالوسط']];

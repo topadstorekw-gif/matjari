@@ -34,6 +34,7 @@ class PageController extends Controller
             'pages' => DB::table('pages')->orderBy('footer_column')->orderBy('sort_order')->orderBy('id')->get()->map(fn ($p) => $this->row($p)),
             'columns' => self::COLUMNS,
             'footer' => $this->settings->get('footer'),
+            'footer_devices' => Site::deviceStyles(Site::FOOTER_DEVICE_KEY),   // شكل الفوتر لكل جهاز {d, t, m}
             // لأيقونات الفوتر: كل الأيقونات، والأعمدة والروابط الظاهرة الآن بمفاتيحها
             'footer_icons' => collect(Site::FOOTER_ICONS)->map(fn ($v, $k) => ['name' => $k, 'label' => $v[0], 'svg' => $v[1]])->values(),
             'footer_columns' => Site::data()['footer']['columns'],
@@ -171,7 +172,17 @@ class PageController extends Controller
         if (array_key_exists('icons', $d)) {   // الأيقونات كاملة كل مرة؛ «بدون أيقونة» لا تُحفظ
             $d['icons'] = array_filter(array_map(fn ($v) => (string) $v, $d['icons']), fn ($v, $k) => $v !== '' && is_string($k) && mb_strlen($k) <= 200, ARRAY_FILTER_USE_BOTH);
         }
-        $d['style'] ??= Site::footerStyle();   // بدون style يبقى الشكل السابق
+        // devices: الأجهزة اللي يظهر عليها الشكل المختار (بدونها = كل الأجهزة)، والأجهزة الأخرى تبقى على شكلها؛ بدون style يبقى الشكل السابق
+        $devs = $request->validate(['devices' => ['sometimes', 'array', 'min:1'], 'devices.*' => ['string', Rule::in(Site::DEVICES)]],
+            ['devices.min' => 'اختر جهازاً واحداً على الأقل.', 'devices.*.in' => 'جهاز غير معروف.'])['devices'] ?? Site::DEVICES;
+        $map = Site::deviceStyles(Site::FOOTER_DEVICE_KEY);
+        if (isset($d['style'])) {
+            foreach (array_unique($devs) as $dv) {
+                $map[$dv] = $d['style'];
+            }
+        }
+        $d['per_device'] = $map;
+        $d['style'] = $map['d'];
         foreach (array_keys(Site::SOCIAL) as $k) {
             $v = trim((string) ($d[$k] ?? ''));
             if ($v !== '' && ! Site::socialUrl($k, $v)) {
@@ -188,7 +199,7 @@ class PageController extends Controller
         $footer = $this->settings->set('footer', $d);
         Site::flush();
 
-        return response()->json(['footer' => $footer, 'footer_columns' => Site::data()['footer']['columns'], 'message' => 'تم حفظ إعدادات الفوتر.']);
+        return response()->json(['footer' => $footer, 'footer_devices' => $map, 'footer_columns' => Site::data()['footer']['columns'], 'message' => 'تم حفظ إعدادات الفوتر.']);
     }
 
     /** GET /api/admin/hero */

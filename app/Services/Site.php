@@ -19,9 +19,7 @@ class Site
 
     public static function footerStyle(): string
     {
-        $st = app(Settings::class)->get('footer')['style'] ?? 'classic';
-
-        return in_array($st, self::FOOTER_STYLES, true) ? $st : 'classic';
+        return self::styleFor('footer_style');   // حسب جهاز الزائر: footer.style + footer.per_device
     }
 
     /** تصميم صفحة المنتج (لوحة التحكم ← واجهة المتجر): classic = الأصلي، والكلاس pp-<style> على main.product-page من الخادم */
@@ -73,7 +71,7 @@ class Site
     /** الأشكال الأربعة أعلاه من appearance بمفتاحها: auth_style cart_style checkout_style minicart_style (حسب جهاز الزائر) */
     public static function styleOf(string $key, array $list): string
     {
-        return isset(self::DEVICE_STYLES[$key]) ? self::styleFor($key) : self::baseStyle($key, $list);
+        return isset(self::DEVICE_STYLES[$key]) ? self::styleFor($key) : 'classic';
     }
 
     /**
@@ -88,9 +86,27 @@ class Site
     /** كوكي يضعه المتصفح لما نص المتصفح لا يكفي (آيباد يقول إنه «ماك») — Seo::deviceScript */
     public const DEVICE_COOKIE = 'mj_dv';
 
-    private static function baseStyle(string $key, array $list): string
+    /** شكل الفوتر محفوظ في إعداد footer (style + per_device) وليس appearance */
+    public const FOOTER_DEVICE_KEY = 'footer_style';
+
+    /** كل المفاتيح اللي تختلف حسب الجهاز (للسكربت data-dvx) */
+    public static function deviceKeys(): array
     {
-        $st = app(Settings::class)->get('appearance')[$key] ?? 'classic';
+        return [...array_keys(self::DEVICE_STYLES), self::FOOTER_DEVICE_KEY];
+    }
+
+    /** [الإعداد، الحقل، القائمة] */
+    private static function source(string $key): array
+    {
+        return $key === self::FOOTER_DEVICE_KEY ? ['footer', 'style', self::FOOTER_STYLES] : ['appearance', $key, self::DEVICE_STYLES[$key]];
+    }
+
+    /** الشكل المحفوظ (الديسكتوب والافتراضي لكل الأجهزة) */
+    public static function baseStyle(string $key, ?array $list = null): string
+    {
+        [$group, $field, $all] = self::source($key);
+        $list ??= $all;
+        $st = app(Settings::class)->get($group)[$field] ?? 'classic';
 
         return in_array($st, $list, true) ? $st : 'classic';
     }
@@ -113,9 +129,10 @@ class Site
     /** شكل كل جهاز لمفتاح: ['d' => …, 't' => …, 'm' => …] */
     public static function deviceStyles(string $key): array
     {
-        $list = self::DEVICE_STYLES[$key];
+        [$group, , $list] = self::source($key);
         $base = self::baseStyle($key, $list);
-        $saved = app(Settings::class)->get('appearance')['per_device'][$key] ?? [];
+        $per = app(Settings::class)->get($group)['per_device'] ?? [];
+        $saved = $group === 'footer' ? $per : ($per[$key] ?? []);
         $out = [];
         foreach (self::DEVICES as $dv) {
             $v = is_array($saved) ? ($saved[$dv] ?? $base) : $base;
