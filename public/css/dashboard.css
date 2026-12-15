@@ -2150,3 +2150,24 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .lk-box .btn { width: 100%; height: 46px; font-size: 16px; }
 .lk-out { background: none; border: 0; color: var(--mut); font: inherit; font-size: 13px; text-decoration: underline; padding: 6px; cursor: pointer; }
 .lk-flds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; max-width: 560px; }
+
+/* ===== «يظهر الشكل المختار على»: ديسكتوب / تابلت / هاتف (dashboard-home.js HN) ===== */
+.dv-pick { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.dv-pick > b { display: block; font-size: 13.5px; margin-bottom: 8px; }
+.dv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dv-chip { position: relative; cursor: pointer; }
+.dv-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.dv-chip span { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; color: var(--mut); transition: .15s; }
+.dv-chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; flex: none; }
+.dv-chip input:checked + span { border-color: var(--org, #f90); color: var(--fg); background: color-mix(in srgb, var(--org, #f90) 12%, var(--card)); }
+.dv-chip input:checked + span::after { content: "✓"; font-weight: 800; color: var(--org, #f90); }
+.dv-chip input:focus-visible + span { outline: 2px solid var(--org, #f90); outline-offset: 2px; }
+.dv-chip input:disabled + span { opacity: .6; cursor: default; }
+.dv-now { margin: 8px 0 0; font-size: 12.5px; color: var(--mut); line-height: 1.8; }
+.dv-now b { color: var(--fg); font-weight: 600; }
+.dv-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 0; }
+.dv-tags:empty { display: none; }
+.dv-tags i { font-style: normal; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--fg); color: var(--card); }
+.dv-tags svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.psx.dv-used { border-color: color-mix(in srgb, var(--fg) 35%, var(--line)); }
+@media (max-width: 480px) { .dv-chip span { padding: 6px 11px; font-size: 13px; } .dv-tags i { font-size: 10px; padding: 1px 5px; } }

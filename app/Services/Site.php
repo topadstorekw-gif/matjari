@@ -39,9 +39,7 @@ class Site
 
     public static function headerStyle(): string
     {
-        $st = app(Settings::class)->get('appearance')['header_style'] ?? 'classic';
-
-        return in_array($st, self::HEADER_STYLES, true) ? $st : 'classic';
+        return self::styleFor('header_style');
     }
 
     /** شكل الشريط السفلي في الجوال: classic = الأصلي، والكلاس nb-<style> على nav.nbar من الخادم */
@@ -59,9 +57,7 @@ class Site
 
     public static function drawerStyle(): string
     {
-        $st = app(Settings::class)->get('appearance')['drawer_style'] ?? 'classic';
-
-        return in_array($st, self::DRAWER_STYLES, true) ? $st : 'classic';
+        return self::styleFor('drawer_style');
     }
 
     /** شكل نافذة الدخول/فتح الحساب: الكلاس au-<style> على div.auth-overlay من الخادم */
@@ -76,12 +72,64 @@ class Site
     /** شكل السلة الجانبية: الكلاس mc-<style> على body (النافذة تُنشأ من cart.js) */
     public const MINICART_STYLES = ['classic', 'right', 'sheet', 'modal', 'full', 'float', 'tiles'];
 
-    /** الأشكال الأربعة أعلاه من appearance بمفتاحها: auth_style cart_style checkout_style minicart_style */
+    /** الأشكال الأربعة أعلاه من appearance بمفتاحها: auth_style cart_style checkout_style minicart_style (حسب جهاز الزائر) */
     public static function styleOf(string $key, array $list): string
+    {
+        return isset(self::DEVICE_STYLES[$key]) ? self::styleFor($key) : self::baseStyle($key, $list);
+    }
+
+    /**
+     * أشكال تختلف حسب الجهاز (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى ← «يظهر على»): d كمبيوتر، t تابلت، m جوال.
+     * appearance.<key> = شكل الكمبيوتر (والافتراضي لكل الأجهزة)، و appearance.per_device.<key> = {d, t, m}.
+     */
+    public const DEVICE_STYLES = ['header_style' => self::HEADER_STYLES, 'drawer_style' => self::DRAWER_STYLES, 'auth_style' => self::AUTH_STYLES,
+        'minicart_style' => self::MINICART_STYLES, 'cart_style' => self::CART_STYLES, 'checkout_style' => self::CHECKOUT_STYLES];
+
+    public const DEVICES = ['d', 't', 'm'];
+
+    /** كوكي يضعه المتصفح لما نص المتصفح لا يكفي (آيباد يقول إنه «ماك») — Seo::deviceScript */
+    public const DEVICE_COOKIE = 'mj_dv';
+
+    private static function baseStyle(string $key, array $list): string
     {
         $st = app(Settings::class)->get('appearance')[$key] ?? 'classic';
 
         return in_array($st, $list, true) ? $st : 'classic';
+    }
+
+    /** نوع جهاز الزائر من نص المتصفح (نفس الفحص في Seo::deviceScript): m جوال، t تابلت، d كمبيوتر */
+    public static function device(?\Illuminate\Http\Request $request = null): string
+    {
+        $request ??= request();
+        $ua = (string) $request->userAgent();
+        if (preg_match('/iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|Opera Mini/i', $ua)) {
+            return 'm';
+        }
+        if (preg_match('/iPad|Android|Tablet|Silk|Kindle|PlayBook/i', $ua)) {
+            return 't';
+        }
+
+        return $request->cookie(self::DEVICE_COOKIE) === 't' ? 't' : 'd';
+    }
+
+    /** شكل كل جهاز لمفتاح: ['d' => …, 't' => …, 'm' => …] */
+    public static function deviceStyles(string $key): array
+    {
+        $list = self::DEVICE_STYLES[$key];
+        $base = self::baseStyle($key, $list);
+        $saved = app(Settings::class)->get('appearance')['per_device'][$key] ?? [];
+        $out = [];
+        foreach (self::DEVICES as $dv) {
+            $v = is_array($saved) ? ($saved[$dv] ?? $base) : $base;
+            $out[$dv] = in_array($v, $list, true) ? $v : $base;
+        }
+
+        return $out;
+    }
+
+    public static function styleFor(string $key, ?string $device = null): string
+    {
+        return self::deviceStyles($key)[$device ?? self::device()];
     }
 
     public static function authStyle(): string

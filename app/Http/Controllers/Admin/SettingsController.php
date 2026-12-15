@@ -359,10 +359,17 @@ class SettingsController extends Controller
     {
         $a = $this->settings->get('appearance');
 
-        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'product_style' => Site::productStyle(), 'header_style' => Site::headerStyle(), 'nbar_style' => Site::nbarStyle(), 'drawer_style' => Site::drawerStyle(), 'auth_style' => Site::authStyle(), 'cart_style' => Site::cartStyle(), 'checkout_style' => Site::checkoutStyle(), 'minicart_style' => Site::minicartStyle()];
+        $per = [];
+        foreach (array_keys(Site::DEVICE_STYLES) as $k) {
+            $per[$k] = Site::deviceStyles($k);
+        }
+
+        // header_style … = شكل الكمبيوتر، و per_device = شكل كل جهاز {d, t, m}
+        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'product_style' => Site::productStyle(), 'nbar_style' => Site::nbarStyle()]
+            + array_map(fn ($m) => $m['d'], $per) + ['per_device' => $per];
     }
 
-    /** PUT /api/admin/appearance {dark_mode?, old_price?, product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
+    /** PUT /api/admin/appearance {dark_mode?, old_price?, product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?, devices?: [d|t|m]} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
     public function saveAppearance(Request $request): JsonResponse
     {
         $d = $request->validate([
@@ -377,7 +384,20 @@ class SettingsController extends Controller
             'checkout_style' => ['sometimes', Rule::in(Site::CHECKOUT_STYLES)],
             'minicart_style' => ['sometimes', Rule::in(Site::MINICART_STYLES)],
         ], ['product_style.in' => 'تصميم صفحة المنتج غير معروف.', 'header_style.in' => 'شكل الهيدر غير معروف.', 'nbar_style.in' => 'شكل الشريط السفلي غير معروف.', 'drawer_style.in' => 'شكل نافذة الأقسام غير معروف.', 'auth_style.in' => 'شكل نافذة الدخول غير معروف.', 'cart_style.in' => 'شكل صفحة السلة غير معروف.', 'checkout_style.in' => 'شكل صفحة إتمام الطلب غير معروف.', 'minicart_style.in' => 'شكل السلة الجانبية غير معروف.']);
-        $new = array_merge($this->appearanceData(), array_map(fn ($v) => is_string($v) ? $v : (bool) $v, $d));
+        // devices: الأجهزة اللي يظهر عليها الشكل المختار (بدونها = كل الأجهزة)؛ الأجهزة الأخرى تبقى على شكلها
+        $devs = $request->validate(['devices' => ['sometimes', 'array', 'min:1'], 'devices.*' => ['string', Rule::in(Site::DEVICES)]],
+            ['devices.min' => 'اختر جهازاً واحداً على الأقل.', 'devices.*.in' => 'جهاز غير معروف.'])['devices'] ?? Site::DEVICES;
+        $new = $this->appearanceData();
+        foreach ($d as $k => $v) {
+            if (isset(Site::DEVICE_STYLES[$k])) {
+                foreach (array_unique($devs) as $dv) {
+                    $new['per_device'][$k][$dv] = $v;
+                }
+                $new[$k] = $new['per_device'][$k]['d'];
+            } else {
+                $new[$k] = is_string($v) ? $v : (bool) $v;
+            }
+        }
         $this->settings->set('appearance', $new);
         $message = match (true) {
             array_key_exists('product_style', $d) => 'تم حفظ تصميم صفحة المنتج.',

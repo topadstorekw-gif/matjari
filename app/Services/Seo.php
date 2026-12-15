@@ -196,6 +196,9 @@ class Seo
             $html = str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-'.$ps.'">', $html);
         }
 
+        // الأشكال حسب جهاز الزائر (كمبيوتر/تابلت/جوال) — data-dv على <html> + سكربت صغير يصحّح الآيباد (نص متصفحه مثل الماك)
+        $html = self::deviceTag($html);
+
         // شكل الهيدر والشريط السفلي من لوحة التحكم ← واجهة المتجر ← إعدادات أخرى
         $hd = Site::headerStyle();
         if ($hd !== 'classic') {
@@ -229,5 +232,29 @@ class Seo
         }
 
         return preg_replace_callback('#</head>#', fn () => implode("\n", $tags)."\n</head>", $html, 1);
+    }
+
+    /**
+     * جهاز الزائر للأشكال حسب الجهاز (Site::device): <html data-dv="d|t|m"> و data-dvx إذا شكل الكمبيوتر غير شكل التابلت.
+     * الآيباد يرسل نص متصفح مثل الماك: السكربت (أول <head>) يكتشفه باللمس ويحفظ كوكي mj_dv=t، ويعيد تحميل الصفحة مرة واحدة
+     * فقط إذا الشكل يختلف — الزيارات التالية تأتي من الخادم صحيحة بدون وميض.
+     */
+    private static function deviceTag(string $html): string
+    {
+        $dv = Site::device();
+        $diff = false;
+        foreach (array_keys(Site::DEVICE_STYLES) as $k) {
+            $m = Site::deviceStyles($k);
+            $diff = $diff || $m['d'] !== $m['t'];
+        }
+        $html = preg_replace('#<html\b#', '<html data-dv="'.$dv.'"'.($diff ? ' data-dvx' : ''), $html, 1);
+        $js = "<script>(function(){var h=document.documentElement,u=navigator.userAgent;if(/iPhone|iPod|Android|iPad|Tablet|Silk|Kindle|PlayBook|Windows Phone|IEMobile|Opera Mini/i.test(u))return;"
+            ."var c=/Macintosh/.test(u)&&navigator.maxTouchPoints>0?'t':'d';if(new RegExp('(^|; )".Site::DEVICE_COOKIE."='+c+'(;|$)').test(document.cookie))return;"
+            ."document.cookie='".Site::DEVICE_COOKIE."='+c+';path=/;max-age=31536000;SameSite=Lax';"
+            ."if(h.getAttribute('data-dv')!==c&&h.hasAttribute('data-dvx')){try{if(sessionStorage.getItem('mj-dvr')!==c){sessionStorage.setItem('mj-dvr',c);location.reload()}}catch(e){}}})();</script>";
+
+        return preg_match('#<meta charset="[^"]*">#i', $html)
+            ? preg_replace_callback('#<meta charset="[^"]*">#i', fn ($m) => $m[0].$js, $html, 1)
+            : preg_replace_callback('#<head>#', fn ($m) => $m[0].$js, $html, 1);
     }
 }

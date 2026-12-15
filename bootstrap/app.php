@@ -33,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: \App\Http\Middleware\SessionFresh::class);
         // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
         $middleware->redirectGuestsTo('/');
+        // كوكي نوع الجهاز يكتبه المتصفح نفسه (Site::DEVICE_COOKIE) فلا يُشفَّر
+        $middleware->encryptCookies(except: ['mj_dv']);
         $middleware->alias(['admin.role' => AdminRole::class, 'customer.active' => CustomerActive::class, 'mobile.auth' => \App\Http\Middleware\MobileAuth::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
