@@ -23,6 +23,16 @@ class Site
         return in_array($st, self::FOOTER_STYLES, true) ? $st : 'classic';
     }
 
+    /** تصميم صفحة المنتج (لوحة التحكم ← واجهة المتجر): classic = الأصلي، والكلاس pp-<style> على main.product-page من الخادم */
+    public const PRODUCT_STYLES = ['classic', 'clean', 'wide', 'card', 'dark', 'center'];
+
+    public static function productStyle(): string
+    {
+        $st = app(Settings::class)->get('appearance')['product_style'] ?? 'classic';
+
+        return in_array($st, self::PRODUCT_STYLES, true) ? $st : 'classic';
+    }
+
     public const SOCIAL = [
         'instagram' => ['إنستغرام', 'https://instagram.com/'],
         'snapchat' => ['سناب شات', 'https://snapchat.com/add/'],

@@ -359,21 +359,24 @@ class SettingsController extends Controller
     {
         $a = $this->settings->get('appearance');
 
-        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true)];
+        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'product_style' => Site::productStyle()];
     }
 
-    /** PUT /api/admin/appearance {dark_mode?, old_price?} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
+    /** PUT /api/admin/appearance {dark_mode?, old_price?, product_style?} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
     public function saveAppearance(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'dark_mode' => ['required_without:old_price', 'boolean'],
-            'old_price' => ['required_without:dark_mode', 'boolean'],
-        ]);
-        $new = array_merge($this->appearanceData(), array_map('boolval', $d));
+            'dark_mode' => ['required_without_all:old_price,product_style', 'boolean'],
+            'old_price' => ['sometimes', 'boolean'],
+            'product_style' => ['sometimes', Rule::in(Site::PRODUCT_STYLES)],
+        ], ['product_style.in' => 'تصميم صفحة المنتج غير معروف.']);
+        $new = array_merge($this->appearanceData(), array_map(fn ($v) => is_string($v) ? $v : (bool) $v, $d));
         $this->settings->set('appearance', $new);
-        $message = array_key_exists('dark_mode', $d)
-            ? ($d['dark_mode'] ? 'تم تشغيل الوضع الليلي: المتجر يتبع إعداد جهاز العميل.' : 'تم إيقاف الوضع الليلي: المتجر فاتح دائماً.')
-            : ($d['old_price'] ? 'تم تشغيل السعر السابق: يظهر مشطوباً بجانب سعر الخصم.' : 'تم إيقاف السعر السابق: يظهر سعر الخصم فقط.');
+        $message = match (true) {
+            array_key_exists('product_style', $d) => 'تم حفظ تصميم صفحة المنتج.',
+            array_key_exists('dark_mode', $d) => $d['dark_mode'] ? 'تم تشغيل الوضع الليلي: المتجر يتبع إعداد جهاز العميل.' : 'تم إيقاف الوضع الليلي: المتجر فاتح دائماً.',
+            default => $d['old_price'] ? 'تم تشغيل السعر السابق: يظهر مشطوباً بجانب سعر الخصم.' : 'تم إيقاف السعر السابق: يظهر سعر الخصم فقط.',
+        };
 
         return response()->json(['appearance' => $new, 'message' => $message]);
     }

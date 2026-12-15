@@ -158,6 +158,12 @@ class Seo
             $html = str_replace('<footer class="site-footer"', '<footer class="site-footer fs-'.$fs.'"', $html);
         }
 
+        // تصميم صفحة المنتج من لوحة التحكم ← واجهة المتجر (من الخادم بدون وميض)
+        $ps = Site::productStyle();
+        if ($ps !== 'classic') {
+            $html = str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-'.$ps.'">', $html);
+        }
+
         return preg_replace('#</head>#', implode("\n", $tags)."\n</head>", $html, 1);
     }
 }

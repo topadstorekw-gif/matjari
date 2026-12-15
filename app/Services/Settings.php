@@ -17,6 +17,8 @@ class Settings
             'dark_mode' => true,
             // السعر السابق (المشطوب) بجانب سعر الخصم
             'old_price' => true,
+            // تصميم صفحة المنتج: Site::PRODUCT_STYLES
+            'product_style' => 'classic',
         ],
         'store' => [
             'name_ar' => 'متجري',

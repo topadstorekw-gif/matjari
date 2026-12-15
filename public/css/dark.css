@@ -317,6 +317,31 @@
 .rv-reply small { color: #b7bdc4 }
 .rv-reply p { color: #d8dbdf }
 .rv-empty { color: #c6cad0 }
+main.pp-clean { background: #181c21 }
+.pp-clean .pd-main { background: #161a1f }
+.pp-clean .pd-thumb { background: #d5d9de }
+.pp-clean .pd-price-row { border-block: 1px solid #293039 }
+.pp-clean .pd-price { color: #f0934c }
+.pp-clean .pd-off { background: #371010; color: #f06d4c }
+.pp-clean .pd-qty { background: #181c21 }
+.pp-clean .pd-card { background: #161a1f }
+.pp-clean .pd-tabs { border-bottom: 1px solid #2d353f }
+.pp-wide .pd-thumb.on { box-shadow: 0 0 0 2px #cdd1d6 }
+@media (max-width: 768px) {
+.pp-wide .pd-info::before { background: #0e1114 }
+}
+.pp-card .pd { border: 1px solid #333c47; background: #181c21 }
+.pp-card .pd-main { background: #161a1f }
+.pp-card .pd-thumb { border-color: #293039; background: #d5d9de }
+.pp-card .pd-info { border-inline-start: 1px solid #293039 }
+.pp-card .pd-price-row { background: #372610 }
+.pp-card .pd-price { color: #f06d4c }
+.pp-card .pd-now { background: #181c21; color: #4cf0cb }
+.pp-card .pd-features { background: #161a1f }
+@media (max-width: 900px) {
+.pp-card .pd-info { border-top: 1px solid #293039 }
+}
+.pp-center .pd-features li { background: #15181d }
 .lb { background: #e3e6e8; color: #0f1111 }
 .lb-stage img { background: #d5d9de }
 .lb-thumbs button { background: #181c21 }
@@ -721,3 +746,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .fs-orange .social a { border-color: #1a1000; color: #1a1000; }
 .fs-orange .social a:hover { background: #1a1000; color: #ff9900; }
 .fs-orange .footer-mid { border-top-color: rgba(0,0,0,.18); }
+
+/* تصاميم صفحة المنتج: مربع الصورة يبقى رمادياً فاتحاً، ومقبض ورقة «صورة كبيرة» ظاهر */
+main.product-page .pd-main { background: #d5d9de; }
+.pp-wide .pd-info::before { background: #3a4452; }

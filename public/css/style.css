@@ -2034,6 +2034,143 @@ body.cart-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .pd-main img { transition: none; } .pd-main img.slide { animation: none; } }
 
+/* ===== تصاميم صفحة المنتج (لوحة التحكم ← واجهة المتجر ← تصميم صفحة المنتج) =====
+ * الكلاس pp-<style> على main.product-page من الخادم (Site::PRODUCT_STYLES). classic = التصميم الأصلي أعلاه.
+ * بعد التعديل: php artisan store:dark-css */
+
+/* 1) نظيف: بدون صناديق، الصور المصغّرة عمودية بجانب الصورة، أزرار دائرية */
+main.pp-clean { background: #fff; }
+.pp-clean .pd { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; }
+.pp-clean .pd-main { border: 0; border-radius: 18px; background: #f7f8f8; }
+.pp-clean .pd-thumb { border-radius: 12px; border-color: transparent; background: #f7f8f8; }
+.pp-clean .pd-thumb.on { box-shadow: 0 0 0 2px #ff9900; }
+.pp-clean .pd-info { padding: 6px 0; border: 0; border-radius: 0; background: none; }
+.pp-clean .pd-title { font-size: 30px; font-weight: 800; letter-spacing: -.3px; }
+.pp-clean .pd-price-row { padding: 14px 0; margin: 6px 0 12px; border-block: 1px solid #eef0f0; }
+.pp-clean .pd-price { color: #c45500; font-size: 32px; }
+.pp-clean .pd-off { background: #fde8e8; color: #b12704; }
+.pp-clean .pd-qty { border-radius: 999px; background: #fff; }
+.pp-clean .pd-add, .pp-clean .pd-now { border-radius: 999px; }
+.pp-clean .pd-ver { border-radius: 999px; }
+.pp-clean .pd-card { border: 0; border-radius: 18px; background: #f7f8f8; }
+.pp-clean .pd-tabs { background: none; padding: 0; gap: 20px; border-bottom: 1px solid #e3e6e6; border-radius: 0; }
+.pp-clean .pd-tabs button { flex: none; padding: 10px 2px; border-radius: 0; border-bottom: 3px solid transparent; }
+.pp-clean .pd-tabs button.on { background: none; box-shadow: none; border-bottom-color: #ff9900; }
+@media (min-width: 901px) {
+  .pp-clean .pd-gallery { flex-direction: row-reverse; align-items: flex-start; }
+  .pp-clean .pd-wrap { flex: 1; min-width: 0; }
+  .pp-clean .pd-thumbs { flex-direction: column; max-height: 520px; overflow-y: auto; scrollbar-width: none; }
+}
+@media (max-width: 900px) { .pp-clean .pd { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+@media (max-width: 768px) {
+  .pp-clean .pd { gap: 6px; }
+  .pp-clean .pd-main { border-radius: 14px; }
+  .pp-clean .pd-info { padding: 8px 4px 0; }
+  .pp-clean .pd-title { font-size: 22px; }
+  .pp-clean .pd-price { font-size: 28px; }
+}
+
+/* 2) صورة كبيرة: الصورة تأخذ مساحة أكبر، وعلى الجوال بعرض الشاشة والمعلومات ورقة فوقها */
+.pp-wide .pd { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); }
+.pp-wide .pd-main { border: 0; border-radius: 4px; }
+.pp-wide .pd-info { position: sticky; top: 80px; border: 0; border-radius: 16px; box-shadow: 0 4px 24px rgba(15,17,17,.08); }
+.pp-wide .pd-thumbs { justify-content: center; }
+.pp-wide .pd-thumb { width: 58px; height: 58px; border-radius: 50%; }
+.pp-wide .pd-thumb.on { box-shadow: 0 0 0 2px #0f1111; }
+@media (max-width: 900px) { .pp-wide .pd { grid-template-columns: minmax(0, 1fr); } .pp-wide .pd-info { position: static; } }
+@media (max-width: 768px) {
+  .pp-wide .crumbs { display: none; }
+  .pp-wide .pd { gap: 0; }
+  .pp-wide .pd-gallery { margin: -10px -10px 0; gap: 0; }
+  .pp-wide .pd-main { border-radius: 0; }
+  .pp-wide .pd-thumbs { display: none; }
+  .pp-wide .pd-count { bottom: 40px; }
+  .pp-wide .pd-info { position: relative; z-index: 3; margin: -26px -10px 0; padding: 20px 16px 16px; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 20px rgba(15,17,17,.08); }
+  .pp-wide .pd-info::before { content: ""; width: 40px; height: 4px; border-radius: 4px; background: #d5d9d9; align-self: center; margin: -8px 0 12px; }
+}
+
+/* 3) بطاقة واحدة: الصور والمعلومات في بطاقة، السعر داخل صندوق، «اشترِ الآن» بإطار */
+.pp-card .pd { gap: 0; padding: 20px; border: 1px solid #d5d9d9; border-radius: 16px; background: #fff; }
+.pp-card .pd-gallery { padding-inline-end: 24px; }
+.pp-card .pd-main { border: 0; border-radius: 12px; background: #f7f8f8; }
+.pp-card .pd-thumbs { overflow-x: auto; scrollbar-width: none; }
+.pp-card .pd-thumb { flex: none; border-radius: 10px; border-color: #eef0f0; background: #f7f8f8; }
+.pp-card .pd-thumb.on { box-shadow: 0 0 0 2px #007185; }
+.pp-card .pd-info { padding: 4px 0 4px; padding-inline-start: 24px; border: 0; border-inline-start: 1px solid #eef0f0; border-radius: 0; }
+.pp-card .pd-price-row { padding: 12px 14px; margin-bottom: 10px; border: 1px solid #fed7aa; border-radius: 12px; background: #fff7ed; }
+.pp-card .pd-price { color: #b12704; }
+.pp-card .pd-add { border-radius: 12px; }
+.pp-card .pd-qty { border-radius: 12px; }
+.pp-card .pd-now { border: 2px solid #067d62; border-radius: 12px; background: #fff; color: #067d62; }
+.pp-card .pd-now:hover:not(:disabled) { background: #067d62; color: #fff; }
+.pp-card .pd-features { padding: 10px 12px; border-radius: 12px; background: #f7f8f8; }
+.pp-card .pd-card { border-radius: 16px; }
+@media (max-width: 900px) {
+  .pp-card .pd-gallery { padding: 0 0 16px; }
+  .pp-card .pd-info { padding: 16px 0 0; border-inline-start: 0; border-top: 1px solid #eef0f0; }
+}
+@media (max-width: 768px) {
+  .pp-card .pd { padding: 12px; border-radius: 14px; }
+  .pp-card .pd-thumb { width: 56px; height: 56px; }
+}
+
+/* 4) داكن: قسم المنتج على خلفية كحلية بنص فاتح (ألوانه في متغيرات تبقى كما هي في الوضع الليلي) */
+.pp-dark { --ppd-bg: #131921; --ppd-tx: #fff; --ppd-mut: #aeb6bf; --ppd-line: rgba(255,255,255,.14); }
+.pp-dark .pd { padding: 24px; gap: 28px; border-radius: 18px; background: var(--ppd-bg); color: var(--ppd-tx); }
+.pp-dark .pd-main { border: 0; border-radius: 14px; }
+.pp-dark .pd-thumb { border-color: var(--ppd-line); border-radius: 10px; }
+.pp-dark .pd-thumb.on { box-shadow: 0 0 0 2px #febd69; }
+.pp-dark .pd-info { padding: 4px 0; border: 0; background: none; color: var(--ppd-tx); }
+.pp-dark .pd-title { font-size: 28px; }
+.pp-dark .pd-brand, .pp-dark .pd-short, .pp-dark .pd-features li { color: var(--ppd-mut); }
+.pp-dark .pd-sku, .pp-dark .pd-old, .pp-dark .pd-label { color: var(--ppd-mut); }
+.pp-dark .pd-rate { color: #7dd3fc; }
+.pp-dark .pd-rate b { color: var(--ppd-tx); }
+.pp-dark .pd-price { color: #febd69; }
+.pp-dark .pd-off { background: #febd69; color: #131921; }
+.pp-dark .pd-stock.in { color: #34d399; }
+.pp-dark .pd-stock.low { color: #fbbf24; }
+.pp-dark .pd-stock.out { color: #f87171; }
+.pp-dark .pd-warranty { color: var(--ppd-mut); }
+.pp-dark .pd-features li::before { color: #34d399; }
+.pp-dark .pd-ver { background: transparent; border-color: var(--ppd-line); color: var(--ppd-tx); }
+.pp-dark .pd-ver.on { border-color: #febd69; box-shadow: 0 0 0 1px #febd69; }
+.pp-dark .pd-qty { background: rgba(255,255,255,.08); border-color: var(--ppd-line); }
+.pp-dark .pd-qty button, .pp-dark .pd-qty span { color: var(--ppd-tx); }
+.pp-dark .pd-qty button:disabled { color: rgba(255,255,255,.3); }
+.pp-dark .pd-now { background: #ff9900; border-color: #ff9900; color: #131921; }
+.pp-dark .pd-now:hover:not(:disabled) { background: #f08c00; }
+.pp-dark .pd-notify { color: var(--ppd-tx); }
+@media (max-width: 768px) {
+  .pp-dark .pd { margin: -10px -10px 0; padding: 12px 12px 18px; gap: 14px; border-radius: 0 0 18px 18px; }
+  .pp-dark .pd-title { font-size: 21px; }
+}
+
+/* 5) بالوسط: عمود واحد، الصورة فوق والمعلومات تحتها بالوسط، المزايا كشارات */
+.pp-center .pd { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 760px; margin-inline: auto; gap: 16px; }
+.pp-center .pd-gallery { position: static; align-items: center; }
+.pp-center .pd-wrap { width: 100%; max-width: 560px; }
+.pp-center .pd-main { border-radius: 20px; }
+.pp-center .pd-thumbs { justify-content: center; flex-wrap: wrap; }
+.pp-center .pd-thumb { border-radius: 12px; }
+.pp-center .pd-info { align-items: center; text-align: center; padding: 26px; border-radius: 20px; }
+.pp-center .pd-tag, .pp-center .pd-brand, .pp-center .pd-rate { align-self: center; }
+.pp-center .pd-title { font-size: 28px; max-width: 30ch; }
+.pp-center .pd-price-row { justify-content: center; }
+.pp-center .pd-price { font-size: 36px; }
+.pp-center .pd-features { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pp-center .pd-features li { padding: 5px 12px; border-radius: 999px; background: #f0f2f2; font-size: 13px; }
+.pp-center .pd-ver-list { justify-content: center; }
+.pp-center .pd-buy-row, .pp-center .pd-now, .pp-center .pd-versions, .pp-center .pd-notify { width: 100%; max-width: 480px; }
+.pp-center .pd-notify { text-align: start; }
+.pp-center .pd-add, .pp-center .pd-now, .pp-center .pd-qty { border-radius: 14px; }
+.pp-center .pd-card { width: 100%; max-width: 760px; margin-inline: auto; border-radius: 20px; }
+@media (max-width: 768px) {
+  .pp-center .pd-info { padding: 18px 14px; }
+  .pp-center .pd-title { font-size: 21px; }
+  .pp-center .pd-price { font-size: 30px; }
+}
+
 /* ===== معرض الصور بملء الشاشة ===== */
 html.lb-lock, html.lb-lock body { overflow: hidden; }
 .lb {

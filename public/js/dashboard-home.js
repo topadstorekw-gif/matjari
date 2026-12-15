@@ -451,10 +451,24 @@
     });
     return { el, set, say, key };
   });
+  // تصميم صفحة المنتج (Site::PRODUCT_STYLES) — PUT admin/appearance {product_style}، صور المعاينة images/pp/<style>.webp
+  const PP_STYLES = [['classic', 'الحالي'], ['clean', 'نظيف بدون صناديق'], ['wide', 'صورة كبيرة'], ['card', 'بطاقة واحدة'], ['dark', 'داكن'], ['center', 'بالوسط']];
+  $('ppdStyles').innerHTML = PP_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ppdstyle" value="${v}"><img src="images/pp/${v}.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+  const ppdSay = (t, type) => { $('ppdMsg').textContent = t || ''; $('ppdMsg').className = 'save-msg ' + (type || ''); };
+  $('ppdStyles').addEventListener('change', () => { if (canEdit) { $('ppdSave').disabled = false; ppdSay('اضغط «حفظ التصميم».'); } });
+  $('ppdSave').addEventListener('click', async () => {
+    const v = $('ppdStyles').querySelector('input:checked')?.value || 'classic';
+    $('ppdSave').disabled = true; ppdSay('جارٍ الحفظ…');
+    try { ppdSay('✓ ' + (await Api.put('admin/appearance', { product_style: v })).message, 'ok'); }
+    catch (e) { $('ppdSave').disabled = false; ppdSay(e.message, 'err'); }
+  });
   async function dkLoad() {
     try {
       const a = (await Api.get('admin/appearance')).appearance;
       toggles.forEach(t => { t.set(a[t.key] !== false); t.el.disabled = !canEdit; });
+      ($('ppdStyles').querySelector(`input[value="${a.product_style || 'classic'}"]`) || $('ppdStyles').querySelector('input')).checked = true;
+      $('ppdStyles').querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
+      $('ppdSave').disabled = true; ppdSay('');
     } catch (e) { toggles[0].say(e.message, 'err'); }
   }
 

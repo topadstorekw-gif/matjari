@@ -51,3 +51,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .fs-orange .social a { border-color: #1a1000; color: #1a1000; }
 .fs-orange .social a:hover { background: #1a1000; color: #ff9900; }
 .fs-orange .footer-mid { border-top-color: rgba(0,0,0,.18); }
+
+/* تصاميم صفحة المنتج: مربع الصورة يبقى رمادياً فاتحاً، ومقبض ورقة «صورة كبيرة» ظاهر */
+main.product-page .pd-main { background: #d5d9de; }
+.pp-wide .pd-info::before { background: #3a4452; }
