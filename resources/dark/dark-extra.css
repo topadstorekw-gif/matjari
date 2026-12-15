@@ -62,3 +62,8 @@ main.product-page .pd-main { background: #d5d9de; }
 .nbar.nb-tiles { --nb-on: #febd69; --nb-on-fg: #131921; }
 .hd-light { --hd-line: #2a313a; }
 .hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { background: #252c35; }
+
+/* أشكال نافذة الأقسام: مربع الصورة رمادي فاتح (والصورة multiply) وحلقة الدوائر بلون النافذة؛ المربعات الملونة تبقى ملونة بنص داكن */
+.drawer[class*="dr-"]:not(.dr-tiles) .cat-img { background: #d5d9de; }
+.dr-circles { --dr-ring: #181c21; }
+.dr-sheet .drawer-head::before { background: #3a4452; }

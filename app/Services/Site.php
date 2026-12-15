@@ -53,6 +53,16 @@ class Site
         return in_array($st, self::NBAR_STYLES, true) ? $st : 'classic';
     }
 
+    /** شكل نافذة الأقسام: classic = الأصلي، والكلاس dr-<style> على aside.drawer من الخادم */
+    public const DRAWER_STYLES = ['classic', 'list', 'circles', 'sheet', 'full', 'tiles', 'chips'];
+
+    public static function drawerStyle(): string
+    {
+        $st = app(Settings::class)->get('appearance')['drawer_style'] ?? 'classic';
+
+        return in_array($st, self::DRAWER_STYLES, true) ? $st : 'classic';
+    }
+
     public const SOCIAL = [
         'instagram' => ['إنستغرام', 'https://instagram.com/'],
         'snapchat' => ['سناب شات', 'https://snapchat.com/add/'],

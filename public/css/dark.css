@@ -704,6 +704,26 @@ html, body { background: #181c21 !important }
 .nbar.nb-tiles { background: #16191e; border-top-color: #2d353f }
 .nbar.nb-tiles a { background: #181c21; border: 1px solid #2d353f }
 }
+.dr-list .drawer-body { background: #181c21 }
+.dr-list .cat-card { border-bottom: 1px solid #293039; background: #181c21 }
+.dr-circles .drawer-body { background: #181c21 }
+.dr-circles .cat-img { box-shadow: 0 0 0 3px var(--dr-ring), 0 0 0 5px #2d353f }
+.dr-sheet .drawer-head { background: #181c21; color: #e9ebed }
+.dr-sheet .drawer-head::before { background: #0e1114 }
+.dr-sheet .drawer-close, .dr-sheet .drawer-back { background: #16191e }
+.dr-sheet .drawer-body { background: #181c21 }
+.dr-sheet .cat-card { border: 1px solid #293039; background: #161a1f }
+.dr-sheet .cat-img { background: #d5d9de }
+.dr-full .drawer-head { background: #181c21; color: #e9ebed; border-bottom: 1px solid #2d353f }
+.dr-full .drawer-close, .dr-full .drawer-back { border: 1px solid #333c47 }
+.dr-full .drawer-body { background: #181c21 }
+.dr-full .cat-card { background: #161a1f }
+.dr-tiles .drawer-body { background: #181c21 }
+.dr-chips .drawer-body { background: #181c21 }
+.dr-chips .cat-card { border: 1px solid #333c47; background: #181c21 }
+@media (hover: hover) and (pointer: fine) {
+.dr-list .cat-card:hover { background: #161a1f }
+}
 
 /* ===== إضافات يدوية ===== */
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
@@ -770,3 +790,8 @@ main.product-page .pd-main { background: #d5d9de; }
 .nbar.nb-tiles { --nb-on: #febd69; --nb-on-fg: #131921; }
 .hd-light { --hd-line: #2a313a; }
 .hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { background: #252c35; }
+
+/* أشكال نافذة الأقسام: مربع الصورة رمادي فاتح (والصورة multiply) وحلقة الدوائر بلون النافذة؛ المربعات الملونة تبقى ملونة بنص داكن */
+.drawer[class*="dr-"]:not(.dr-tiles) .cat-img { background: #d5d9de; }
+.dr-circles { --dr-ring: #181c21; }
+.dr-sheet .drawer-head::before { background: #3a4452; }

@@ -169,6 +169,10 @@ class Seo
         if ($hd !== 'classic') {
             $html = preg_replace('#<header class="site-header"#', '<header class="site-header hd-'.$hd.'"', $html, 1);
         }
+        $dr = Site::drawerStyle();
+        if ($dr !== 'classic') {
+            $html = preg_replace('#<aside class="drawer"#', '<aside class="drawer dr-'.$dr.'"', $html, 1);
+        }
         $nb = Site::nbarStyle();
         if ($nb !== 'classic') {
             $html = preg_replace('#<nav class="nbar"#', '<nav class="nbar nb-'.$nb.'"', $html, 1);

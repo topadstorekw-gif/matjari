@@ -37,6 +37,17 @@ class HeaderNbarStylesTest extends TestCase
             $this->assertStringContainsString('<nav class="nbar nb-center"', $html, $url);
         }
 
+        // شكل نافذة الأقسام
+        $this->assertCount(7, Site::DRAWER_STYLES);
+        $this->assertStringContainsString('<aside class="drawer" ', $this->get('/')->getContent());
+        $this->putJson('/api/admin/appearance', ['drawer_style' => 'bad'])->assertStatus(422)->assertJsonPath('error.fields.drawer_style.0', 'شكل نافذة الأقسام غير معروف.');
+        $this->putJson('/api/admin/appearance', ['drawer_style' => 'chips'])->assertOk()->assertJsonPath('appearance.drawer_style', 'chips')->assertJsonPath('appearance.nbar_style', 'center');
+        foreach (['/', '/cart', '/search'] as $url) {
+            $this->assertStringContainsString('<aside class="drawer dr-chips" ', $this->get($url)->getContent(), $url);
+        }
+        $this->putJson('/api/admin/appearance', ['drawer_style' => 'classic'])->assertOk();
+        $this->assertStringNotContainsString('dr-chips', $this->get('/')->getContent());
+
         // تغيير مفتاح آخر يبقيهما، والرجوع للأصلي يزيل الكلاس
         $this->putJson('/api/admin/appearance', ['old_price' => false])->assertOk()->assertJsonPath('appearance.nbar_style', 'center');
         $this->putJson('/api/admin/appearance', ['header_style' => 'classic', 'nbar_style' => 'classic'])->assertOk();

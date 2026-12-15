@@ -3566,3 +3566,118 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .nbar.nb-center a.on::before { top: auto; bottom: -3px; left: 50%; right: auto; width: 5px; height: 5px; border-radius: 50%; transform: translateX(-50%); }
 }
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) { .nbar .ni { transition: none; } }
+
+/* ===== أشكال نافذة الأقسام (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى؛ الكلاس dr-<style> على aside.drawer من الخادم)
+   نفس محتوى النافذة (main.js) بطريقة عرض مختلفة لكل شكل ===== */
+
+/* 1) قائمة جانبية: لوحة تدخل من اليمين بطول الشاشة، وكل قسم سطر بصورة صغيرة وسهم */
+.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, 88vw); height: 100dvh; max-height: none; border-radius: 0; transform: translateX(100%); }
+body.drawer-open .drawer.dr-list { transform: none; }
+.dr-list .drawer-body { padding: 6px 0 14px; background: #fff; }
+.dr-list .cat-grid { display: flex; flex-direction: column; gap: 0; }
+.dr-list .cat-card { flex-direction: row; align-items: center; gap: 12px; padding: 9px 16px; border: 0; border-bottom: 1px solid #eef0f0; border-radius: 0; background: #fff; text-align: start; }
+.dr-list .cat-card::after { content: ""; flex: none; width: 8px; height: 8px; margin-inline-start: auto; border-left: 2px solid #8a9090; border-bottom: 2px solid #8a9090; transform: rotate(45deg); }
+.dr-list .cat-img { width: 52px; height: 52px; padding-top: 0; flex: none; border-radius: 10px; }
+.dr-list .cat-img img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+.dr-list .cat-name { flex: 1; min-height: 0; padding: 0; border: 0; background: none; justify-content: flex-start; align-items: flex-start; text-align: start; font-size: 15px; font-weight: 700; }
+.dr-list .cat-name small { font-size: 12px; }
+.dr-list .cat-all { margin: 8px 16px; }
+.dr-list .cat-skel { flex-direction: row; }
+
+/* 2) دوائر: صورة كل قسم في دائرة بدون صناديق والاسم تحتها */
+.dr-circles { --dr-ring: #fff; }
+.dr-circles .drawer-body { padding: 22px 18px 26px; background: #fff; }
+.dr-circles .cat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px 12px; }
+.dr-circles .cat-card { align-items: center; gap: 8px; overflow: visible; border: 0; background: none; }
+.dr-circles .cat-img { width: min(118px, 100%); height: auto; padding-top: 0; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 3px var(--dr-ring), 0 0 0 5px #e3e6e6; }
+.dr-circles .cat-img img { inset: 16%; width: 68%; height: 68%; }
+.dr-circles .cat-name { min-height: 0; padding: 0; border: 0; background: none; font-size: 14px; }
+
+/* 3) ورقة من الأسفل: تطلع من أسفل الشاشة بمقبض، وكل قسم زر عريض بصورة صغيرة */
+.drawer.dr-sheet { top: auto; bottom: 0; left: 50%; width: min(920px, 100%); max-height: 82dvh; border-radius: 22px 22px 0 0; transform: translate(-50%, 100%); }
+body.drawer-open .drawer.dr-sheet { transform: translate(-50%, 0); }
+.dr-sheet .drawer-head { position: relative; padding: 20px 16px 8px; background: #fff; color: #0f1111; }
+.dr-sheet .drawer-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; border-radius: 9px; background: #d5d9d9; transform: translateX(-50%); }
+.dr-sheet .drawer-close, .dr-sheet .drawer-back { color: inherit; background: #f3f4f6; }
+.dr-sheet .drawer-body { padding: 6px 14px calc(16px + env(safe-area-inset-bottom, 0px)); background: #fff; }
+.dr-sheet .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dr-sheet .cat-card { flex-direction: row; align-items: center; gap: 10px; padding: 8px; border: 1px solid #eef0f0; border-radius: 14px; background: #f7f8f8; text-align: start; }
+.dr-sheet .cat-img { width: 48px; height: 48px; padding-top: 0; flex: none; border-radius: 10px; background: #fff; }
+.dr-sheet .cat-img img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+.dr-sheet .cat-name { min-height: 0; padding: 0; border: 0; background: none; justify-content: flex-start; align-items: flex-start; text-align: start; font-size: 14px; }
+
+/* 4) شاشة كاملة: تغطي الشاشة، رأس فاتح وعنوان كبير، وبطاقات كبيرة بدون حدود */
+.drawer.dr-full { top: 0; left: 0; width: 100%; height: 100dvh; max-height: none; border-radius: 0; transform: scale(1.03); }
+body.drawer-open .drawer.dr-full { transform: none; }
+.dr-full .drawer-head { padding: 14px max(16px, calc((100% - 1200px) / 2)); background: #fff; color: #0f1111; border-bottom: 1px solid #e3e6e6; }
+.dr-full .drawer-head h2 { font-size: 22px; font-weight: 800; }
+.dr-full .drawer-close, .dr-full .drawer-back { color: inherit; border: 1px solid #d5d9d9; }
+.dr-full .drawer-body { padding: 20px max(16px, calc((100% - 1200px) / 2)) 30px; background: #fff; }
+.dr-full .cat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; }
+.dr-full .cat-card { border: 0; border-radius: 16px; background: #f7f8f8; }
+.dr-full .cat-name { min-height: 0; padding: 6px 8px 14px; border: 0; background: none; font-size: 15px; }
+
+/* 5) مربعات ملونة: كل قسم مربع بلون فاتح مختلف، الاسم فوق والصورة تحته (الألوان ثابتة في الوضع الليلي) */
+.dr-tiles { --dr-t-fg: #0f1111; --dr-t-sub: #565959; }
+.dr-tiles .drawer-body { padding: 16px; background: #fff; }
+.dr-tiles .cat-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.dr-tiles .cat-card { --dr-t: #fff1dc; flex-direction: column-reverse; padding: 12px 12px 4px; border: 0; border-radius: 18px; background: var(--dr-t); color: var(--dr-t-fg); isolation: isolate; }
+.dr-tiles .cat-card:nth-child(6n+2) { --dr-t: #e3f0fc; }
+.dr-tiles .cat-card:nth-child(6n+3) { --dr-t: #e2f5e8; }
+.dr-tiles .cat-card:nth-child(6n+4) { --dr-t: #fde6ea; }
+.dr-tiles .cat-card:nth-child(6n+5) { --dr-t: #ece6fb; }
+.dr-tiles .cat-card:nth-child(6n) { --dr-t: #fff6c7; }
+.dr-tiles .cat-img { padding-top: 80%; background: transparent; }
+.dr-tiles .cat-img img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); mix-blend-mode: multiply; }
+.dr-tiles .cat-name { min-height: 0; padding: 0 0 4px; border: 0; background: none; justify-content: flex-start; align-items: flex-start; text-align: start; font-size: 15px; font-weight: 800; }
+.dr-tiles .cat-name small { color: var(--dr-t-sub); }
+
+/* 6) شرائح من الأعلى: تنزل من أعلى الشاشة بعرضها، وكل قسم شريحة دائرية فيها صورة صغيرة واسم */
+.drawer.dr-chips { top: 0; left: 0; width: 100%; max-height: 85dvh; border-radius: 0 0 20px 20px; transform: translateY(-100%); }
+body.drawer-open .drawer.dr-chips { transform: none; }
+.dr-chips .drawer-head { padding: 10px max(16px, calc((100% - 1100px) / 2)); }
+.dr-chips .drawer-body { padding: 16px max(16px, calc((100% - 1100px) / 2)) 22px; background: #fff; }
+.dr-chips .cat-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.dr-chips .cat-card { flex-direction: row; align-items: center; gap: 8px; padding: 5px; padding-inline-end: 16px; border: 1px solid #d5d9d9; border-radius: 999px; background: #fff; }
+.dr-chips .cat-img { width: 40px; height: 40px; padding-top: 0; flex: none; border-radius: 50%; }
+.dr-chips .cat-img img { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
+.dr-chips .cat-name { min-height: 0; padding: 0; border: 0; background: none; flex-direction: row !important; gap: 6px; font-size: 14.5px; white-space: nowrap; }
+.dr-chips .cat-name small { margin: 0; }
+.dr-chips .cat-skel { width: 150px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .dr-list .cat-card:hover, .dr-sheet .cat-card:hover, .dr-chips .cat-card:hover, .dr-tiles .cat-card:hover, .dr-full .cat-card:hover, .dr-circles .cat-card:hover { transform: none; box-shadow: none; }
+  .dr-list .cat-card:hover { background: #f7f8f8; }
+  .dr-circles .cat-card:hover .cat-img { box-shadow: 0 0 0 3px var(--dr-ring), 0 0 0 5px var(--orange); }
+  .dr-sheet .cat-card:hover, .dr-chips .cat-card:hover { border-color: var(--orange); }
+  .dr-full .cat-card:hover, .dr-tiles .cat-card:hover { box-shadow: 0 6px 18px rgba(15,17,17,.12); }
+}
+@media (max-width: 1024px) {
+  .dr-circles .cat-grid, .dr-full .cat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dr-tiles .cat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .dr-list .cat-name { font-size: 14.5px; padding: 0; font-weight: 700; }
+  .dr-circles .drawer-body { padding: 16px 10px 20px; }
+  .dr-circles .cat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; }
+  .dr-circles .cat-name { font-size: 12px; padding: 0; }
+  .dr-sheet .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dr-sheet .cat-img { width: 42px; height: 42px; }
+  .dr-sheet .cat-name { font-size: 13px; padding: 0; font-weight: 700; }
+  .dr-full .drawer-head h2 { font-size: 19px; }
+  .dr-full .drawer-body { padding: 14px 12px 24px; }
+  .dr-full .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dr-full .cat-name { font-size: 14px; padding: 4px 6px 12px; font-weight: 700; }
+  .dr-tiles .drawer-body { padding: 10px; }
+  .dr-tiles .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .dr-tiles .cat-card { padding: 9px 8px 2px; border-radius: 14px; }
+  .dr-tiles .cat-name { font-size: 12.5px; padding: 0 0 2px; }
+  .dr-chips .drawer-body { padding: 12px 12px 18px; }
+  .dr-chips .cat-grid { gap: 8px; }
+  .dr-chips .cat-img { width: 34px; height: 34px; }
+  .dr-chips .cat-name { font-size: 13.5px; padding: 0; font-weight: 700; }
+}
+@media (max-width: 400px) {
+  .dr-circles .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dr-sheet .cat-card { gap: 8px; padding: 6px; }
+}

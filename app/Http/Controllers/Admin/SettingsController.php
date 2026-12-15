@@ -359,24 +359,25 @@ class SettingsController extends Controller
     {
         $a = $this->settings->get('appearance');
 
-        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'product_style' => Site::productStyle(), 'header_style' => Site::headerStyle(), 'nbar_style' => Site::nbarStyle()];
+        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'product_style' => Site::productStyle(), 'header_style' => Site::headerStyle(), 'nbar_style' => Site::nbarStyle(), 'drawer_style' => Site::drawerStyle()];
     }
 
-    /** PUT /api/admin/appearance {dark_mode?, old_price?, product_style?, header_style?, nbar_style?} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
+    /** PUT /api/admin/appearance {dark_mode?, old_price?, product_style?, header_style?, nbar_style?, drawer_style?} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
     public function saveAppearance(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'dark_mode' => ['required_without_all:old_price,product_style,header_style,nbar_style', 'boolean'],
+            'dark_mode' => ['required_without_all:old_price,product_style,header_style,nbar_style,drawer_style', 'boolean'],
             'old_price' => ['sometimes', 'boolean'],
             'product_style' => ['sometimes', Rule::in(Site::PRODUCT_STYLES)],
             'header_style' => ['sometimes', Rule::in(Site::HEADER_STYLES)],
             'nbar_style' => ['sometimes', Rule::in(Site::NBAR_STYLES)],
-        ], ['product_style.in' => 'تصميم صفحة المنتج غير معروف.', 'header_style.in' => 'شكل الهيدر غير معروف.', 'nbar_style.in' => 'شكل الشريط السفلي غير معروف.']);
+            'drawer_style' => ['sometimes', Rule::in(Site::DRAWER_STYLES)],
+        ], ['product_style.in' => 'تصميم صفحة المنتج غير معروف.', 'header_style.in' => 'شكل الهيدر غير معروف.', 'nbar_style.in' => 'شكل الشريط السفلي غير معروف.', 'drawer_style.in' => 'شكل نافذة الأقسام غير معروف.']);
         $new = array_merge($this->appearanceData(), array_map(fn ($v) => is_string($v) ? $v : (bool) $v, $d));
         $this->settings->set('appearance', $new);
         $message = match (true) {
             array_key_exists('product_style', $d) => 'تم حفظ تصميم صفحة المنتج.',
-            array_key_exists('header_style', $d) || array_key_exists('nbar_style', $d) => 'تم حفظ الشكل.',
+            array_key_exists('header_style', $d) || array_key_exists('nbar_style', $d) || array_key_exists('drawer_style', $d) => 'تم حفظ الشكل.',
             array_key_exists('dark_mode', $d) => $d['dark_mode'] ? 'تم تشغيل الوضع الليلي: المتجر يتبع إعداد جهاز العميل.' : 'تم إيقاف الوضع الليلي: المتجر فاتح دائماً.',
             default => $d['old_price'] ? 'تم تشغيل السعر السابق: يظهر مشطوباً بجانب سعر الخصم.' : 'تم إيقاف السعر السابق: يظهر سعر الخصم فقط.',
         };

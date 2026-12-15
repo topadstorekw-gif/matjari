@@ -22,6 +22,8 @@ class Settings
             // شكل الهيدر والشريط السفلي في الجوال: Site::HEADER_STYLES و Site::NBAR_STYLES
             'header_style' => 'classic',
             'nbar_style' => 'classic',
+            // شكل نافذة الأقسام: Site::DRAWER_STYLES
+            'drawer_style' => 'classic',
         ],
         'store' => [
             'name_ar' => 'متجري',
