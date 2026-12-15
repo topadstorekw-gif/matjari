@@ -13,6 +13,16 @@ class Site
 {
     public const CACHE_KEY = 'site.public';
 
+    /** أشكال الفوتر (لوحة التحكم ← الصفحات والفوتر)؛ classic = الأصلي */
+    public const FOOTER_STYLES = ['classic', 'light', 'black', 'split', 'card', 'gradient', 'wave', 'orange', 'minimal', 'boxed', 'center'];
+
+    public static function footerStyle(): string
+    {
+        $st = app(Settings::class)->get('footer')['style'] ?? 'classic';
+
+        return in_array($st, self::FOOTER_STYLES, true) ? $st : 'classic';
+    }
+
     public const SOCIAL = [
         'instagram' => ['إنستغرام', 'https://instagram.com/'],
         'snapchat' => ['سناب شات', 'https://snapchat.com/add/'],

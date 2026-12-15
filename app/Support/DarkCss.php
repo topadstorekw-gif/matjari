@@ -422,7 +422,7 @@ class DarkCss
             if ($l >= .62) {
                 return $neutral ? [...self::rgb($N[0], $N[1], .16 + (1 - $l) * .5), $a] : [...self::rgb($h, min($s, .5), .3), $a];
             }
-            if ($neutral && $l < .3) {
+            if ($neutral && $l < .2) {
                 return [...self::rgb($N[0], .1, .82), $a];   // حد غامق (زر بإطار أسود) ← فاتح
             }
 

@@ -2626,6 +2626,186 @@ body.site-closed { overflow: hidden; }
 .ft-contact { margin: 0; font-size: 14px; color: #d5dbe1; }
 .ft-contact a { color: #febd69; }
 .site-footer [hidden] { display: none !important; }
+
+/* ===== أشكال الفوتر (لوحة التحكم ← الصفحات والفوتر؛ الكلاس fs-<style> يضيفه الخادم على footer.site-footer) ===== */
+/* لا أكورديون في الأشكال التي تعرض الروابط كأزرار/سطور */
+@media (max-width: 768px) {
+  :is(.fs-minimal, .fs-center) .footer-col ul { max-height: none; overflow: visible; padding: 0; }
+  :is(.fs-minimal, .fs-center) .footer-col .chev { display: none; }
+  :is(.fs-minimal, .fs-center) .footer-col h3 { cursor: default; padding: 0; }
+  :is(.fs-minimal, .fs-center) .footer-col { border-bottom: 0; }
+  :is(.fs-minimal, .fs-center) .footer-col a { padding: 0; }
+}
+
+/* 1) فاتح بسيط */
+.fs-light { background: #fff; color: #0f1111; border-top: 1px solid #e3e6e6; }
+.fs-light .footer-col a, .fs-light .legal a { color: #565959; }
+.fs-light .footer-col a:hover, .fs-light .legal a:hover { color: #c45500; }
+.fs-light .footer-mid { border-top-color: #e3e6e6; }
+.fs-light .ft-about, .fs-light .ft-contact { color: #565959; }
+.fs-light .ft-contact a { color: #007185; }
+.fs-light .footer-bottom { background: #f7f8f8; border-top: 1px solid #eef0f0; }
+.fs-light .social a { border-color: #d5d9d9; color: #0f1111; background: #fff; }
+.fs-light .social a:hover { border-color: #c45500; color: #c45500; }
+.fs-light .copy { color: #6f7373; }
+.fs-light .pb { box-shadow: 0 0 0 1px #d5d9d9; }
+
+/* 2) أسود وذهبي */
+.fs-black { background: #000; }
+.fs-black .footer-col h3 { color: #febd69; }
+.fs-black .footer-col a, .fs-black .legal a { color: #bdbdbd; }
+.fs-black .footer-col a:hover, .fs-black .legal a:hover { color: #febd69; text-decoration: none; }
+.fs-black .footer-mid { border-top: 1px solid #262626; }
+.fs-black .logo-text, .fs-black .ft-contact a { color: #febd69; }
+.fs-black .ft-about, .fs-black .ft-contact { color: #a8a8a8; }
+.fs-black .footer-bottom { background: #000; border-top: 1px solid #febd69; }
+.fs-black .social a { border-color: #febd69; color: #febd69; }
+.fs-black .social a:hover { background: #febd69; color: #000; }
+.fs-black .copy { color: #8a8a8a; }
+@media (min-width: 769px) {
+  .fs-black .footer-col h3 { display: block; }
+  .fs-black .footer-col h3::after { content: ""; display: block; width: 32px; height: 2px; margin-top: 8px; background: #febd69; }
+}
+@media (max-width: 768px) { .fs-black .footer-col { border-bottom-color: #262626; } }
+
+/* 3) الشعار جانبي والأعمدة بجانبه */
+.fs-split { background: #0f2a3f; }
+.fs-split .footer-col a, .fs-split .legal a { color: #b9d3e6; }
+.fs-split .ft-about, .fs-split .ft-contact { color: #b9d3e6; }
+.fs-split .ft-contact a { color: #7cc7ff; }
+.fs-split .footer-mid { border-top-color: #1f4561; }
+.fs-split .footer-bottom { background: #0a1f30; }
+.fs-split .social a { border-color: #2b5677; color: #b9d3e6; }
+.fs-split .social a:hover { border-color: #7cc7ff; color: #7cc7ff; }
+@media (min-width: 769px) {
+  .fs-split { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); grid-template-areas: "mid links" "bottom bottom"; }
+  .fs-split .footer-mid { grid-area: mid; border-top: 0; border-inline-end: 1px solid #1f4561; align-items: flex-start; justify-content: flex-start; text-align: start; padding: 40px 32px; }
+  .fs-split .footer-links { grid-area: links; margin: 0; max-width: none; justify-content: start; padding: 40px 48px; }
+  .fs-split .footer-bottom { grid-area: bottom; flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 18px 32px; }
+  .fs-split .footer-links[hidden] + .footer-mid { grid-column: 1 / -1; border-inline-end: 0; }
+}
+@media (max-width: 768px) { .fs-split .footer-col { border-bottom-color: #1f4561; } }
+
+/* 4) بطاقة بيضاء عائمة فوق رمادي الصفحة */
+.fs-card { background: transparent; color: #0f1111; padding: 0 12px 12px; }
+.fs-card .footer-links, .fs-card .footer-mid, .fs-card .footer-bottom { max-width: 1180px; margin-inline: auto; background: #fff; }
+.fs-card .footer-links { border-radius: 18px 18px 0 0; justify-content: center; }
+.fs-card .footer-links[hidden] + .footer-mid { border-radius: 18px 18px 0 0; border-top: 0; }
+.fs-card .footer-bottom { border-radius: 0 0 18px 18px; background: #f7f8f8; }
+.fs-card .footer-mid { border-top-color: #eef0f0; }
+.fs-card .footer-col a, .fs-card .legal a { color: #565959; }
+.fs-card .footer-col a:hover { color: #007185; }
+.fs-card .ft-about, .fs-card .ft-contact { color: #565959; }
+.fs-card .ft-contact a { color: #007185; }
+.fs-card .social a { border: 0; background: #232f3e; color: #fff; }
+.fs-card .social a:hover { background: #febd69; color: #0f1111; }
+.fs-card .copy { color: #6f7373; }
+@media (max-width: 768px) {
+  .fs-card { padding: 0 8px 8px; }
+  .fs-card .footer-links { padding: 6px 0; }
+  .fs-card .footer-col { border-bottom-color: #eef0f0; }
+}
+
+/* 5) متدرّج أزرق وبنفسجي */
+.fs-gradient { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #6a3093 100%); }
+.fs-gradient .footer-col a, .fs-gradient .legal a { color: #dbe4ff; }
+.fs-gradient .ft-about, .fs-gradient .ft-contact { color: #dbe4ff; }
+.fs-gradient .ft-contact a { color: #ffd36e; }
+.fs-gradient .footer-mid { border-top-color: rgba(255,255,255,.18); }
+.fs-gradient .footer-bottom { background: rgba(0,0,0,.22); }
+.fs-gradient .social a { border: 0; background: rgba(255,255,255,.16); color: #fff; }
+.fs-gradient .social a:hover { background: #fff; color: #2a5298; }
+.fs-gradient .copy { color: #c7d2f5; }
+@media (max-width: 768px) { .fs-gradient .footer-col { border-bottom-color: rgba(255,255,255,.16); } }
+
+/* 6) موجة بلون أزرق فاتح */
+.fs-wave { position: relative; margin-top: 70px; background: #d3e4f2; color: #0f1111; }
+.fs-wave::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: 36px; background: #d3e4f2; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V22C150 2 300 2 450 18s300 18 450 2 225-14 300 0v20z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V22C150 2 300 2 450 18s300 18 450 2 225-14 300 0v20z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.fs-wave .footer-col a, .fs-wave .legal a { color: #37475a; }
+.fs-wave .footer-col a:hover { color: #0b5cad; }
+.fs-wave .ft-about, .fs-wave .ft-contact { color: #37475a; }
+.fs-wave .ft-contact a { color: #0b5cad; }
+.fs-wave .footer-mid { border-top-color: #c3d2de; }
+.fs-wave .footer-bottom { background: #c0d6e9; }
+.fs-wave .social a { border: 0; background: #fff; color: #0b5cad; box-shadow: 0 2px 6px rgba(15,17,17,.08); }
+.fs-wave .social a:hover { background: #0b5cad; color: #fff; }
+.fs-wave .copy { color: #4f5d6b; }
+@media (max-width: 768px) { .fs-wave { margin-top: 54px; } .fs-wave::before { height: 24px; } .fs-wave .footer-col { border-bottom-color: #c3d2de; } }
+
+/* 7) برتقالي */
+.fs-orange { background: #ff9900; color: #0f1111; }
+.fs-orange .footer-col a, .fs-orange .legal a { color: #2a1a00; }
+.fs-orange .footer-col a:hover { color: #000; }
+.fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a { color: #2a1a00; }
+.fs-orange .footer-mid { border-top-color: rgba(0,0,0,.14); }
+.fs-orange .footer-bottom { background: #e88b00; }
+.fs-orange .social a { border: 1.5px solid #0f1111; color: #0f1111; }
+.fs-orange .social a:hover { background: #0f1111; color: #ff9900; }
+.fs-orange .copy { color: #3d2600; }
+.fs-orange .logo-dot { background: #0f1111; }
+@media (max-width: 768px) { .fs-orange .footer-col { border-bottom-color: rgba(0,0,0,.14); } }
+
+/* 8) مختصر: الروابط في سطور على رمادي الصفحة */
+.fs-minimal { background: #f3f4f4; color: #0f1111; border-top: 1px solid #e3e6e6; }
+.fs-minimal .footer-links { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 16px 18px; }
+.fs-minimal .footer-col { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 14px; }
+.fs-minimal .footer-col h3 { margin: 0; font-size: 13px; color: #0f1111; }
+.fs-minimal .footer-col h3::after { content: ":"; }
+.fs-minimal .footer-col ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+.fs-minimal .footer-col li { margin: 0; }
+.fs-minimal .footer-col a, .fs-minimal .legal a { color: #565959; font-size: 13px; }
+.fs-minimal .footer-mid { flex-direction: row; flex-wrap: wrap; gap: 8px 16px; padding: 14px 16px; border-top-color: #e3e6e6; }
+.fs-minimal .footer-mid .logo-text { font-size: 20px; }
+.fs-minimal .ft-about, .fs-minimal .ft-contact { color: #565959; font-size: 13px; }
+.fs-minimal .ft-contact a { color: #007185; }
+.fs-minimal .footer-bottom { background: #f3f4f4; border-top: 1px solid #e3e6e6; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px 18px; padding: 14px 16px 18px; }
+.fs-minimal .social { gap: 8px; }
+.fs-minimal .social a { width: 32px; height: 32px; border: 0; background: #e3e6e6; color: #0f1111; }
+.fs-minimal .social a:hover { background: #0f1111; color: #fff; }
+.fs-minimal .social svg { width: 16px; height: 16px; }
+.fs-minimal .copy { color: #6f7373; }
+.fs-minimal .pb { height: 26px; min-width: 50px; font-size: 12px; box-shadow: 0 0 0 1px #d5d9d9; }
+@media (max-width: 768px) { .fs-minimal .footer-links { padding: 20px 12px 14px; } }
+
+/* 9) الأعمدة داخل مربعات */
+.fs-boxed { background: #131921; }
+.fs-boxed .footer-links { gap: 16px; padding: 32px 20px; max-width: 1180px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+.fs-boxed .footer-col { background: #1c2530; border: 1px solid #2a3644; border-radius: 14px; padding: 18px 20px; }
+.fs-boxed .footer-col h3 { font-size: 15px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #2a3644; }
+.fs-boxed .footer-col a, .fs-boxed .legal a { color: #c3cbd4; }
+.fs-boxed .footer-col a:hover { color: #febd69; text-decoration: none; }
+.fs-boxed .footer-mid { border-top: 0; padding-top: 4px; }
+.fs-boxed .footer-bottom { background: #0c1117; }
+.fs-boxed .social a { border-radius: 10px; border-color: #2a3644; background: #1c2530; }
+.fs-boxed .social a:hover { border-color: #febd69; color: #febd69; }
+@media (max-width: 1024px) { .fs-boxed .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 700px; } }
+@media (max-width: 768px) {
+  .fs-boxed .footer-links { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 12px; }
+  .fs-boxed .footer-col { padding: 0; border-radius: 12px; border-bottom: 1px solid #2a3644; }
+  .fs-boxed .footer-col h3 { padding: 14px 16px; margin: 0; border-bottom: 0; }
+  .fs-boxed .footer-col ul { padding: 0 16px; }
+}
+
+/* 10) شعار كبير في الوسط والروابط أزرار */
+.fs-center { display: flex; flex-direction: column; background: #0f3d3e; }
+.fs-center .footer-mid { order: -1; border-top: 0; padding: 40px 20px 20px; }
+.fs-center .footer-mid .logo-text { font-size: 34px; }
+.fs-center .footer-mid .logo-img { width: 64px; height: 64px; border-radius: 16px; }
+.fs-center .ft-about, .fs-center .ft-contact { color: #b7e4dc; }
+.fs-center .ft-contact a { color: #5eead4; }
+.fs-center .footer-links { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 6px 16px 32px; max-width: 900px; }
+.fs-center .footer-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.fs-center .footer-col h3 { margin: 0; font-size: 13px; color: #5eead4; justify-content: center; }
+.fs-center .footer-col ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fs-center .footer-col li { margin: 0; }
+.fs-center .footer-col a { display: inline-block; padding: 6px 14px; border: 1px solid rgba(94,234,212,.35); border-radius: 999px; color: #e6fffa; font-size: 13px; }
+.fs-center .footer-col a:hover { background: #5eead4; border-color: #5eead4; color: #0f3d3e; text-decoration: none; }
+.fs-center .footer-bottom { background: #0a2b2c; }
+.fs-center .legal a { color: #b7e4dc; }
+.fs-center .social a { border-color: rgba(94,234,212,.4); color: #5eead4; }
+.fs-center .social a:hover { background: #5eead4; color: #0f3d3e; }
+.fs-center .copy { color: #8cc5bd; }
+@media (max-width: 768px) { .fs-center .footer-col a { padding: 6px 12px; } }
 .pb-cod { gap: 6px; padding: 0 12px; color: #0f1111; font-size: 13px; font-weight: 700; }
 .pb-cod svg { width: 20px; height: 20px; fill: none; stroke: #067d62; stroke-width: 1.8; }
 

@@ -24,7 +24,12 @@
       </li>`).join('') || '<li class="mut">لا توجد صفحات.</li>';
     void colName;
   }
+  // أشكال الفوتر (Site::FOOTER_STYLES) — صور المعاينة images/fs/<style>.webp
+  const FOOTER_STYLES = [['classic', 'كلاسيكي (الحالي)'], ['light', 'فاتح بسيط'], ['black', 'أسود وذهبي'], ['split', 'الشعار جانبي'], ['card', 'بطاقة بيضاء عائمة'],
+    ['gradient', 'متدرّج أزرق وبنفسجي'], ['wave', 'موجة'], ['orange', 'برتقالي'], ['minimal', 'مختصر بسطور'], ['boxed', 'أعمدة داخل مربعات'], ['center', 'شعار كبير بالوسط']];
+  $('ftStyles').innerHTML = FOOTER_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ftstyle" value="${v}"><img src="images/fs/${v}.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
   function fillFooter(f) {
+    ($('ftStyles').querySelector(`input[value="${f.style || 'classic'}"]`) || $('ftStyles').querySelector('input')).checked = true;
     $('ftC1').value = f.col1_title || ''; $('ftC2').value = f.col2_title || ''; $('ftCQ').value = f.quick_title || '';
     $('ftCopyIn').value = f.copyright || ''; $('ftAbout').value = f.about || '';
     document.querySelectorAll('#ftForm [data-ft]').forEach(b => setT(b, !!f[b.dataset.ft]));
@@ -74,6 +79,7 @@
     if (!canEdit) return;
     $('ftForm').querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
     const body = {
+      style: $('ftStyles').querySelector('input:checked')?.value || 'classic',
       col1_title: $('ftC1').value, col2_title: $('ftC2').value, quick_title: $('ftCQ').value, copyright: $('ftCopyIn').value, about: $('ftAbout').value,
       ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-ft]')].map(b => [b.dataset.ft, isOn(b)])),
       ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-social]')].map(i => [i.dataset.social, i.value.trim()]))

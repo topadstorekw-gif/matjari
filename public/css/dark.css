@@ -74,13 +74,8 @@
 .ps-pastel .pc-add { background: #181c21 }
 .ps-pastel .pc-add:hover { background: #e3e6e8; color: #0f1111 }
 .page-placeholder { color: #b6bcc3 }
-.footer-mid { border-top: 1px solid #cdd1d6 }
 .selector:hover { border-color: #22282f }
-.social a { border: 1px solid #cdd1d6 }
 .copy { color: #a5adb6 }
-@media (max-width: 768px) {
-.footer-col { border-bottom: 1px solid #cdd1d6 }
-}
 .auth-modal { background: #181c21 }
 .auth-close { color: #c7cbd1 }
 .auth-close:hover { background: #15181d; color: #f1f2f4 }
@@ -525,6 +520,64 @@ html, body { background: #181c21 !important }
 .sr-cats a:hover, .sp-cats a:hover { background: #102737 }
 .sp-cats { background: #181c21 }
 .logo-img { background: #d5d9de }
+.fs-light { background: #181c21; color: #e9ebed; border-top: 1px solid #2d353f }
+.fs-light .footer-col a, .fs-light .legal a { color: #c6cad0 }
+.fs-light .footer-col a:hover, .fs-light .legal a:hover { color: #f0934c }
+.fs-light .footer-mid { border-top-color: #2d353f }
+.fs-light .ft-about, .fs-light .ft-contact { color: #c6cad0 }
+.fs-light .ft-contact a { color: #4cd8f0 }
+.fs-light .footer-bottom { background: #161a1f; border-top: 1px solid #293039 }
+.fs-light .social a { border-color: #333c47; color: #e9ebed; background: #181c21 }
+.fs-light .social a:hover { color: #f0934c }
+.fs-light .copy { color: #b9bfc6 }
+.fs-light .pb { box-shadow: 0 0 0 1px #333c47 }
+.fs-black .footer-mid { border-top: 1px solid #cdd1d6 }
+.fs-black .copy { color: #adb3bc }
+@media (max-width: 768px) {
+.fs-black .footer-col { border-bottom-color: #cdd1d6 }
+}
+.fs-card { color: #e9ebed }
+.fs-card .footer-links, .fs-card .footer-mid, .fs-card .footer-bottom { background: #181c21 }
+.fs-card .footer-bottom { background: #161a1f }
+.fs-card .footer-mid { border-top-color: #293039 }
+.fs-card .footer-col a, .fs-card .legal a { color: #c6cad0 }
+.fs-card .footer-col a:hover { color: #4cd8f0 }
+.fs-card .ft-about, .fs-card .ft-contact { color: #c6cad0 }
+.fs-card .ft-contact a { color: #4cd8f0 }
+.fs-card .copy { color: #b9bfc6 }
+@media (max-width: 768px) {
+.fs-card .footer-col { border-bottom-color: #293039 }
+}
+.fs-gradient .social a:hover { background: #181c21; color: #678fd5 }
+.fs-wave { background: #102637; color: #e9ebed }
+.fs-wave::before { background: #102637 }
+.fs-wave .footer-col a, .fs-wave .legal a { color: #879cb5 }
+.fs-wave .footer-col a:hover { color: #4c9ef0 }
+.fs-wave .ft-about, .fs-wave .ft-contact { color: #879cb5 }
+.fs-wave .ft-contact a { color: #4c9ef0 }
+.fs-wave .footer-mid { border-top-color: #364f63 }
+.fs-wave .footer-bottom { background: #122535 }
+.fs-wave .social a { background: #181c21; color: #4c9ef0 }
+.fs-wave .copy { color: #c3c8ce }
+@media (max-width: 768px) {
+.fs-wave .footer-col { border-bottom-color: #364f63 }
+}
+.fs-orange .footer-col a, .fs-orange .legal a { color: #e7e9eb }
+.fs-orange .footer-col a:hover { color: #f1f2f4 }
+.fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a { color: #e7e9eb }
+.fs-orange .social a { border: 1.5px solid #cdd1d6; color: #e9ebed }
+.fs-orange .copy { color: #e2e4e7 }
+.fs-minimal { background: #15191d; color: #e9ebed; border-top: 1px solid #2d353f }
+.fs-minimal .footer-col h3 { color: #e9ebed }
+.fs-minimal .footer-col a, .fs-minimal .legal a { color: #c6cad0 }
+.fs-minimal .footer-mid { border-top-color: #2d353f }
+.fs-minimal .ft-about, .fs-minimal .ft-contact { color: #c6cad0 }
+.fs-minimal .ft-contact a { color: #4cd8f0 }
+.fs-minimal .footer-bottom { background: #15191d; border-top: 1px solid #2d353f }
+.fs-minimal .social a { background: #121518; color: #e9ebed }
+.fs-minimal .social a:hover { background: #e3e6e8; color: #0f1111 }
+.fs-minimal .copy { color: #b9bfc6 }
+.fs-minimal .pb { box-shadow: 0 0 0 1px #333c47 }
 .pb-cod { color: #e9ebed }
 .pb-cod svg { stroke: #4cf0cb }
 .pg-body { color: #839ab9 }
@@ -660,3 +713,9 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 /* صور المنتجات والأقسام: مربع رمادي فاتح بدل الأبيض، والخلفية البيضاء داخل الصورة تأخذ نفس الرمادي (multiply) */
 .pd-main, .dl-img { background: #d5d9de; }
 :where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .pd-thumb, .pd-main, .ac-i-img, .dl-img) img { mix-blend-mode: multiply; }
+
+/* الفوتر البرتقالي يبقى برتقالياً بنص غامق في الوضع الليلي */
+.fs-orange, .fs-orange .footer-col h3, .fs-orange .footer-col a, .fs-orange .legal a, .fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a, .fs-orange .copy, .fs-orange .logo-text { color: #1a1000; }
+.fs-orange .social a { border-color: #1a1000; color: #1a1000; }
+.fs-orange .social a:hover { background: #1a1000; color: #ff9900; }
+.fs-orange .footer-mid { border-top-color: rgba(0,0,0,.18); }

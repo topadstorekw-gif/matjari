@@ -153,11 +153,13 @@ class PageController extends Controller
             'col1_title' => ['nullable', 'string', 'max:40'], 'col2_title' => ['nullable', 'string', 'max:40'], 'quick_title' => ['nullable', 'string', 'max:40'],
             'show_quick' => ['required', 'boolean'], 'show_track' => ['sometimes', 'boolean'], 'show_payments' => ['required', 'boolean'],
             'about' => ['nullable', 'string', 'max:300'], 'copyright' => ['nullable', 'string', 'max:150'],
+            'style' => ['sometimes', Rule::in(Site::FOOTER_STYLES)],
         ];
         foreach (array_keys(Site::SOCIAL) as $k) {
             $rules[$k] = ['nullable', 'string', 'max:200'];
         }
-        $d = $request->validate($rules, ['about.max' => 'النبذة طويلة (300 حرف كحد أقصى).']);
+        $d = $request->validate($rules, ['about.max' => 'النبذة طويلة (300 حرف كحد أقصى).', 'style.in' => 'شكل الفوتر غير معروف.']);
+        $d['style'] ??= Site::footerStyle();   // بدون style يبقى الشكل السابق
         foreach (array_keys(Site::SOCIAL) as $k) {
             $v = trim((string) ($d[$k] ?? ''));
             if ($v !== '' && ! Site::socialUrl($k, $v)) {

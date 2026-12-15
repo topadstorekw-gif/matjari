@@ -81,6 +81,7 @@ class Settings
             'about' => '',                  // نبذة قصيرة تحت الشعار
             'show_payments' => true,
             'copyright' => '',              // فارغ = «© السنة اسم المتجر. جميع الحقوق محفوظة.»
+            'style' => 'classic',           // شكل الفوتر Site::FOOTER_STYLES
             'instagram' => '', 'snapchat' => '', 'tiktok' => '', 'x' => '', 'youtube' => '', 'facebook' => '', 'whatsapp' => '',
         ],
         // SEO ومحركات البحث (لوحة التحكم ← SEO ومحركات البحث)

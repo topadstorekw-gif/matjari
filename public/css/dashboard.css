@@ -534,6 +534,8 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 /* شكل بطاقات المنتجات في نافذة قسم المنتجات (#hsStyles) — صور المعاينة في images/ps/<style>.webp */
 .ps-pick { border: 0; min-width: 0; }
 .ps-pick legend { font-weight: 700; margin-bottom: 8px; }
+.fs-pick { margin: 6px 0 14px; padding: 0; }
+.fs-pick .psx img { aspect-ratio: 480 / 300; }
 #hsDlg { width: min(940px, calc(100% - 24px)); }
 .ps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .psx { position: relative; display: grid; gap: 4px; cursor: pointer; padding: 5px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); text-align: center; min-width: 0; }
