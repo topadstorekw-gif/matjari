@@ -1,13 +1,13 @@
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
 :root {
   color-scheme: dark;
-  --page-bg: #0f1418;
-  --text: #e3e6e8;
-  --text-light: #c9ced3;
-  --back-top: #232f3e;
-  --back-top-hover: #2c3a4b;
-  --footer-bg: #161d26;
-  --footer-bottom: #0b0f14;
+  --page-bg: #07090c;
+  --text: #eef0f2;
+  --text-light: #d3d8dc;
+  --back-top: #1b2430;
+  --back-top-hover: #243041;
+  --footer-bg: #0f141b;
+  --footer-bottom: #06080b;
 }
 body { background: var(--page-bg); color: var(--text); }
 ::selection { background: #febd69; color: #0f1111; }
@@ -15,7 +15,7 @@ body { background: var(--page-bg); color: var(--text); }
 input, select, textarea { color-scheme: dark; }
 input::placeholder, textarea::placeholder { color: #8b949c; opacity: 1; }
 input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill {
-  -webkit-text-fill-color: #e3e6e8; caret-color: #e3e6e8; box-shadow: 0 0 0 1000px #1d242c inset; transition: background-color 9999s;
+  -webkit-text-fill-color: #e3e6e8; caret-color: #e3e6e8; box-shadow: 0 0 0 1000px #12171d inset; transition: background-color 9999s;
 }
 /* شكل «السعر على الصورة»: السعر على الملصق الأصفر يبقى غامقاً */
 .ps-tag .pc-price { color: #0f1111; }
@@ -34,7 +34,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .st-pastel .lk, .st-pastel .lk:hover { color: #0f1111; }
 /* الحقول التي ليس لها خلفية في التصميم: نفس لون باقي الحقول بدل رمادي المتصفح */
 /* :where = بدون أولوية، فأي تصميم للحقل في style.css يبقى هو الغالب */
-:where(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { background-color: #1d242c; color: #e3e6e8; }
+:where(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { background-color: #12171d; color: #eef0f2; }
 
 /* أشكال المنتجات: أزرار بيضاء تصير داكنة فيلزم نص فاتح، والرف بخلفية صور فاتحة */
 .ps-circle .pc-add, .ps-shelf .pc-add, .ps-pastel .pc-add { color: #e3e6e8; }

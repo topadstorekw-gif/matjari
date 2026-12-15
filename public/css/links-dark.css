@@ -1,26 +1,26 @@
 /* الوضع الليلي — ملف مُولَّد تلقائياً من css/links.css (لا تعدّله يدوياً): php artisan store:dark-css */
 .bl-logo { background: #d5d9de }
-.bl-card { background: #22282f }
-.bl-tile { background: #1f252b; border: 1px solid #323a44 }
+.bl-card { background: #181c21 }
+.bl-tile { background: #161a1f; border: 1px solid #293039 }
 .bl-cta { color: #0f1111 }
-.bl-cta-txt small { color: #dfcf68 }
-.bl-link { background: #22282f }
-.bl-link:hover { border-color: #434e5c }
-.bl-link:active { background: #1f252b }
-.bl-link-go { background: #1d2228 }
-.bl-app-icon { background: #22282f }
+.bl-cta-txt small { color: #f0db4c }
+.bl-link { background: #181c21 }
+.bl-link:hover { border-color: #3a4450 }
+.bl-link:active { background: #161a1f }
+.bl-link-go { background: #15181d }
+.bl-app-icon { background: #181c21 }
 .bl-store { border: 1px solid #cdd1d6 }
-.bl-foot-store { border: 1px solid #3c4652; background: #22282f }
-.bl-foot-store:hover { background: #18373f; color: #68d1df }
+.bl-foot-store { border: 1px solid #333c47; background: #181c21 }
+.bl-foot-store:hover { background: #122e36; color: #4cdef0 }
 
 /* ===== إضافات يدوية ===== */
 /* صفحة Bio في الوضع الليلي: المتغيرات (تُضاف لآخر css/links-dark.css عند التوليد) */
 :root {
   color-scheme: dark;
-  --text: #e3e6e8;
+  --text: #eef0f2;
   --muted: #a3abb3;
-  --line: #2c3640;
-  --page-bg: #0f1418;
+  --line: #222b34;
+  --page-bg: #07090c;
   --link: #4fc3d9;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
 }

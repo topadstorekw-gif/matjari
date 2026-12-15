@@ -407,10 +407,10 @@ class DarkCss
         if ($role === 'bg') {
             if ($l >= .74 && $a > .5) {   // الطبقات الشفافة (تظليل فوق الهيدر…) تبقى
                 if ($neutral) {
-                    return [...self::rgb($N[0], $N[1], .05 + ($l - .74) * .42), $a];
+                    return [...self::rgb($N[0], $N[1], .035 + ($l - .74) * .3), $a];
                 }
 
-                return [...self::rgb($h, min($s, .45), .17), $a];   // خلفيات ملوّنة فاتحة (تنبيهات) ← داكنة بنفس اللون
+                return [...self::rgb($h, min($s, .55), .14), $a];   // خلفيات ملوّنة فاتحة (تنبيهات) ← داكنة بنفس اللون
             }
 
             return $c;
@@ -420,7 +420,7 @@ class DarkCss
                 return $c;   // حدود زاهية (برتقالي/أصفر) تبقى
             }
             if ($l >= .62) {
-                return $neutral ? [...self::rgb($N[0], $N[1], .2 + (1 - $l) * .5), $a] : [...self::rgb($h, min($s, .4), .32), $a];
+                return $neutral ? [...self::rgb($N[0], $N[1], .16 + (1 - $l) * .5), $a] : [...self::rgb($h, min($s, .5), .3), $a];
             }
             if ($neutral && $l < .3) {
                 return [...self::rgb($N[0], .1, .82), $a];   // حد غامق (زر بإطار أسود) ← فاتح
@@ -430,10 +430,10 @@ class DarkCss
         }
         // text
         if ($neutral && $l < .62) {
-            return [...self::rgb($N[0], .1, .91 - $l * .45), $a];
+            return [...self::rgb($N[0], .1, .95 - $l * .45), $a];
         }
         if (! $neutral && $l < .5) {
-            return [...self::rgb($h, min(.65, $s), max(.64, $l)), $a];
+            return [...self::rgb($h, min(.85, $s), max(.62, $l)), $a];
         }
 
         return $c;
