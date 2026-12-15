@@ -29,9 +29,7 @@ class Site
 
     public static function productStyle(): string
     {
-        $st = app(Settings::class)->get('appearance')['product_style'] ?? 'classic';
-
-        return in_array($st, self::PRODUCT_STYLES, true) ? $st : 'classic';
+        return self::styleFor('product_style');   // حسب جهاز الزائر (DEVICE_STYLES)
     }
 
     /** شكل الهيدر (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى): classic = الأصلي، والكلاس hd-<style> على header.site-header من الخادم */
@@ -82,7 +80,7 @@ class Site
      * أشكال تختلف حسب الجهاز (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى ← «يظهر على»): d كمبيوتر، t تابلت، m جوال.
      * appearance.<key> = شكل الكمبيوتر (والافتراضي لكل الأجهزة)، و appearance.per_device.<key> = {d, t, m}.
      */
-    public const DEVICE_STYLES = ['header_style' => self::HEADER_STYLES, 'drawer_style' => self::DRAWER_STYLES, 'auth_style' => self::AUTH_STYLES,
+    public const DEVICE_STYLES = ['product_style' => self::PRODUCT_STYLES, 'header_style' => self::HEADER_STYLES, 'drawer_style' => self::DRAWER_STYLES, 'auth_style' => self::AUTH_STYLES,
         'minicart_style' => self::MINICART_STYLES, 'cart_style' => self::CART_STYLES, 'checkout_style' => self::CHECKOUT_STYLES];
 
     public const DEVICES = ['d', 't', 'm'];

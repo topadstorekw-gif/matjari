@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Admin;
 use App\Services\Site;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** الأشكال حسب الجهاز (ديسكتوب/تابلت/هاتف): appearance.per_device + PUT admin/appearance {…_style, devices} + Seo يختار حسب نص المتصفح */
@@ -91,6 +92,23 @@ class DeviceStylesTest extends TestCase
         $this->assertStringContainsString('<html data-dv="m"', $this->page('/cart', self::IPHONE, ['mj_dv' => 'd']));
 
         $this->assertSame('receipt', Site::styleFor('cart_style', 't'));
+    }
+
+    public function test_product_page_style_per_device(): void
+    {
+        $this->actingAs(Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        $id = DB::table('products')->insertGetId(['slug' => 'pp-1', 'name_ar' => 'منتج', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('product_variants')->insert(['product_id' => $id, 'sku' => 'PP1', 'price' => 5, 'stock_qty' => 3, 'created_at' => now(), 'updated_at' => now()]);
+        $this->putJson('/api/admin/appearance', ['product_style' => 'dark'])->assertOk();
+        $this->putJson('/api/admin/appearance', ['product_style' => 'wide', 'devices' => ['m']])->assertOk()
+            ->assertJsonPath('appearance.product_style', 'dark')->assertJsonPath('message', 'تم حفظ تصميم صفحة المنتج.')
+            ->assertJsonPath('appearance.per_device.product_style', ['d' => 'dark', 't' => 'dark', 'm' => 'wide']);
+        $this->putJson('/api/admin/appearance', ['product_style' => 'center', 'devices' => ['t']])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->assertStringContainsString('<main class="cart-page product-page pp-wide">', $this->page('/p/pp-1', self::IPHONE));
+        $this->assertStringContainsString('<main class="cart-page product-page pp-center">', $this->page('/p/pp-1', self::IPAD));
+        $this->assertStringContainsString('<main class="cart-page product-page pp-dark">', $this->page('/p/pp-1', self::MAC));
+        $this->assertStringContainsString('<main class="cart-page product-page pp-center">', $this->page('/p/pp-1', self::MAC, ['mj_dv' => 't']));
         $this->assertSame('classic', Site::styleFor('cart_style', 'd'));
     }
 

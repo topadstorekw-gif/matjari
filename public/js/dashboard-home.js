@@ -451,20 +451,47 @@
     });
     return { el, set, say, key };
   });
-  // تصميم صفحة المنتج (Site::PRODUCT_STYLES) — PUT admin/appearance {product_style}، صور المعاينة images/pp/<style>.webp
-  const PP_STYLES = [['classic', 'الحالي'], ['clean', 'نظيف بدون صناديق'], ['wide', 'صورة كبيرة'], ['card', 'بطاقة واحدة'], ['dark', 'داكن'], ['center', 'بالوسط']];
-  $('ppdStyles').innerHTML = PP_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ppdstyle" value="${v}"><img src="images/pp/${v}.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
-  const ppdSay = (t, type) => { $('ppdMsg').textContent = t || ''; $('ppdMsg').className = 'save-msg ' + (type || ''); };
-  $('ppdStyles').addEventListener('change', () => { if (canEdit) { $('ppdSave').disabled = false; ppdSay('اضغط «حفظ التصميم».'); } });
-  $('ppdSave').addEventListener('click', async () => {
-    const v = $('ppdStyles').querySelector('input:checked')?.value || 'classic';
-    $('ppdSave').disabled = true; ppdSay('جارٍ الحفظ…');
-    try { ppdSay('✓ ' + (await Api.put('admin/appearance', { product_style: v })).message, 'ok'); }
-    catch (e) { $('ppdSave').disabled = false; ppdSay(e.message, 'err'); }
-  });
   const DEVS = [['d', 'ديسكتوب', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>'],
     ['t', 'تابلت', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>'],
     ['m', 'هاتف', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>']];
+  // «يظهر الشكل المختار على»: شرائح ديسكتوب/تابلت/هاتف تحت صور الأشكال + علامة الأجهزة على كل صورة (.dv-tags) + سطر «الحالي»
+  function devPick(k, box, btn, say, list) {
+    const dv = document.createElement('div');
+    dv.className = 'dv-pick';
+    dv.innerHTML = `<b id="${k}DvLbl">يظهر الشكل المختار على:</b><div class="dv-chips" role="group" aria-labelledby="${k}DvLbl">${DEVS.map(([d, t, ic]) =>
+      `<label class="dv-chip"><input type="checkbox" value="${d}" checked><span>${ic}${t}</span></label>`).join('')}</div><p class="dv-now"></p>`;
+    box.closest('fieldset').after(dv);
+    dv.addEventListener('change', () => { if (canEdit) { btn.disabled = false; say('اضغط «' + btn.textContent + '».'); } });
+    const names = Object.fromEntries(list.map(([v, t], i) => [v, i ? i + '. ' + t : t]));
+    const paint = map => {
+      if (!map) return;
+      box.querySelectorAll('.psx').forEach(l => {
+        const v = l.querySelector('input').value;
+        l.querySelector('.dv-tags').innerHTML = DEVS.filter(([d]) => map[d] === v).map(([, t, ic]) => `<i>${ic}${t}</i>`).join('');
+        l.classList.toggle('dv-used', DEVS.some(([d]) => map[d] === v));
+      });
+      dv.querySelector('.dv-now').innerHTML = 'الحالي: ' + DEVS.map(([d, t]) => `${t} <b>«${esc(names[map[d]] || map[d])}»</b>`).join(' · ');
+    };
+    return { dv, paint };
+  }
+  const onDevs = devices => devices && devices.length < 3 ? ' (على: ' + DEVS.filter(([d]) => devices.includes(d)).map(([, t]) => t).join(' و') + ')' : '';
+  // تصميم صفحة المنتج (Site::PRODUCT_STYLES) — PUT admin/appearance {product_style}، صور المعاينة images/pp/<style>.webp
+  const PP_STYLES = [['classic', 'الحالي'], ['clean', 'نظيف بدون صناديق'], ['wide', 'صورة كبيرة'], ['card', 'بطاقة واحدة'], ['dark', 'داكن'], ['center', 'بالوسط']];
+  $('ppdStyles').innerHTML = PP_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ppdstyle" value="${v}"><img src="images/pp/${v}.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span><span class="dv-tags" aria-hidden="true"></span></label>`).join('');
+  const ppdSay = (t, type) => { $('ppdMsg').textContent = t || ''; $('ppdMsg').className = 'save-msg ' + (type || ''); };
+  const ppd = devPick('ppd', $('ppdStyles'), $('ppdSave'), ppdSay, PP_STYLES);
+  $('ppdStyles').addEventListener('change', () => { if (canEdit) { $('ppdSave').disabled = false; ppdSay('اضغط «حفظ التصميم».'); } });
+  $('ppdSave').addEventListener('click', async () => {
+    const v = $('ppdStyles').querySelector('input:checked')?.value || 'classic';
+    const devices = [...ppd.dv.querySelectorAll('input:checked')].map(x => x.value);
+    if (!devices.length) { ppdSay('اختر جهازاً واحداً على الأقل (ديسكتوب أو تابلت أو هاتف).', 'err'); return; }
+    $('ppdSave').disabled = true; ppdSay('جارٍ الحفظ…');
+    try {
+      const r = await Api.put('admin/appearance', { product_style: v, devices });
+      ppd.paint(r.appearance.per_device && r.appearance.per_device.product_style);
+      ppdSay('✓ ' + r.message + onDevs(devices), 'ok');
+    } catch (e) { $('ppdSave').disabled = false; ppdSay(e.message, 'err'); }
+  });
   // تبويب «إعدادات أخرى»: الهيدر، نافذة الأقسام، الشريط السفلي، نافذة الدخول، السلة الجانبية، صفحة السلة، إتمام الطلب (Site::*_STYLES) — صور images/<k>/<style>.webp
   const HN = [
     ['hd', 'header_style', [['classic', 'الحالي'], ['light', 'أزرار دائرية والبحث من زر'], ['mirror', 'معكوس: القائمة يسار والسلة يمين'], ['center', 'الشعار في الوسط'], ['search', 'طابقين: الأقسام والبحث تحت'], ['float', 'بطاقة عائمة'], ['orange', 'اسم تحت كل زر']]],
@@ -479,26 +506,7 @@
     const say = (t, type) => { msg.textContent = t || ''; msg.className = 'save-msg ' + (type || ''); };
     box.innerHTML = list.map(([v, t], i) => `<label class="psx"><input type="radio" name="${k}style" value="${v}"><img src="images/${k}/${v}.webp?v=2" alt="" loading="lazy" width="480" height="${{ hd: 252, nb: 153 }[k] || 300}"><span>${i ? i + '. ' : ''}${t}</span>${k === 'nb' ? '' : '<span class="dv-tags" aria-hidden="true"></span>'}</label>`).join('');
     // «يظهر على»: ديسكتوب / تابلت / هاتف — الشكل المختار يُحفظ للأجهزة المحددة فقط (الشريط السفلي للجوال أصلاً)
-    let dv = null, per = null;
-    if (k !== 'nb') {
-      dv = document.createElement('div');
-      dv.className = 'dv-pick';
-      dv.innerHTML = `<b id="${k}DvLbl">يظهر الشكل المختار على:</b><div class="dv-chips" role="group" aria-labelledby="${k}DvLbl">${DEVS.map(([d, t, ic]) =>
-        `<label class="dv-chip"><input type="checkbox" value="${d}" checked><span>${ic}${t}</span></label>`).join('')}</div><p class="dv-now"></p>`;
-      box.closest('fieldset').after(dv);
-      dv.addEventListener('change', () => { if (canEdit) { btn.disabled = false; say('اضغط «' + btn.textContent + '».'); } });
-    }
-    const names = Object.fromEntries(list.map(([v, t], i) => [v, i ? i + '. ' + t : t]));
-    const paint = map => {
-      if (!dv || !map) return;
-      per = map;
-      box.querySelectorAll('.psx').forEach(l => {
-        const v = l.querySelector('input').value;
-        l.querySelector('.dv-tags').innerHTML = DEVS.filter(([d]) => map[d] === v).map(([, t, ic]) => `<i>${ic}${t}</i>`).join('');
-        l.classList.toggle('dv-used', DEVS.some(([d]) => map[d] === v));
-      });
-      dv.querySelector('.dv-now').innerHTML = 'الحالي: ' + DEVS.map(([d, t]) => `${t} <b>«${esc(names[map[d]] || map[d])}»</b>`).join(' · ');
-    };
+    const { dv, paint } = k === 'nb' ? { dv: null, paint: () => {} } : devPick(k, box, btn, say, list);
     box.addEventListener('change', () => { if (canEdit) { btn.disabled = false; say('اضغط «' + btn.textContent + '».'); } });
     btn.addEventListener('click', async () => {
       const v = box.querySelector('input:checked')?.value || 'classic';
@@ -508,7 +516,7 @@
       try {
         const r = await Api.put('admin/appearance', devices ? { [key]: v, devices } : { [key]: v });
         paint(r.appearance.per_device && r.appearance.per_device[key]);
-        say('✓ ' + r.message + (devices && devices.length < 3 ? ' (على: ' + DEVS.filter(([d]) => devices.includes(d)).map(([, t]) => t).join(' و') + ')' : ''), 'ok');
+        say('✓ ' + r.message + onDevs(devices), 'ok');
       } catch (e) { btn.disabled = false; say(e.message, 'err'); }
     });
     return { box, btn, say, key, dv, paint };
@@ -531,6 +539,7 @@
       toggles.forEach(t => { t.set(a[t.key] !== false); t.el.disabled = !canEdit; });
       ($('ppdStyles').querySelector(`input[value="${a.product_style || 'classic'}"]`) || $('ppdStyles').querySelector('input')).checked = true;
       $('ppdStyles').querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
+      ppd.paint(a.per_device && a.per_device.product_style); ppd.dv.querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
       $('ppdSave').disabled = true; ppdSay('');
       HN.forEach(h => {
         (h.box.querySelector(`input[value="${a[h.key] || 'classic'}"]`) || h.box.querySelector('input')).checked = true;

@@ -365,7 +365,7 @@ class SettingsController extends Controller
         }
 
         // header_style … = شكل الكمبيوتر، و per_device = شكل كل جهاز {d, t, m}
-        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'product_style' => Site::productStyle(), 'nbar_style' => Site::nbarStyle()]
+        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'nbar_style' => Site::nbarStyle()]
             + array_map(fn ($m) => $m['d'], $per) + ['per_device' => $per];
     }
 
