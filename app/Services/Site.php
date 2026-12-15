@@ -34,7 +34,7 @@ class Site
     }
 
     /** شكل الهيدر (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى): classic = الأصلي، والكلاس hd-<style> على header.site-header من الخادم */
-    public const HEADER_STYLES = ['classic', 'light', 'blue', 'center', 'search', 'float', 'orange'];
+    public const HEADER_STYLES = ['classic', 'light', 'mirror', 'center', 'search', 'float', 'orange'];
 
     public static function headerStyle(): string
     {
@@ -44,7 +44,7 @@ class Site
     }
 
     /** شكل الشريط السفلي في الجوال: classic = الأصلي، والكلاس nb-<style> على nav.nbar من الخادم */
-    public const NBAR_STYLES = ['classic', 'float', 'dark', 'bubble', 'icons', 'sheet', 'center'];
+    public const NBAR_STYLES = ['classic', 'float', 'cart', 'bubble', 'icons', 'tiles', 'center'];
 
     public static function nbarStyle(): string
     {

@@ -692,23 +692,17 @@ html, body { background: #181c21 !important }
 .dl-tags em { color: #e15c70 }
 .dl-prices s { color: #c6cad0 }
 .hd-light { background: #181c21; color: #e9ebed }
-.hd-light .hover-box:hover { border-color: #cdd1d6 }
-.hd-light .two-line small { color: #c6cad0 }
+.hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { background: #16191e }
+.hd-light .menu-toggle:hover, .hd-light .search-toggle:hover, .hd-light .account:hover, .hd-light .cart:hover { background: #13161a }
+.hd-light .search-panel { background: #181c21 }
 .hd-light .search { background: #16191e; border: 1px solid #333c47 }
 .hd-light .search input { color: #e9ebed }
-.hd-light .search-panel, .hd-light .search-suggest { background: #181c21 }
 .hd-light .search-suggest span { color: #c6cad0 }
 .hd-light .search-suggest a { border-color: #333c47; color: #e9ebed }
-.hd-light .search-toggle[aria-expanded="true"] { background: #16191e }
-.hd-light .cart-count { color: #f0934c }
 @media (max-width: 768px) {
-.hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { background: #16191e }
-}
-@media (max-width: 1024px) {
-@media (max-width: 768px) {
-.nb-icons a.on { background: #152e32 }
-.nb-sheet a.on { background: #372810; color: #f0934c }
-}
+.nbar.nb-icons a.on { background: #152e32 }
+.nbar.nb-tiles { background: #16191e; border-top-color: #2d353f }
+.nbar.nb-tiles a { background: #181c21; border: 1px solid #2d353f }
 }
 
 /* ===== إضافات يدوية ===== */
@@ -771,6 +765,8 @@ main.product-page .pd-main { background: #d5d9de; }
 .pp-wide .pd-info::before { background: #3a4452; }
 
 /* أشكال الهيدر والشريط السفلي: حلقة الفقاعة وزر السلة بلون الشريط الداكن */
-.nb-bubble, .nb-center { --nb-ring: #181c21; }
-.nb-bubble { --nb-acc: #0e9db5; }
+.nbar.nb-bubble, .nbar.nb-center { --nb-ring: #181c21; }
+.nbar.nb-bubble { --nb-acc: #0e9db5; }
+.nbar.nb-tiles { --nb-on: #febd69; --nb-on-fg: #131921; }
 .hd-light { --hd-line: #2a313a; }
+.hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { background: #252c35; }

@@ -57,6 +57,8 @@ main.product-page .pd-main { background: #d5d9de; }
 .pp-wide .pd-info::before { background: #3a4452; }
 
 /* أشكال الهيدر والشريط السفلي: حلقة الفقاعة وزر السلة بلون الشريط الداكن */
-.nb-bubble, .nb-center { --nb-ring: #181c21; }
-.nb-bubble { --nb-acc: #0e9db5; }
+.nbar.nb-bubble, .nbar.nb-center { --nb-ring: #181c21; }
+.nbar.nb-bubble { --nb-acc: #0e9db5; }
+.nbar.nb-tiles { --nb-on: #febd69; --nb-on-fg: #131921; }
 .hd-light { --hd-line: #2a313a; }
+.hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { background: #252c35; }
