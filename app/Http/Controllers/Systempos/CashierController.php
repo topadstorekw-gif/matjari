@@ -72,6 +72,12 @@ class CashierController extends Base
     {
         $request->validate(['pin' => ['required', 'regex:/^\d{4,6}$/']], ['pin.*' => 'الرمز من 4 إلى 6 أرقام.']);
         $pin = (string) $request->input('pin');
+        // 5 رموز خاطئة من نفس حساب اللوحة ← انتظار 15 دقيقة (لا تخمين لرمز المشرف)
+        $tries = 'pos-pin-fail:'.$this->adminId($request);
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($tries, 5)) {
+            $mins = max(1, (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($tries) / 60));
+            throw ValidationException::withMessages(['pin' => "محاولات خاطئة كثيرة. حاول بعد {$mins} دقيقة."]);
+        }
         $found = null;
         foreach (DB::table('pos_users')->where('is_active', true)->get() as $u) {
             if (Hash::check($pin, $u->pin_hash)) {
@@ -80,6 +86,7 @@ class CashierController extends Base
             }
         }
         if (! $found) {
+            \Illuminate\Support\Facades\RateLimiter::hit($tries, 15 * 60);
             Sales::activity('pin.failed', null, null, [], $this->ctx($request), false);
 
             throw ValidationException::withMessages(['pin' => 'رمز غير صحيح.']);
@@ -87,6 +94,7 @@ class CashierController extends Base
         if ($found->locked_until && now()->lt($found->locked_until)) {
             throw ValidationException::withMessages(['pin' => 'الحساب مقفل مؤقتاً.']);
         }
+        \Illuminate\Support\Facades\RateLimiter::clear($tries);
         $token = Str::random(48);
         DB::table('pos_sessions')->where('pos_user_id', $found->id)->where('last_seen_at', '<', now()->subDays(2))->delete();
         DB::table('pos_sessions')->insert(['pos_user_id' => $found->id, 'token_hash' => hash('sha256', $token), 'admin_id' => $this->adminId($request),

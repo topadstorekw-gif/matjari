@@ -200,6 +200,10 @@ class NotificationController extends Controller
         $q = DB::table('push_subscriptions');
         if ($request->filled('id')) {
             $q->where('id', $request->integer('id'));
+            // بالرقم: الموظف يحذف أجهزته فقط، والمالك والمدير أي جهاز (نفس زر الحذف في اللوحة)
+            if ($request->user('admin')->role === 'staff') {
+                $q->where('admin_id', $request->user('admin')->id);
+            }
         } else {
             $q->where('endpoint_hash', hash('sha256', (string) $request->input('endpoint')));
         }

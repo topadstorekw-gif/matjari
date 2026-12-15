@@ -390,6 +390,8 @@
       html = failHtml('الطلبات متوقفة', err.message, null, '<a href="/" class="btn-yellow">الصفحة الرئيسية</a>');
     } else if (err.status === 422 && err.fields) {
       html = failHtml('فشل الطلب', 'بعض البيانات غير صحيحة: ' + Object.values(err.fields).map(v => [].concat(v)[0]).join(' · '), null, back);
+    } else if (err.code === 'too_many_orders') {
+      html = failHtml('فشل الطلب', err.message, null, '<a href="/account" class="btn-yellow">تسجيل الدخول</a>' + back);
     } else if (err.status === 429) {
       html = failHtml('فشل الطلب', 'محاولات كثيرة خلال وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.', null, back);
     } else {

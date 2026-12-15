@@ -23,15 +23,11 @@ use Illuminate\Support\Str;
 
 /**
  * دخول تطبيق الآيفون (بدون كوكيز أو CSRF): نفس قواعد لوحة الويب
- * (قفل بعد 5 محاولات، رمز تحقق على البريد للجهاز الجديد، الرابط السري إن كان مفعّلاً)
+ * (5 محاولات خاطئة لكل اسم دخول + IP ثم انتظار 15 دقيقة، رمز تحقق على البريد للجهاز الجديد، الرابط السري إن كان مفعّلاً)
  * والنتيجة توكن Bearer يُحفظ في Keychain داخل التطبيق.
  */
 class AuthController extends Controller
 {
-    private const MAX_ATTEMPTS = 5;
-
-    private const LOCK_MINUTES = 15;
-
     private const DUMMY_HASH = '$2y$12$s/Lemi.uoqVAoJCoRtsmW.3FAHVBOg0g3sY2LdOQv.Ar/OswqSCCu';
 
     public function __construct(private OneTimeCodes $codes, private StoreMailer $mailer) {}
@@ -60,28 +56,27 @@ class AuthController extends Controller
         if ($login === '' || $password === '') {
             return $this->error('اكتب البريد الإلكتروني أو اسم المستخدم وكلمة المرور.', 422);
         }
-        $admin = Admin::where('email', $login)->orWhere('username', $login)->first();
-        if ($admin?->isLocked()) {
-            $mins = (int) ceil(now()->diffInSeconds($admin->locked_until) / 60);
-
-            return $this->error("الحساب موقوف مؤقتاً بسبب محاولات خاطئة. حاول بعد {$mins} دقيقة.", 423);
+        // القفل على (اسم الدخول + IP المحاول) وليس على الحساب — نفس عدّاد لوحة الويب
+        $throttle = \App\Services\LoginThrottle::key('admin', $login, $request);
+        if ($mins = \App\Services\LoginThrottle::blockedMinutes($throttle)) {
+            return $this->error("محاولات كثيرة. حاول بعد {$mins} دقيقة.", 429);
         }
+        $admin = Admin::where('email', $login)->orWhere('username', $login)->first();
         $valid = Hash::check($password, $admin?->password ?? self::DUMMY_HASH);
         if (! $admin || ! $valid || ! $admin->is_active) {
             Activity::log('admin_login_failed', 'تطبيق الآيفون: '.mb_substr($login, 0, 3).'***', null, null, ['known' => (bool) $admin, 'app' => true], null);
-            if (! $admin) {
-                return $this->error('البيانات غير صحيحة.', 401);
-            }
-            $admin->increment('failed_attempts');
-            if ($admin->failed_attempts >= self::MAX_ATTEMPTS) {
-                $admin->forceFill(['failed_attempts' => 0, 'locked_until' => now()->addMinutes(self::LOCK_MINUTES)])->save();
-                Log::warning("[أمان] قفل حساب المدير {$admin->email} بعد محاولات خاطئة من التطبيق", ['ip' => ClientIp::get($request)]);
+            $left = \App\Services\LoginThrottle::fail($throttle);
+            if ($left === 0) {
+                if ($admin) {
+                    Log::warning("[أمان] محاولات دخول خاطئة كثيرة لحساب المدير {$admin->email} من التطبيق", ['ip' => ClientIp::get($request)]);
+                }
 
-                return $this->error('محاولات كثيرة. تم إيقاف الحساب لمدة '.self::LOCK_MINUTES.' دقيقة.', 423);
+                return $this->error('محاولات كثيرة. حاول بعد '.\App\Services\LoginThrottle::MINUTES.' دقيقة.', 429);
             }
 
-            return $this->error('البيانات غير صحيحة. المحاولات المتبقية: '.(self::MAX_ATTEMPTS - $admin->failed_attempts), 401);
+            return $this->error('البيانات غير صحيحة. المحاولات المتبقية: '.$left, 401);
         }
+        \App\Services\LoginThrottle::clear($throttle);
         $admin->forceFill(['failed_attempts' => 0, 'locked_until' => null])->save();
 
         if ($this->needsCode($request, $admin)) {

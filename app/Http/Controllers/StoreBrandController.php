@@ -135,8 +135,8 @@ class StoreBrandController extends Controller
     private function inject(string $html, string $head, string $data): string
     {
         $html = preg_replace('#<title>.*?</title>#s', '', $html, 1);
-        $html = preg_replace('#<meta charset="UTF-8">#', "<meta charset=\"UTF-8\">\n".$head, $html, 1);
+        $html = preg_replace_callback('#<meta charset="UTF-8">#', fn () => "<meta charset=\"UTF-8\">\n".$head, $html, 1);
 
-        return preg_replace('#<script src="js/#', $data."\n<script src=\"js/", $html, 1);
+        return preg_replace_callback('#<script src="js/#', fn () => $data."\n<script src=\"js/", $html, 1);
     }
 }

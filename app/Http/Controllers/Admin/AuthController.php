@@ -7,6 +7,7 @@ use App\Mail\StoreEmail;
 use App\Models\Admin;
 use App\Services\AdminDevices;
 use App\Services\AdminGate;
+use App\Services\LoginThrottle;
 use App\Services\OneTimeCodes;
 use App\Services\Settings;
 use App\Services\StoreMailer;
@@ -21,10 +22,6 @@ use Illuminate\Support\Facades\Log;
  */
 class AuthController extends Controller
 {
-    private const MAX_ATTEMPTS = 5;   // محاولات خاطئة قبل القفل
-
-    private const LOCK_MINUTES = 15;
-
     // hash لكلمة عشوائية، يُستخدم عندما لا يوجد الحساب
     private const DUMMY_HASH = '$2y$12$s/Lemi.uoqVAoJCoRtsmW.3FAHVBOg0g3sY2LdOQv.Ar/OswqSCCu';
 
@@ -48,36 +45,32 @@ class AuthController extends Controller
             return $this->error('اكتب البريد الإلكتروني أو اسم المستخدم وكلمة المرور.', 422);
         }
 
-        $admin = Admin::where('email', $login)->orWhere('username', $login)->first();
-
-        if ($admin?->isLocked()) {
-            $mins = (int) ceil(now()->diffInSeconds($admin->locked_until) / 60);
-
-            return $this->error("الحساب موقوف مؤقتاً بسبب محاولات خاطئة. حاول بعد {$mins} دقيقة.", 423);
+        // القفل على (اسم الدخول + IP المحاول) وليس على الحساب: لا أحد يقدر يقفل حسابك من جهاز آخر
+        $throttle = LoginThrottle::key('admin', $login, $request);
+        if ($mins = LoginThrottle::blockedMinutes($throttle)) {
+            return $this->error("محاولات كثيرة. حاول بعد {$mins} دقيقة.", 429);
         }
+
+        $admin = Admin::where('email', $login)->orWhere('username', $login)->first();
 
         // نفحص كلمة المرور حتى لو لم يوجد الحساب، حتى لا يُعرف وجوده من سرعة الرد
         $valid = Hash::check($password, $admin?->password ?? self::DUMMY_HASH);
 
         if (! $admin || ! $valid || ! $admin->is_active) {
             \App\Services\Activity::log('admin_login_failed', 'اسم الدخول: '.mb_substr($login, 0, 3).'***', null, null, ['known' => (bool) $admin], null);
-            if (! $admin) {
-                return $this->error('البيانات غير صحيحة.', 401);
+            $left = LoginThrottle::fail($throttle);
+            if ($left === 0) {
+                if ($admin) {
+                    Log::warning("[أمان] محاولات دخول خاطئة كثيرة لحساب المدير {$admin->email}", ['ip' => $request->ip()]);
+                }
+
+                return $this->error('محاولات كثيرة. حاول بعد '.LoginThrottle::MINUTES.' دقيقة.', 429);
             }
-
-            $admin->increment('failed_attempts');
-            if ($admin->failed_attempts >= self::MAX_ATTEMPTS) {
-                $admin->forceFill(['failed_attempts' => 0, 'locked_until' => now()->addMinutes(self::LOCK_MINUTES)])->save();
-                Log::warning("[أمان] قفل حساب المدير {$admin->email} بعد محاولات خاطئة", ['ip' => $request->ip()]);
-
-                return $this->error('محاولات كثيرة. تم إيقاف الحساب لمدة '.self::LOCK_MINUTES.' دقيقة.', 423);
-            }
-
-            $left = self::MAX_ATTEMPTS - $admin->failed_attempts;
 
             return $this->error("البيانات غير صحيحة. المحاولات المتبقية: {$left}", 401);
         }
 
+        LoginThrottle::clear($throttle);
         $admin->forceFill(['failed_attempts' => 0, 'locked_until' => null])->save();
 
         // جهاز جديد: رمز تحقق على بريد المدير، ونحفظه "بانتظار الرمز" بدون تسجيل دخوله
@@ -234,6 +227,7 @@ class AuthController extends Controller
             $admin->setRememberToken(\Illuminate\Support\Str::random(60));
         }
         $admin->save();
+        \App\Http\Middleware\SessionFresh::refresh($request, 'admin');   // هذا الجهاز يبقى داخلاً، والجلسات الأخرى تخرج
         Log::info('[أمان] تعديل حساب المدير', ['admin' => $admin->id, 'changed' => $changed, 'ip' => $request->ip()]);
 
         return response()->json(['admin' => $admin->toPublic(), 'message' => in_array('password', $changed, true)

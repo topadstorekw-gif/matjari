@@ -159,7 +159,7 @@ class CouponsTest extends TestCase
         return $over + [
             'token' => 'tok-'.bin2hex(random_bytes(8)), 'items' => [['id' => "db-{$pid}", 'qty' => $qty, 'price' => $price]],
             'country' => 'KW', 'delivery' => 'standard', 'payment' => 'cod', 'expected_total' => $expected,
-            'name' => 'سالم علي', 'phone' => '+96551234567', 'email' => 'buyer@x.com', 'governorate' => 'العاصمة', 'area' => 'الشامية',
+            'name' => 'سالم علي', 'phone' => '+9655'.random_int(1000000, 9999999), 'email' => 'buyer@x.com', 'governorate' => 'العاصمة', 'area' => 'الشامية',
             'block' => '1', 'street' => '2', 'house' => '3',
         ];
     }

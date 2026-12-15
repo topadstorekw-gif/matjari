@@ -91,7 +91,7 @@ class OrderTrackController extends Controller
         $orders = $this->ordersFor($contact);
         if ($orders->isNotEmpty()) {
             $code = (string) random_int(100000, 999999);
-            Cache::put($this->codeKey($contact), ['ids' => $orders->pluck('id')->all(), 'hash' => Hash::make($code), 'tries' => 0], now()->addMinutes(10));
+            Cache::put($this->codeKey($contact), ['ids' => $orders->pluck('id')->all(), 'hash' => Hash::make($code), 'tries' => 0, 'exp' => now()->addMinutes(10)->timestamp], now()->addMinutes(10));
             $store = $this->settings->get('store')['name_ar'] ?? 'متجري';
             if ($phone) {
                 // الرمز يذهب لرقم الجوال المحفوظ في الطلب نفسه
@@ -128,24 +128,21 @@ class OrderTrackController extends Controller
             'code' => ['required', 'string', 'max:10'],
         ], ['code.*' => 'اكتب الرمز المكوّن من 6 أرقام.']);
         $contact = $this->contact($d['contact']);
-        $key = $contact ? $this->codeKey($contact) : null;
-        $row = $key ? Cache::get($key) : null;
-        if (! $row) {
+        $code = preg_replace('/\D/', '', strtr($d['code'], ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
+        // بقفل: 5 محاولات فعلاً حتى مع الطلبات المتزامنة
+        [$st, $row, $left] = $contact ? \App\Services\CachedCode::check($this->codeKey($contact), $code) : ['missing', null, 0];
+        if ($st === 'missing') {
             return $this->fail('الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.', 422);
         }
-        $code = preg_replace('/\D/', '', strtr($d['code'], ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
-        if (! Hash::check($code, $row['hash'])) {
-            $row['tries']++;
-            if ($row['tries'] >= 5) {
-                Cache::forget($key);
-
-                return $this->fail('محاولات خاطئة كثيرة. اطلب رمزاً جديداً.', 422);
-            }
-            Cache::put($key, $row, now()->addMinutes(10));
-
-            return $this->fail('الرمز غير صحيح. تبقّى '.(5 - $row['tries']).' محاولات.', 422);
+        if ($st === 'busy') {
+            return $this->fail('حاول مرة أخرى بعد لحظات.', 429);
         }
-        Cache::forget($key);
+        if ($st === 'locked') {
+            return $this->fail('محاولات خاطئة كثيرة. اطلب رمزاً جديداً.', 422);
+        }
+        if ($st === 'wrong') {
+            return $this->fail('الرمز غير صحيح. تبقّى '.$left.' محاولات.', 422);
+        }
         OrderAccess::grant($row['ids']);
         $orders = DB::table('orders')->whereIn('id', $row['ids'])->orderByDesc('id')->get();
         Activity::log('order_track', 'تتبع الطلبات بـ'.($contact['type'] === 'phone' ? 'الجوال' : 'البريد'), null, null, ['via' => $contact['type'], 'count' => $orders->count()], $orders->first()?->customer_id);

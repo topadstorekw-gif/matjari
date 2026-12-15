@@ -106,8 +106,8 @@ class StoreDealsController extends Controller
             '<script type="application/ld+json">'.$json($list).'</script>',
         ]);
         $html = preg_replace('#<title>.*?</title>#s', '', $html, 1);
-        $html = preg_replace('#<meta charset="UTF-8">#', "<meta charset=\"UTF-8\">\n".$head, $html, 1);
-        $html = preg_replace('#<script src="js/#', '<script>window.__CATEGORY__='.$json($d).";</script>\n<script src=\"js/", $html, 1);
+        $html = preg_replace_callback('#<meta charset="UTF-8">#', fn () => "<meta charset=\"UTF-8\">\n".$head, $html, 1);
+        $html = preg_replace_callback('#<script src="js/#', fn () => '<script>window.__CATEGORY__='.$json($d).";</script>\n<script src=\"js/", $html, 1);
 
         return response($html)->header('Content-Type', 'text/html; charset=UTF-8');
     }

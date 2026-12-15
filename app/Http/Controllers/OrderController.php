@@ -112,9 +112,19 @@ class OrderController extends Controller
         $deviceId = $source !== 'web' && ! empty($d['device_token']) && \App\Support\Has::table('app_devices')
             ? DB::table('app_devices')->where('token', $d['device_token'])->value('id') : null;
         $origin = \App\Services\OrderOrigin::capture($request, $source, $deviceId);   // IP والجهاز ومن أين جاء العميل (للمدير فقط)
+        // حماية من الطلبات الوهمية (الدفع عند الاستلام يحجز المخزون): بدون حساب، الرقم أو الجهاز الواحد
+        // لا يتجاوز 3 طلبات لم تتأكد بعد خلال 24 ساعة (و10 لنفس الـ IP لأن شبكات الجوال تشترك بعنوان واحد)
+        if (! $customer && ($why = $this->tooManyOpen($d['phone'], $deviceId, $origin['client_ip'] ?? null))) {
+            return $this->fail('too_many_orders', $why, [], 429);
+        }
         $minOrder = $this->settings->minOrder($country);
         $cod = ($this->settings->get('payments')['cod'] ?? []) + Settings::DEFAULTS['payments']['cod'];
 
+        // READ COMMITTED لهذه المعاملة فقط: بعد قفل الكوبون نقرأ آخر الطلبات المحفوظة فعلاً،
+        // فلا يمر طلبان متزامنان بكوبون «مرة لكل عميل» أو «أول طلب»
+        if (DB::transactionLevel() === 0 && in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        }
         try {
             $result = DB::transaction(function () use ($lines, $d, $country, $kw, $shipping, $customer, $cod, $pickup, $source, $deviceId, $minOrder, $origin) {
                 $issues = [];
@@ -197,8 +207,12 @@ class OrderController extends Controller
                         return ['fail' => ['coupon', 'كود الخصم «'.$d['coupon'].'»: '.$r['error']]];
                     }
                 } elseif ($best = \App\Services\Coupons::bestAuto($cart, $country, $who)) {
+                    // نعيد الحساب بعد القفل (حد الاستخدام ومرة لكل عميل بآخر البيانات)
                     $coupon = DB::table('coupons')->where('id', $best['coupon']->id)->lockForUpdate()->first();
-                    $r = $best['result'];
+                    $r = $coupon ? \App\Services\Coupons::evaluate($coupon, $cart, $country, $who) : ['ok' => false];
+                    if (! $r['ok']) {
+                        $coupon = null;
+                    }
                 }
                 if ($coupon) {
                     $discount = min($r['discount'], $subtotal);
@@ -458,6 +472,28 @@ class OrderController extends Controller
         };
 
         return ['date_from' => $add($min * $mult), 'date_to' => $add($max * $mult)];
+    }
+
+    public const OPEN_LIMIT = 3;
+
+    public const OPEN_LIMIT_IP = 10;
+
+    /** سبب الرفض إن كان للضيف طلبات كثيرة لم تتأكد بعد (new / on_hold) خلال آخر 24 ساعة، وإلا null */
+    private function tooManyOpen(string $phone, ?int $deviceId, ?string $ip): ?string
+    {
+        $open = fn () => DB::table('orders')->whereNull('customer_id')->whereIn('status', ['new', 'on_hold'])->where('created_at', '>=', now()->subDay());
+        $msg = 'عندك '.self::OPEN_LIMIT.' طلبات للحين ما تأكدت. انتظر تأكيدها أو تواصل معنا، أو سجّل دخولك ثم أكمل الطلب.';
+        if ($open()->where('customer_phone', $phone)->count() >= self::OPEN_LIMIT) {
+            return $msg;
+        }
+        if ($deviceId && \App\Support\Has::column('orders', 'app_device_id') && $open()->where('app_device_id', $deviceId)->count() >= self::OPEN_LIMIT) {
+            return $msg;
+        }
+        if ($ip && $ip !== '0.0.0.0' && \App\Support\Has::column('orders', 'client_ip') && $open()->where('client_ip', $ip)->count() >= self::OPEN_LIMIT_IP) {
+            return 'طلبات كثيرة من نفس الشبكة لم تتأكد بعد. حاول لاحقاً أو تواصل معنا، أو سجّل دخولك ثم أكمل الطلب.';
+        }
+
+        return null;
     }
 
     private function fail(string $code, string $message, array $issues = [], int $status = 422): JsonResponse

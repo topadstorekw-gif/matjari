@@ -190,6 +190,9 @@ class Backup
         if (empty($s['app_key'])) {
             throw new RuntimeException('كلمة مرور النسخة غير صحيحة.');
         }
+        if (! self::validKey((string) $s['app_key'])) {
+            throw new RuntimeException('مفتاح التشفير في النسخة غير صالح.');
+        }
 
         return $s['app_key'];
     }
@@ -250,7 +253,8 @@ class Backup
         $files = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $entry = $zip->getNameIndex($i);
-            if (! str_starts_with($entry, 'uploads/') || str_ends_with($entry, '/') || str_contains($entry, '..') || str_contains($entry, "\0")) {
+            // الصور فقط داخل uploads/ (لا ملفات php أو .htaccess أو غيرها من نسخة غير موثوقة)
+            if (! preg_match('#^uploads/[\p{L}\p{N}/_. -]+\.(webp|png|jpe?g|gif|avif|ico)$#iu', $entry) || str_contains($entry, '..') || str_contains($entry, '/.')) {
                 continue;
             }
             $target = public_path($entry);
@@ -282,12 +286,21 @@ class Backup
         return ['statements' => $count, 'files' => $files, 'info' => $info];
     }
 
+    /** مفتاح Laravel صحيح فقط (base64: + 32 بايت) — لا أسطر جديدة ولا رموز تُحقن في .env */
+    public static function validKey(string $key): bool
+    {
+        return (bool) preg_match('#^base64:[A-Za-z0-9+/]{43}=$#', $key);
+    }
+
     /** يكتب APP_KEY في ملف .env */
     public static function writeAppKey(string $key): void
     {
+        if (! self::validKey($key)) {
+            throw new RuntimeException('مفتاح التشفير غير صالح.');
+        }
         $env = base_path('.env');
         $c = (string) file_get_contents($env);
-        $c = preg_match('/^APP_KEY=.*$/m', $c) ? preg_replace('/^APP_KEY=.*$/m', 'APP_KEY='.$key, $c) : "APP_KEY={$key}\n".$c;
+        $c = preg_match('/^APP_KEY=.*$/m', $c) ? preg_replace_callback('/^APP_KEY=.*$/m', fn () => 'APP_KEY='.$key, $c, 1) : "APP_KEY={$key}\n".$c;
         file_put_contents($env, $c);
     }
 }

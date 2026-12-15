@@ -249,9 +249,9 @@ class StoreProductController extends Controller
     {
         $html = preg_replace('#<title>.*?</title>#s', '', $html, 1);
         $html = str_contains($html, '<meta charset="UTF-8">')
-            ? preg_replace('#<meta charset="UTF-8">#', "<meta charset=\"UTF-8\">\n".$head, $html, 1)
-            : preg_replace('#<head>#', "<head>\n".$head, $html, 1);
+            ? preg_replace_callback('#<meta charset="UTF-8">#', fn () => "<meta charset=\"UTF-8\">\n".$head, $html, 1)
+            : preg_replace_callback('#<head>#', fn () => "<head>\n".$head, $html, 1);
 
-        return preg_replace('#<script src="js/#', $data."\n<script src=\"js/", $html, 1);
+        return preg_replace_callback('#<script src="js/#', fn () => $data."\n<script src=\"js/", $html, 1);
     }
 }

@@ -254,7 +254,7 @@ class CustomerAuthController extends Controller
         $c = Customer::where('phone_country', $country)->where('phone', $phone)->first();
         if ($c && $c->status === 'active') {
             $code = (string) random_int(100000, 999999);
-            Cache::put($this->otpKey($country, $phone), ['id' => $c->id, 'hash' => Hash::make($code), 'tries' => 0], now()->addMinutes(10));
+            Cache::put($this->otpKey($country, $phone), ['id' => $c->id, 'hash' => Hash::make($code), 'tries' => 0, 'exp' => now()->addMinutes(10)->timestamp], now()->addMinutes(10));
             $dial = (string) DB::table('countries')->where('code', $country)->value('dial_code');
             $store = $this->store()['name'];
             $err = $wa->send('+'.$dial.$phone, 'otp', ['code' => $code, 'store' => $store, 'name' => $this->firstName($c)], [$code]);
@@ -278,24 +278,21 @@ class CustomerAuthController extends Controller
         if (strlen($code) !== 6) {
             throw ValidationException::withMessages(['code' => 'اكتب الرمز المكوّن من 6 أرقام.']);
         }
-        $k = $this->otpKey($country, $phone);
-        $r = Cache::get($k);
-        if (! $r) {
+        [$st, $r, $left] = \App\Services\CachedCode::check($this->otpKey($country, $phone), $code);   // بقفل: 5 محاولات فعلاً حتى مع الطلبات المتزامنة
+        if ($st === 'missing') {
             return $this->fail('انتهت صلاحية الرمز أو لم يُطلب. اطلب رمزاً جديداً.', 410);
         }
-        if (! Hash::check($code, $r['hash'])) {
-            $r['tries']++;
-            if ($r['tries'] >= 5) {
-                Cache::forget($k);
-                Activity::log('login_failed', 'رمز واتساب خاطئ 5 مرات', null, null, ['reason' => 'otp_locked'], $r['id']);
-
-                return $this->fail('أخطأت في الرمز 5 مرات. اطلب رمزاً جديداً.', 429);
-            }
-            Cache::put($k, $r, now()->addMinutes(10));
-
-            throw ValidationException::withMessages(['code' => 'الرمز غير صحيح. تبقّى '.(5 - $r['tries']).' محاولات.']);
+        if ($st === 'busy') {
+            return $this->fail('حاول مرة أخرى بعد لحظات.', 429);
         }
-        Cache::forget($k);
+        if ($st === 'locked') {
+            Activity::log('login_failed', 'رمز واتساب خاطئ 5 مرات', null, null, ['reason' => 'otp_locked'], $r['id']);
+
+            return $this->fail('أخطأت في الرمز 5 مرات. اطلب رمزاً جديداً.', 429);
+        }
+        if ($st === 'wrong') {
+            throw ValidationException::withMessages(['code' => 'الرمز غير صحيح. تبقّى '.$left.' محاولات.']);
+        }
         $c = Customer::find($r['id']);
         if (! $c || $c->status !== 'active') {
             return $this->fail('تعذّر استعادة هذا الحساب. تواصل مع المتجر.', 403);
@@ -334,10 +331,12 @@ class CustomerAuthController extends Controller
         if (! $request->hasValidSignature()) {
             return redirect('/account?verify=expired&email='.rawurlencode($c->email));
         }
-        if (! $c->isVerified()) {
-            $c->forceFill(['email_verified_at' => now()])->save();
-            $this->sendWelcome($c);
+        if ($c->isVerified()) {
+            // الرابط يدخّل أول مرة فقط؛ بعدها يفتح صفحة الحساب بدون دخول (لا يصير رابط دخول دائم)
+            return redirect('/account?verified=1');
         }
+        $c->forceFill(['email_verified_at' => now()])->save();
+        $this->sendWelcome($c);
         if ($c->status === 'active') {
             $this->loginNow($request, $c, false);
         }

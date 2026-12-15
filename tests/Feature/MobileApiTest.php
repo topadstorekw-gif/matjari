@@ -101,8 +101,13 @@ class MobileApiTest extends TestCase
         for ($i = 1; $i <= 4; $i++) {
             $this->postJson('/api/mobile/auth/login', ['login' => 'o@x.com', 'password' => 'bad'])->assertStatus(401);
         }
-        $this->postJson('/api/mobile/auth/login', ['login' => 'o@x.com', 'password' => 'bad'])->assertStatus(423);
-        $this->postJson('/api/mobile/auth/login', ['login' => 'o@x.com', 'password' => 'x12345678'])->assertStatus(423);
+        $this->postJson('/api/mobile/auth/login', ['login' => 'o@x.com', 'password' => 'bad'])->assertStatus(429);
+        $this->postJson('/api/mobile/auth/login', ['login' => 'o@x.com', 'password' => 'x12345678'])->assertStatus(429);
+        // القفل على IP المحاول فقط: صاحب الحساب من جهاز آخر يدخل عادي
+        $this->withServerVariables(['REMOTE_ADDR' => '10.9.9.9'])->postJson('/api/mobile/auth/login', ['login' => 'o@x.com', 'password' => 'x12345678'])->assertOk();
+        // نفس الرسالة لحساب غير موجود (لا تكشف وجود الحساب)
+        $this->withServerVariables(['REMOTE_ADDR' => '10.9.9.8'])->postJson('/api/mobile/auth/login', ['login' => 'nobody@x.com', 'password' => 'bad'])
+            ->assertStatus(401)->assertJsonPath('error.message', 'البيانات غير صحيحة. المحاولات المتبقية: 4');
     }
 
     public function test_secret_gate_is_required_when_enabled(): void

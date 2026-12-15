@@ -29,7 +29,7 @@ class ClientIp
         if ($cached) {
             return $cached;
         }
-        $remote = (string) $request->server('REMOTE_ADDR', '');
+        $remote = self::remote($request);
         $ip = $remote;
 
         if ($remote !== '' && IpUtils::checkIp($remote, self::CLOUDFLARE)) {
@@ -59,10 +59,16 @@ class ClientIp
     /** دولة الزائر من Cloudflare (CF-IPCountry) — فقط إذا كان الاتصال فعلاً من شبكة Cloudflare */
     public static function country(Request $request): ?string
     {
-        $remote = (string) $request->server('REMOTE_ADDR', '');
+        $remote = self::remote($request);
         $c = strtoupper(trim((string) $request->header('CF-IPCountry')));
 
         return $remote !== '' && IpUtils::checkIp($remote, self::CLOUDFLARE) && preg_match('/^[A-Z]{2}$/', $c) && ! in_array($c, ['XX', 'T1'], true) ? $c : null;
+    }
+
+    /** عنوان الاتصال المباشر (قبل أن يستبدله RealIp بعنوان الزائر) */
+    private static function remote(Request $request): string
+    {
+        return (string) ($request->attributes->get('_remote_addr') ?? $request->server('REMOTE_ADDR', ''));
     }
 
     private static function trustedProxies(): array

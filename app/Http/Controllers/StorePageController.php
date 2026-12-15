@@ -26,10 +26,10 @@ class StorePageController extends Controller
             '{whatsapp}' => $wa ? '<a href="'.e($wa).'">واتساب</a>' : '—',
         ]);
         if (str_contains($html, '[shipping_table]')) {
-            $html = preg_replace('#(<p>\s*)?\[shipping_table\](\s*</p>)?#', $this->shippingTable(), $html);
+            $html = preg_replace_callback('#(<p>\s*)?\[shipping_table\](\s*</p>)?#', fn () => $this->shippingTable(), $html);
         }
         if (str_contains($html, '[contact_buttons]')) {
-            $html = preg_replace('#(<p>\s*)?\[contact_buttons\](\s*</p>)?#', $this->contactButtons($store, $wa), $html);
+            $html = preg_replace_callback('#(<p>\s*)?\[contact_buttons\](\s*</p>)?#', fn () => $this->contactButtons($store, $wa), $html);
         }
 
         return $html;
@@ -89,7 +89,7 @@ class StorePageController extends Controller
         $storeName = $this->settings->get('store')['name_ar'] ?: 'متجري';
         $p = DB::table('pages')->where('slug', $slug)->where('is_active', true)->first();
         if (! $p) {
-            $html = preg_replace('#<title>.*?</title>#s', '<title>الصفحة غير موجودة | '.e($storeName).'</title>', $html, 1);
+            $html = preg_replace_callback('#<title>.*?</title>#s', fn () => '<title>الصفحة غير موجودة | '.e($storeName).'</title>', $html, 1);
             $html = str_replace('<meta charset="UTF-8">', "<meta charset=\"UTF-8\">\n<base href=\"/\"><meta name=\"robots\" content=\"noindex\">", $html);
             $html = str_replace('<!--PAGE_TITLE-->', 'الصفحة غير موجودة', $html);
             $html = str_replace('<!--PAGE_BODY-->', '<p>ربما تغيّر رابطها أو أصبحت مخفية. <a href="/">العودة للصفحة الرئيسية</a></p>', $html);

@@ -75,6 +75,7 @@ class CustomerAccountController extends Controller
         $c->forceFill(['password' => $data['password']])->save();
         // تسجيل الخروج من الأجهزة الأخرى
         Auth::guard('customer')->logoutOtherDevices($data['password']);
+        \App\Http\Middleware\SessionFresh::refresh($request, 'customer');   // هذا الجهاز يبقى داخلاً، والباقي يخرج
         \App\Services\Activity::log('password_change');
 
         return response()->json(['message' => 'تم تغيير كلمة المرور.']);

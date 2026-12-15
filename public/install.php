@@ -120,7 +120,10 @@ if (! $installed && $allOk && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $secrets = json_decode((string) $zip->getFromName('secrets.json'), true);
                 $backupKey = $secrets['app_key'] ?? null;
-                if (! $backupKey) {
+                if ($backupKey && ! preg_match('#^base64:[A-Za-z0-9+/]{43}=$#', (string) $backupKey)) {
+                    $backupKey = null;   // مفتاح غير صالح: لا يُكتب في .env
+                    $errors[] = 'مفتاح التشفير في النسخة غير صالح.';
+                } elseif (! $backupKey) {
                     $errors[] = ! empty($info['encrypted']) ? 'كلمة مرور النسخة غير صحيحة.' : 'ملف النسخة تالف.';
                 }
             }
