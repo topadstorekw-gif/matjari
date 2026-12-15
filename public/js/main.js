@@ -159,8 +159,15 @@ document.getElementById('year') && (document.getElementById('year').textContent 
     $('ftCopy').innerHTML = f.copyright ? esc(f.copyright) : `© ${new Date().getFullYear()} ${esc(st.name)}. جميع الحقوق محفوظة.`;
     $('ftPay').innerHTML = f.payments.map(p => PAY[p] || '').join('');
     $('ftPay').hidden = !f.payments.length;
-    // أكورديون الفوتر على الجوال
-    $('ftCols').querySelectorAll('.footer-col h3').forEach(h => h.addEventListener('click', () => { if (innerWidth <= 768) h.parentElement.classList.toggle('open'); }));
+    // الفوتر على الجوال: أكورديون، وفي شكل التبويبات (fs-black) عمود واحد مفتوح دائماً
+    const cols = [...$('ftCols').querySelectorAll('.footer-col')];
+    const tabs = $('siteFooter').classList.contains('fs-black');
+    if (tabs && cols[0]) cols[0].classList.add('open');
+    cols.forEach(c => c.querySelector('h3').addEventListener('click', () => {
+      if (innerWidth > 768) return;
+      if (tabs) cols.forEach(x => x.classList.toggle('open', x === c));
+      else c.classList.toggle('open');
+    }));
   }
 
   if (typeof Api === 'undefined') return;

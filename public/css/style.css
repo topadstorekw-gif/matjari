@@ -2628,13 +2628,16 @@ body.site-closed { overflow: hidden; }
 .site-footer [hidden] { display: none !important; }
 
 /* ===== أشكال الفوتر (لوحة التحكم ← الصفحات والفوتر؛ الكلاس fs-<style> يضيفه الخادم على footer.site-footer) ===== */
-/* لا أكورديون في الأشكال التي تعرض الروابط كأزرار/سطور */
+/* على الجوال لكل شكل طريقة عرض مختلفة (القسم «طرق العرض على الجوال» آخر الأشكال):
+ * classic أكورديون، light شبكة عمودين، black تبويبات، split قائمة منسدلة بإطار، card أزرار، gradient بطاقات بالسحب،
+ * wave مربعات، orange قائمة بأسهم، minimal سطور، boxed صناديق 2×2، center أزرار في الوسط.
+ * الأشكال المفتوحة (بدون أكورديون): */
 @media (max-width: 768px) {
-  :is(.fs-minimal, .fs-center) .footer-col ul { max-height: none; overflow: visible; padding: 0; }
-  :is(.fs-minimal, .fs-center) .footer-col .chev { display: none; }
-  :is(.fs-minimal, .fs-center) .footer-col h3 { cursor: default; padding: 0; }
-  :is(.fs-minimal, .fs-center) .footer-col { border-bottom: 0; }
-  :is(.fs-minimal, .fs-center) .footer-col a { padding: 0; }
+  :is(.fs-light, .fs-card, .fs-gradient, .fs-wave, .fs-orange, .fs-minimal, .fs-boxed, .fs-center) .footer-col ul { max-height: none; overflow: visible; padding: 0; }
+  :is(.fs-light, .fs-card, .fs-gradient, .fs-wave, .fs-orange, .fs-minimal, .fs-boxed, .fs-center) .footer-col .chev { display: none; }
+  :is(.fs-light, .fs-card, .fs-gradient, .fs-wave, .fs-orange, .fs-minimal, .fs-boxed, .fs-center) .footer-col h3 { cursor: default; padding: 0; }
+  :is(.fs-light, .fs-card, .fs-gradient, .fs-wave, .fs-orange, .fs-minimal, .fs-boxed, .fs-center) .footer-col { border-bottom: 0; }
+  :is(.fs-light, .fs-card, .fs-gradient, .fs-wave, .fs-orange, .fs-minimal, .fs-boxed, .fs-center) .footer-col a { padding: 0; }
 }
 
 /* 1) فاتح بسيط */
@@ -2655,7 +2658,7 @@ body.site-closed { overflow: hidden; }
 .fs-black .footer-col h3 { color: #febd69; }
 .fs-black .footer-col a, .fs-black .legal a { color: #bdbdbd; }
 .fs-black .footer-col a:hover, .fs-black .legal a:hover { color: #febd69; text-decoration: none; }
-.fs-black .footer-mid { border-top: 1px solid #262626; }
+.fs-black .footer-mid { border-top: 1px solid rgba(255,255,255,.12); }
 .fs-black .logo-text, .fs-black .ft-contact a { color: #febd69; }
 .fs-black .ft-about, .fs-black .ft-contact { color: #a8a8a8; }
 .fs-black .footer-bottom { background: #000; border-top: 1px solid #febd69; }
@@ -2666,7 +2669,7 @@ body.site-closed { overflow: hidden; }
   .fs-black .footer-col h3 { display: block; }
   .fs-black .footer-col h3::after { content: ""; display: block; width: 32px; height: 2px; margin-top: 8px; background: #febd69; }
 }
-@media (max-width: 768px) { .fs-black .footer-col { border-bottom-color: #262626; } }
+@media (max-width: 768px) { .fs-black .footer-col { border-bottom-color: rgba(255,255,255,.12); } }
 
 /* 3) الشعار جانبي والأعمدة بجانبه */
 .fs-split { background: #0f2a3f; }
@@ -2779,12 +2782,7 @@ body.site-closed { overflow: hidden; }
 .fs-boxed .social a { border-radius: 10px; border-color: #2a3644; background: #1c2530; }
 .fs-boxed .social a:hover { border-color: #febd69; color: #febd69; }
 @media (max-width: 1024px) { .fs-boxed .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 700px; } }
-@media (max-width: 768px) {
-  .fs-boxed .footer-links { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 12px; }
-  .fs-boxed .footer-col { padding: 0; border-radius: 12px; border-bottom: 1px solid #2a3644; }
-  .fs-boxed .footer-col h3 { padding: 14px 16px; margin: 0; border-bottom: 0; }
-  .fs-boxed .footer-col ul { padding: 0 16px; }
-}
+
 
 /* 10) شعار كبير في الوسط والروابط أزرار */
 .fs-center { display: flex; flex-direction: column; background: #0f3d3e; }
@@ -2806,6 +2804,87 @@ body.site-closed { overflow: hidden; }
 .fs-center .social a:hover { background: #5eead4; color: #0f3d3e; }
 .fs-center .copy { color: #8cc5bd; }
 @media (max-width: 768px) { .fs-center .footer-col a { padding: 6px 12px; } }
+
+/* ===== طرق العرض على الجوال (كل شكل ترتيب مختلف، وليس الألوان فقط) ===== */
+@media (max-width: 768px) {
+  /* 1) فاتح: شبكة عمودين مفتوحة + الشعار والنص لليمين */
+  .fs-light .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; padding: 24px 18px; }
+  .fs-light .footer-col h3 { display: block; width: fit-content; font-size: 15px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #ff9900; }
+  .fs-light .footer-col li { margin-bottom: 2px; }
+  .fs-light .footer-col a { display: block; padding: 5px 0; font-size: 14px; }
+  .fs-light .footer-mid { align-items: flex-start; text-align: start; padding: 20px 18px; }
+  .fs-light .footer-bottom { align-items: flex-start; padding-inline: 18px; }
+  .fs-light .legal, .fs-light .pay-badges { justify-content: flex-start; }
+
+  /* 2) أسود: تبويبات — عنوان كل عمود زر، وروابطه تظهر تحته (main.js يفتح عموداً واحداً) */
+  .fs-black .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 18px 14px 6px; }
+  .fs-black .footer-col { display: contents; }
+  .fs-black .footer-col h3 { order: 0; margin: 0; padding: 8px 16px; border: 1px solid #333; border-radius: 999px; font-size: 14px; color: #d0d0d0; }
+  .fs-black .footer-col.open h3 { background: #febd69; border-color: #febd69; color: #000; }
+  .fs-black .footer-col .chev { display: none; }
+  .fs-black .footer-col ul { order: 1; flex: 0 0 100%; display: none; max-height: none; overflow: visible; padding: 8px 6px 4px; }
+  .fs-black .footer-col.open ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .fs-black .footer-col a { padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+
+  /* 3) الشعار جانبي: الشعار أولاً + قائمة منسدلة داخل إطار لكل عمود */
+  .fs-split { display: flex; flex-direction: column; }
+  .fs-split .footer-mid { order: -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: start; gap: 6px 14px; border-top: 0; border-bottom: 1px solid #1f4561; padding: 20px 16px; }
+  .fs-split .footer-mid .ft-about { flex-basis: 100%; }
+  .fs-split .footer-links { gap: 10px; padding: 16px 14px; }
+  .fs-split .footer-col { border: 1px solid #2b5677; border-radius: 12px; background: #12324b; overflow: hidden; }
+  .fs-split .footer-col.open { border-color: #7cc7ff; }
+  .fs-split .footer-col h3 { padding: 14px 16px; font-size: 15px; align-items: center; }
+  .fs-split .footer-col .chev { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #1f4561; font-size: 12px; }
+  .fs-split .footer-col ul { padding: 0 16px; }
+  .fs-split .footer-col li + li a { border-top: 1px solid #1f4561; }
+  .fs-split .footer-col a { padding: 11px 0; }
+
+  /* 4) بطاقة: الروابط أزرار صغيرة (chips) */
+  .fs-card .footer-links { gap: 18px; padding: 20px 14px 10px; }
+  .fs-card .footer-col h3 { font-size: 14px; color: #565959; margin-bottom: 8px; }
+  .fs-card .footer-col ul { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fs-card .footer-col li { margin: 0; }
+  .fs-card .footer-col a { display: inline-flex; padding: 8px 14px; border: 1px solid #e3e6e6; border-radius: 999px; background: #f3f4f6; color: #0f1111; font-size: 13px; }
+
+  /* 5) متدرّج: بطاقات تُسحب أفقياً */
+  .fs-gradient .footer-links { display: flex; gap: 12px; padding: 20px 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+  .fs-gradient .footer-links::-webkit-scrollbar { display: none; }
+  .fs-gradient .footer-col { flex: 0 0 74%; scroll-snap-align: start; padding: 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; background: rgba(255,255,255,.1); }
+  .fs-gradient .footer-col:only-child { flex-basis: 100%; }
+  .fs-gradient .footer-col h3 { font-size: 15px; margin-bottom: 8px; }
+  .fs-gradient .footer-col a { display: block; padding: 7px 0; }
+  .fs-gradient .social a { width: 44px; height: 44px; }
+
+  /* 6) موجة: كل رابط مربع */
+  .fs-wave .footer-links { gap: 16px; padding: 14px 14px 8px; }
+  .fs-wave .footer-col h3 { font-size: 13px; color: #0b5cad; margin-bottom: 8px; }
+  .fs-wave .footer-col ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .fs-wave .footer-col li { margin: 0; }
+  .fs-wave .footer-col a { height: 100%; min-height: 62px; display: grid; place-items: center; padding: 8px 6px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(15,17,17,.06); color: #0f1111; font-size: 12.5px; font-weight: 600; line-height: 1.35; text-align: center; }
+  .fs-wave .social a { border-radius: 12px; }
+
+  /* 7) برتقالي: قائمة بسهم لكل رابط (مثل الإعدادات) */
+  .fs-orange .footer-links { gap: 14px; padding: 16px 14px; }
+  .fs-orange .footer-col h3 { margin: 0 4px 6px; font-size: 13px; }
+  .fs-orange .footer-col ul { overflow: hidden; border-radius: 14px; background: rgba(255,255,255,.5); }
+  .fs-orange .footer-col li { margin: 0; }
+  .fs-orange .footer-col li + li { border-top: 1px solid rgba(0,0,0,.08); }
+  .fs-orange .footer-col a { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; font-size: 14px; }
+  .fs-orange .footer-col a::after { content: "‹"; font-size: 20px; line-height: 1; opacity: .55; }
+  .fs-orange .social { width: 100%; max-width: 360px; justify-content: space-between; }
+
+  /* 9) صناديق: مربعات 2×2 مفتوحة */
+  .fs-boxed .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 12px; }
+  .fs-boxed .footer-links > .footer-col:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .fs-boxed .footer-col { padding: 14px; border-radius: 12px; border: 1px solid #2a3644; }
+  .fs-boxed .footer-col h3 { padding: 0 0 8px; margin: 0 0 6px; font-size: 14px; border-bottom: 1px solid #2a3644; }
+  .fs-boxed .footer-col a { display: block; padding: 5px 0; font-size: 13.5px; }
+}
+@media (max-width: 360px) {
+  .fs-light .footer-links { gap: 18px 10px; padding-inline: 14px; }
+  .fs-wave .footer-col ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fs-boxed .footer-col { padding: 12px 10px; }
+}
 .pb-cod { gap: 6px; padding: 0 12px; color: #0f1111; font-size: 13px; font-weight: 700; }
 .pb-cod svg { width: 20px; height: 20px; fill: none; stroke: #067d62; stroke-width: 1.8; }
 

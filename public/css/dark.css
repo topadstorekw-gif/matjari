@@ -531,11 +531,7 @@ html, body { background: #181c21 !important }
 .fs-light .social a:hover { color: #f0934c }
 .fs-light .copy { color: #b9bfc6 }
 .fs-light .pb { box-shadow: 0 0 0 1px #333c47 }
-.fs-black .footer-mid { border-top: 1px solid #cdd1d6 }
 .fs-black .copy { color: #adb3bc }
-@media (max-width: 768px) {
-.fs-black .footer-col { border-bottom-color: #cdd1d6 }
-}
 .fs-card { color: #e9ebed }
 .fs-card .footer-links, .fs-card .footer-mid, .fs-card .footer-bottom { background: #181c21 }
 .fs-card .footer-bottom { background: #161a1f }
@@ -578,6 +574,12 @@ html, body { background: #181c21 !important }
 .fs-minimal .social a:hover { background: #e3e6e8; color: #0f1111 }
 .fs-minimal .copy { color: #b9bfc6 }
 .fs-minimal .pb { box-shadow: 0 0 0 1px #333c47 }
+@media (max-width: 768px) {
+.fs-card .footer-col h3 { color: #c6cad0 }
+.fs-card .footer-col a { border: 1px solid #2d353f; background: #16191e; color: #e9ebed }
+.fs-wave .footer-col h3 { color: #4c9ef0 }
+.fs-wave .footer-col a { background: #181c21; color: #e9ebed }
+}
 .pb-cod { color: #e9ebed }
 .pb-cod svg { stroke: #4cf0cb }
 .pg-body { color: #839ab9 }
