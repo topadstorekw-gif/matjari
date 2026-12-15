@@ -13,7 +13,7 @@
         "الزر للمالك فقط، ويطبَّق على دخول اللوحة وتطبيق إدارة المتجر."
       ],
       "migration": false,
-      "commit": ""
+      "commit": "b098912"
     },
     {
       "id": "store-2026-12-15-nbar-center-flicker",
