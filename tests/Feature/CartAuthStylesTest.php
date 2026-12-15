@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Admin;
+use App\Services\Site;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** أشكال نافذة الدخول، صفحة السلة، إتمام الطلب، السلة الجانبية (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى): الخادم يضيف au- ct- ck- mc- */
+class CartAuthStylesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_auth_cart_checkout_minicart_styles(): void
+    {
+        $this->actingAs(Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        foreach ([Site::AUTH_STYLES, Site::CART_STYLES, Site::CHECKOUT_STYLES, Site::MINICART_STYLES] as $list) {
+            $this->assertCount(7, $list);
+            $this->assertSame('classic', $list[0]);
+        }
+        $this->getJson('/api/admin/appearance')->assertOk()
+            ->assertJsonPath('appearance.auth_style', 'classic')->assertJsonPath('appearance.cart_style', 'classic')
+            ->assertJsonPath('appearance.checkout_style', 'classic')->assertJsonPath('appearance.minicart_style', 'classic');
+        $cart = $this->get('/cart')->getContent();
+        $this->assertStringContainsString('<div class="auth-overlay" id="authOverlay"', $cart);
+        $this->assertStringContainsString('<main class="cart-page">', $cart);
+        $this->assertStringContainsString('<body>', $cart);
+
+        foreach (['auth_style' => 'شكل نافذة الدخول غير معروف.', 'cart_style' => 'شكل صفحة السلة غير معروف.', 'checkout_style' => 'شكل صفحة إتمام الطلب غير معروف.', 'minicart_style' => 'شكل السلة الجانبية غير معروف.'] as $k => $msg) {
+            $this->putJson('/api/admin/appearance', [$k => 'bad'])->assertStatus(422)->assertJsonPath("error.fields.$k.0", $msg);
+        }
+        $this->putJson('/api/admin/appearance', ['drawer_style' => 'tiles'])->assertOk();
+        $this->putJson('/api/admin/appearance', ['auth_style' => 'banner'])->assertOk()->assertJsonPath('message', 'تم حفظ الشكل.')
+            ->assertJsonPath('appearance.auth_style', 'banner')->assertJsonPath('appearance.drawer_style', 'tiles');
+        $this->putJson('/api/admin/appearance', ['cart_style' => 'receipt', 'checkout_style' => 'split', 'minicart_style' => 'float'])->assertOk()
+            ->assertJsonPath('appearance.auth_style', 'banner');
+
+        $cart = $this->get('/cart')->getContent();
+        $this->assertStringContainsString('<div class="auth-overlay au-banner" id="authOverlay"', $cart);
+        $this->assertStringContainsString('<main class="cart-page ct-receipt">', $cart);
+        $this->assertStringContainsString('<body class="mc-float">', $cart);
+        $co = $this->get('/checkout')->getContent();
+        $this->assertStringContainsString('<main class="cart-page checkout-page ck-split">', $co);
+        $this->assertStringNotContainsString('ct-receipt', $co);
+        // صفحة المنتج وغيرها: شكل السلة لا يُضاف على main (product-page يستخدم cart-page)، والنافذة والسلة الجانبية في كل صفحة
+        $home = $this->get('/')->getContent();
+        $this->assertStringContainsString('au-banner', $home);
+        $this->assertStringContainsString('<body class="mc-float">', $home);
+        $this->assertStringNotContainsString('ct-receipt', $home);
+        $this->assertStringNotContainsString('ct-receipt', $this->get('/track')->getContent());
+
+        $this->putJson('/api/admin/appearance', ['auth_style' => 'classic', 'cart_style' => 'classic', 'checkout_style' => 'classic', 'minicart_style' => 'classic'])->assertOk();
+        $cart = $this->get('/cart')->getContent();
+        $this->assertStringNotContainsString('au-', $cart);
+        $this->assertStringNotContainsString('mc-float', $cart);
+        $this->assertStringContainsString('<main class="cart-page">', $cart);
+    }
+}

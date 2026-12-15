@@ -24,6 +24,11 @@ class Settings
             'nbar_style' => 'classic',
             // شكل نافذة الأقسام: Site::DRAWER_STYLES
             'drawer_style' => 'classic',
+            // نافذة الدخول، صفحة السلة، إتمام الطلب، السلة الجانبية: Site::AUTH_STYLES …
+            'auth_style' => 'classic',
+            'cart_style' => 'classic',
+            'checkout_style' => 'classic',
+            'minicart_style' => 'classic',
         ],
         'store' => [
             'name_ar' => 'متجري',

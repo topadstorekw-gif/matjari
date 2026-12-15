@@ -724,6 +724,69 @@ html, body { background: #181c21 !important }
 @media (hover: hover) and (pointer: fine) {
 .dr-list .cat-card:hover { background: #161a1f }
 }
+.au-sheet .auth-modal::before { background: #0f1114 }
+@media (min-width: 769px) {
+.au-sheet .auth-close { border: 1px solid #2d353f }
+}
+.au-full .auth-close { border: 1px solid #323b45 }
+.au-full .auth-tabs { border-bottom: 1px solid #2d353f }
+.au-line .auth-tabs { border-bottom: 1px solid #2d353f }
+.au-banner .auth-tabs { background: #181c21 }
+.ct-cards .cbox-head, .ct-cards .cbox-title { background: #181c21 }
+.ct-cards .citem { background: #181c21 }
+.ct-cards .cart-empty, .ct-cards .cart-subline:not(:empty) { background: #181c21 }
+@media (max-width: 768px) {
+.ct-cards .citem .ci-qty { background: #15191d }
+}
+.ct-grid .citem, .ct-grid .citems.saved .citem { border: 1px solid #2d353f }
+.ct-compact .citem:nth-child(even) { background: #161a1f }
+.ct-compact .ci-price b { color: #c6cad0 }
+.ct-stack .cpg-wrap::before { background: #181c21; color: #c6cad0 }
+.ct-stack .citem .ci-qty { border-top: 1px dashed #333c47 }
+.ct-band .coupon-btn { color: #e9ebed }
+.ck-steps .co-step::before { background: #0c0e10 }
+.ck-steps .co-step > :not(h2) { background: #181c21 }
+.ck-cards .co-num { color: #e9ebed }
+.ck-split .cart-layout { background: #181c21 }
+.ck-split .co-step { border-top: 1px solid #2d353f }
+.ck-split .co-num { color: #f0a04c }
+.ck-split .cart-summary { border-right: 1px solid #2d353f }
+.ck-split .co-thumb { background: #d5d9de }
+@media (max-width: 1024px) {
+.ck-split .cart-summary { border-bottom: 1px solid #2d353f }
+}
+.ck-grid .co-step { border: 1px solid #2f3741 }
+.ck-line .co-step { border-bottom: 1px solid #353e49 }
+.ck-line .co-num { color: #f0a04c }
+.ck-line .cbox.sum { border: 2px solid #cdd1d6 }
+.mc-right .cd-head { background: #181c21; border-bottom: 1px solid #2d353f }
+.mc-right .cd-count { color: #c6cad0 }
+.mc-right .cd-close { color: #c6cad0; border: 1px solid #2d353f }
+.mc-right .cd-close:hover { background: #15181d }
+.mc-right .cd-foot { background: #181c21 }
+.mc-right .cd-continue { color: #4cd8f0 }
+.mc-right .cd-full { color: #4cf0cb }
+.mc-right .cd-full:hover { background: #16321e }
+.mc-sheet .cd-head::before { background: #0f1114 }
+.mc-sheet .cd-count { color: #c6cad0 }
+.mc-sheet .cd-close { color: #c6cad0; background: #15181d }
+.mc-sheet .cd-foot { background: #181c21; border-top: 1px solid #2d353f }
+.mc-modal .cd-head { background: #181c21; border-bottom: 1px solid #2d353f }
+.mc-modal .cd-count { color: #c6cad0 }
+.mc-modal .cd-close { color: #c6cad0; background: #15181d }
+.mc-modal .cd-item { border: 1px solid #2d353f }
+@media (max-width: 768px) {
+.mc-full .cd-del { background: #181c21 }
+.mc-full .cd-continue, .mc-full .cd-full { color: #4cd8f0 }
+}
+.mc-float .cd-head { background: #181c21 }
+.mc-float .cd-count { color: #f0a04c }
+.mc-float .cd-close { background: #15181d }
+.mc-float .cd-item { background: #15191e }
+.mc-float .cd-img { background: #d5d9de }
+.mc-float .cd-foot { background: #181c21 }
+.mc-tiles .cd-item { border: 1px solid #2d353f }
+.mc-tiles .cd-del { background: #181c21 }
 
 /* ===== إضافات يدوية ===== */
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
@@ -795,3 +858,10 @@ main.product-page .pd-main { background: #d5d9de; }
 .drawer[class*="dr-"]:not(.dr-tiles) .cat-img { background: #d5d9de; }
 .dr-circles { --dr-ring: #181c21; }
 .dr-sheet .drawer-head::before { background: #3a4452; }
+
+/* أشكال نافذة الدخول وصفحة السلة: الفاتورة الورقية بلون داكن، ومقبض الورقة ظاهر */
+.ct-receipt { --ct-rc: #1e242b; --ct-rl: #4a535e; }
+.au-sheet .auth-modal::before { background: #3a4452; }
+.au-banner .auth-tabs { background: #252c35; }
+@media (max-width: 768px) { .ct-cards .citem .ci-qty { background: #262d36; } }
+.ck-split { --ck-pane: #161b21; }

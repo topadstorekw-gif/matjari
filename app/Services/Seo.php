@@ -178,6 +178,24 @@ class Seo
             $html = preg_replace('#<nav class="nbar"#', '<nav class="nbar nb-'.$nb.'"', $html, 1);
         }
 
+        // نافذة الدخول، صفحة السلة، إتمام الطلب، السلة الجانبية (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى)
+        $au = Site::authStyle();
+        if ($au !== 'classic') {
+            $html = preg_replace('#<div class="auth-overlay"#', '<div class="auth-overlay au-'.$au.'"', $html, 1);
+        }
+        $ct = Site::cartStyle();
+        if ($ct !== 'classic') {
+            $html = preg_replace('#<main class="cart-page">#', '<main class="cart-page ct-'.$ct.'">', $html, 1);
+        }
+        $ck = Site::checkoutStyle();
+        if ($ck !== 'classic') {
+            $html = preg_replace('#<main class="cart-page checkout-page">#', '<main class="cart-page checkout-page ck-'.$ck.'">', $html, 1);
+        }
+        $mc = Site::minicartStyle();
+        if ($mc !== 'classic') {
+            $html = preg_replace('#<body>#', '<body class="mc-'.$mc.'">', $html, 1);
+        }
+
         return preg_replace('#</head>#', implode("\n", $tags)."\n</head>", $html, 1);
     }
 }

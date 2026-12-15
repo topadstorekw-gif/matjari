@@ -462,15 +462,19 @@
     try { ppdSay('✓ ' + (await Api.put('admin/appearance', { product_style: v })).message, 'ok'); }
     catch (e) { $('ppdSave').disabled = false; ppdSay(e.message, 'err'); }
   });
-  // تبويب «إعدادات أخرى»: شكل الهيدر وشكل الشريط السفلي (Site::HEADER_STYLES / NBAR_STYLES) — صور images/hd و images/nb
+  // تبويب «إعدادات أخرى»: الهيدر، نافذة الأقسام، الشريط السفلي، نافذة الدخول، السلة الجانبية، صفحة السلة، إتمام الطلب (Site::*_STYLES) — صور images/<k>/<style>.webp
   const HN = [
     ['hd', 'header_style', [['classic', 'الحالي'], ['light', 'أزرار دائرية والبحث من زر'], ['mirror', 'معكوس: القائمة يسار والسلة يمين'], ['center', 'الشعار في الوسط'], ['search', 'طابقين: الأقسام والبحث تحت'], ['float', 'بطاقة عائمة'], ['orange', 'اسم تحت كل زر']]],
     ['dr', 'drawer_style', [['classic', 'الحالي'], ['list', 'قائمة جانبية'], ['circles', 'دوائر'], ['sheet', 'ورقة من الأسفل'], ['full', 'شاشة كاملة'], ['tiles', 'مربعات ملونة'], ['chips', 'شرائح من الأعلى']]],
-    ['nb', 'nbar_style', [['classic', 'الحالي'], ['float', 'كبسولة عائمة'], ['cart', 'زر سلة عريض'], ['bubble', 'فقاعة مرفوعة'], ['icons', 'أيقونات فقط'], ['tiles', 'مربعات منفصلة'], ['center', 'السلة في الوسط']]]
+    ['nb', 'nbar_style', [['classic', 'الحالي'], ['float', 'كبسولة عائمة'], ['cart', 'زر سلة عريض'], ['bubble', 'فقاعة مرفوعة'], ['icons', 'أيقونات فقط'], ['tiles', 'مربعات منفصلة'], ['center', 'السلة في الوسط']]],
+    ['au', 'auth_style', [['classic', 'الحالي'], ['sheet', 'ورقة من الأسفل / لوحة جانبية'], ['split', 'لوحة ترحيب + النموذج'], ['full', 'شاشة كاملة'], ['line', 'حقول بخط سفلي'], ['banner', 'رأس ملوّن'], ['top', 'تنزل من الأعلى']]],
+    ['mc', 'minicart_style', [['classic', 'الحالي'], ['right', 'من اليمين'], ['sheet', 'ورقة من الأسفل'], ['modal', 'نافذة بالوسط'], ['full', 'شاشة كاملة'], ['float', 'بطاقة عائمة'], ['tiles', 'مربعات']]],
+    ['ct', 'cart_style', [['classic', 'الحالي'], ['cards', 'بطاقات منفصلة'], ['grid', 'مربعات'], ['compact', 'جدول مضغوط'], ['stack', 'عمود واحد + الخطوات'], ['receipt', 'الملخص فاتورة'], ['band', 'الملخص شريط فوق']]],
+    ['ck', 'checkout_style', [['classic', 'الحالي'], ['steps', 'خط زمني بالأرقام'], ['single', 'عمود واحد بالوسط'], ['cards', 'بطاقات برأس داكن'], ['split', 'نصفين: النموذج والملخص'], ['grid', 'شبكة عمودين'], ['line', 'بدون صناديق']]]
   ].map(([k, key, list]) => {
     const box = $(k + 'Styles'), btn = $(k + 'Save'), msg = $(k + 'Msg');
     const say = (t, type) => { msg.textContent = t || ''; msg.className = 'save-msg ' + (type || ''); };
-    box.innerHTML = list.map(([v, t], i) => `<label class="psx"><input type="radio" name="${k}style" value="${v}"><img src="images/${k}/${v}.webp?v=2" alt="" loading="lazy" width="480" height="${{ hd: 252, dr: 300, nb: 153 }[k]}"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+    box.innerHTML = list.map(([v, t], i) => `<label class="psx"><input type="radio" name="${k}style" value="${v}"><img src="images/${k}/${v}.webp?v=2" alt="" loading="lazy" width="480" height="${{ hd: 252, nb: 153 }[k] || 300}"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
     box.addEventListener('change', () => { if (canEdit) { btn.disabled = false; say('اضغط «' + btn.textContent + '».'); } });
     btn.addEventListener('click', async () => {
       const v = box.querySelector('input:checked')?.value || 'classic';

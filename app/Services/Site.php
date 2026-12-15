@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Has;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -63,6 +64,46 @@ class Site
         return in_array($st, self::DRAWER_STYLES, true) ? $st : 'classic';
     }
 
+    /** شكل نافذة الدخول/فتح الحساب: الكلاس au-<style> على div.auth-overlay من الخادم */
+    public const AUTH_STYLES = ['classic', 'sheet', 'split', 'full', 'line', 'banner', 'top'];
+
+    /** شكل صفحة السلة: الكلاس ct-<style> على main.cart-page (صفحة السلة فقط) */
+    public const CART_STYLES = ['classic', 'cards', 'grid', 'compact', 'stack', 'receipt', 'band'];
+
+    /** شكل صفحة إتمام الطلب: الكلاس ck-<style> على main.checkout-page */
+    public const CHECKOUT_STYLES = ['classic', 'steps', 'single', 'cards', 'split', 'grid', 'line'];
+
+    /** شكل السلة الجانبية: الكلاس mc-<style> على body (النافذة تُنشأ من cart.js) */
+    public const MINICART_STYLES = ['classic', 'right', 'sheet', 'modal', 'full', 'float', 'tiles'];
+
+    /** الأشكال الأربعة أعلاه من appearance بمفتاحها: auth_style cart_style checkout_style minicart_style */
+    public static function styleOf(string $key, array $list): string
+    {
+        $st = app(Settings::class)->get('appearance')[$key] ?? 'classic';
+
+        return in_array($st, $list, true) ? $st : 'classic';
+    }
+
+    public static function authStyle(): string
+    {
+        return self::styleOf('auth_style', self::AUTH_STYLES);
+    }
+
+    public static function cartStyle(): string
+    {
+        return self::styleOf('cart_style', self::CART_STYLES);
+    }
+
+    public static function checkoutStyle(): string
+    {
+        return self::styleOf('checkout_style', self::CHECKOUT_STYLES);
+    }
+
+    public static function minicartStyle(): string
+    {
+        return self::styleOf('minicart_style', self::MINICART_STYLES);
+    }
+
     public const SOCIAL = [
         'instagram' => ['إنستغرام', 'https://instagram.com/'],
         'snapchat' => ['سناب شات', 'https://snapchat.com/add/'],
@@ -110,7 +151,7 @@ class Site
                     $v = preg_replace('#^/?index\.html#', '/', $v);
                 }
             });
-            $pages = \App\Support\Has::table('pages')
+            $pages = Has::table('pages')
                 ? DB::table('pages')->where('is_active', true)->where('footer_column', '>', 0)->orderBy('sort_order')->orderBy('id')->get(['slug', 'title', 'footer_column'])
                 : collect();
             $link = fn ($p) => ['label' => $p->title, 'url' => '/page/'.rawurlencode($p->slug)];
