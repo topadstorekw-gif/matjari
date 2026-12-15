@@ -75,7 +75,13 @@ const Catalog = (function () {
         box.querySelector('.next').hidden = pos > max - 5;
       };
       track.addEventListener('scroll', update, { passive: true });
-      window.addEventListener('resize', update);
+      // في الجوال يتغيّر ارتفاع الشاشة مع ظهور/اختفاء شريط المتصفح أثناء التمرير: نتجاهله ونحدّث مع تغيّر العرض فقط
+      let w = innerWidth, raf = 0;
+      window.addEventListener('resize', () => {
+        if (innerWidth === w || raf) return;
+        w = innerWidth;
+        raf = requestAnimationFrame(() => { raf = 0; update(); });
+      });
       update();
     });
   }

@@ -109,7 +109,8 @@
       }
     };
     track.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
-    addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(paint); });
+    let w = innerWidth;
+    addEventListener('resize', () => { if (innerWidth === w) return; w = innerWidth; if (!raf) raf = requestAnimationFrame(paint); });
     paint();
   }
 

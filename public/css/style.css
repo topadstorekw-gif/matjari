@@ -39,6 +39,10 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 /* ===== الهيدر ===== */
 .site-header { background: var(--header-bg); color: #fff; position: sticky; top: 0; z-index: 50; }
+/* طبقة مستقلة للهيدر والشريط السفلي حتى لا يهتزّا أثناء التمرير في الجوال */
+.site-header, .nbar, .cart-sticky { -webkit-transform: translateZ(0); transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* دمج صور المنتجات (multiply) يبقى داخل مربعها فقط بدل إعادة رسم الصفحة مع كل حركة */
+.pc-img, .cd-img, .ci-img, .co-thumb, .sr-img { isolation: isolate; }
 
 .header-main {
   display: flex;
@@ -703,7 +707,7 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ps-shelf .prow-track { gap: 0; }
 .ps-shelf .prow-grid { column-gap: 0; row-gap: 18px; }
 .ps-shelf .pc { border: 0; border-radius: 0; padding: 0 6px; background: transparent; text-align: center; }
-.ps-shelf .pc-img { border-radius: 0; background: transparent; overflow: visible; margin-inline: -6px; border-bottom: 7px solid #d5d9d9; box-shadow: 0 9px 8px -6px rgba(15,17,17,.28); }
+.ps-shelf .pc-img { isolation: auto; border-radius: 0; background: transparent; overflow: visible; margin-inline: -6px; border-bottom: 7px solid #d5d9d9; box-shadow: 0 9px 8px -6px rgba(15,17,17,.28); }
 .ps-shelf .pc-img img { padding: 14px 14px 2px; object-position: 50% 100%; }
 .ps-shelf .pc-body { align-items: center; padding-top: 12px; }
 .ps-shelf .pc-prices { justify-content: center; }
