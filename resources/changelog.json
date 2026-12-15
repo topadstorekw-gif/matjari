@@ -71,7 +71,7 @@
         "ظلال ناعمة موحّدة وكتابة أوضح"
       ],
       "migration": false,
-      "built": false,
+      "built": true,
       "ask": "ارسل ipa",
       "commit": "4aee050"
     },
