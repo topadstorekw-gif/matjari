@@ -497,6 +497,40 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .cc-add { margin-top: 12px; padding: 16px; }
 .hs-fixed-1 { width: 28px; }
 @media (max-width: 600px) { .cc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* شكل البطاقات: معاينات مصغّرة لكل شكل (ألوان المتجر نفسها) */
+.cc-styles { border: 0; margin-top: 12px; }
+.cc-styles legend { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.cs-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.cs { display: grid; gap: 6px; justify-items: center; cursor: pointer; padding: 8px 6px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); text-align: center; }
+.cs input { position: absolute; opacity: 0; pointer-events: none; }
+.cs:has(input:checked) { border-color: #e77600; background: color-mix(in srgb, #e77600 8%, var(--card)); }
+.cs:has(input:focus-visible) { outline: 2px solid #e77600; outline-offset: 2px; }
+.cs-t { font-size: 12.5px; font-weight: 700; }
+.cs-prev { display: grid; gap: 4px; width: 100%; max-width: 86px; height: 104px; overflow: hidden; padding: 6px; background: #fff; border: 1px solid #e3e6e6; border-radius: 4px; align-content: start; }
+.cs-prev i { display: block; height: 5px; width: 60%; background: #0f1111; border-radius: 2px; justify-self: start; }
+.cs-prev > span { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.cs-prev b { aspect-ratio: 1; border: 1px solid #e3e6e6; border-radius: 2px; background: #fff; }
+.cs-prev u { display: block; height: 4px; width: 45%; background: #007185; border-radius: 2px; justify-self: start; text-decoration: none; }
+.cs-soft { border-radius: 10px; box-shadow: 0 2px 6px rgba(15,17,17,.1); }
+.cs-soft i { border-inline-start: 3px solid #ff9900; }
+.cs-soft b { border: 0; border-radius: 6px; background: #eef1f2; }
+.cs-soft u { width: 100%; height: 7px; border-radius: 9px; background: #ffe3b3; }
+.cs-circles { border-radius: 9px; grid-template-columns: 1fr auto; }
+.cs-circles u { grid-row: 1; grid-column: 2; width: 12px; align-self: center; }
+.cs-circles > span { grid-column: 1 / -1; }
+.cs-circles b { border-radius: 50%; border: 2px solid #ff9900; }
+.cs-dark { background: linear-gradient(160deg, #232f3e, #131921); border-color: #131921; border-radius: 10px; }
+.cs-dark i { background: #fff; }
+.cs-dark b { border: 0; border-radius: 4px; }
+.cs-dark u { width: 100%; height: 7px; background: #febd69; border-radius: 3px; }
+.cs-pastel { background: #e8f1ff; border-color: #d4e4ff; border-radius: 10px; }
+.cs-pastel i { background: #1d4ed8; }
+.cs-pastel b { border: 0; border-radius: 5px; }
+.cs-pastel u { width: 50%; height: 7px; background: #1d4ed8; border-radius: 9px; }
+.cs-feature { border-radius: 9px; }
+.cs-feature > span { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cs-feature b:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 10; background: #eef1f2; border: 0; border-radius: 5px; }
+@media (max-width: 600px) { .cs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* الأقسام المختارة في البلوك */
 .hs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

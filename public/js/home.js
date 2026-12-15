@@ -16,8 +16,10 @@
   root.innerHTML = skelRow() + skelRow();
   root.setAttribute('aria-busy', 'true');
 
-  const cardsHtml = cards => cards.map(c => `
-      <div class="ac">
+  // شكل البطاقات من لوحة التحكم (classic = التصميم الأصلي)
+  const STYLES = ['soft', 'circles', 'dark', 'pastel', 'feature'];
+  const cardsHtml = (cards, style) => cards.map(c => `
+      <div class="ac${STYLES.includes(style) ? ' st-' + style : ''}">
         <h3>${esc(c.title)}</h3>
         <div class="ag">${c.items.map(it => `
           <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy">` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
@@ -102,7 +104,7 @@
             frag.appendChild(el);
             cats = el.querySelector('.acr');
           }
-          cats.insertAdjacentHTML('beforeend', cardsHtml(s.cards));
+          cats.insertAdjacentHTML('beforeend', cardsHtml(s.cards, s.style));
           cats.dataset.n = String(Math.min(cats.children.length, 4));   // عدد الأعمدة حسب عدد البطاقات (CSS)
           return;
         }

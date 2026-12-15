@@ -216,12 +216,17 @@
   const ccDlg = $('ccDlg'), ccList = $('ccList');
   let ccSection = null, ccCards = [];
   const MAX_CARDS = 8, MAX_CATS = 4;
+  // شكل البطاقات في المتجر (نفس CARD_STYLES في HomeSectionController)
+  const CARD_STYLES = [['classic', 'كلاسيكي'], ['soft', 'ناعم'], ['circles', 'دوائر'], ['dark', 'داكن'], ['pastel', 'ألوان باستيل'], ['feature', 'صورة كبيرة']];
+  $('ccStyles').innerHTML = CARD_STYLES.map(([v, t]) => `<label class="cs"><input type="radio" name="cc_style" value="${v}"><span class="cs-prev cs-${v}" aria-hidden="true"><i></i><span><b></b><b></b><b></b><b></b></span><u></u></span><span class="cs-t">${t}</span></label>`).join('');
   async function openCards(s) {
     ccSection = s;
     try { cats = (await Api.get('admin/categories')).categories; } catch (e) { msg(e.message, 'err'); return; }
     // أول مرة: نقترح بطاقات من الأقسام الرئيسية حتى يرى صاحب المتجر شكلاً جاهزاً يعدّل عليه
     ccCards = Array.isArray(s.cards) ? s.cards.map(c => ({ title: c.title, ids: [...c.category_ids], q: '' })) : suggest();
     if (!ccCards.length) ccCards = [{ title: '', ids: [], q: '' }];
+    const st = $('ccStyles').querySelector(`input[value="${s.style || 'classic'}"]`) || $('ccStyles').querySelector('input');
+    st.checked = true;
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
     $('ccMsg').textContent = '';
     renderCards();
@@ -317,7 +322,7 @@
     btn.disabled = true;
     $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
     try {
-      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids })) });
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic' });
       ccDlg.close();
       await load();
       msg('✓ تم حفظ بطاقات الأقسام.', 'ok');

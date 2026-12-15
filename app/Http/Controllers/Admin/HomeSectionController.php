@@ -15,6 +15,8 @@ class HomeSectionController extends Controller
     public const CACHE_KEY = 'home.data';
     /** بوكس العروض: لون الخلفية الافتراضي (برتقالي) */
     public const DEALS_BG = '#ec6b2c';
+    /** بطاقات الأقسام: الأشكال المتاحة (classic = التصميم الأصلي) */
+    public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature'];
 
     public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 
@@ -32,7 +34,7 @@ class HomeSectionController extends Controller
             $slugs = DB::table('categories')->where('is_active', true)->pluck('slug', 'id');
             foreach ($sections as $s) {
                 if ($s->type === 'categories') {
-                    $out[] = ['type' => 'categories', 'title' => $s->title, 'cards' => self::cards($s)];
+                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)];
                     continue;
                 }
                 if ($s->type === 'deals') {
@@ -115,6 +117,14 @@ class HomeSectionController extends Controller
         }
 
         return array_values(array_unique(array_map('intval', $ids)));
+    }
+
+    /** شكل بطاقات الأقسام لهذا البلوك (config.style) */
+    public static function cardStyle(object $s): string
+    {
+        $st = json_decode($s->config ?? 'null', true)['style'] ?? null;
+
+        return in_array($st, self::CARD_STYLES, true) ? $st : 'classic';
     }
 
     /** لون خلفية بوكس العروض (#rrggbb) */
@@ -238,6 +248,7 @@ class HomeSectionController extends Controller
                     'cards.*.title' => ['required', 'string', 'max:60'],
                     'cards.*.category_ids' => ['required', 'array', 'min:1', 'max:4'],
                     'cards.*.category_ids.*' => ['integer', 'exists:categories,id'],
+                    'style' => ['nullable', Rule::in(self::CARD_STYLES)],
                 ];
             }
             $d = $request->validate($rules, [
@@ -248,13 +259,14 @@ class HomeSectionController extends Controller
                 'cards.*.category_ids.min' => 'اختر قسماً واحداً على الأقل في كل بطاقة.',
                 'cards.*.category_ids.max' => 'كل بطاقة تعرض 4 أقسام كحد أقصى.',
                 'cards.*.category_ids.*.exists' => 'قسم مختار غير موجود.',
+                'style.in' => 'شكل البطاقات غير معروف.',
             ]);
             $changes = ['title' => ($d['title'] ?? null) ?: $s->title, 'updated_at' => now()];
             if ($s->type === 'categories') {
                 $changes['config'] = json_encode(['cards' => array_map(fn ($c) => [
                     'title' => trim($c['title']),
                     'category_ids' => array_values(array_unique(array_map('intval', $c['category_ids']))),
-                ], $d['cards'])], JSON_UNESCAPED_UNICODE);
+                ], $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s)], JSON_UNESCAPED_UNICODE);
             }
             DB::table('home_sections')->where('id', $id)->update($changes);
         }
@@ -468,6 +480,7 @@ class HomeSectionController extends Controller
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
             'is_active' => (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
+            'style' => $s->type === 'categories' ? self::cardStyle($s) : null,
             'deletable' => $this->deletable($s),
             'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
         ];

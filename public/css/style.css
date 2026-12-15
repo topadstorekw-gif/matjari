@@ -1845,6 +1845,69 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
 /* بطاقات الأقسام بدون البنر فوقها (ترتيب من واجهة المتجر) */
 .acr-solo .acr { margin-top: 16px !important; }
 .atl-ph { display: grid; place-items: center; width: 100%; height: 100%; font-size: 28px; color: #b0b5b5; background: #f7f8f8; }
+/* أشكال بطاقات الأقسام (من لوحة التحكم ← واجهة المتجر ← بطاقات الأقسام ← الشكل) */
+/* بطاقات الأقسام — شكل «ناعم» (st-soft) */
+.ac.st-soft { border-radius: 18px; padding: 16px; box-shadow: 0 6px 22px rgba(15,17,17,.08); border: 1px solid #eef0f0; }
+.ac.st-soft h3 { font-size: 19px; font-weight: 800; padding-inline-start: 10px; border-inline-start: 4px solid var(--orange); line-height: 1.2; margin-bottom: 14px; }
+.st-soft .ag { gap: 12px; }
+.st-soft .atl { border: 0; border-radius: 14px; background: #f4f6f7; }
+.st-soft .atl img { padding: 10px; mix-blend-mode: multiply; }
+.st-soft .ag small { text-align: center; font-weight: 600; font-size: 12.5px; margin-top: 7px; }
+.st-soft .lk { align-self: stretch; text-align: center; margin-top: 14px; padding: 9px; border-radius: 999px; background: #fff7e8; color: #b25e00; font-weight: 700; font-size: 13.5px; }
+.st-soft .lk::after { content: " ←"; }
+.st-soft .lk:hover { background: #ffecc7; text-decoration: none; }
+.st-soft .ag a:hover .atl { background: #eef1f2; }
+
+/* بطاقات الأقسام — شكل «دوائر» (st-circles) */
+.ac.st-circles { border-radius: 16px; padding: 16px 14px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; align-items: center; box-shadow: 0 2px 10px rgba(15,17,17,.06); }
+.ac.st-circles h3 { grid-column: 1; grid-row: 1; margin: 0 0 14px; font-size: 18px; font-weight: 800; }
+.st-circles .lk { grid-column: 2; grid-row: 1; margin: 0 0 14px; font-size: 13px; font-weight: 700; color: #007185; align-self: center; }
+.st-circles .lk { font-size: 0; }
+.st-circles .lk::before { content: "الكل ←"; font-size: 13px; }
+.st-circles .ag { grid-column: 1 / -1; grid-row: 2; gap: 14px 10px; align-content: start; }
+.st-circles .ag a { display: flex; flex-direction: column; align-items: center; }
+.st-circles .atl { width: 86%; border-radius: 50%; border: 0; padding: 3px; background: conic-gradient(from 200deg, #ff9900, #febd69, #ff6a3d, #ff9900); }
+.st-circles .atl img { border-radius: 50%; background: #fff; border: 3px solid #fff; padding: 8px; }
+.st-circles .ag small { text-align: center; font-weight: 700; margin-top: 8px; }
+
+/* بطاقات الأقسام — شكل «داكن» (st-dark) */
+.ac.st-dark { border-radius: 18px; padding: 16px; background: linear-gradient(160deg, #232f3e, #131921); color: #fff; box-shadow: 0 10px 26px rgba(15,17,17,.25); }
+.ac.st-dark h3 { color: #fff; font-size: 19px; font-weight: 800; margin-bottom: 14px; }
+.st-dark .ag { gap: 10px; }
+.st-dark .ag a { color: #e3e6e6; }
+.st-dark .atl { border: 0; border-radius: 12px; background: #fff; }
+.st-dark .ag small { text-align: center; color: #e3e6e6; font-weight: 600; margin-top: 6px; }
+.st-dark .ag a:hover small { color: var(--accent); }
+.st-dark .lk { align-self: stretch; text-align: center; margin-top: 14px; padding: 10px; border-radius: 10px; background: var(--accent); color: #131921; font-weight: 800; font-size: 14px; }
+.st-dark .lk { font-size: 0; }
+.st-dark .lk::before { content: "تسوّق الآن"; font-size: 14px; }
+.st-dark .lk:hover { background: var(--accent-hover); text-decoration: none; }
+
+/* بطاقات الأقسام — شكل «ألوان باستيل» (st-pastel) */
+.ac.st-pastel { border-radius: 20px; padding: 16px; --tint: #e8f1ff; --ink: #1d4ed8; background: var(--tint); }
+.ac.st-pastel:nth-child(4n+2) { --tint: #fff0e3; --ink: #c2410c; }
+.ac.st-pastel:nth-child(4n+3) { --tint: #e6f7ef; --ink: #047857; }
+.ac.st-pastel:nth-child(4n+4) { --tint: #f1ebff; --ink: #6d28d9; }
+.ac.st-pastel h3 { color: var(--ink); font-size: 20px; font-weight: 800; margin-bottom: 14px; }
+.st-pastel .ag { gap: 10px; }
+.st-pastel .atl { border: 0; border-radius: 14px; background: #fff; box-shadow: 0 3px 10px rgba(15,17,17,.06); }
+.st-pastel .ag small { text-align: center; font-weight: 700; margin-top: 7px; }
+.st-pastel .lk { align-self: flex-start; margin-top: 14px; padding: 8px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 13.5px; }
+.st-pastel .lk::after { content: " ←"; }
+.st-pastel .lk:hover { color: #fff; text-decoration: none; filter: brightness(1.1); }
+
+/* بطاقات الأقسام — شكل «صورة كبيرة + صغيرة» (st-feature) */
+.ac.st-feature { border-radius: 16px; padding: 14px; box-shadow: 0 4px 16px rgba(15,17,17,.07); }
+.ac.st-feature h3 { font-size: 19px; font-weight: 800; margin-bottom: 12px; }
+.st-feature .ag { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.st-feature .ag a:first-child { grid-column: 1 / -1; position: relative; }
+.st-feature .ag a:first-child .atl { aspect-ratio: 16 / 10; border-radius: 12px; background: linear-gradient(135deg, #f7f8f8, #eceff0); border: 0; }
+.st-feature .ag a:first-child .atl img { padding: 14px; }
+.st-feature .ag a:first-child small { position: absolute; bottom: 10px; inset-inline-start: 10px; margin: 0; background: rgba(19,25,33,.85); color: #fff; padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+.st-feature .atl { border-radius: 10px; border: 1px solid #eef0f0; }
+.st-feature .ag small { text-align: center; font-size: 11.5px; font-weight: 600; }
+.st-feature .lk { font-weight: 700; font-size: 13.5px; }
+.st-feature .lk::after { content: " ←"; }
 
 /* ===== صفحة القسم ===== */
 .cg-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
