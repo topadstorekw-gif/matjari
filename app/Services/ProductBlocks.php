@@ -165,7 +165,8 @@ class ProductBlocks
             };
             $cards = self::cards(array_slice($ids, 0, $limit));
             if ($cards) {
-                $out[] = ['id' => $b['id'], 'type' => $b['type'], 'title' => $b['title'] ?: (self::TYPES[$b['type']] ?? ''), 'layout' => $b['layout'] ?? 'scroll', 'products' => $cards];
+                $out[] = ['id' => $b['id'], 'type' => $b['type'], 'title' => $b['title'] ?: (self::TYPES[$b['type']] ?? ''), 'layout' => $b['layout'] ?? 'scroll',
+                    'style' => in_array($b['style'] ?? null, \App\Http\Controllers\Admin\HomeSectionController::PRODUCT_STYLES, true) ? $b['style'] : 'classic', 'products' => $cards];
             }
         }
 

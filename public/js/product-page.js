@@ -390,7 +390,7 @@
   rows.innerHTML = skelRow();
   if (typeof Api === 'undefined') { rows.innerHTML = ''; return; }
   Api.get(`products/${x.id}/blocks`).then(r => {
-    rows.innerHTML = r.blocks.map(b => Catalog.row('pb-' + b.id, b.title, b.layout, b.products.map(Catalog.dbCard).join(''))).join('');
+    rows.innerHTML = r.blocks.map(b => Catalog.row('pb-' + b.id, b.title, b.layout, b.products.map(Catalog.dbCard).join(''), null, b.style)).join('');
     Catalog.arrows(rows);
   }).catch(() => { rows.innerHTML = ''; });
 })();

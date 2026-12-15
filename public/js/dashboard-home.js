@@ -133,6 +133,7 @@
     ['price', 'السعر كبير'], ['overlay', 'النص داخل الصورة'], ['sticker', 'ملصق خصم'], ['pastel', 'ألوان باستيل'], ['line', 'خطوط فاصلة']];
   $('hsStyles').innerHTML = PRODUCT_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="style" value="${v}"><img src="images/ps/${v}.webp?v=2" alt="" loading="lazy" width="480" height="468"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
   function styleName(v) { return (PRODUCT_STYLES.find(x => x[0] === v) || [v, v])[1]; }
+  window.ProductStyles = PRODUCT_STYLES;   // تستخدمها أيضاً صفوف صفحة المنتج (dashboard-product-page.js)
   const setStyle = v => {
     const r = $('hsStyles').querySelector(`input[value="${v}"]`) || $('hsStyles').querySelector('input');
     r.checked = true;

@@ -16,6 +16,25 @@
   };
   let blocks = [], types = {}, products = {}, canEdit = true, loaded = false, dirty = false;
 
+  // شكل بطاقات المنتجات لكل صف (نفس أشكال أقسام الرئيسية؛ القائمة من dashboard-home.js)
+  const styles = () => window.ProductStyles || [['classic', 'كلاسيكي (الحالي)']];
+  const styleName = v => (styles().find(x => x[0] === (v || 'classic')) || ['', v])[1];
+  let styleFor = -1;
+  function openStyles(i) {
+    styleFor = i;
+    $('ppStyles').innerHTML = styles().map(([v, t], k) => `<label class="psx"><input type="radio" name="ppstyle" value="${v}"${v === (blocks[i].style || 'classic') ? ' checked' : ''}><img src="images/ps/${v}.webp?v=2" alt="" loading="lazy" width="480" height="468"><span>${k ? k + '. ' : ''}${esc(t)}</span></label>`).join('');
+    $('ppStyleTitle').textContent = `شكل بطاقات «${blocks[i].title || types[blocks[i].type] || ''}»`;
+    $('ppStyleDlg').showModal();
+    $('ppStyles').querySelector('input:checked')?.closest('.psx').scrollIntoView({ block: 'center' });
+  }
+  $('ppStyleDlg').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $('ppStyleDlg').close()));
+  $('ppStyleForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('ppStyles').querySelector('input:checked')?.value || 'classic';
+    if (blocks[styleFor] && blocks[styleFor].style !== v) { blocks[styleFor].style = v; render(); changed(); }
+    $('ppStyleDlg').close();
+  });
+
   function msg(t, type) { $('ppMsg').textContent = t || ''; $('ppMsg').className = 'save-msg ' + (type || ''); }
   function changed() { dirty = true; msg('لديك تغييرات غير محفوظة.'); }
 
@@ -33,6 +52,7 @@
             <option value="grid"${b.layout === 'grid' ? ' selected' : ''}>ثابت (شبكة)</option>
           </select>
           ${b.type === 'manual' ? '' : `<label class="pp-limit"><small>العدد</small><input class="fi ltr" type="number" min="2" max="24" data-f="limit" value="${b.limit}"${canEdit ? '' : ' disabled'}></label>`}
+          <button type="button" class="pp-style" data-act="style" title="تغيير شكل بطاقات المنتجات"${canEdit ? '' : ' disabled'}><img src="images/ps/${esc(b.style || 'classic')}.webp?v=2" alt="" width="48" height="47"><span><small>الشكل</small>${esc(styleName(b.style))}</span></button>
           <button type="button" class="tg${b.enabled ? ' on' : ''}" role="switch" aria-checked="${b.enabled}" data-act="toggle" aria-label="إظهار الصف"${canEdit ? '' : ' disabled'}></button>
           ${canEdit ? '<button type="button" class="cbtn danger" data-act="del" aria-label="حذف الصف" title="حذف">✕</button>' : ''}
         </div>
@@ -58,7 +78,7 @@
   $('ppAdd').addEventListener('click', () => {
     if (!canEdit) return;
     const type = $('ppType').value;
-    blocks.push({ id: '', type, title: types[type], layout: 'scroll', limit: 10, enabled: true, product_ids: [] });
+    blocks.push({ id: '', type, title: types[type], layout: 'scroll', limit: 10, enabled: true, style: 'classic', product_ids: [] });
     render(); changed();
     $('ppList').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -73,6 +93,7 @@
     const li = e.target.closest('[data-i]'); if (!li || !canEdit) return;
     const b = blocks[+li.dataset.i];
     const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'style') { openStyles(+li.dataset.i); return; }
     if (act === 'toggle') { b.enabled = !b.enabled; render(); changed(); }
     if (act === 'del' && confirm(`حذف صف «${b.title || types[b.type]}»؟`)) { blocks.splice(+li.dataset.i, 1); render(); changed(); }
     const rm = e.target.closest('[data-rm]');
@@ -107,7 +128,7 @@
     if (!canEdit) return;
     const btn = $('ppSave'); btn.disabled = true; msg('جارٍ الحفظ…');
     try {
-      const r = await Api.put('admin/product-page', { blocks: blocks.map(b => ({ id: b.id || null, type: b.type, title: b.title, layout: b.layout, limit: Math.max(2, Math.min(24, parseInt(b.limit, 10) || 10)), enabled: !!b.enabled, product_ids: b.product_ids || [] })) });
+      const r = await Api.put('admin/product-page', { blocks: blocks.map(b => ({ id: b.id || null, type: b.type, title: b.title, layout: b.layout, limit: Math.max(2, Math.min(24, parseInt(b.limit, 10) || 10)), enabled: !!b.enabled, style: b.style || 'classic', product_ids: b.product_ids || [] })) });
       blocks = r.blocks; products = r.products || {}; dirty = false; render();
       msg('✓ ' + r.message, 'ok');
     } catch (err) {

@@ -1235,6 +1235,20 @@
         </form>
       </dialog>
 
+      <!-- نافذة شكل بطاقات صف في صفحة المنتج — js/dashboard-product-page.js -->
+      <dialog class="dlg" id="ppStyleDlg" aria-labelledby="ppStyleTitle">
+        <form id="ppStyleForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="ppStyleTitle">شكل بطاقات المنتجات</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="ps-grid" id="ppStyles" role="radiogroup" aria-label="شكل بطاقات المنتجات"></div>
+          </div>
+          <div class="dlg-foot"><button type="button" class="btn o" data-close>إلغاء</button><button type="submit" class="btn">اختيار هذا الشكل</button></div>
+        </form>
+      </dialog>
+
       <!-- نافذة بوكس العروض (المنتجات المخفّضة تلقائياً بخلفية ملوّنة) — js/dashboard-home.js -->
       <dialog class="dlg dlg-sm" id="dlDlg" aria-labelledby="dlDlgTitle">
         <form id="dlForm" novalidate>
