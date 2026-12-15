@@ -12,7 +12,7 @@
         "إذا كان «رمز PIN إلزامي» شغّال وما فيه أي كاشير مضاف، ما تنقفل نقطة البيع."
       ],
       "migration": false,
-      "commit": ""
+      "commit": "3d9ac0c"
     },
     {
       "id": "store-2026-12-15-admin-idle-lock",
