@@ -119,7 +119,7 @@
         rows.className = 'rows-wrap';
         frag.appendChild(rows);
       }
-      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, s.layout, s.products.map(Catalog.dbCard).join(''), s.link));
+      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, s.layout, s.products.map(Catalog.dbCard).join(''), s.link, s.style));
     });
     // بطاقات الأقسام تتداخل مع البنر في التصميم: فقط البلوك الذي يأتي مباشرة بعد البنر
     frag.querySelectorAll('[data-block="categories"]').forEach(el => {

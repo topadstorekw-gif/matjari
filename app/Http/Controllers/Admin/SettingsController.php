@@ -348,4 +348,22 @@ class SettingsController extends Controller
             'message' => 'تم حفظ الإعدادات.',
         ]);
     }
+
+    /** GET /api/admin/appearance — الوضع الليلي للمتجر */
+    public function appearance(): JsonResponse
+    {
+        return response()->json(['appearance' => ['dark_mode' => (bool) $this->settings->get('appearance')['dark_mode']]]);
+    }
+
+    /** PUT /api/admin/appearance {dark_mode} (المالك والمدير) */
+    public function saveAppearance(Request $request): JsonResponse
+    {
+        $d = $request->validate(['dark_mode' => ['required', 'boolean']]);
+        $this->settings->set('appearance', ['dark_mode' => (bool) $d['dark_mode']]);
+
+        return response()->json([
+            'appearance' => ['dark_mode' => (bool) $d['dark_mode']],
+            'message' => $d['dark_mode'] ? 'تم تشغيل الوضع الليلي: المتجر يتبع إعداد جهاز العميل.' : 'تم إيقاف الوضع الليلي: المتجر فاتح دائماً.',
+        ]);
+    }
 }

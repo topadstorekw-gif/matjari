@@ -1,0 +1,37 @@
+/* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
+:root {
+  color-scheme: dark;
+  --page-bg: #0f1418;
+  --text: #e3e6e8;
+  --text-light: #c9ced3;
+  --back-top: #232f3e;
+  --back-top-hover: #2c3a4b;
+  --footer-bg: #161d26;
+  --footer-bottom: #0b0f14;
+}
+body { background: var(--page-bg); color: var(--text); }
+::selection { background: #febd69; color: #0f1111; }
+/* الحقول: نص فاتح، والتعبئة التلقائية للمتصفح بلون داكن */
+input, select, textarea { color-scheme: dark; }
+input::placeholder, textarea::placeholder { color: #8b949c; opacity: 1; }
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: #e3e6e8; caret-color: #e3e6e8; box-shadow: 0 0 0 1000px #1d242c inset; transition: background-color 9999s;
+}
+/* شكل «السعر على الصورة»: السعر على الملصق الأصفر يبقى غامقاً */
+.ps-tag .pc-price { color: #0f1111; }
+/* أزرار السلة في بعض الأشكال: لون النص يأتي من الزر الأصفر الأصلي فنضبطه هنا */
+.ps-price .pc-add { color: #e3e6e8; }
+.ps-price .pc-add:hover { color: #0f1111; }
+.ps-price .pc-add:disabled:not(.loading) { color: #a0a8b1; }
+.ps-tall .pc-add:hover { background: #ffffff; }
+.ps-navy .pc-add { background: #37475a; border-color: #4a5d73; }
+.ps-navy .pc-add:hover { background: #485769; }
+/* بطاقات الأقسام «ألوان باستيل»: نفس الألوان بدرجات داكنة */
+.ac.st-pastel { --tint: #1a2a45; --ink: #8ab4ff; }
+.ac.st-pastel:nth-child(4n+2) { --tint: #3a2416; --ink: #ffa66b; }
+.ac.st-pastel:nth-child(4n+3) { --tint: #133328; --ink: #5fd3a5; }
+.ac.st-pastel:nth-child(4n+4) { --tint: #2a2145; --ink: #b69cff; }
+.st-pastel .lk, .st-pastel .lk:hover { color: #0f1111; }
+/* الحقول التي ليس لها خلفية في التصميم: نفس لون باقي الحقول بدل رمادي المتصفح */
+/* :where = بدون أولوية، فأي تصميم للحقل في style.css يبقى هو الغالب */
+:where(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { background-color: #1d242c; color: #e3e6e8; }

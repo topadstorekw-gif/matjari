@@ -92,6 +92,22 @@ class Seo
     }
 
     /** يضيف الوسوم المشتركة قبل </head> (ولا يكرر وسماً موجوداً في الصفحة) */
+    /** الوضع الليلي: ملف الألوان الداكنة يُطبَّق فقط إذا كان جهاز العميل على الوضع الداكن (DarkCss) */
+    public static function darkTags(string $html): array
+    {
+        if (! (self::get('appearance')['dark_mode'] ?? true)) {
+            return [];
+        }
+        $out = [];
+        foreach (['css/style.css' => 'css/dark.css', 'css/links.css' => 'css/links-dark.css'] as $src => $dark) {
+            if (str_contains($html, $src) && is_file($f = public_path($dark))) {
+                $out[] = '<link rel="stylesheet" href="/'.$dark.'?v='.filemtime($f).'" media="screen and (prefers-color-scheme: dark)">';
+            }
+        }
+
+        return $out ? ['<meta name="color-scheme" content="light dark">', ...$out] : [];
+    }
+
     public static function finish(string $html): string
     {
         if (! str_contains($html, '</head>') || str_contains($html, 'data-seo-common')) {
@@ -107,6 +123,7 @@ class Seo
         $gtm = preg_match('/^GTM-[A-Z0-9]{4,12}$/', strtoupper(trim((string) ($seo['gtm_id'] ?? '')))) ? strtoupper(trim($seo['gtm_id'])) : null;
         $tags = array_filter([
             '<meta name="generator" content="matjari" data-seo-common>',
+            ...self::darkTags($html),
             $has('name="robots"') ? null : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">',
             $has('name="theme-color"') ? null : '<meta name="theme-color" content="#131921">',
             $icon && ! $has('rel="icon"') ? '<link rel="icon" href="'.e($icon).'">' : null,

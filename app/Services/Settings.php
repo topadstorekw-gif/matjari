@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\DB;
 class Settings
 {
     public const DEFAULTS = [
+        // الوضع الليلي للمتجر: يتبع إعداد جهاز العميل تلقائياً (لوحة التحكم ← واجهة المتجر)
+        'appearance' => [
+            'dark_mode' => true,
+        ],
         'store' => [
             'name_ar' => 'متجري',
             'name_en' => 'Matjari',

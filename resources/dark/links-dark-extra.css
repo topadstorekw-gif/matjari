@@ -1,0 +1,13 @@
+/* صفحة Bio في الوضع الليلي: المتغيرات (تُضاف لآخر css/links-dark.css عند التوليد) */
+:root {
+  color-scheme: dark;
+  --text: #e3e6e8;
+  --muted: #a3abb3;
+  --line: #2c3640;
+  --page-bg: #0f1418;
+  --link: #4fc3d9;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
+}
+::selection { background: #febd69; color: #0f1111; }
+/* النص الصغير داخل زر «تسوّق الآن» الأصفر يبقى غامقاً */
+.bl-cta-txt small { color: #4d4300; }

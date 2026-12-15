@@ -17,6 +17,9 @@ class HomeSectionController extends Controller
     public const DEALS_BG = '#ec6b2c';
     /** بطاقات الأقسام: الأشكال المتاحة (classic = التصميم الأصلي) */
     public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature'];
+    /** أقسام المنتجات: أشكال بطاقة المنتج (classic = التصميم الأصلي) */
+    public const PRODUCT_STYLES = ['classic', 'clean', 'lift', 'fab', 'dark', 'tag', 'outline', 'row', 'tall', 'float', 'mini',
+        'sheet', 'ovbtn', 'orange', 'navy', 'top', 'price', 'gray', 'sticker', 'ticket', 'line'];
 
     public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 
@@ -59,6 +62,7 @@ class HomeSectionController extends Controller
                 }
                 $out[] = [
                     'type' => 'products', 'id' => $s->id, 'title' => $s->title ?: ($active[$cats[0]] ?? ''), 'layout' => $s->layout,
+                    'style' => self::productStyle($s),
                     // «عرض الكل» لقسم واحد فقط: يفتح صفحة القسم
                     'link' => $s->show_link && $s->source === 'category' && count($cats) === 1 ? '/c/'.rawurlencode($slugs[$cats[0]]) : null,
                     'products' => $products,
@@ -125,6 +129,14 @@ class HomeSectionController extends Controller
         $st = json_decode($s->config ?? 'null', true)['style'] ?? null;
 
         return in_array($st, self::CARD_STYLES, true) ? $st : 'classic';
+    }
+
+    /** شكل بطاقات المنتجات لقسم منتجات (config.style) */
+    public static function productStyle(object $s): string
+    {
+        $st = json_decode($s->config ?? 'null', true)['style'] ?? null;
+
+        return in_array($st, self::PRODUCT_STYLES, true) ? $st : 'classic';
     }
 
     /** لون خلفية بوكس العروض (#rrggbb) */
@@ -236,7 +248,7 @@ class HomeSectionController extends Controller
     {
         $s = DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
         if ($s->type === 'products') {
-            DB::table('home_sections')->where('id', $id)->update($this->validated($request) + ['updated_at' => now()]);
+            DB::table('home_sections')->where('id', $id)->update($this->validated($request, self::productStyle($s)) + ['updated_at' => now()]);
         } elseif ($s->type === 'deals') {
             DB::table('home_sections')->where('id', $id)->update($this->dealsValidated($request) + ['updated_at' => now()]);
         } else {
@@ -387,7 +399,7 @@ class HomeSectionController extends Controller
 
     // ===== أدوات داخلية =====
 
-    private function validated(Request $request): array
+    private function validated(Request $request, string $style = 'classic'): array
     {
         $request->merge(['category_ids' => array_values(array_filter((array) $request->input('category_ids', [])))]);
         $d = $request->validate([
@@ -398,7 +410,9 @@ class HomeSectionController extends Controller
             'layout' => ['required', 'in:carousel,grid'],
             'item_limit' => ['required', 'integer', 'min:2', 'max:24'],
             'show_link' => ['nullable', 'boolean'],
+            'style' => ['nullable', Rule::in(self::PRODUCT_STYLES)],
         ], [
+            'style.in' => 'شكل بطاقات المنتجات غير معروف.',
             'source.required' => 'اختر مصدر المنتجات.',
             'category_ids.required_if' => 'اختر قسماً واحداً على الأقل.',
             'category_ids.max' => 'الحد الأقصى 30 قسماً في البلوك.',
@@ -422,6 +436,9 @@ class HomeSectionController extends Controller
         // البلوك المرتبط بنموذج القسم يبقى مرتبطاً بقسمه الأول
         $d['category_id'] = $d['source'] === 'category' ? ($ids[0] ?? null) : null;
         $d['show_link'] = (bool) ($d['show_link'] ?? true);
+        // شكل البطاقات: بدون style يبقى الشكل السابق (أو الكلاسيكي للقسم الجديد)
+        $d['config'] = json_encode(['style' => $d['style'] ?? $style]);
+        unset($d['style']);
 
         return $d;
     }
@@ -480,7 +497,7 @@ class HomeSectionController extends Controller
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
             'is_active' => (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
-            'style' => $s->type === 'categories' ? self::cardStyle($s) : null,
+            'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products' => self::productStyle($s), default => null },
             'deletable' => $this->deletable($s),
             'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
         ];

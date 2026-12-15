@@ -43,7 +43,7 @@
       const detail = deals
         ? `<span class="dl-dot" style="background:${/^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '#ec6b2c'}"></span>المنتجات المخفّضة تلقائياً · حتى ${s.item_limit} منتج`
         : prod
-        ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج`
+        ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج${s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}`
         : s.type === 'categories'
           ? (Array.isArray(s.cards) ? (s.cards.length ? `${s.cards.length === 1 ? 'بطاقة واحدة' : s.cards.length === 2 ? 'بطاقتان' : s.cards.length + ' بطاقات'}: ${esc(s.cards.map(c => c.title).join('، '))}` : 'لا توجد بطاقات') : 'التصميم الحالي · اضغط ✎ لاختيار البطاقات والأقسام')
           : esc(sub);
@@ -120,11 +120,23 @@
     form.querySelectorAll('[name="layout"]').forEach(r => { r.checked = r.value === (s?.layout || 'carousel'); });
     $('hsLimit').value = s?.item_limit || 12;
     $('hsLink').checked = s ? s.show_link : true;
+    setStyle(s?.style || 'classic');
     $('hsSave').textContent = s ? 'حفظ التعديلات' : 'إضافة القسم';
     syncSource();
     dlg.showModal();
     $('hsSource').focus();
   }
+  // شكل بطاقات المنتجات (نفس PRODUCT_STYLES في HomeSectionController؛ classic = الشكل الأصلي)
+  const PRODUCT_STYLES = [['classic', 'كلاسيكي (الحالي)'], ['clean', 'نظيف'], ['lift', 'مرتفع بظل'], ['fab', 'زر دائري +'], ['dark', 'داكن'],
+    ['tag', 'السعر على الصورة'], ['outline', 'إطار برتقالي'], ['row', 'أفقي'], ['tall', 'صورة طويلة'], ['float', 'بدون صندوق'], ['mini', 'مضغوط'],
+    ['sheet', 'لوحة بيضاء'], ['ovbtn', 'زر فوق الصورة'], ['orange', 'برتقالي'], ['navy', 'زوايا دائرية وكحلي'], ['top', 'الاسم فوق الصورة'],
+    ['price', 'السعر كبير'], ['gray', 'بطاقة رمادية'], ['sticker', 'ملصق خصم'], ['ticket', 'تذكرة'], ['line', 'خطوط فاصلة']];
+  $('hsStyles').innerHTML = PRODUCT_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="style" value="${v}"><img src="images/ps/${v}.webp" alt="" loading="lazy" width="300" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+  function styleName(v) { return (PRODUCT_STYLES.find(x => x[0] === v) || [v, v])[1]; }
+  const setStyle = v => {
+    const r = $('hsStyles').querySelector(`input[value="${v}"]`) || $('hsStyles').querySelector('input');
+    r.checked = true;
+  };
   function syncSource() { $('hsCatBox').hidden = $('hsSource').value !== 'category'; }
 
   // اختيار الأقسام: شجرة بمربعات اختيار + بحث، والمختارة تظهر أعلى القائمة
@@ -191,7 +203,8 @@
       title: $('hsTitle').value.trim(),
       layout: form.querySelector('[name="layout"]:checked').value,
       item_limit: Number($('hsLimit').value),
-      show_link: $('hsLink').checked
+      show_link: $('hsLink').checked,
+      style: $('hsStyles').querySelector('input:checked')?.value || 'classic'
     };
     const btn = $('hsSave');
     btn.disabled = true;
@@ -421,6 +434,25 @@
   }
   if (window.AdminMe) applyRole(window.AdminMe);
   document.addEventListener('admin:ready', e => applyRole(e.detail));
-  document.addEventListener('dash:view', e => { if (e.detail === 'storefront') load(); });
-  if (!$('storefront').hidden) load();
+  // ===== الوضع الليلي للمتجر (يتبع جهاز العميل) =====
+  const dk = $('dkOn');
+  const dkSet = on => { dk.classList.toggle('on', !!on); dk.setAttribute('aria-checked', String(!!on)); };
+  const dkMsg = (t, type) => { $('dkMsg').textContent = t || ''; $('dkMsg').className = 'save-msg ' + (type || ''); };
+  async function dkLoad() {
+    try {
+      dkSet((await Api.get('admin/appearance')).appearance.dark_mode);
+      dk.disabled = !canEdit;
+    } catch (e) { dkMsg(e.message, 'err'); }
+  }
+  dk.addEventListener('click', async () => {
+    if (dk.disabled) return;
+    const on = dk.getAttribute('aria-checked') !== 'true';
+    dk.disabled = true; dkSet(on); dkMsg('جارٍ الحفظ…');
+    try { dkMsg('✓ ' + (await Api.put('admin/appearance', { dark_mode: on })).message, 'ok'); }
+    catch (e) { dkSet(!on); dkMsg(e.message, 'err'); }
+    finally { dk.disabled = !canEdit; }
+  });
+
+  document.addEventListener('dash:view', e => { if (e.detail === 'storefront') { load(); dkLoad(); } });
+  if (!$('storefront').hidden) { load(); dkLoad(); }
 })();

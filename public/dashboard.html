@@ -997,6 +997,14 @@
           <div class="tools"><a class="btn o" href="/" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn o" type="button" id="hsAddDeals">+ بوكس العروض</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
         </div>
         <p class="readonly-note" id="hsReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
+        <!-- الوضع الليلي للمتجر (js/dashboard-home.js، PUT admin/appearance) -->
+        <section class="card dk-card" id="dkCard" aria-labelledby="dkTitle">
+          <div class="head">
+            <div><h3 id="dkTitle">🌙 الوضع الليلي في المتجر</h3><p class="s">عند التشغيل يتحول المتجر تلقائياً للألوان الداكنة إذا كان جوال أو كمبيوتر العميل على الوضع الليلي، ويرجع فاتحاً إذا كان على الوضع الفاتح. يُحفظ مباشرة.</p></div>
+            <button type="button" class="tg" role="switch" aria-checked="false" aria-label="تشغيل الوضع الليلي في المتجر" id="dkOn" disabled></button>
+          </div>
+          <p class="save-msg" id="dkMsg" role="status"></p>
+        </section>
         <!-- سلايدر الصفحة الرئيسية -->
         <section class="card sl-card" id="slForm" aria-labelledby="slTitle">
           <div class="head mb">
@@ -1201,6 +1209,11 @@
                 <span class="lp-card"><span class="lp-art lp-carousel"><i></i><i></i><i></i><i class="cut"></i></span><b>متحرك</b><small>صف واحد يتحرك يميناً ويساراً</small></span></label>
               <label class="lp"><input type="radio" name="layout" value="grid">
                 <span class="lp-card"><span class="lp-art lp-grid"><i></i><i></i><i></i><i></i></span><b>ثابت</b><small>شبكة، منتجين في كل صف على الجوال</small></span></label>
+            </fieldset>
+            <fieldset class="fld ps-pick">
+              <legend>شكل بطاقات المنتجات <span class="opt">(اختر التصميم)</span></legend>
+              <div class="ps-grid" id="hsStyles" role="radiogroup" aria-label="شكل بطاقات المنتجات"></div>
+              <small class="ferr"></small>
             </fieldset>
             <div class="form-grid">
               <div class="fld">

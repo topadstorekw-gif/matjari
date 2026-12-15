@@ -43,8 +43,10 @@ const Catalog = (function () {
 
   // صف منتجات: متحرك (تمرير) أو شبكة
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
-  function row(id, title, layout, cards, link) {
-    return `<section class="prow" aria-labelledby="t-${id}">
+  // style: شكل بطاقات المنتجات من لوحة التحكم (ps-<style>؛ classic أو فارغ = الشكل الأصلي)
+  function row(id, title, layout, cards, link, style) {
+    const ps = /^[a-z]+$/.test(style || '') && style !== 'classic' ? ' ps-' + style : '';
+    return `<section class="prow${ps}" aria-labelledby="t-${id}">
       <div class="prow-head">
         <h2 id="t-${id}">${escH(title)}</h2>
         ${link ? `<a href="${escH(link)}" class="prow-all">عرض الكل${ARROW}</a>` : ''}

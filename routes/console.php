@@ -39,3 +39,11 @@ Artisan::command('backup:auto {--force}', function () {
     $this->info('status: '.$r['last_status'].' '.($r['last_error'] ?? '').' email: '.($r['last_email'] ?? '-').' '.($r['last_email_error'] ?? ''));
 })->purpose('Daily automatic backup (server copy + encrypted data copy by email)');
 \Illuminate\Support\Facades\Schedule::command('backup:auto')->hourly();
+
+// الوضع الليلي للمتجر: يولّد css/dark.css و css/links-dark.css من style.css و links.css (بعد أي تعديل عليهما)
+Artisan::command('store:dark-css', function () {
+    foreach (\App\Support\DarkCss::all() as $file => $css) {
+        file_put_contents(public_path($file), $css);
+        $this->info($file.': '.strlen($css).' bytes');
+    }
+})->purpose('Build the store dark mode CSS from style.css and links.css');

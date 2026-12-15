@@ -508,6 +508,228 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 }
 @media (prefers-reduced-motion: reduce) { .pc-img img, .prow-track, .cart-pop, .cart-pop.out { transition: none; scroll-behavior: auto; } }
 
+/* ===== أشكال بطاقة المنتج في أقسام الرئيسية (.prow.ps-*، من لوحة التحكم ← واجهة المتجر ← قسم منتجات) ===== */
+.prow[class*="ps-"] .pc { position: relative; }
+
+/* 1) نظيف */
+.ps-clean .pc { border: 0; padding: 0; border-radius: 0; }
+.ps-clean .pc-img { border-radius: 14px; background: #f3f4f4; }
+.ps-clean .pc-body { padding: 10px 2px 2px; }
+.ps-clean .pc-whole { font-weight: 700; }
+.ps-clean .pc-add { background: #fff; border: 1.5px solid #0f1111; color: #0f1111; height: 34px; }
+.ps-clean .pc-add:hover { background: #0f1111; color: #fff; }
+
+/* 2) مرتفع */
+.ps-lift .prow-track, .ps-lift .prow-grid { padding: 6px 4px 12px; }
+.ps-lift .pc { border: 0; border-radius: 14px; padding: 8px; box-shadow: 0 2px 10px rgba(15,17,17,.09); transition: transform .2s, box-shadow .2s; }
+.ps-lift .pc:hover { transform: translateY(-4px); box-shadow: 0 10px 22px rgba(15,17,17,.14); }
+.ps-lift .pc-img { background: #fff; border-radius: 10px; }
+.ps-lift .pc-add { border-radius: 10px; height: 36px; font-weight: 700; }
+.ps-lift .pc-add:not(:disabled)::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ps-lift .pc-add.loading::before, .ps-lift .pc-add.done::before { display: none; }
+
+/* 3) زر دائري (+) في زاوية البطاقة */
+.ps-fab .pc { border-radius: 14px; padding: 8px; border-color: #e6e9e9; }
+.ps-fab .pc-img { border-radius: 10px; }
+.ps-fab .pc-body { padding-bottom: 4px; }
+.ps-fab .pc-prices, .ps-fab .pc-old, .ps-fab .pc-stock { padding-inline-end: 44px; }
+.ps-fab .pc-add { position: absolute; bottom: 10px; left: 10px; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 3px 10px rgba(15,17,17,.18); }
+.ps-fab .pc-add::before { content: "+"; font-size: 26px; font-weight: 400; line-height: 1; margin-top: -2px; }
+.ps-fab .pc-add:disabled::before { content: "×"; font-size: 22px; }
+.ps-fab .pc-add.done::before { content: "✓"; font-size: 18px; }
+.ps-fab .pc-add.loading::before { display: none; }
+.ps-fab .pc-add .pc-spin { margin: 0; }
+.ps-fab .pc-off { position: absolute; top: 14px; right: 14px; z-index: 2; background: #cc0c39; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+
+/* 4) داكن */
+.ps-dark { background: linear-gradient(160deg, #232f3e, #131921); }
+.ps-dark .prow-head h2 { color: #fff; }
+.ps-dark .prow-all { background: transparent; border-color: #4a5a6e; color: #febd69; }
+.ps-dark .prow-all:hover { background: rgba(255,255,255,.08); border-color: #febd69; color: #febd69; }
+.ps-dark .pc { background: #2b3848; border-color: #3b4a5d; border-radius: 12px; }
+.ps-dark .pc-img { background: #fff; border-radius: 8px; }
+.ps-dark .pc-name { color: #f2f3f3; }
+.ps-dark .pc-price { color: #febd69; }
+.ps-dark .pc-whole { font-weight: 700; }
+.ps-dark .pc-off { color: #ff8a8a; }
+.ps-dark .pc-old { color: #a9b3bf; }
+.ps-dark .pc-stock.low { color: #ffb366; }
+.ps-dark .pc-stock.out { color: #ff8a8a; }
+.ps-dark .pc-add:disabled:not(.loading) { background: #37475a; border-color: #37475a; color: #9aa6b2; }
+
+/* 5) السعر على الصورة */
+.ps-tag .pc { container-type: inline-size; padding: 0; border-radius: 12px; overflow: hidden; }
+.ps-tag .pc-img { border-radius: 0; }
+.ps-tag .pc-body { padding: 10px 10px 10px; }
+.ps-tag .pc-prices { position: absolute; top: calc(100cqw - 40px); right: 8px; z-index: 2; padding: 4px 10px; border-radius: 8px; background: #febd69; box-shadow: 0 2px 6px rgba(15,17,17,.15); gap: 6px; }
+.ps-tag .pc-whole { font-size: 20px; font-weight: 800; }
+.ps-tag .pc-off { position: absolute; top: calc(-100cqw + 50px); right: 0; background: #cc0c39; color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.ps-tag .pc-add { border-radius: 8px; }
+
+/* 6) إطار برتقالي عند المرور */
+.ps-outline .pc { border: 1.5px solid #e3e6e6; border-radius: 12px; padding: 8px; }
+.ps-outline .pc:hover { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,153,0,.15); }
+.ps-outline .pc-img { background: #fff; }
+.ps-outline .pc-whole { font-weight: 700; }
+.ps-outline .pc-add { background: #fff; border: 1.5px solid #ff9900; color: #b25e00; font-weight: 700; }
+.ps-outline .pc-add:hover { background: #ff9900; color: #0f1111; }
+
+/* 7) أفقي */
+.ps-row .prow-track { grid-auto-columns: 330px; }
+.ps-row .prow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ps-row .pc { flex-direction: row; gap: 10px; border-radius: 12px; padding: 8px; }
+.ps-row .pc-img { flex: none; width: 42%; align-self: flex-start; border-radius: 10px; }
+.ps-row .pc-body { padding: 2px 0; min-width: 0; }
+.ps-row .pc-whole { font-weight: 700; }
+.ps-row .pc-add { height: 32px; font-size: 12.5px; }
+
+/* 8) صورة طويلة */
+.ps-tall .pc { border: 0; padding: 0; text-align: center; }
+.ps-tall .pc-img { aspect-ratio: 4 / 5; border-radius: 14px; background: linear-gradient(180deg, #f7f8f8, #eceff0); }
+.ps-tall .pc-img img { padding: 14px; }
+.ps-tall .pc-body { align-items: center; padding: 10px 4px 2px; }
+.ps-tall .pc-prices { justify-content: center; }
+.ps-tall .pc-whole { font-weight: 700; }
+.ps-tall .pc-add { align-self: stretch; background: #0f1111; border-color: #0f1111; color: #fff; }
+.ps-tall .pc-add:hover { background: #232f3e; }
+
+/* 9) بدون صندوق: البطاقات على رمادي الصفحة */
+.ps-float { background: transparent; padding: 0; }
+.ps-float .prow-head { padding: 0 2px; }
+.ps-float .pc { border: 0; border-radius: 14px; padding: 8px; box-shadow: 0 1px 3px rgba(15,17,17,.08); }
+.ps-float .pc-img { background: #f6f7f7; border-radius: 10px; }
+.ps-float .pc-whole { font-weight: 700; }
+.ps-float .prow-all { background: #fff; }
+
+/* 10) مضغوط */
+.ps-mini .prow-track { grid-auto-columns: 160px; }
+.ps-mini .prow-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.ps-mini .pc { padding: 6px; border-radius: 10px; text-align: center; }
+.ps-mini .pc-name { font-size: 12.5px; min-height: 2.9em; }
+.ps-mini .pc-prices { justify-content: center; gap: 4px; }
+.ps-mini .pc-whole { font-size: 19px; font-weight: 700; }
+.ps-mini .pc-off { font-size: 13px; }
+.ps-mini .pc-old { font-size: 11px; }
+.ps-mini .pc-stock { font-size: 11px; }
+.ps-mini .pc-add { height: 28px; font-size: 12px; }
+
+@media (max-width: 1100px) {
+  .ps-row .prow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ps-mini .prow-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .ps-fab .pc-add { width: 34px; height: 34px; bottom: 8px; left: 8px; }
+  .ps-fab .pc-add::before { font-size: 22px; }
+  .ps-fab .pc-prices, .ps-fab .pc-old, .ps-fab .pc-stock { padding-inline-end: 38px; }
+  .ps-fab .pc-off { top: 12px; right: 12px; font-size: 11px; }
+  .ps-tag .pc-whole { font-size: 17px; }
+  .ps-tag .pc-prices { top: calc(100cqw - 34px); padding: 3px 8px; }
+  .ps-row .prow-track { grid-auto-columns: 84%; }
+  .ps-row .prow-grid { grid-template-columns: minmax(0, 1fr); }
+  .ps-row .pc-img { width: 38%; }
+  .ps-float .pc { padding: 6px; }
+  .ps-mini .prow-track { grid-auto-columns: 31%; }
+  .ps-mini .prow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ps-mini .pc-name { font-size: 11.5px; }
+  .ps-mini .pc-whole { font-size: 16px; }
+  .ps-mini .pc-old, .ps-mini .pc-stock { font-size: 10.5px; }
+  .ps-mini .pc-add { height: 26px; font-size: 11px; }
+}
+
+/* 11) لوحة بيضاء فوق الصورة */
+.ps-sheet .pc { padding: 0; border: 1px solid #e6e9e9; border-radius: 16px; overflow: hidden; background: #f3f4f4; }
+.ps-sheet .pc-img { border-radius: 0; background: #f3f4f4; }
+.ps-sheet .pc-img img { padding: 10px; }
+.ps-sheet .pc-body { position: relative; margin-top: -16px; padding: 12px 10px 10px; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 12px rgba(15,17,17,.05); }
+.ps-sheet .pc-whole { font-weight: 700; }
+
+/* 12) زر السلة فوق الصورة */
+.ps-ovbtn .pc { container-type: inline-size; padding: 0; border-radius: 12px; overflow: hidden; }
+.ps-ovbtn .pc-img { border-radius: 0; }
+.ps-ovbtn .pc-body { padding: 10px; }
+.ps-ovbtn .pc-whole { font-weight: 700; }
+.ps-ovbtn .pc-add { position: absolute; z-index: 2; top: calc(100cqw - 46px); left: 8px; right: 8px; height: 38px; margin: 0; border-radius: 10px; background: rgba(255,216,20,.94); box-shadow: 0 4px 12px rgba(15,17,17,.18); font-weight: 700; }
+.ps-ovbtn .pc-add:disabled:not(.loading) { background: rgba(240,242,242,.94); }
+
+/* 13) برتقالي */
+.ps-orange .pc { border: 1px solid #e6e9e9; border-top: 3px solid var(--orange); border-radius: 10px; padding: 8px; }
+.ps-orange .pc-img { background: #fff; }
+.ps-orange .pc-price { color: #c45500; }
+.ps-orange .pc-whole { font-weight: 700; }
+.ps-orange .pc-add { border-radius: 8px; background: linear-gradient(#ffb340, #ff9900); border-color: #e88b00; color: #0f1111; font-weight: 700; }
+.ps-orange .pc-add:hover { background: linear-gradient(#ffa726, #f08c00); }
+
+/* 14) زوايا دائرية + زر كحلي */
+.ps-navy .pc { border-radius: 22px; padding: 8px; border-color: #e6e9e9; }
+.ps-navy .pc-img { border-radius: 16px; }
+.ps-navy .pc-whole { font-weight: 700; }
+.ps-navy .pc-add { background: #232f3e; border-color: #232f3e; color: #febd69; font-weight: 700; }
+.ps-navy .pc-add:hover { background: #131921; }
+
+/* 15) الاسم فوق الصورة */
+.ps-top .pc { gap: 4px; padding: 8px; border-radius: 12px; }
+.ps-top .pc-body { display: contents; }
+.ps-top .pc-name { order: -1; padding: 0 2px 6px; font-weight: 700; }
+.ps-top .pc-prices { margin-top: 8px; }
+.ps-top .pc-prices, .ps-top .pc-old, .ps-top .pc-stock { padding: 0 2px; }
+.ps-top .pc-whole { font-weight: 700; }
+.ps-top .pc-add { margin-top: auto; }
+.ps-top .pc-stock + .pc-add, .ps-top .pc-old + .pc-add, .ps-top .pc-prices + .pc-add { margin-top: 8px; }
+
+/* 16) السعر كبير في الوسط */
+.ps-price .pc { padding: 8px; border-radius: 12px; text-align: center; }
+.ps-price .pc-body { align-items: center; }
+.ps-price .pc-prices { order: -1; justify-content: center; }
+.ps-price .pc-whole { font-size: 28px; font-weight: 800; }
+.ps-price .pc-name { font-size: 12.5px; color: #565959; }
+.ps-price .pc-add { align-self: stretch; background: #fff; border: 1px solid #d5d9d9; }
+.ps-price .pc-add:hover { background: #ffd814; border-color: #fcd200; }
+
+/* 17) بطاقة رمادية */
+.ps-gray .pc { background: #f3f4f4; border: 0; border-radius: 14px; padding: 8px; }
+.ps-gray .pc-img { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(15,17,17,.08); }
+.ps-gray .pc-img img { mix-blend-mode: normal; }
+.ps-gray .pc-whole { font-weight: 700; }
+
+/* 18) ملصق خصم دائري */
+.ps-sticker .pc { container-type: inline-size; padding: 0; border-radius: 12px; overflow: hidden; }
+.ps-sticker .pc-img { border-radius: 0; }
+.ps-sticker .pc-body { padding: 10px; }
+.ps-sticker .pc-whole { font-weight: 700; }
+.ps-sticker .pc-off { position: absolute; z-index: 2; top: 10px; left: 10px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: #cc0c39; color: #fff; font-size: 14px; font-weight: 800; transform: rotate(-12deg); box-shadow: 0 3px 8px rgba(204,12,57,.35); }
+.ps-sticker .pc-stock { position: absolute; z-index: 2; top: calc(100cqw - 32px); right: 8px; padding: 3px 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(15,17,17,.15); }
+
+/* 19) تذكرة */
+.ps-ticket .pc { border: 1px solid #e3e6e6; border-radius: 14px; padding: 8px; overflow: hidden; }
+.ps-ticket .pc-img { background: #fff; }
+.ps-ticket .pc-body { position: relative; margin-top: 10px; padding-top: 12px; border-top: 2px dashed #d5d9d9; }
+.ps-ticket .pc-body::before, .ps-ticket .pc-body::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--page-bg); }
+.ps-ticket .pc-body::before { right: -18px; }
+.ps-ticket .pc-body::after { left: -18px; }
+.ps-ticket .pc-whole { font-weight: 700; }
+.ps-ticket .pc-add { border-radius: 8px; }
+
+/* 20) خطوط فاصلة بدون بطاقات */
+.ps-line .prow-track, .ps-line .prow-grid { gap: 0; }
+.ps-line .pc { border: 0; border-radius: 0; border-inline-start: 1px solid #e6e9e9; padding: 6px 12px; }
+.ps-line .prow-track .pc:first-child { border-inline-start: 0; }
+.ps-line .prow-grid { row-gap: 14px; overflow: hidden; }
+.ps-line .prow-grid .pc { margin-inline-start: -1px; }
+.ps-line .pc-img { background: #fff; }
+.ps-line .pc-whole { font-weight: 700; }
+.ps-line .pc-add { height: 32px; }
+
+@media (max-width: 768px) {
+  .ps-ovbtn .pc-add { top: calc(100cqw - 38px); left: 6px; right: 6px; height: 32px; font-size: 12px; }
+  .ps-price .pc-whole { font-size: 22px; }
+  .ps-sticker .pc-off { width: 42px; height: 42px; font-size: 12px; top: 8px; left: 8px; }
+  .ps-sticker .pc-stock { top: calc(100cqw - 28px); right: 6px; padding: 2px 8px; font-size: 11px; }
+  .ps-navy .pc { border-radius: 18px; }
+  .ps-line .pc { padding: 6px 8px; }
+  .ps-ticket .pc-body::before { right: -17px; }
+  .ps-ticket .pc-body::after { left: -17px; }
+}
+
 /* مساحة مؤقتة */
 .page-placeholder { flex: 1; display: grid; place-items: center; min-height: 50vh; color: #777; font-size: 16px; }
 
