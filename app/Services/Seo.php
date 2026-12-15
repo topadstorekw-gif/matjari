@@ -118,6 +118,37 @@ class Seo
         return '<style id="noOldPrice">.pc-old,.pd-old,.ci-price s,.dl-prices s,.sr-side s{display:none!important}</style>';
     }
 
+    /** لون خلفية الفوتر للشكل 7 (orange «قائمة بأسهم») من footer.color: النص والخطوط تتغير تلقائياً حسب اللون، والفاتح يصير داكناً في الوضع الليلي */
+    public static function footerColorTag(string $html): ?string
+    {
+        if (Site::footerStyle() !== 'orange' || ! str_contains($html, '<footer class="site-footer')) {
+            return null;
+        }
+        $hex = strtolower((string) (self::get('footer')['color'] ?? ''));
+        if (! preg_match('/^#[0-9a-f]{6}$/', $hex)) {
+            $hex = '#f2f3f5';
+        }
+        $vars = function (string $hex): string {
+            [$r, $g, $b] = array_map(fn ($i) => hexdec(substr($hex, $i, 2)), [1, 3, 5]);
+            $lin = fn ($c) => ($c /= 255) <= .03928 ? $c / 12.92 : (($c + .055) / 1.055) ** 2.4;
+            $L = .2126 * $lin($r) + .7152 * $lin($g) + .0722 * $lin($b);
+            $darkText = ($L + .05) / .05 >= 1.05 / ($L + .05);   // أوضح تباين: نص داكن أو أبيض
+            $mix = fn (int $to, float $p) => sprintf('#%02x%02x%02x', ...array_map(fn ($c) => (int) round($c + ($to - $c) * $p), [$r, $g, $b]));
+
+            return '--fo-bg:'.$hex.';--fo-bottom:'.($darkText ? $mix(0, .06) : $mix(255, .08)).';'
+                .($darkText
+                    ? '--fo-fg:#0f1111;--fo-link:#33373d;--fo-line:rgba(0,0,0,.12);--fo-card:'.($L > .85 ? 'rgba(0,0,0,.045)' : 'rgba(255,255,255,.55)')
+                    : '--fo-fg:#ffffff;--fo-link:rgba(255,255,255,.86);--fo-line:rgba(255,255,255,.18);--fo-card:rgba(255,255,255,.09)');
+        };
+        $css = '.fs-orange{'.$vars($hex).'}';
+        [$r, $g, $b] = array_map(fn ($i) => hexdec(substr($hex, $i, 2)), [1, 3, 5]);
+        if ((self::get('appearance')['dark_mode'] ?? true) && (0.299 * $r + 0.587 * $g + 0.114 * $b) > 170) {
+            $css .= '@media (prefers-color-scheme: dark){.fs-orange{'.$vars('#161b21').'}}';
+        }
+
+        return '<style id="ftColor">'.$css.'</style>';
+    }
+
     public static function finish(string $html): string
     {
         if (! str_contains($html, '</head>') || str_contains($html, 'data-seo-common')) {
@@ -135,6 +166,7 @@ class Seo
             '<meta name="generator" content="matjari" data-seo-common>',
             ...self::darkTags($html),
             self::oldPriceTag($html),
+            self::footerColorTag($html),
             $has('name="robots"') ? null : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">',
             $has('name="theme-color"') ? null : '<meta name="theme-color" content="#131921">',
             $icon && ! $has('rel="icon"') ? '<link rel="icon" href="'.e($icon).'">' : null,

@@ -2105,3 +2105,25 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 }
 .spe-make { background: linear-gradient(135deg, #ff9900, #e1306c); border-color: transparent; color: #fff; }
 .spe-make:hover { background: linear-gradient(135deg, #f08c00, #c92a5f); }
+
+/* أيقونات الفوتر (الصفحات والفوتر ← #ftIcoList + نافذة #ftIcoDlg) */
+.fti-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.fti-col { border: 1px solid var(--line); border-radius: 12px; padding: 6px; background: var(--soft); }
+.fti-row { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; min-width: 0; }
+.fti-row span { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fti-row.head span { font-weight: 800; }
+.fti-row small { font-size: 11px; color: var(--mut); flex: none; }
+.fti-row + .fti-row { border-top: 1px dashed var(--line); border-radius: 0; }
+.fti-btn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg); cursor: pointer; }
+.fti-btn:hover:not(:disabled) { border-color: var(--c1); }
+.fti-btn svg, .fti-opt svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fti-none { font-size: 18px; color: var(--mut); line-height: 1; }
+.fti-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: min(60vh, 460px); overflow-y: auto; padding: 2px; }
+.fti-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg); cursor: pointer; }
+.fti-opt small { font-size: 11px; color: var(--mut); text-align: center; line-height: 1.3; }
+.fti-opt:hover { border-color: var(--c1); }
+.fti-opt.on { border: 2px solid var(--c1); background: var(--ybg); }
+@media (max-width: 480px) {
+  .fti-list { grid-template-columns: minmax(0, 1fr); }
+  .fti-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

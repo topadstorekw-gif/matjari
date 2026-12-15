@@ -583,11 +583,6 @@ html, body { background: #181c21 !important }
 @media (max-width: 768px) {
 .fs-wave .footer-col { border-bottom-color: #364f63 }
 }
-.fs-orange .footer-col a, .fs-orange .legal a { color: #e7e9eb }
-.fs-orange .footer-col a:hover { color: #f1f2f4 }
-.fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a { color: #e7e9eb }
-.fs-orange .social a { border: 1.5px solid #cdd1d6; color: #e9ebed }
-.fs-orange .copy { color: #e2e4e7 }
 .fs-minimal { background: #15191d; color: #e9ebed; border-top: 1px solid #2d353f }
 .fs-minimal .footer-col h3 { color: #e9ebed }
 .fs-minimal .footer-col a, .fs-minimal .legal a { color: #c6cad0 }
@@ -837,11 +832,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .pd-main, .dl-img { background: #d5d9de; }
 :where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .pd-thumb, .pd-main, .ac-i-img, .dl-img) img { mix-blend-mode: multiply; }
 
-/* الفوتر البرتقالي يبقى برتقالياً بنص غامق في الوضع الليلي */
-.fs-orange, .fs-orange .footer-col h3, .fs-orange .footer-col a, .fs-orange .legal a, .fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a, .fs-orange .copy, .fs-orange .logo-text { color: #1a1000; }
-.fs-orange .social a { border-color: #1a1000; color: #1a1000; }
-.fs-orange .social a:hover { background: #1a1000; color: #ff9900; }
-.fs-orange .footer-mid { border-top-color: rgba(0,0,0,.18); }
+/* الفوتر «قائمة بأسهم» (fs-orange): ألوانه متغيرات --fo-* من Seo::footerColorTag (اللون الفاتح يصير داكناً في الليلي هناك) */
 
 /* تصاميم صفحة المنتج: مربع الصورة يبقى رمادياً فاتحاً، ومقبض ورقة «صورة كبيرة» ظاهر */
 main.product-page .pd-main { background: #d5d9de; }

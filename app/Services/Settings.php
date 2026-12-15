@@ -94,6 +94,8 @@ class Settings
             'show_payments' => true,
             'copyright' => '',              // فارغ = «© السنة اسم المتجر. جميع الحقوق محفوظة.»
             'style' => 'classic',           // شكل الفوتر Site::FOOTER_STYLES
+            'color' => '#f2f3f5',           // لون خلفية الشكل 7 «قائمة بأسهم» (orange) — النص يتغير تلقائياً حسب اللون
+            'icons' => [],                  // أيقونات: col1 col2 quick (عناوين الأعمدة) أو رابط الصفحة => اسم من Site::FOOTER_ICONS
             'instagram' => '', 'snapchat' => '', 'tiktok' => '', 'x' => '', 'youtube' => '', 'facebook' => '', 'whatsapp' => '',
         ],
         // SEO ومحركات البحث (لوحة التحكم ← SEO ومحركات البحث)

@@ -104,6 +104,48 @@ class Site
         return self::styleOf('minicart_style', self::MINICART_STYLES);
     }
 
+    /** أيقونات روابط الفوتر وعناوين أعمدته (لوحة التحكم ← الصفحات والفوتر): الاسم => [الوصف، رسم SVG ‏24×24 بخط] */
+    public const FOOTER_ICONS = [
+        'info' => ['معلومات', '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'],
+        'help' => ['مساعدة', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>'],
+        'store' => ['المتجر', '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5 11v9h14v-9M10 20v-5h4v5"/>'],
+        'truck' => ['توصيل', '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>'],
+        'package' => ['طلب / شحنة', '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>'],
+        'search' => ['تتبع / بحث', '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'],
+        'return' => ['استرجاع', '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'],
+        'refresh' => ['استبدال', '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>'],
+        'shield' => ['ضمان / أمان', '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>'],
+        'lock' => ['الخصوصية', '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'],
+        'file' => ['الشروط / صفحة', '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h5"/>'],
+        'phone' => ['اتصال', '<path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'],
+        'chat' => ['تواصل', '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>'],
+        'mail' => ['بريد', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/>'],
+        'pin' => ['الموقع', '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'],
+        'clock' => ['أوقات العمل', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+        'tag' => ['عروض', '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'],
+        'percent' => ['تخفيضات', '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'],
+        'gift' => ['هدية', '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3-5-.5S10 8 12 8zm0 0c1.5-3 5-3 5-.5S14 8 12 8z"/>'],
+        'star' => ['مميز', '<path d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1 6.1-5.5-2.9L6.5 20l1-6.1L3 9.5l6.2-.9z"/>'],
+        'award' => ['علامات تجارية', '<circle cx="12" cy="9" r="6"/><path d="m8.5 14 -1.5 7 5-3 5 3-1.5-7"/>'],
+        'heart' => ['المفضلة', '<path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z"/>'],
+        'user' => ['حسابي', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'],
+        'list' => ['طلباتي', '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'],
+        'cart' => ['السلة', '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/>'],
+        'bag' => ['تسوّق', '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'],
+        'grid' => ['الأقسام', '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'],
+        'card' => ['الدفع', '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>'],
+        'cash' => ['الدفع عند الاستلام', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>'],
+        'home' => ['الرئيسية', '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>'],
+        'globe' => ['عن الشركة', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>'],
+        'users' => ['من نحن', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.8c2.1.8 3.5 2.9 3.5 5.2"/>'],
+    ];
+
+    /** رسم أيقونة الفوتر أو null */
+    public static function footerIcon(?string $name): ?string
+    {
+        return $name !== null && isset(self::FOOTER_ICONS[$name]) ? self::FOOTER_ICONS[$name][1] : null;
+    }
+
     public const SOCIAL = [
         'instagram' => ['إنستغرام', 'https://instagram.com/'],
         'snapchat' => ['سناب شات', 'https://snapchat.com/add/'],
@@ -162,11 +204,11 @@ class Site
                     array_unshift($links, ['label' => 'تتبع طلبك', 'url' => '/track']);
                 }
                 if ($links) {
-                    $columns[] = ['title' => $title ?: '—', 'links' => $links];
+                    $columns[] = ['key' => 'col'.$col, 'title' => $title ?: '—', 'links' => $links];
                 }
             }
             if (! empty($f['show_quick'])) {
-                $columns[] = ['title' => $f['quick_title'] ?: 'تسوّق', 'links' => [
+                $columns[] = ['key' => 'quick', 'title' => $f['quick_title'] ?: 'تسوّق', 'links' => [
                     ['label' => 'العروض', 'url' => '/deals'],
                     ['label' => 'كل العلامات التجارية', 'url' => '/brands'],
                     ['label' => 'حسابي', 'url' => '/account'],
@@ -174,6 +216,16 @@ class Site
                     ['label' => 'سلة المشتريات', 'url' => '/cart'],
                 ]];
             }
+            // أيقونة لكل عنوان عمود (col1 col2 quick) ولكل رابط (بالرابط نفسه) — footer.icons
+            $icons = is_array($f['icons'] ?? null) ? $f['icons'] : [];
+            foreach ($columns as &$c) {
+                $c['icon'] = self::footerIcon($icons[$c['key']] ?? null);
+                foreach ($c['links'] as &$l) {
+                    $l['icon'] = self::footerIcon($icons[$l['url']] ?? null);
+                }
+                unset($l);
+            }
+            unset($c);
             $social = [];
             foreach (array_keys(self::SOCIAL) as $type) {
                 if ($u = self::socialUrl($type, (string) ($f[$type] ?? ''))) {

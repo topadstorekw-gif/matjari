@@ -1313,6 +1313,12 @@
         </form>
       </dialog>
 
+      <!-- نافذة اختيار أيقونة الفوتر — js/dashboard-pages.js -->
+      <dialog class="dlg dlg-sm" id="ftIcoDlg" aria-labelledby="ftIcoT">
+        <div class="dlg-head"><h3 id="ftIcoT">اختر أيقونة</h3><button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="dlg-body"><p class="s" id="ftIcoFor"></p><div class="fti-grid" id="ftIcoGrid" role="listbox" aria-label="الأيقونات"></div></div>
+      </dialog>
+
       <!-- نافذة بوكس العروض (المنتجات المخفّضة تلقائياً بخلفية ملوّنة) — js/dashboard-home.js -->
       <dialog class="dlg dlg-sm" id="dlDlg" aria-labelledby="dlDlgTitle">
         <form id="dlForm" novalidate>
@@ -1816,6 +1822,12 @@
             <h3>الفوتر</h3>
             <p class="s">يظهر أسفل كل صفحات المتجر.</p>
             <fieldset class="fld ps-pick fs-pick"><legend>شكل الفوتر <span class="opt">(اختر التصميم ثم «حفظ الفوتر»)</span></legend><div class="ps-grid" id="ftStyles" role="radiogroup" aria-label="شكل الفوتر"></div><small class="ferr" data-err="style"></small></fieldset>
+            <div class="fld" id="ftColorBox" hidden>
+              <label for="ftColor">لون خلفية الفوتر <span class="opt">(للشكل 7 — النص يتغير تلقائياً حسب اللون)</span></label>
+              <div class="dl-colors" id="ftSw"></div>
+              <div class="dl-pick"><input type="color" id="ftColor" value="#f2f3f5" aria-label="اختر لوناً"><span class="ltr" id="ftHex">#f2f3f5</span></div>
+              <small class="ferr" data-err="color"></small>
+            </div>
             <div class="form-grid">
               <div class="fld"><label for="ftC1">عنوان العمود الأول</label><input class="fi" id="ftC1" maxlength="40"></div>
               <div class="fld"><label for="ftC2">عنوان العمود الثاني</label><input class="fi" id="ftC2" maxlength="40"></div>
@@ -1835,6 +1847,10 @@
               <div><b id="lblFtP">شعارات طرق الدفع</b><p>تظهر طرق الدفع المفعّلة فقط (من بوابات الدفع).</p></div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblFtP" data-ft="show_payments"></button>
             </div>
+            <h4 class="pay-sub">أيقونات الفوتر</h4>
+            <p class="s">اضغط على المربع جنب أي عنوان أو رابط واختر له أيقونة، أو «بدون أيقونة». تظهر الروابط الموجودة الآن في الفوتر، والتغيير يُحفظ مع «حفظ الفوتر».</p>
+            <div class="fti-list" id="ftIcoList"></div>
+            <small class="ferr" data-err="icons"></small>
             <h4 class="pay-sub">حسابات التواصل الاجتماعي</h4>
             <p class="s">اكتب اسم المستخدم أو الرابط كامل. الحساب الفارغ لا يظهر.</p>
             <div class="form-grid ft-social">

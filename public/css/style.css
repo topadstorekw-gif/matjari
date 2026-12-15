@@ -2876,18 +2876,19 @@ body.site-closed { overflow: hidden; }
 .fs-wave .copy { color: #4f5d6b; }
 @media (max-width: 768px) { .fs-wave { margin-top: 54px; } .fs-wave::before { height: 24px; } .fs-wave .footer-col { border-bottom-color: #c3d2de; } }
 
-/* 7) برتقالي */
-.fs-orange { background: #ff9900; color: #0f1111; }
-.fs-orange .footer-col a, .fs-orange .legal a { color: #2a1a00; }
-.fs-orange .footer-col a:hover { color: #000; }
-.fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a { color: #2a1a00; }
-.fs-orange .footer-mid { border-top-color: rgba(0,0,0,.14); }
-.fs-orange .footer-bottom { background: #e88b00; }
-.fs-orange .social a { border: 1.5px solid #0f1111; color: #0f1111; }
-.fs-orange .social a:hover { background: #0f1111; color: #ff9900; }
-.fs-orange .copy { color: #3d2600; }
-.fs-orange .logo-dot { background: #0f1111; }
-@media (max-width: 768px) { .fs-orange .footer-col { border-bottom-color: rgba(0,0,0,.14); } }
+/* 7) قائمة بأسهم (orange): اللون من لوحة التحكم footer.color ← Seo::footerColorTag يضع المتغيرات (الافتراضي رمادي فاتح) */
+.fs-orange { --fo-bg: #f2f3f5; --fo-bottom: #e4e5e7; --fo-fg: #0f1111; --fo-link: #33373d; --fo-line: rgba(0,0,0,.12); --fo-card: rgba(0,0,0,.045); }
+.fs-orange { background: var(--fo-bg); color: var(--fo-fg); }
+.fs-orange .footer-col h3, .fs-orange .logo-text { color: var(--fo-fg); }
+.fs-orange .footer-col a, .fs-orange .legal a { color: var(--fo-link); }
+.fs-orange .footer-col a:hover { color: var(--fo-fg); }
+.fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a, .fs-orange .copy { color: var(--fo-link); }
+.fs-orange .footer-mid { border-top-color: var(--fo-line); }
+.fs-orange .footer-bottom { background: var(--fo-bottom); }
+.fs-orange .social a { border: 1.5px solid var(--fo-fg); color: var(--fo-fg); }
+.fs-orange .social a:hover { background: var(--fo-fg); color: var(--fo-bg); }
+.fs-orange .logo-dot { background: var(--fo-fg); }
+@media (max-width: 768px) { .fs-orange .footer-col { border-bottom-color: var(--fo-line); } }
 
 /* 8) مختصر: الروابط في سطور على رمادي الصفحة */
 .fs-minimal { background: #f3f4f4; color: #0f1111; border-top: 1px solid #e3e6e6; }
@@ -3007,11 +3008,11 @@ body.site-closed { overflow: hidden; }
   /* 7) برتقالي: قائمة بسهم لكل رابط (مثل الإعدادات) */
   .fs-orange .footer-links { gap: 14px; padding: 16px 14px; }
   .fs-orange .footer-col h3 { margin: 0 4px 6px; font-size: 13px; }
-  .fs-orange .footer-col ul { overflow: hidden; border-radius: 14px; background: rgba(255,255,255,.5); }
+  .fs-orange .footer-col ul { overflow: hidden; border-radius: 14px; background: var(--fo-card); }
   .fs-orange .footer-col li { margin: 0; }
-  .fs-orange .footer-col li + li { border-top: 1px solid rgba(0,0,0,.08); }
-  .fs-orange .footer-col a { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; font-size: 14px; }
-  .fs-orange .footer-col a::after { content: "‹"; font-size: 20px; line-height: 1; opacity: .55; }
+  .fs-orange .footer-col li + li { border-top: 1px solid var(--fo-line); }
+  .fs-orange .footer-col a { display: flex; align-items: center; gap: 10px; padding: 13px 16px; font-size: 14px; }
+  .fs-orange .footer-col a::after { content: "‹"; margin-inline-start: auto; font-size: 20px; line-height: 1; opacity: .55; }
   .fs-orange .social { width: 100%; max-width: 360px; justify-content: space-between; }
 
   /* 9) صناديق: مربعات 2×2 مفتوحة */
@@ -4240,3 +4241,13 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 @media (max-width: 340px) { .mc-tiles .cd-list { grid-template-columns: minmax(0, 1fr); } }
 .mc-right .cart-drawer.open, .mc-sheet .cart-drawer.open, .mc-full .cart-drawer.open, .mc-float .cart-drawer.open { transform: none; }
 @media (prefers-reduced-motion: reduce) { body[class*="mc-"] .cart-drawer { transition: none; } }
+
+/* أيقونات الفوتر (لوحة التحكم ← الصفحات والفوتر ← الأيقونات): قبل عنوان العمود وقبل الرابط */
+.ft-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; margin-inline-end: 7px; }
+.footer-col h3 .ft-h { display: inline-flex; align-items: center; }
+.footer-col h3 .ft-ico { width: 19px; height: 19px; vertical-align: middle; }
+.footer-col a:has(.ft-ico) { align-items: center; }
+@media (max-width: 768px) {
+  .fs-orange .footer-col a .ft-ico, .fs-card .footer-col a .ft-ico, .fs-center .footer-col a .ft-ico, .fs-wave .footer-col a .ft-ico { margin-inline-end: 0; }
+  .fs-center .footer-col a:has(.ft-ico), .fs-card .footer-col a:has(.ft-ico) { display: inline-flex; gap: 6px; }
+}

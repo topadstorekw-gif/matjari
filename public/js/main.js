@@ -144,8 +144,8 @@ document.getElementById('year') && (document.getElementById('year').textContent 
     if (!$('siteFooter')) return;
     $('ftCols').innerHTML = f.columns.map(c => `
       <div class="footer-col">
-        <h3>${esc(c.title)} <span class="chev">▾</span></h3>
-        <ul>${c.links.map(l => `<li><a href="${esc(l.url)}">${esc(l.label)}</a></li>`).join('')}</ul>
+        <h3>${c.icon ? `<span class="ft-h"><svg class="ft-ico" viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg>${esc(c.title)}</span>` : esc(c.title)} <span class="chev">▾</span></h3>
+        <ul>${c.links.map(l => `<li><a href="${esc(l.url)}">${l.icon ? `<svg class="ft-ico" viewBox="0 0 24 24" aria-hidden="true">${l.icon}</svg><span>${esc(l.label)}</span>` : esc(l.label)}</a></li>`).join('')}</ul>
       </div>`).join('');
     $('ftCols').hidden = !f.columns.length;
     $('ftCols').style.setProperty('--cols', Math.max(1, f.columns.length));

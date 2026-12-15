@@ -46,11 +46,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .pd-main, .dl-img { background: #d5d9de; }
 :where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .pd-thumb, .pd-main, .ac-i-img, .dl-img) img { mix-blend-mode: multiply; }
 
-/* الفوتر البرتقالي يبقى برتقالياً بنص غامق في الوضع الليلي */
-.fs-orange, .fs-orange .footer-col h3, .fs-orange .footer-col a, .fs-orange .legal a, .fs-orange .ft-about, .fs-orange .ft-contact, .fs-orange .ft-contact a, .fs-orange .copy, .fs-orange .logo-text { color: #1a1000; }
-.fs-orange .social a { border-color: #1a1000; color: #1a1000; }
-.fs-orange .social a:hover { background: #1a1000; color: #ff9900; }
-.fs-orange .footer-mid { border-top-color: rgba(0,0,0,.18); }
+/* الفوتر «قائمة بأسهم» (fs-orange): ألوانه متغيرات --fo-* من Seo::footerColorTag (اللون الفاتح يصير داكناً في الليلي هناك) */
 
 /* تصاميم صفحة المنتج: مربع الصورة يبقى رمادياً فاتحاً، ومقبض ورقة «صورة كبيرة» ظاهر */
 main.product-page .pd-main { background: #d5d9de; }

@@ -27,10 +27,47 @@
   // أشكال الفوتر (Site::FOOTER_STYLES) — صور المعاينة images/fs/<style>.webp
   // الاسم + طريقة العرض على الجوال
   const FOOTER_STYLES = [['classic', 'كلاسيكي (الحالي) — قائمة تنفتح'], ['light', 'فاتح — شبكة عمودين'], ['black', 'أسود وذهبي — تبويبات'], ['split', 'الشعار جانبي — قوائم بإطار'], ['card', 'بطاقة — أزرار صغيرة'],
-    ['gradient', 'متدرّج — بطاقات بالسحب'], ['wave', 'موجة — مربعات'], ['orange', 'برتقالي — قائمة بأسهم'], ['minimal', 'مختصر — سطور'], ['boxed', 'صناديق — مربعين بالصف'], ['center', 'شعار بالوسط — أزرار']];
+    ['gradient', 'متدرّج — بطاقات بالسحب'], ['wave', 'موجة — مربعات'], ['orange', 'قائمة بأسهم — بلون تختاره'], ['minimal', 'مختصر — سطور'], ['boxed', 'صناديق — مربعين بالصف'], ['center', 'شعار بالوسط — أزرار']];
   $('ftStyles').innerHTML = FOOTER_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ftstyle" value="${v}"><img src="images/fs/${v}.webp?v=2" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
-  function fillFooter(f) {
+  // لون خلفية الشكل 7 (orange) + أيقونات الأعمدة والروابط (footer.color / footer.icons)
+  const FT_COLORS = [['#f2f3f5', 'رمادي'], ['#ffffff', 'أبيض'], ['#ff9900', 'برتقالي'], ['#232f3e', 'كحلي'], ['#0f1111', 'أسود'], ['#067d62', 'أخضر'], ['#0b5cad', 'أزرق']];
+  let ftIcons = {}, ftIconSet = [], ftColumns = [], ftPickKey = null;
+  $('ftSw').innerHTML = FT_COLORS.map(([c, t]) => `<button type="button" data-c="${c}" style="background:${c}" title="${t}" aria-label="${t}" aria-pressed="false"></button>`).join('');
+  function ftSetColor(c) {
+    $('ftColor').value = c; $('ftHex').textContent = c;
+    $('ftSw').querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
+  }
+  const ftColorShow = () => { $('ftColorBox').hidden = $('ftStyles').querySelector('input:checked')?.value !== 'orange'; };
+  $('ftStyles').addEventListener('change', ftColorShow);
+  $('ftSw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b && canEdit) ftSetColor(b.dataset.c); });
+  $('ftColor').addEventListener('input', () => ftSetColor($('ftColor').value.toLowerCase()));
+  const icoSvg = name => { const i = ftIconSet.find(x => x.name === name); return i ? `<svg viewBox="0 0 24 24" aria-hidden="true">${i.svg}</svg>` : '<span class="fti-none">—</span>'; };
+  function ftDrawIcons() {
+    const row = (key, label, head) => `<div class="fti-row${head ? ' head' : ''}"><button type="button" class="fti-btn" data-ico="${esc(key)}" aria-label="أيقونة «${esc(label)}»"${canEdit ? '' : ' disabled'}>${icoSvg(ftIcons[key])}</button><span>${esc(label)}</span>${head ? '<small>عنوان العمود</small>' : ''}</div>`;
+    $('ftIcoList').innerHTML = ftColumns.length ? ftColumns.map(c => `<div class="fti-col">${row(c.key, c.title, true)}${c.links.map(l => row(l.url, l.label)).join('')}</div>`).join('')
+      : '<p class="s">لا توجد روابط في الفوتر الآن.</p>';
+  }
+  $('ftIcoList').addEventListener('click', e => {
+    const b = e.target.closest('[data-ico]'); if (!b || !canEdit) return;
+    ftPickKey = b.dataset.ico;
+    $('ftIcoFor').textContent = 'لـ «' + b.nextElementSibling.textContent + '»';
+    $('ftIcoGrid').innerHTML = `<button type="button" class="fti-opt${ftIcons[ftPickKey] ? '' : ' on'}" data-pick=""><span class="fti-none">—</span><small>بدون أيقونة</small></button>` +
+      ftIconSet.map(i => `<button type="button" class="fti-opt${ftIcons[ftPickKey] === i.name ? ' on' : ''}" data-pick="${i.name}"><svg viewBox="0 0 24 24" aria-hidden="true">${i.svg}</svg><small>${esc(i.label)}</small></button>`).join('');
+    $('ftIcoDlg').showModal();
+  });
+  $('ftIcoGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    if (b.dataset.pick) ftIcons[ftPickKey] = b.dataset.pick; else delete ftIcons[ftPickKey];
+    $('ftIcoDlg').close(); ftDrawIcons();
+    msg($('ftMsg'), 'اضغط «حفظ الفوتر» لتظهر الأيقونة في المتجر.');
+  });
+  $('ftIcoDlg').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $('ftIcoDlg').close()));
+  function fillFooter(f, cols) {
+    ftIcons = { ...(f.icons && !Array.isArray(f.icons) ? f.icons : {}) };
+    if (cols) ftColumns = cols;
+    ftSetColor((f.color || '#f2f3f5').toLowerCase());
     ($('ftStyles').querySelector(`input[value="${f.style || 'classic'}"]`) || $('ftStyles').querySelector('input')).checked = true;
+    ftColorShow(); ftDrawIcons();
     $('ftC1').value = f.col1_title || ''; $('ftC2').value = f.col2_title || ''; $('ftCQ').value = f.quick_title || '';
     $('ftCopyIn').value = f.copyright || ''; $('ftAbout').value = f.about || '';
     document.querySelectorAll('#ftForm [data-ft]').forEach(b => setT(b, !!f[b.dataset.ft]));
@@ -41,7 +78,7 @@
       const r = await Api.get('admin/pages');
       pages = r.pages; columns = r.columns;
       $('pgCol').innerHTML = Object.entries(columns).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
-      draw(); fillFooter(r.footer); msg($('pgMsg'), '');
+      ftIconSet = r.footer_icons || []; draw(); fillFooter(r.footer, r.footer_columns || []); msg($('pgMsg'), '');
       applyRole();
     } catch (e) { msg($('pgMsg'), e.message, 'err'); }
   }
@@ -81,12 +118,13 @@
     $('ftForm').querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
     const body = {
       style: $('ftStyles').querySelector('input:checked')?.value || 'classic',
+      color: $('ftColor').value.toLowerCase(), icons: ftIcons,
       col1_title: $('ftC1').value, col2_title: $('ftC2').value, quick_title: $('ftCQ').value, copyright: $('ftCopyIn').value, about: $('ftAbout').value,
       ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-ft]')].map(b => [b.dataset.ft, isOn(b)])),
       ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-social]')].map(i => [i.dataset.social, i.value.trim()]))
     };
     const b = $('ftSave'); b.disabled = true;
-    try { const r = await Api.put('admin/footer', body); fillFooter(r.footer); msg($('ftMsg'), '✓ ' + r.message, 'ok'); }
+    try { const r = await Api.put('admin/footer', body); fillFooter(r.footer, r.footer_columns); msg($('ftMsg'), '✓ ' + r.message, 'ok'); }
     catch (err) {
       Object.entries(err.fields || {}).forEach(([k, v]) => { const el = $('ftForm').querySelector(`[data-err="${k}"]`); if (el) el.textContent = [].concat(v)[0]; });
       msg($('ftMsg'), err.fields ? 'راجع الحقول المعلّمة.' : err.message, 'err');

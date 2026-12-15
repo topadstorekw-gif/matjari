@@ -34,6 +34,9 @@ class PageController extends Controller
             'pages' => DB::table('pages')->orderBy('footer_column')->orderBy('sort_order')->orderBy('id')->get()->map(fn ($p) => $this->row($p)),
             'columns' => self::COLUMNS,
             'footer' => $this->settings->get('footer'),
+            // لأيقونات الفوتر: كل الأيقونات، والأعمدة والروابط الظاهرة الآن بمفاتيحها
+            'footer_icons' => collect(Site::FOOTER_ICONS)->map(fn ($v, $k) => ['name' => $k, 'label' => $v[0], 'svg' => $v[1]])->values(),
+            'footer_columns' => Site::data()['footer']['columns'],
             'store' => $this->settings->get('store'),
         ]);
     }
@@ -154,11 +157,20 @@ class PageController extends Controller
             'show_quick' => ['required', 'boolean'], 'show_track' => ['sometimes', 'boolean'], 'show_payments' => ['required', 'boolean'],
             'about' => ['nullable', 'string', 'max:300'], 'copyright' => ['nullable', 'string', 'max:150'],
             'style' => ['sometimes', Rule::in(Site::FOOTER_STYLES)],
+            'color' => ['sometimes', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'icons' => ['sometimes', 'array', 'max:80'],
+            'icons.*' => ['nullable', 'string', Rule::in(array_merge([''], array_keys(Site::FOOTER_ICONS)))],
         ];
         foreach (array_keys(Site::SOCIAL) as $k) {
             $rules[$k] = ['nullable', 'string', 'max:200'];
         }
-        $d = $request->validate($rules, ['about.max' => 'النبذة طويلة (300 حرف كحد أقصى).', 'style.in' => 'شكل الفوتر غير معروف.']);
+        $d = $request->validate($rules, ['about.max' => 'النبذة طويلة (300 حرف كحد أقصى).', 'style.in' => 'شكل الفوتر غير معروف.', 'color.regex' => 'اللون غير صحيح.', 'icons.*.in' => 'أيقونة غير معروفة.']);
+        if (isset($d['color'])) {
+            $d['color'] = strtolower($d['color']);
+        }
+        if (array_key_exists('icons', $d)) {   // الأيقونات كاملة كل مرة؛ «بدون أيقونة» لا تُحفظ
+            $d['icons'] = array_filter(array_map(fn ($v) => (string) $v, $d['icons']), fn ($v, $k) => $v !== '' && is_string($k) && mb_strlen($k) <= 200, ARRAY_FILTER_USE_BOTH);
+        }
         $d['style'] ??= Site::footerStyle();   // بدون style يبقى الشكل السابق
         foreach (array_keys(Site::SOCIAL) as $k) {
             $v = trim((string) ($d[$k] ?? ''));
@@ -176,7 +188,7 @@ class PageController extends Controller
         $footer = $this->settings->set('footer', $d);
         Site::flush();
 
-        return response()->json(['footer' => $footer, 'message' => 'تم حفظ إعدادات الفوتر.']);
+        return response()->json(['footer' => $footer, 'footer_columns' => Site::data()['footer']['columns'], 'message' => 'تم حفظ إعدادات الفوتر.']);
     }
 
     /** GET /api/admin/hero */
