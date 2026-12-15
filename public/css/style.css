@@ -3531,7 +3531,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .nbar.nb-cart a:nth-child(5) .ni { width: 26px; }
   .nbar.nb-cart a:nth-child(5) svg { width: 22px; height: 22px; stroke-width: 2; }
   .nbar.nb-cart a:nth-child(5)::before { display: none; }
-  .nbar.nb-cart a:nth-child(5) b { top: -8px; inset-inline-end: -6px; box-shadow: 0 0 0 2px var(--nb-cart); }
+  .nbar.nb-cart a:nth-child(5) b { top: -4px; inset-inline-end: -6px; box-shadow: 0 0 0 2px var(--nb-cart); }
 
   /* 3) فقاعة: أيقونة الصفحة الحالية دائرة مرفوعة فوق الشريط */
   .nbar.nb-bubble { --nb-ring: #fff; --nb-acc: #007185; --nb-on-fg: #fff; border-top: 0; box-shadow: 0 -4px 16px rgba(15,17,17,.08); }
@@ -3567,11 +3567,15 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .nbar.nb-center a.on::before { top: auto; bottom: -3px; left: 50%; right: auto; width: 5px; height: 5px; border-radius: 50%; transform: translateX(-50%); }
 }
 /* الفقاعة والسلة في الوسط: الزر المرفوع يطلع فوق الشريط، فصار الشريط نفسه أطول بمساحة شفافة فوقه (--nb-lift) حتى يبقى الزر داخل حدوده —
-   لو طلع خارجها يرمش في سفاري الجوال مع التمرير (طبقة translateZ). الخلفية في ::after، والمساحة الشفافة لا تمسك اللمس */
+   لو طلع خارجها يرمش في سفاري الجوال مع التمرير (طبقة translateZ). الخلفية والخط والظل مرسومة على الشريط نفسه بتدرّج (background-image)
+   بدون ::after بـ z-index سالب — العنصر الخلفي داخل طبقة backface-visibility كان يرمش في سفاري. المساحة الشفافة لا تمسك اللمس */
 @media (max-width: 768px) {
-  .nbar.nb-center, .nbar.nb-bubble { --nb-lift: 40px; --nb-bar: #fff; --nb-line: #d5d9d9; padding-top: calc(4px + var(--nb-lift)); background: transparent; border-top: 0; box-shadow: none; pointer-events: none; }
-  .nbar.nb-center::after, .nbar.nb-bubble::after { content: ""; position: absolute; inset: var(--nb-lift) 0 0 0; z-index: -1; background: var(--nb-bar); border-top: 1px solid var(--nb-line); }
-  .nbar.nb-bubble::after { border-top: 0; box-shadow: 0 -4px 16px rgba(15,17,17,.08); }
+  .nbar.nb-center, .nbar.nb-bubble {
+    --nb-lift: 40px; --nb-bar: #fff; --nb-line: #d5d9d9; --nb-shade: transparent;
+    padding-top: calc(4px + var(--nb-lift)); border-top: 0; box-shadow: none; pointer-events: none;
+    background: linear-gradient(to bottom, transparent calc(var(--nb-lift) - 16px), var(--nb-shade) var(--nb-lift), var(--nb-line) var(--nb-lift), var(--nb-line) calc(var(--nb-lift) + 1px), var(--nb-bar) calc(var(--nb-lift) + 1px));
+  }
+  .nbar.nb-bubble { --nb-line: var(--nb-bar); --nb-shade: rgba(15,17,17,.07); }
   .nbar.nb-center a, .nbar.nb-bubble a { pointer-events: auto; }
 }
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) { .nbar .ni { transition: none; } }

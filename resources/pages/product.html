@@ -65,7 +65,7 @@
 
 
 </header>
-<script>/* اسم المتجر وشعاره فوراً من آخر زيارة (يتأكد منه js/main.js) */try{var ms=JSON.parse(localStorage.getItem('mj-store')||'null');if(ms&&ms.name){document.querySelectorAll('header .logo-text').forEach(function(t){t.textContent=ms.name;if(ms.logo){var i=document.createElement('img');i.className='logo-img';i.src=ms.logo;i.alt='';t.parentNode.insertBefore(i,t);t.parentNode.classList.add('has-logo');}});document.title=document.title.replace('متجري',ms.name);}}catch(e){}</script>
+<script>/* اسم المتجر وشعاره فوراً من آخر زيارة (يتأكد منه js/main.js) */try{var ms=JSON.parse(localStorage.getItem('mj-store')||'null');if(ms&&ms.name){document.querySelectorAll('header .logo-text').forEach(function(t){t.textContent=ms.name;if(ms.logo&&!t.parentNode.querySelector('.logo-img')){var i=document.createElement('img');i.className='logo-img';i.src=ms.logo;i.alt='';t.parentNode.insertBefore(i,t);t.parentNode.classList.add('has-logo');}});document.title=document.title.replace('متجري',ms.name);}}catch(e){}</script>
 <script>/* اسم العميل يظهر فوراً من آخر دخول، ثم يتأكد منه الخادم (js/main.js) */try{var mc=JSON.parse(localStorage.getItem('mj-customer')||'null');if(mc&&mc.first){document.querySelectorAll('header .account').forEach(function(a){a.removeAttribute('data-open-auth');a.href='/account';a.dataset.loggedIn='1';var s=a.querySelector('.two-line small'),t=a.querySelector('.two-line strong'),m=a.querySelector('.account-mobile small');if(s)s.textContent='مرحباً، '+mc.first;if(t)t.textContent='حسابي ▾';if(m)m.textContent=mc.first+' ›';});}}catch(e){}</script>
 
 <!-- نافذة الأقسام -->

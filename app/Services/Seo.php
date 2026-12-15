@@ -196,6 +196,9 @@ class Seo
             $html = str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-'.$ps.'">', $html);
         }
 
+        // اسم المتجر وشعاره من الخادم — حتى لا تظهر كلمة «متجري» لحظة قبل تحميل js/main.js (أول زيارة)
+        $html = self::brand($html);
+
         // الأشكال حسب جهاز الزائر (كمبيوتر/تابلت/جوال) — data-dv على <html> + سكربت صغير يصحّح الآيباد (نص متصفحه مثل الماك)
         $html = self::deviceTag($html);
 
@@ -232,6 +235,28 @@ class Seo
         }
 
         return preg_replace_callback('#</head>#', fn () => implode("\n", $tags)."\n</head>", $html, 1);
+    }
+
+    /** يكتب اسم المتجر الحقيقي مكان «متجري» في الصفحة والعنوان، ويضيف الشعار للهيدر (مثل header() في js/main.js) */
+    private static function brand(string $html): string
+    {
+        $st = Site::data()['store'] ?? [];
+        $name = trim((string) ($st['name'] ?? '')) ?: 'متجري';
+        if ($name !== 'متجري') {
+            $html = str_replace('<span class="logo-text">متجري</span>', '<span class="logo-text">'.e($name).'</span>', $html);
+            $html = preg_replace_callback('#<title>(.*?)</title>#s', fn ($m) => '<title>'.str_replace('متجري', e($name), $m[1]).'</title>', $html, 1);
+        }
+        $logo = (string) ($st['logo'] ?? '');
+        if ($logo !== '') {
+            $src = preg_match('#^(https?:)?//#i', $logo) ? $logo : '/'.ltrim($logo, '/');
+            $html = preg_replace_callback(
+                '#(<header\b[^>]*>.*?<a href="/" class="logo)([^"]*)("[^>]*>)(\s*)(<span class="logo-text">)#s',
+                fn ($m) => $m[1].$m[2].' has-logo'.$m[3].$m[4].'<img class="logo-img" src="'.e($src).'" alt="">'.$m[5],
+                $html, 1
+            );
+        }
+
+        return $html;
     }
 
     /**
