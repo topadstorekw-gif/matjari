@@ -136,6 +136,18 @@
       else if (r.right > b.right) box.scrollBy({ left: r.right - b.right + 8, behavior: 'smooth' });
     }
   }
+  // تلاشي طرف الشريط اللي وراه مصغّرات مخفية (يمين أو يسار، حسب مكان السحب)
+  const thumbs = $('pdThumbs');
+  const edges = () => {
+    const kids = thumbs.children;
+    if (!kids.length) return;
+    const b = thumbs.getBoundingClientRect(), r1 = kids[0].getBoundingClientRect(), r2 = kids[kids.length - 1].getBoundingClientRect();
+    thumbs.classList.toggle('fade-l', Math.min(r1.left, r2.left) < b.left + 2);
+    thumbs.classList.toggle('fade-r', Math.max(r1.right, r2.right) > b.right - 2);
+  };
+  thumbs.addEventListener('scroll', edges, { passive: true });
+  addEventListener('resize', edges, { passive: true });
+  requestAnimationFrame(edges);
   const single = imgs.length < 2;
   $('pdPrev').hidden = $('pdNext').hidden = $('pdCount').hidden = single;
   $('pdThumbs').addEventListener('click', e => {
