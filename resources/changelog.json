@@ -12,7 +12,7 @@
         "ظهور واختفاء شريط المتصفح أثناء التمرير ما عاد يسبب تقطيع"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "5228e53"
     },
     {
       "id": "store-2026-12-15-product-page-styles",
