@@ -128,6 +128,13 @@
     }
     $('pdCount').textContent = `${cur + 1} / ${imgs.length}`;
     document.querySelectorAll('.pd-thumb').forEach((t, j) => { t.classList.toggle('on', j === cur); t.setAttribute('aria-selected', j === cur); });
+    // المصغّرة المختارة تبان دائماً لو الشريط ينسحب (بدون تحريك الصفحة نفسها)
+    const box = $('pdThumbs'), on = box.children[cur];
+    if (on && box.scrollWidth > box.clientWidth) {
+      const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+      if (r.left < b.left) box.scrollBy({ left: r.left - b.left - 8, behavior: 'smooth' });
+      else if (r.right > b.right) box.scrollBy({ left: r.right - b.right + 8, behavior: 'smooth' });
+    }
   }
   const single = imgs.length < 2;
   $('pdPrev').hidden = $('pdNext').hidden = $('pdCount').hidden = single;
