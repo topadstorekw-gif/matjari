@@ -12,7 +12,7 @@
         "شكل «زر سلة عريض»: رقم السلة صار داخل حدود الشريط. باقي الأشكال فحصناها."
       ],
       "migration": false,
-      "commit": ""
+      "commit": "ceef0ea"
     },
     {
       "id": "store-2026-12-15-device-styles-footer",
