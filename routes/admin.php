@@ -222,6 +222,7 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::put('app-manage/control', [\App\Http\Controllers\Admin\AppManageController::class, 'control']);
     Route::put('app-manage/card-style', [\App\Http\Controllers\Admin\AppManageController::class, 'cardStyle']);
     Route::put('app-manage/font-style', [\App\Http\Controllers\Admin\AppManageController::class, 'fontStyle']);
+    Route::put('app-manage/look', [\App\Http\Controllers\Admin\AppManageController::class, 'look']);
     Route::put('app-manage/popup', [\App\Http\Controllers\Admin\AppManageController::class, 'popup']);
     Route::get('app-manage/stats', [\App\Http\Controllers\Admin\AppManageController::class, 'stats'])->middleware('throttle:30,1,appstats');
 });

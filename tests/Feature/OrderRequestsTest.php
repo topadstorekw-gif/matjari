@@ -215,6 +215,17 @@ class OrderRequestsTest extends TestCase
         $this->putJson('/api/admin/app-manage/font-style', ['font_style' => 2])->assertOk();
         $this->assertSame(2, $this->getJson('/api/settings/public')->json('app.font_style'));
         $this->assertSame(7, $this->getJson('/api/settings/public')->json('app.card_style'));
+        // شكل الشريط السفلي وصفحة الأقسام
+        $this->assertSame(0, $pub->json('app.nav_style'));
+        $this->assertSame(0, $pub->json('app.cats_style'));
+        $this->putJson('/api/admin/app-manage/look', ['nav_style' => 7])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/look', [])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/look', ['nav_style' => 5])->assertOk();
+        $this->putJson('/api/admin/app-manage/look', ['cats_style' => 3])->assertOk();
+        $p2 = $this->getJson('/api/settings/public');
+        $this->assertSame(5, $p2->json('app.nav_style'));
+        $this->assertSame(3, $p2->json('app.cats_style'));
+        $this->assertSame(2, $p2->json('app.font_style'));
         $this->assertSame('0.11.0', $pub->json('app.min_version'));
         $this->assertTrue($pub->json('app.maintenance'));
         $this->assertSame('daily', $pub->json('app_popup.frequency'));

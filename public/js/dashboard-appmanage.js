@@ -57,6 +57,28 @@
     catch (err) { drawFonts(+(prev || 0)); say('amFontMsg', err.message, 'err'); }
   });
 
+  // شكل الشريط السفلي وصفحة الأقسام في التطبيق (نفس الفكرة: يُحفظ فوراً)
+  const NAVS = ['الكبسولة البيضاء (الحالي)', 'الليلي الفاخر', 'الزجاجي', 'الزر البارز', 'الذهبي', 'الموجة', 'نيون الجيمنج'];
+  const CATS = ['الأساسي (الحالي)', 'القائمة الجانبية', 'البطاقات الملوّنة', 'القائمة الأنيقة', 'البنتو', 'التبويبات', 'الشرائح'];
+  const LOOKS = {
+    nav_style: { box: 'amNavs', msg: 'amNavMsg', names: NAVS, img: 'an', cls: 'am-nav' },
+    cats_style: { box: 'amCatsDesigns', msg: 'amCatsMsg', names: CATS, img: 'acat', cls: 'am-card' },
+  };
+  function drawLook(key, cur) {
+    const L = LOOKS[key];
+    $(L.box).innerHTML = L.names.map((t, i) => `<button type="button" class="${L.cls}${i === cur ? ' on' : ''}" role="radio" aria-checked="${i === cur}" data-lk="${i}"><img src="/images/${L.img}/${i}.webp" alt="" loading="lazy"><b>${i ? i + ' · ' : ''}${esc(t)}</b></button>`).join('');
+  }
+  Object.entries(LOOKS).forEach(([key, L]) => {
+    $(L.box).addEventListener('click', async e => {
+      const b = e.target.closest('[data-lk]');
+      if (!b || b.classList.contains('on')) return;
+      const prev = $(L.box).querySelector('.on')?.dataset.lk;
+      drawLook(key, +b.dataset.lk); say(L.msg, '…');
+      try { const r = await Api.put('admin/app-manage/look', { [key]: +b.dataset.lk }); say(L.msg, '✓ ' + r.message, 'ok'); }
+      catch (err) { drawLook(key, +(prev || 0)); say(L.msg, err.message, 'err'); }
+    });
+  });
+
   async function load() {
     try {
       const r = await Api.get('admin/app-manage');
@@ -67,6 +89,8 @@
       $('amVersions').textContent = r.store_links.android_url || r.store_links.ios_url ? '' : '⚠️ أضف روابط التطبيق في المتاجر (الصفحات والفوتر) حتى يفتح زر «تحديث» صفحة التطبيق.';
       drawCards(+c.card_style || 0);
       drawFonts(+c.font_style || 0);
+      drawLook('nav_style', +c.nav_style || 0);
+      drawLook('cats_style', +c.cats_style || 0);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
       $('amPopFrom').value = toLocal(p.starts_at); $('amPopTo').value = toLocal(p.ends_at);

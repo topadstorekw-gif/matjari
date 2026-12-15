@@ -1828,6 +1828,12 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .am-card b { display: block; font-size: 12.5px; margin-top: 6px; }
 .am-card.on { border-color: #ff9900; box-shadow: 0 0 0 3px rgba(255,153,0,.22); }
 .am-card.on b::before { content: '✓ '; color: #e77600; }
+.am-navs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.am-nav { border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 6px 6px 8px; cursor: pointer; text-align: center; font: inherit; color: #0f1111; transition: border-color .15s, box-shadow .15s; }
+.am-nav img { width: 100%; aspect-ratio: 390/115; object-fit: cover; border-radius: 8px; display: block; background: #eaeded; }
+.am-nav b { display: block; font-size: 12.5px; margin-top: 6px; }
+.am-nav.on { border-color: #ff9900; box-shadow: 0 0 0 3px rgba(255,153,0,.22); }
+.am-nav.on b::before { content: '✓ '; color: #e77600; }
 /* خط التطبيق: معاينة كل خط */
 @font-face { font-family: AMCairo; src: url(../fonts/cairo.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: AMPlex; src: url(../fonts/ibmplex-arabic-regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
