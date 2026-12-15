@@ -108,6 +108,16 @@ class Seo
         return $out ? ['<meta name="color-scheme" content="light dark">', ...$out] : [];
     }
 
+    /** إيقاف «السعر السابق» من لوحة التحكم (appearance.old_price=false): يُخفى المشطوب في البطاقات وصفحة المنتج والسلة والبحث وبوكس العروض */
+    public static function oldPriceTag(string $html): ?string
+    {
+        if ((self::get('appearance')['old_price'] ?? true) || ! str_contains($html, 'css/style.css')) {
+            return null;
+        }
+
+        return '<style id="noOldPrice">.pc-old,.pd-old,.ci-price s,.dl-prices s,.sr-side s{display:none!important}</style>';
+    }
+
     public static function finish(string $html): string
     {
         if (! str_contains($html, '</head>') || str_contains($html, 'data-seo-common')) {
@@ -124,6 +134,7 @@ class Seo
         $tags = array_filter([
             '<meta name="generator" content="matjari" data-seo-common>',
             ...self::darkTags($html),
+            self::oldPriceTag($html),
             $has('name="robots"') ? null : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">',
             $has('name="theme-color"') ? null : '<meta name="theme-color" content="#131921">',
             $icon && ! $has('rel="icon"') ? '<link rel="icon" href="'.e($icon).'">' : null,

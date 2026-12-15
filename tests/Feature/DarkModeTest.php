@@ -46,5 +46,19 @@ class DarkModeTest extends TestCase
 
         $this->putJson('/api/admin/appearance', ['dark_mode' => true])->assertOk();
         $this->assertStringContainsString('/css/dark.css', $page());
+
+        // السعر السابق: مفعّل افتراضياً، وإيقافه يضيف CSS يخفي المشطوب ولا يغيّر الوضع الليلي
+        $this->assertStringNotContainsString('noOldPrice', $page());
+        $this->putJson('/api/admin/appearance', [])->assertStatus(422);
+        $this->putJson('/api/admin/appearance', ['old_price' => false])->assertOk()
+            ->assertJsonPath('appearance.old_price', false)->assertJsonPath('appearance.dark_mode', true);
+        $this->assertStringContainsString('<style id="noOldPrice">', $page());
+        $this->assertStringContainsString('noOldPrice', $this->get('/cart')->getContent());
+        $this->assertStringNotContainsString('noOldPrice', $this->get('/links')->getContent());
+        $this->getJson('/api/admin/appearance')->assertJsonPath('appearance.old_price', false);
+        $this->putJson('/api/admin/appearance', ['dark_mode' => false])->assertOk()->assertJsonPath('appearance.old_price', false);
+        $this->putJson('/api/admin/appearance', ['old_price' => true, 'dark_mode' => true])->assertOk();
+        $this->assertStringNotContainsString('noOldPrice', $page());
+        $this->assertStringContainsString('/css/dark.css', $page());
     }
 }

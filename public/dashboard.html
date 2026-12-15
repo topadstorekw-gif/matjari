@@ -1005,6 +1005,14 @@
           </div>
           <p class="save-msg" id="dkMsg" role="status"></p>
         </section>
+        <!-- السعر السابق (المشطوب) عند الخصم (js/dashboard-home.js، PUT admin/appearance {old_price}) -->
+        <section class="card dk-card" id="opCard" aria-labelledby="opTitle">
+          <div class="head">
+            <div><h3 id="opTitle">🏷️ السعر السابق عند الخصم</h3><p class="s">عند التشغيل يظهر السعر قبل الخصم مشطوباً بجانب السعر الجديد (في البطاقات وصفحة المنتج والسلة والبحث وبوكس العروض). عند الإيقاف يظهر سعر الخصم فقط مع نسبة الخصم. يُحفظ مباشرة.</p></div>
+            <button type="button" class="tg" role="switch" aria-checked="false" aria-label="إظهار السعر السابق" id="opOn" disabled></button>
+          </div>
+          <p class="save-msg" id="opMsg" role="status"></p>
+        </section>
         <!-- سلايدر الصفحة الرئيسية -->
         <section class="card sl-card" id="slForm" aria-labelledby="slTitle">
           <div class="head mb">

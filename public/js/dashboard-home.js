@@ -436,23 +436,27 @@
   if (window.AdminMe) applyRole(window.AdminMe);
   document.addEventListener('admin:ready', e => applyRole(e.detail));
   // ===== الوضع الليلي للمتجر (يتبع جهاز العميل) =====
-  const dk = $('dkOn');
-  const dkSet = on => { dk.classList.toggle('on', !!on); dk.setAttribute('aria-checked', String(!!on)); };
-  const dkMsg = (t, type) => { $('dkMsg').textContent = t || ''; $('dkMsg').className = 'save-msg ' + (type || ''); };
+  // مفاتيح المظهر: الوضع الليلي (dkOn) والسعر السابق (opOn) — PUT admin/appearance {المفتاح: true|false}
+  const toggles = [['dkOn', 'dkMsg', 'dark_mode'], ['opOn', 'opMsg', 'old_price']].map(([btn, box, key]) => {
+    const el = $(btn);
+    const set = on => { el.classList.toggle('on', !!on); el.setAttribute('aria-checked', String(!!on)); };
+    const say = (t, type) => { $(box).textContent = t || ''; $(box).className = 'save-msg ' + (type || ''); };
+    el.addEventListener('click', async () => {
+      if (el.disabled) return;
+      const on = el.getAttribute('aria-checked') !== 'true';
+      el.disabled = true; set(on); say('جارٍ الحفظ…');
+      try { say('✓ ' + (await Api.put('admin/appearance', { [key]: on })).message, 'ok'); }
+      catch (e) { set(!on); say(e.message, 'err'); }
+      finally { el.disabled = !canEdit; }
+    });
+    return { el, set, say, key };
+  });
   async function dkLoad() {
     try {
-      dkSet((await Api.get('admin/appearance')).appearance.dark_mode);
-      dk.disabled = !canEdit;
-    } catch (e) { dkMsg(e.message, 'err'); }
+      const a = (await Api.get('admin/appearance')).appearance;
+      toggles.forEach(t => { t.set(a[t.key] !== false); t.el.disabled = !canEdit; });
+    } catch (e) { toggles[0].say(e.message, 'err'); }
   }
-  dk.addEventListener('click', async () => {
-    if (dk.disabled) return;
-    const on = dk.getAttribute('aria-checked') !== 'true';
-    dk.disabled = true; dkSet(on); dkMsg('جارٍ الحفظ…');
-    try { dkMsg('✓ ' + (await Api.put('admin/appearance', { dark_mode: on })).message, 'ok'); }
-    catch (e) { dkSet(!on); dkMsg(e.message, 'err'); }
-    finally { dk.disabled = !canEdit; }
-  });
 
   document.addEventListener('dash:view', e => { if (e.detail === 'storefront') { load(); dkLoad(); } });
   if (!$('storefront').hidden) { load(); dkLoad(); }

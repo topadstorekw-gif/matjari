@@ -352,18 +352,29 @@ class SettingsController extends Controller
     /** GET /api/admin/appearance — الوضع الليلي للمتجر */
     public function appearance(): JsonResponse
     {
-        return response()->json(['appearance' => ['dark_mode' => (bool) $this->settings->get('appearance')['dark_mode']]]);
+        return response()->json(['appearance' => $this->appearanceData()]);
     }
 
-    /** PUT /api/admin/appearance {dark_mode} (المالك والمدير) */
+    private function appearanceData(): array
+    {
+        $a = $this->settings->get('appearance');
+
+        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true)];
+    }
+
+    /** PUT /api/admin/appearance {dark_mode?, old_price?} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
     public function saveAppearance(Request $request): JsonResponse
     {
-        $d = $request->validate(['dark_mode' => ['required', 'boolean']]);
-        $this->settings->set('appearance', ['dark_mode' => (bool) $d['dark_mode']]);
-
-        return response()->json([
-            'appearance' => ['dark_mode' => (bool) $d['dark_mode']],
-            'message' => $d['dark_mode'] ? 'تم تشغيل الوضع الليلي: المتجر يتبع إعداد جهاز العميل.' : 'تم إيقاف الوضع الليلي: المتجر فاتح دائماً.',
+        $d = $request->validate([
+            'dark_mode' => ['required_without:old_price', 'boolean'],
+            'old_price' => ['required_without:dark_mode', 'boolean'],
         ]);
+        $new = array_merge($this->appearanceData(), array_map('boolval', $d));
+        $this->settings->set('appearance', $new);
+        $message = array_key_exists('dark_mode', $d)
+            ? ($d['dark_mode'] ? 'تم تشغيل الوضع الليلي: المتجر يتبع إعداد جهاز العميل.' : 'تم إيقاف الوضع الليلي: المتجر فاتح دائماً.')
+            : ($d['old_price'] ? 'تم تشغيل السعر السابق: يظهر مشطوباً بجانب سعر الخصم.' : 'تم إيقاف السعر السابق: يظهر سعر الخصم فقط.');
+
+        return response()->json(['appearance' => $new, 'message' => $message]);
     }
 }
