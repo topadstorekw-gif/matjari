@@ -231,7 +231,9 @@
     $('ccMsg').textContent = '';
     renderCards();
     ccDlg.showModal();
-    ccList.querySelector('input')?.focus();
+    // يبدأ من الأعلى حتى يظهر «شكل البطاقات»؛ على الجوال بدون فتح الكيبورد تلقائياً
+    ccDlg.querySelector('.dlg-body').scrollTop = 0;
+    if (matchMedia('(min-width: 700px)').matches) ccList.querySelector('input')?.focus({ preventScroll: true });
   }
   function suggest() {
     const tops = cats.filter(c => !c.parent_id && c.is_active);
