@@ -37,6 +37,14 @@ class AppManageController extends Controller
         return response()->json(['control' => $this->settings->set('app_control', ['card_style' => (int) $d['card_style']]), 'message' => 'تم تغيير شكل البطاقات في التطبيق.']);
     }
 
+    /** PUT admin/app-manage/font-style {font_style: 0–2} — خط التطبيق (يُحفظ فوراً، من الإصدار 0.11.23) */
+    public function fontStyle(Request $request): JsonResponse
+    {
+        $d = $request->validate(['font_style' => ['required', 'integer', 'between:0,2']], ['font_style.*' => 'اختر خطاً من القائمة.']);
+
+        return response()->json(['control' => $this->settings->set('app_control', ['font_style' => (int) $d['font_style']]), 'message' => 'تم تغيير خط التطبيق.']);
+    }
+
     /** PUT admin/app-manage/control */
     public function control(Request $request): JsonResponse
     {

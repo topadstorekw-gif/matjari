@@ -209,6 +209,12 @@ class OrderRequestsTest extends TestCase
 
         $pub = $this->getJson('/api/settings/public')->assertOk();
         $this->assertSame(7, $pub->json('app.card_style'));
+        // خط التطبيق
+        $this->assertSame(0, $pub->json('app.font_style'));
+        $this->putJson('/api/admin/app-manage/font-style', ['font_style' => 3])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/font-style', ['font_style' => 2])->assertOk();
+        $this->assertSame(2, $this->getJson('/api/settings/public')->json('app.font_style'));
+        $this->assertSame(7, $this->getJson('/api/settings/public')->json('app.card_style'));
         $this->assertSame('0.11.0', $pub->json('app.min_version'));
         $this->assertTrue($pub->json('app.maintenance'));
         $this->assertSame('daily', $pub->json('app_popup.frequency'));

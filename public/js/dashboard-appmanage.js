@@ -39,6 +39,24 @@
     catch (err) { drawCards(+(prev || 0)); say('amCardMsg', err.message, 'err'); }
   });
 
+  // خط التطبيق: نفس الفكرة (0 الافتراضي، 1 Cairo، 2 IBM Plex Sans Arabic)
+  const FONTS = [
+    ['الافتراضي', 'آيفون: خط النظام · أندرويد: Cairo', 'system-ui, -apple-system, sans-serif'],
+    ['Cairo', 'خط عربي عصري ومستدير', 'AMCairo, sans-serif'],
+    ['IBM Plex Sans Arabic', 'خط واضح ومرتب', 'AMPlex, sans-serif'],
+  ];
+  function drawFonts(cur) {
+    $('amFonts').innerHTML = FONTS.map(([t, d, f], i) => `<button type="button" class="am-font${i === cur ? ' on' : ''}" role="radio" aria-checked="${i === cur}" data-fs="${i}"><span style="font-family:${f}">توباد — تسوق أحدث الأجهزة<small style="font-family:${f}">سماعات · ساعات · إكسسوارات 25.500 د.ك</small></span><b>${esc(t)}</b><em>${esc(d)}</em></button>`).join('');
+  }
+  $('amFonts').addEventListener('click', async e => {
+    const b = e.target.closest('[data-fs]');
+    if (!b || b.classList.contains('on')) return;
+    const prev = $('amFonts').querySelector('.on')?.dataset.fs;
+    drawFonts(+b.dataset.fs); say('amFontMsg', '…');
+    try { const r = await Api.put('admin/app-manage/font-style', { font_style: +b.dataset.fs }); say('amFontMsg', '✓ ' + r.message, 'ok'); }
+    catch (err) { drawFonts(+(prev || 0)); say('amFontMsg', err.message, 'err'); }
+  });
+
   async function load() {
     try {
       const r = await Api.get('admin/app-manage');
@@ -48,6 +66,7 @@
       tg($('amMaint'), c.maintenance); $('amMaintMsg').value = c.maintenance_message || '';
       $('amVersions').textContent = r.store_links.android_url || r.store_links.ios_url ? '' : '⚠️ أضف روابط التطبيق في المتاجر (الصفحات والفوتر) حتى يفتح زر «تحديث» صفحة التطبيق.';
       drawCards(+c.card_style || 0);
+      drawFonts(+c.font_style || 0);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
       $('amPopFrom').value = toLocal(p.starts_at); $('amPopTo').value = toLocal(p.ends_at);

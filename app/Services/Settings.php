@@ -249,6 +249,7 @@ class Settings
             'maintenance' => false,
             'maintenance_message' => 'التطبيق تحت الصيانة لفترة قصيرة، وسنعود قريباً.',
             'card_style' => 0,          // شكل بطاقة المنتج في التطبيق (0 = الأساسي، 1–12 التصاميم الأخرى) — يتغير بدون تحديث التطبيق
+            'font_style' => 0,          // خط التطبيق: 0 الافتراضي (آيفون SF، أندرويد Cairo)، 1 Cairo، 2 IBM Plex Sans Arabic
         ],
         // نافذة إعلانية عند فتح التطبيق
         'app_popup' => [
@@ -431,6 +432,7 @@ class Settings
             'min_version' => (string) $a['min_version'], 'latest_version' => (string) $a['latest_version'], 'update_message' => (string) $a['update_message'],
             'maintenance' => (bool) $a['maintenance'], 'maintenance_message' => (string) $a['maintenance_message'],
             'card_style' => max(0, min(12, (int) ($a['card_style'] ?? 0))),
+            'font_style' => max(0, min(2, (int) ($a['font_style'] ?? 0))),
             'android_url' => (string) ($f['android_url'] ?? ''), 'ios_url' => (string) ($f['ios_url'] ?? ''),
         ];
     }
