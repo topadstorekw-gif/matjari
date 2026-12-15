@@ -11,7 +11,7 @@
         "بطاقات المنتجات صار حولها إطار رمادي خفيف، وفي الوضع الليلي إطار رمادي غامق يناسب الخلفية"
       ],
       "migration": false,
-      "built": false,
+      "built": true,
       "ask": "ارسل ipa",
       "commit": "91cc437"
     },
@@ -26,7 +26,7 @@
         "صفحة المنتج: «يشترون أيضاً» و«الأكثر مبيعاً» و«من نفس القسم» صارت على خلفية بيضاء"
       ],
       "migration": false,
-      "built": false,
+      "built": true,
       "ask": "ارسل ipa",
       "commit": "c7a8302"
     },
@@ -42,7 +42,7 @@
         "أسماء الأقسام أكبر وأوضح"
       ],
       "migration": false,
-      "built": false,
+      "built": true,
       "ask": "ارسل ipa",
       "commit": "bede39f"
     },
