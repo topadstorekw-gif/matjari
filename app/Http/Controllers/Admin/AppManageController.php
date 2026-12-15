@@ -29,6 +29,14 @@ class AppManageController extends Controller
         ]);
     }
 
+    /** PUT admin/app-manage/card-style {card_style: 0–12} — شكل بطاقة المنتج في التطبيق (يُحفظ فوراً) */
+    public function cardStyle(Request $request): JsonResponse
+    {
+        $d = $request->validate(['card_style' => ['required', 'integer', 'between:0,12']], ['card_style.*' => 'اختر شكلاً من القائمة.']);
+
+        return response()->json(['control' => $this->settings->set('app_control', ['card_style' => (int) $d['card_style']]), 'message' => 'تم تغيير شكل البطاقات في التطبيق.']);
+    }
+
     /** PUT admin/app-manage/control */
     public function control(Request $request): JsonResponse
     {

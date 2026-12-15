@@ -1821,6 +1821,12 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 /* التطبيق: تحكم وإحصاءات */
 .ap-stat small { color: var(--mut); font-size: 11.5px; }
 #amKpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.am-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.am-card { border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 6px 6px 8px; cursor: pointer; text-align: center; font: inherit; color: #0f1111; transition: border-color .15s, box-shadow .15s; }
+.am-card img { width: 100%; aspect-ratio: 3/4; object-fit: contain; border-radius: 8px; display: block; background: #f3f4f6; }
+.am-card b { display: block; font-size: 12.5px; margin-top: 6px; }
+.am-card.on { border-color: #ff9900; box-shadow: 0 0 0 3px rgba(255,153,0,.22); }
+.am-card.on b::before { content: '✓ '; color: #e77600; }
 .am-pop { display: flex; gap: 12px; align-items: center; margin: 8px 0 12px; }
 .am-pop-img { width: 96px; aspect-ratio: 4/5; border-radius: 10px; border: 1px dashed var(--line); display: grid; place-items: center; overflow: hidden; color: var(--mut); font-size: 12px; flex: none; }
 .am-pop-img img { width: 100%; height: 100%; object-fit: cover; }

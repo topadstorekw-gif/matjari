@@ -203,7 +203,12 @@ class OrderRequestsTest extends TestCase
         $this->putJson('/api/admin/app-manage/popup', ['enabled' => true, 'image' => 'javascript:x', 'frequency' => 'once'])->assertStatus(422);
         $this->putJson('/api/admin/app-manage/popup', ['enabled' => true, 'image' => 'uploads/a.webp', 'link' => '/deals', 'button' => 'تسوّق', 'frequency' => 'daily'])->assertOk();
 
+        $this->assertSame(0, $this->getJson('/api/settings/public')->json('app.card_style'));
+        $this->putJson('/api/admin/app-manage/card-style', ['card_style' => 13])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/card-style', ['card_style' => 7])->assertOk();
+
         $pub = $this->getJson('/api/settings/public')->assertOk();
+        $this->assertSame(7, $pub->json('app.card_style'));
         $this->assertSame('0.11.0', $pub->json('app.min_version'));
         $this->assertTrue($pub->json('app.maintenance'));
         $this->assertSame('daily', $pub->json('app_popup.frequency'));

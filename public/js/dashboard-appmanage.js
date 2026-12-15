@@ -24,6 +24,21 @@
     $('amPopImg').innerHTML = popImg ? `<img src="${esc(/^https?:/.test(popImg) ? popImg : '/' + popImg.replace(/^\//, ''))}" alt="">` : '<span>بدون صورة</span>';
   }
 
+  // شكل بطاقة المنتج في التطبيق: يُحفظ فوراً ويتغير عند العملاء بدون تحديث التطبيق
+  const CARDS = ['الأساسي (الحالي)', 'الأنيق الناعم', 'الكلاسيكي', 'الفاخر', 'الملصق', 'البسيط', 'الزر العريض الداكن',
+    'الغامر', 'الإطار الذهبي', 'الملوّن الهادئ', 'شريط السعر', 'التذكرة', 'الكبسولة العائمة'];
+  function drawCards(cur) {
+    $('amCards').innerHTML = CARDS.map((t, i) => `<button type="button" class="am-card${i === cur ? ' on' : ''}" role="radio" aria-checked="${i === cur}" data-cs="${i}"><img src="/images/ac/${i}.webp" alt="" loading="lazy"><b>${i ? i + ' · ' : ''}${esc(t)}</b></button>`).join('');
+  }
+  $('amCards').addEventListener('click', async e => {
+    const b = e.target.closest('[data-cs]');
+    if (!b || b.classList.contains('on')) return;
+    const prev = $('amCards').querySelector('.on')?.dataset.cs;
+    drawCards(+b.dataset.cs); say('amCardMsg', '…');
+    try { const r = await Api.put('admin/app-manage/card-style', { card_style: +b.dataset.cs }); say('amCardMsg', '✓ ' + r.message, 'ok'); }
+    catch (err) { drawCards(+(prev || 0)); say('amCardMsg', err.message, 'err'); }
+  });
+
   async function load() {
     try {
       const r = await Api.get('admin/app-manage');
@@ -32,6 +47,7 @@
       $('amMin').value = c.min_version || ''; $('amLatest').value = c.latest_version || ''; $('amUpdMsg').value = c.update_message || '';
       tg($('amMaint'), c.maintenance); $('amMaintMsg').value = c.maintenance_message || '';
       $('amVersions').textContent = r.store_links.android_url || r.store_links.ios_url ? '' : '⚠️ أضف روابط التطبيق في المتاجر (الصفحات والفوتر) حتى يفتح زر «تحديث» صفحة التطبيق.';
+      drawCards(+c.card_style || 0);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
       $('amPopFrom').value = toLocal(p.starts_at); $('amPopTo').value = toLocal(p.ends_at);
