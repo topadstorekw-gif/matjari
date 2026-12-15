@@ -3566,6 +3566,14 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .nbar.nb-center a:nth-child(5)::before { display: none; }
   .nbar.nb-center a.on::before { top: auto; bottom: -3px; left: 50%; right: auto; width: 5px; height: 5px; border-radius: 50%; transform: translateX(-50%); }
 }
+/* الفقاعة والسلة في الوسط: الزر المرفوع يطلع فوق الشريط، فصار الشريط نفسه أطول بمساحة شفافة فوقه (--nb-lift) حتى يبقى الزر داخل حدوده —
+   لو طلع خارجها يرمش في سفاري الجوال مع التمرير (طبقة translateZ). الخلفية في ::after، والمساحة الشفافة لا تمسك اللمس */
+@media (max-width: 768px) {
+  .nbar.nb-center, .nbar.nb-bubble { --nb-lift: 40px; --nb-bar: #fff; --nb-line: #d5d9d9; padding-top: calc(4px + var(--nb-lift)); background: transparent; border-top: 0; box-shadow: none; pointer-events: none; }
+  .nbar.nb-center::after, .nbar.nb-bubble::after { content: ""; position: absolute; inset: var(--nb-lift) 0 0 0; z-index: -1; background: var(--nb-bar); border-top: 1px solid var(--nb-line); }
+  .nbar.nb-bubble::after { border-top: 0; box-shadow: 0 -4px 16px rgba(15,17,17,.08); }
+  .nbar.nb-center a, .nbar.nb-bubble a { pointer-events: auto; }
+}
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) { .nbar .ni { transition: none; } }
 
 /* ===== أشكال نافذة الأقسام (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى؛ الكلاس dr-<style> على aside.drawer من الخادم)
