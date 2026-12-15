@@ -16,7 +16,7 @@ class MediaController extends Controller
 {
     public function __construct(private ImageUploader $images) {}
 
-    /** GET /api/admin/media?folder=ID&q=نص — محتوى مجلد، أو نتائج البحث في كل المجلدات */
+    /** GET /api/admin/media?folder=ID&q=نص — محتوى مجلد، أو نتائج البحث (المجلدات بالاسم والصور) في كل المجلدات */
     public function index(Request $request): JsonResponse
     {
         $folderId = $request->integer('folder') ?: null;
@@ -33,8 +33,12 @@ class MediaController extends Controller
 
         $usage = $this->usage($files->pluck('id')->all());
 
-        $folders = $q !== '' ? collect() : DB::table('media_folders')->where('parent_id', $folderId)->orderBy('name')->get()
-            ->map(fn ($f) => $this->presentFolder($f));
+        // البحث يشمل أسماء المجلدات في كل المستويات (مع مكان المجلد path)
+        $folders = $q !== ''
+            ? DB::table('media_folders')->where('name', 'like', '%'.addcslashes($q, '%_\\').'%')->orderBy('name')->limit(200)->get()
+                ->map(fn ($f) => $this->presentFolder($f) + ['path' => array_column($this->breadcrumbs($f->parent_id), 'name')])
+            : DB::table('media_folders')->where('parent_id', $folderId)->orderBy('name')->get()
+                ->map(fn ($f) => $this->presentFolder($f));
 
         return response()->json([
             'folder' => $folderId,

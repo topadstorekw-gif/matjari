@@ -108,7 +108,7 @@ const MediaLibrary = (function () {
       <div class="ml-top">
         <nav class="ml-crumbs" aria-label="المجلد الحالي"></nav>
         <div class="ml-tools">
-          <input type="search" class="fi ml-q" placeholder="ابحث في كل الصور" aria-label="بحث في الصور">
+          <input type="search" class="fi ml-q" placeholder="ابحث في الصور والمجلدات" aria-label="بحث في الصور والمجلدات">
           <button type="button" class="btn o ml-newf">${ICON.newFolder}<span>مجلد جديد</span></button>
           <label class="btn ml-up">${ICON.upload}<span>رفع صور</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
         </div>
@@ -172,7 +172,7 @@ const MediaLibrary = (function () {
           ...crumbs.map((c, i) => `<span aria-hidden="true">‹</span><button type="button" class="ml-crumb${i === crumbs.length - 1 ? ' cur' : ''}" data-folder="${c.id}"${i === crumbs.length - 1 ? ' aria-current="page"' : ''}>${esc(c.name)}</button>`)].join('');
       grid.innerHTML =
         folders.map(f => `<div class="ml-folder" role="listitem">
-          <button type="button" class="ml-open" data-folder="${f.id}" aria-label="فتح مجلد ${esc(f.name)}">${ICON.folder}<b>${esc(f.name)}</b><small>${f.files ? imgs(f.files) : 'فارغ'}${f.folders ? ` · ${num(f.folders, 'مجلد', 'مجلدين', 'مجلدات', 'مجلداً')}` : ''}</small></button>
+          <button type="button" class="ml-open" data-folder="${f.id}" aria-label="فتح مجلد ${esc(f.name)}">${ICON.folder}<b>${esc(f.name)}</b>${f.path ? `<small class="ml-fpath">في: ${f.path.length ? f.path.map(esc).join(' ‹ ') : 'الوسائط'}</small>` : ''}<small>${f.files ? imgs(f.files) : 'فارغ'}${f.folders ? ` · ${num(f.folders, 'مجلد', 'مجلدين', 'مجلدات', 'مجلداً')}` : ''}</small></button>
           ${canEdit ? `<div class="ml-fact"><button type="button" class="cbtn" data-rename="${f.id}" aria-label="إعادة تسمية ${esc(f.name)}">${ICON.edit}</button><button type="button" class="cbtn danger" data-delf="${f.id}" aria-label="حذف مجلد ${esc(f.name)}">${ICON.del}</button></div>` : ''}
         </div>`).join('') +
         files.map(f => `<div class="ml-file${active?.id === f.id ? ' on' : ''}${isSel(f.id) ? ' sel' : ''}" role="listitem" data-id="${f.id}">
@@ -184,7 +184,7 @@ const MediaLibrary = (function () {
         </div>`).join('');
       const empty = !folders.length && !files.length;
       $('.ml-empty').hidden = !empty;
-      $('.ml-empty').innerHTML = q ? `لا توجد صور مطابقة لـ «${esc(q)}».`
+      $('.ml-empty').innerHTML = q ? `لا توجد صور أو مجلدات مطابقة لـ «${esc(q)}».`
         : `<b>${crumbs.length ? 'المجلد فارغ' : 'لا توجد صور بعد'}</b><p>${canEdit ? 'اضغط «رفع صور» أو اسحب الصور وأفلتها هنا.' : ''}</p>`;
       renderBulk();
       renderSide();

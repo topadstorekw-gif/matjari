@@ -814,6 +814,7 @@ a.cbtn { text-decoration: none; }
 .ml-open svg { width: 52px; height: 52px; fill: #f3c25b; stroke: #c99a2e; stroke-width: 1; }
 .ml-open b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-open small { font-size: 12px; color: var(--mut); }
+.ml-open small.ml-fpath { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #007185; }
 .ml-fact { position: absolute; top: 4px; inset-inline-end: 4px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
 .ml-folder:hover .ml-fact, .ml-folder:focus-within .ml-fact { opacity: 1; }
 .ml-fact .cbtn { width: 28px; height: 28px; background: var(--card); border-color: var(--line); }
