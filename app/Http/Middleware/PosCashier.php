@@ -48,7 +48,8 @@ class PosCashier
         }
         $request->attributes->set('pos_user', $user);
         $open = in_array($path, self::OPEN, true);
-        if (! $user && $cfg['pin']['required'] && ! $open && ! str_starts_with($path, 'pin/')) {
+        // «PIN إلزامي» بدون أي كاشير نشط = لا قفل (وإلا لا أحد يقدر يدخل نقطة البيع)
+        if (! $user && $cfg['pin']['required'] && ! $open && ! str_starts_with($path, 'pin/') && DB::table('pos_users')->where('is_active', true)->exists()) {
             return response()->json(['error' => ['message' => 'أدخل رمز الكاشير (PIN).', 'code' => 'pin_required']], 423);
         }
         if ($user && $user->role === 'cashier') {

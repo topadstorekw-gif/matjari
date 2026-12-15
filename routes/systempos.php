@@ -32,6 +32,7 @@ Route::get('boot', [Overview::class, 'boot']);
 Route::post('pin/login', [Cashiers::class, 'login'])->middleware('throttle:12,1,pospin');
 Route::post('pin/logout', [Cashiers::class, 'logout']);
 Route::get('pin/status', [Cashiers::class, 'status']);
+Route::post('pin/reset', [Cashiers::class, 'reset'])->middleware('throttle:5,10,pospin-reset');   // المالك نسي الرمز
 
 // باقي الواجهات تحتاج جداول نقطة البيع («تحديث الآن» بعد رفع النسخة)
 Route::middleware(\App\Http\Middleware\SystemposReady::class)->group(function () {

@@ -160,6 +160,35 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/shifts/current', $h)->assertNotFound();
     }
 
+    public function test_forgot_cashier_pin_owner_can_turn_off_required(): void
+    {
+        $owner = $this->admin();
+        $manager = $this->admin('manager');
+        $this->actingAs($owner, 'admin');
+        // «PIN إلزامي» بدون أي كاشير = لا قفل
+        $this->putJson(self::API.'/settings', ['pin' => ['required' => true]])->assertOk();
+        $this->getJson(self::API.'/pin/status')->assertJsonPath('required', false)->assertJsonPath('has_cashiers', false);
+        $this->getJson(self::API.'/sell/boot')->assertOk();
+
+        $this->postJson(self::API.'/cashiers', ['name' => 'سارة', 'pin' => '1234', 'role' => 'cashier'])->assertOk();
+        $this->getJson(self::API.'/pin/status')->assertJsonPath('required', true);
+        $this->getJson(self::API.'/sell/boot')->assertStatus(423);
+
+        // المدير لا يقدر، والمالك بكلمة مرور اللوحة يوقف الرمز الإلزامي
+        $this->actingAs($manager, 'admin');
+        $this->postJson(self::API.'/pin/reset', ['password' => 'x12345678'])->assertForbidden();
+        $this->actingAs($owner, 'admin');
+        $this->postJson(self::API.'/pin/reset', ['password' => 'wrong'])->assertStatus(422);
+        $this->getJson(self::API.'/sell/boot')->assertStatus(423);
+        $this->postJson(self::API.'/pin/reset', ['password' => 'x12345678'])->assertOk();
+        $this->getJson(self::API.'/pin/status')->assertJsonPath('required', false);
+        $this->getJson(self::API.'/sell/boot')->assertOk();
+        // ثم يغيّر رمز الكاشير
+        $cid = DB::table('pos_users')->value('id');
+        $this->postJson(self::API.'/cashiers', ['id' => $cid, 'name' => 'سارة', 'pin' => '5678', 'role' => 'cashier'])->assertOk();
+        $this->postJson(self::API.'/pin/login', ['pin' => '5678'])->assertOk();
+    }
+
     public function test_expenses_and_net_profit(): void
     {
         $this->actingAs($this->admin(), 'admin');

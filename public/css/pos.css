@@ -362,6 +362,10 @@
 .pz .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; direction: ltr; }
 .pz .pin-pad button { height: 60px; border-radius: 14px; background: var(--soft); font-size: 22px; font-weight: 800; }
 .pz .pin-pad button:active { background: var(--line); }
+.pz .pin-forgot { background: none; color: var(--mut); font-size: 13px; text-decoration: underline; padding: 6px; }
+.pz .pin-reset { display: grid; gap: 8px; width: 100%; text-align: center; }
+.pz .pin-reset input { height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; outline: 0; font-size: 16px; text-align: center; }
+.pz .pin-reset input:focus { border-color: var(--org); }
 .pz .shake { animation: pz-shake .35s; }
 @keyframes pz-shake {25% { transform: translateX(-8px); } 75% { transform: translateX(8px); }}
 

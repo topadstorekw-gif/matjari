@@ -120,14 +120,33 @@ class CashierController extends Base
         return response()->json(['message' => 'تم الخروج.']);
     }
 
+    /** POST systempos/pin/reset { password } — المالك نسي رموز الكاشير: يوقف «PIN إلزامي» بكلمة مرور لوحة التحكم ثم يضبط رموزاً جديدة */
+    public function reset(Request $request): JsonResponse
+    {
+        $admin = $request->user('admin');
+        if (! $admin || $admin->role !== 'owner') {
+            return response()->json(['error' => ['message' => 'هذا للمالك فقط. اطلب منه يفتح نقطة البيع.']], 403);
+        }
+        if (! Hash::check((string) $request->input('password'), $admin->password)) {
+            throw ValidationException::withMessages(['password' => 'كلمة المرور غير صحيحة.']);
+        }
+        PosConfig::set(['pin' => ['required' => false]]);
+        Sales::activity('pin.reset', null, null, [], $this->ctx($request));
+        \Illuminate\Support\Facades\Log::warning('[أمان] إيقاف رمز الكاشير الإلزامي من شاشة القفل (نسيان الرمز)', ['admin' => $admin->id, 'ip' => $request->ip()]);
+
+        return response()->json(['message' => 'تم إيقاف رمز الكاشير الإلزامي. اضبط رموزاً جديدة من الإعدادات ← الكاشير والأمان.']);
+    }
+
     /** GET systempos/pin/status */
     public function status(Request $request): JsonResponse
     {
         $u = $this->posUser($request);
         $cfg = PosConfig::get()['pin'];
 
-        return response()->json(['required' => (bool) $cfg['required'], 'idle_minutes' => (int) $cfg['idle_minutes'],
-            'has_cashiers' => DB::table('pos_users')->where('is_active', true)->exists(),
+        $has = DB::table('pos_users')->where('is_active', true)->exists();
+
+        return response()->json(['required' => (bool) $cfg['required'] && $has, 'idle_minutes' => (int) $cfg['idle_minutes'],
+            'has_cashiers' => $has,
             'user' => $u ? ['id' => $u->id, 'name' => $u->name, 'role' => $u->role, 'role_label' => self::ROLES[$u->role] ?? $u->role] : null]);
     }
 

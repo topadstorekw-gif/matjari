@@ -699,7 +699,11 @@
     lockEl.innerHTML = `<div class="pin-box"><div class="brand-mark">${X.lock}</div><b>أدخل رمز الكاشير</b><small class="muted">${esc(S.boot?.store?.name || '')}</small>
       <div class="pin-dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pin-err"></div>
       <div class="pin-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, '⌫'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div>
-      <button class="btn g full" data-go>دخول</button></div>`;
+      <button class="btn g full" data-go>دخول</button>
+      ${window.AdminMe?.role === 'owner' ? `<button type="button" class="pin-forgot" data-forgot>نسيت الرمز؟</button>
+      <div class="pin-reset" hidden><small class="muted">اكتب كلمة مرور لوحة التحكم لإيقاف رمز الكاشير، وبعدها حط رموزاً جديدة من الإعدادات.</small>
+        <input class="in" type="password" autocomplete="current-password" aria-label="كلمة مرور لوحة التحكم" data-rpw>
+        <button type="button" class="btn full" data-rgo>إيقاف رمز الكاشير</button></div>` : ''}</div>`;
     (document.getElementById('pzLayer') || document.body).appendChild(lockEl);
     document.documentElement.classList.add('locked');
     let pin = '';
@@ -725,7 +729,22 @@
     };
     $$('[data-k]', lockEl).forEach(b => b.onclick = () => press(b.dataset.k));
     $('[data-go]', lockEl).onclick = submit;
-    const kb = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') submit(); };
+    const fg = $('[data-forgot]', lockEl);
+    if (fg) {
+      const box = $('.pin-reset', lockEl), pw = $('[data-rpw]', lockEl);
+      fg.onclick = () => { box.hidden = false; fg.hidden = true; $('.pin-pad', lockEl).hidden = true; $('[data-go]', lockEl).hidden = true; pw.focus(); };
+      const reset = async () => {
+        if (!pw.value) { pw.focus(); return; }
+        try {
+          const r = await Api.post('pin/reset', { password: pw.value });
+          toast(r.message, 'ok');
+          setTimeout(() => location.reload(), 900);
+        } catch (e) { pw.value = ''; $('.pin-err', lockEl).textContent = e.message; pw.focus(); }
+      };
+      $('[data-rgo]', lockEl).onclick = reset;
+      pw.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); reset(); } });
+    }
+    const kb = e => { if (e.target.matches && e.target.matches('[data-rpw]')) return; if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') submit(); };
     document.addEventListener('keydown', kb);
   }
   function armIdle(min) {
