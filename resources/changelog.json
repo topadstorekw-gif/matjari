@@ -11,7 +11,7 @@
         "يشمل بطاقات المنتجات وصفحة المنتج والسلة والبحث وبوكس العروض، ويُحفظ مباشرة."
       ],
       "migration": false,
-      "commit": ""
+      "commit": "2aa339b"
     },
     {
       "id": "store-2026-12-15-product-page-row-styles",
