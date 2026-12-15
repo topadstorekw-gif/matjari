@@ -10,7 +10,12 @@
   function draw(r) {
     $('secEmail').textContent = r.email || '';
     const w = $('secWarn');
+    const t = $('otpOn');
+    t.classList.toggle('on', !!(r.enabled && r.otp)); t.setAttribute('aria-checked', r.enabled && r.otp ? 'true' : 'false');
+    t.disabled = !r.enabled || !r.can_toggle;
+    $('otpConfirm').hidden = true;
     if (!r.enabled) { w.hidden = false; w.textContent = '⚠️ رمز التحقق متوقف من ملف الإعدادات (ADMIN_OTP=false). احذف هذا السطر من ملف .env لتفعيله.'; }
+    else if (!r.otp) { w.hidden = false; w.textContent = '⚠️ رمز التحقق متوقف: الدخول للوحة التحكم بكلمة المرور فقط.' + (r.can_toggle ? ' شغّله من الزر بالأعلى.' : ''); }
     else if (!r.mail_ready) { w.hidden = false; w.textContent = '⚠️ إعدادات البريد (SMTP) غير مضبوطة، لذلك لا يُطلب رمز التحقق حالياً. اضبط البريد بالأعلى ليعمل.'; }
     else w.hidden = true;
     const others = r.devices.filter(d => !d.current).length;
@@ -25,6 +30,29 @@
   async function load() {
     try { draw(await Api.get('admin/devices')); loaded = true; } catch (e) { msg(e.message, 'err'); }
   }
+
+  // تشغيل/إيقاف رمز التحقق (المالك): التشغيل مباشرة، والإيقاف بعد كلمة المرور الحالية
+  async function setOtp(on) {
+    $('otpErr').textContent = ''; msg();
+    $('otpOn').disabled = true; $('otpOff').disabled = true;
+    try {
+      const r = await Api.put('admin/security/otp', { enabled: on, current_password: on ? null : $('otpCur').value });
+      $('otpCur').value = '';
+      msg('✓ ' + r.message, 'ok');
+      await load();
+    } catch (err) {
+      if (err.fields && err.fields.current_password) $('otpErr').textContent = [].concat(err.fields.current_password)[0];
+      else msg(err.message, 'err');
+      $('otpOn').disabled = false;
+    } finally { $('otpOff').disabled = false; }
+  }
+  $('otpOn').addEventListener('click', () => {
+    if ($('otpOn').classList.contains('on')) { $('otpConfirm').hidden = false; $('otpCur').focus(); }
+    else setOtp(true);
+  });
+  $('otpOff').addEventListener('click', () => setOtp(false));
+  $('otpCancel').addEventListener('click', () => { $('otpConfirm').hidden = true; $('otpCur').value = ''; $('otpErr').textContent = ''; });
+  $('otpCur').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setOtp(false); } });
 
   $('secList').addEventListener('click', async e => {
     const b = e.target.closest('[data-del]');

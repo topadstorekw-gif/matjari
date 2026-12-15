@@ -18,6 +18,12 @@ class AdminDevices
 
     public const DAYS = 180;
 
+    /** رمز التحقق (OTP) لدخول لوحة التحكم مفعّل؟ — ADMIN_OTP في .env (افتراضي true) + خيار المالك في الإعدادات ← الأمان */
+    public static function otpOn(): bool
+    {
+        return (bool) config('app.admin_otp') && (bool) (app(Settings::class)->get('security')['admin_otp'] ?? true);
+    }
+
     /** هل هذا الجهاز موثوق لهذا المدير؟ (ويحدّث آخر استخدام) */
     public function trusted(Request $request, Admin $admin): bool
     {

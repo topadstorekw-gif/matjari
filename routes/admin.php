@@ -45,6 +45,7 @@ Route::put('seo/merchant', [\App\Http\Controllers\Admin\SeoController::class, 'u
 Route::put('account', [AdminAuth::class, 'updateAccount'])->middleware('throttle:10,1');
 Route::get('security', [AdminAuth::class, 'security'])->middleware('admin.role:owner');
 Route::put('security', [AdminAuth::class, 'updateSecurity'])->middleware(['admin.role:owner', 'throttle:10,1']);
+Route::put('security/otp', [AdminAuth::class, 'updateOtp'])->middleware(['admin.role:owner', 'throttle:10,1,otp']);
 Route::delete('devices', [AdminAuth::class, 'forgetDevice']);
 Route::delete('devices/{id}', [AdminAuth::class, 'forgetDevice'])->whereNumber('id');
 Route::get('orders', [AdminOrders::class, 'index']);

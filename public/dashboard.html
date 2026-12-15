@@ -950,6 +950,12 @@
         <div class="card" data-tab="security" id="secCard">
           <h3>أمان الدخول للوحة التحكم</h3>
           <p class="s">عند الدخول من جهاز جديد يصلك <b>رمز تحقق على بريدك</b> <b class="ltr" dir="ltr" id="secEmail"></b>، وبعد إدخاله يُحفظ الجهاز ولا يُطلب الرمز عليه مرة ثانية (لمدة 6 أشهر).</p>
+          <div class="sw-row" id="otpRow" style="margin:12px 0 4px"><div><b id="otpLbl">رمز التحقق OTP لإدارة المتجر</b><p id="otpNote">عند التشغيل: الدخول من جهاز جديد يحتاج رمزاً يصلك على البريد. عند الإيقاف: الدخول بكلمة المرور فقط.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="otpLbl" id="otpOn" disabled></button></div>
+          <div id="otpConfirm" hidden style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0">
+            <p class="bk-warn" style="margin:0 0 8px">⚠️ بعد الإيقاف أي شخص يعرف كلمة المرور يقدر يدخل لوحة التحكم بدون رمز.</p>
+            <div class="fld" style="max-width:360px"><label for="otpCur">كلمة المرور الحالية <span class="opt">(للتأكيد)</span></label><input class="fi ltr" id="otpCur" type="password" maxlength="100" autocomplete="current-password"><small class="ferr" id="otpErr"></small></div>
+            <div class="bk-foot"><button type="button" class="btn o" id="otpCancel">إلغاء</button><button type="button" class="btn danger" id="otpOff">إيقاف رمز التحقق</button></div>
+          </div>
           <p class="bk-warn" id="secWarn" hidden></p>
           <h4 style="margin:14px 0 8px;font-size:14px">الأجهزة الموثوقة</h4>
           <ul class="bk-list" id="secList"><li class="mut">جارٍ التحميل…</li></ul>

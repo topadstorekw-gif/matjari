@@ -179,6 +179,8 @@ class AuthController extends Controller
         return response()->json([
             'devices' => $this->devices->list($request, $request->user('admin')),
             'enabled' => (bool) config('app.admin_otp'),
+            'otp' => (bool) (app(Settings::class)->get('security')['admin_otp'] ?? true),
+            'can_toggle' => $request->user('admin')->role === 'owner',
             'mail_ready' => $this->mailer->configured(),
             'email' => $request->user('admin')->email,
         ]);
@@ -267,6 +269,23 @@ class AuthController extends Controller
         return response()->json($this->gateInfo() + ['message' => $path ? 'تم تفعيل الرابط السري. احفظه الآن، الرابط /admin لم يعد يعمل.' : 'رجع رابط الدخول إلى /admin.']);
     }
 
+    /** PUT /api/admin/security/otp  { enabled, current_password? } — المالك: تشغيل/إيقاف رمز التحقق لدخول اللوحة (الإيقاف يحتاج كلمة المرور الحالية) */
+    public function updateOtp(Request $request, Settings $settings): JsonResponse
+    {
+        $request->validate(['enabled' => ['required', 'boolean']], ['enabled.required' => 'اختر تشغيل أو إيقاف.']);
+        $admin = $request->user('admin');
+        $on = $request->boolean('enabled');
+        if (! $on && ! Hash::check((string) $request->input('current_password'), $admin->password)) {
+            return response()->json(['error' => ['message' => 'كلمة المرور الحالية غير صحيحة.', 'fields' => ['current_password' => 'كلمة المرور الحالية غير صحيحة.']]], 422);
+        }
+        $settings->set('security', ['admin_otp' => $on]);
+        Log::warning('[أمان] '.($on ? 'تشغيل' : 'إيقاف').' رمز التحقق لدخول لوحة التحكم', ['admin' => $admin->id, 'ip' => $request->ip()]);
+
+        return response()->json(['otp' => $on, 'message' => $on
+            ? 'تم تشغيل رمز التحقق: الدخول من جهاز جديد يحتاج رمزاً على البريد.'
+            : 'تم إيقاف رمز التحقق: الدخول بكلمة المرور فقط.']);
+    }
+
     private function gateInfo(): array
     {
         $path = AdminGate::path();
@@ -286,7 +305,7 @@ class AuthController extends Controller
     /** هل يحتاج هذا الدخول رمز تحقق؟ (جهاز غير موثوق، والبريد مضبوط حتى يصل الرمز) */
     private function needsCode(Request $request, Admin $admin): bool
     {
-        if (! config('app.admin_otp') || ! $admin->email) {
+        if (! AdminDevices::otpOn() || ! $admin->email) {
             return false;
         }
         if (! $this->mailer->configured()) {

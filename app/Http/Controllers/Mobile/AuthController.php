@@ -202,7 +202,7 @@ class AuthController extends Controller
 
     private function needsCode(Request $request, Admin $admin): bool
     {
-        if (! config('app.admin_otp') || ! $admin->email || ! $this->mailer->configured()) {
+        if (! \App\Services\AdminDevices::otpOn() || ! $admin->email || ! $this->mailer->configured()) {
             return false;
         }
         $trust = (string) $request->input('trust_token');
