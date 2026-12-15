@@ -35,6 +35,8 @@ const Api = (function () {
     }
     if (res.status === 413) throw new Error('حجم الملف أكبر من المسموح في السيرفر.');
     if (!res.ok) {
+      // لوحة التحكم مقفلة بعد عدم الاستخدام (dashboard-lock.js يعرض شاشة رمز PIN)
+      if (res.status === 423 && data.error?.code === 'admin_locked') window.dispatchEvent(new CustomEvent('admin:locked'));
       throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields, code: data.error?.code, email: data.error?.email, issues: data.error?.issues });
     }
     return data;

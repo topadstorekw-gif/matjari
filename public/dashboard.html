@@ -961,6 +961,21 @@
           <ul class="bk-list" id="secList"><li class="mut">جارٍ التحميل…</li></ul>
           <div class="bk-foot"><span class="save-msg" id="secMsg" role="status"></span><button type="button" class="btn o" id="secAll">إزالة كل الأجهزة الأخرى</button></div>
         </div>
+
+        <div class="card" data-tab="security" id="lockCard">
+          <h3>🔒 قفل لوحة التحكم عند عدم الاستخدام</h3>
+          <p class="s">إذا تركت لوحة التحكم مفتوحة بدون أي حركة للمدة اللي تختارها تنقفل، ولما تفتحها من جديد لازم تكتب <b>رمز PIN</b> الخاص بك.</p>
+          <div class="sw-row" style="margin:12px 0 4px"><div><b id="lkLbl">القفل التلقائي</b><p id="lkNote">يشمل كل حسابات الإدارة على كل الأجهزة (لوحة التحكم في المتصفح).</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lkLbl" id="lkOn" disabled></button></div>
+          <div class="fld" style="max-width:260px"><label for="lkSec">تنقفل بعد عدم الاستخدام لمدة</label>
+            <select class="fi" id="lkSec" disabled><option value="30">30 ثانية</option><option value="60">دقيقة</option><option value="120">دقيقتين</option><option value="300">5 دقائق</option><option value="600">10 دقائق</option><option value="900">15 دقيقة</option></select></div>
+          <h4 style="margin:16px 0 6px;font-size:14px">رمز PIN الخاص بك</h4>
+          <p class="s" id="lkPinState">جارٍ التحميل…</p>
+          <div class="lk-flds">
+            <div class="fld"><label for="lkPin">رمز PIN جديد <span class="opt">(4 إلى 6 أرقام)</span></label><input class="fi ltr" id="lkPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"><small class="ferr" id="lkPinErr"></small></div>
+            <div class="fld"><label for="lkCur">كلمة المرور الحالية <span class="opt">(للتأكيد)</span></label><input class="fi ltr" id="lkCur" type="password" maxlength="100" autocomplete="current-password"><small class="ferr" id="lkCurErr"></small></div>
+          </div>
+          <div class="bk-foot"><span class="save-msg" id="lkMsg" role="status"></span><button type="button" class="btn o" id="lkPinDel" hidden>حذف الرمز</button><button type="button" class="btn" id="lkPinSave">حفظ الرمز</button></div>
+        </div>
         </div>
       </section>
 
@@ -2949,6 +2964,7 @@
 <script src="js/dashboard-appmanage.js"></script>
 <script src="js/dashboard-backups.js"></script>
 <script src="js/dashboard-security.js"></script>
+<script src="js/dashboard-lock.js"></script>
 <script src="js/dashboard-bio.js"></script>
 <script src="js/dashboard-changelog.js"></script>
 <script src="js/dashboard-settings-tabs.js"></script>

@@ -97,6 +97,12 @@ Route::prefix('api')->group(function () {
         });
         Route::post('logout', [AdminAuth::class, 'logout']);
         Route::get('me', [AdminAuth::class, 'me'])->middleware('auth:admin');
+        // قفل اللوحة عند عدم الاستخدام (AdminLock): الحركة، القفل، الفتح برمز PIN
+        Route::middleware('auth:admin')->group(function () {
+            Route::post('ping', [AdminAuth::class, 'ping'])->middleware('throttle:60,1,admin-ping');
+            Route::post('lock', [AdminAuth::class, 'lock']);
+            Route::post('unlock', [AdminAuth::class, 'unlock'])->middleware('throttle:10,1,admin-unlock');
+        });
     });
 
     // إعدادات المتجر العامة (يقرؤها المتجر: هل تسجيل الدخول وفتح الحسابات مفعّلان)
@@ -198,7 +204,8 @@ Route::prefix('api')->group(function () {
     Route::get('brands', fn () => ['brands' => AdminBrands::publicListWithCounts()]);
 
     // ===== لوحة التحكم (تتطلب دخول المدير) =====
-    Route::prefix('admin')->middleware('auth:admin')->group(base_path('routes/admin.php'));
+    // AdminIdleLock: اللوحة المقفلة بعد عدم الاستخدام ترجع 423 حتى يُدخل رمز PIN (الويب فقط، لا تطبيق الآيفون)
+    Route::prefix('admin')->middleware(['auth:admin', \App\Http\Middleware\AdminIdleLock::class])->group(base_path('routes/admin.php'));
 
     // أي مسار API غير موجود
     // (مسارات تطبيق الآيفون /api/mobile/* في routes/mobile.php بدون جلسة أو CSRF)

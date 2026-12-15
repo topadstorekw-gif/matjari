@@ -7,6 +7,7 @@ use App\Mail\StoreEmail;
 use App\Models\Admin;
 use App\Services\AdminDevices;
 use App\Services\AdminGate;
+use App\Services\AdminLock;
 use App\Services\LoginThrottle;
 use App\Services\OneTimeCodes;
 use App\Services\Settings;
@@ -163,7 +164,98 @@ class AuthController extends Controller
     /** GET /api/admin/auth/me */
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['admin' => $request->user('admin')->toPublic()]);
+        $admin = $request->user('admin');
+
+        return response()->json(['admin' => $admin->toPublic(), 'lock' => AdminLock::state($request, $admin)]);
+    }
+
+    /** POST /api/admin/auth/ping  حركة من المدير (ضغط/كتابة/تمرير) تؤخر قفل اللوحة */
+    public function ping(Request $request): JsonResponse
+    {
+        AdminLock::touch($request);
+
+        return response()->json(['locked' => AdminLock::locked($request)]);
+    }
+
+    /** POST /api/admin/auth/lock  الواجهة تقفل اللوحة بعد انتهاء المدة (أو زر القفل) */
+    public function lock(Request $request): JsonResponse
+    {
+        AdminLock::lock($request);
+
+        return response()->json(['locked' => AdminLock::locked($request)]);
+    }
+
+    /** POST /api/admin/auth/unlock  { pin } أو { password } لمن لم يضع رمزاً — 5 محاولات خاطئة = تسجيل خروج */
+    public function unlock(Request $request): JsonResponse
+    {
+        /** @var Admin $admin */
+        $admin = $request->user('admin');
+        $secret = (string) ($request->input('pin') ?? $request->input('password') ?? '');
+        if ($secret === '') {
+            return response()->json(['error' => ['message' => AdminLock::hasPin($admin) ? 'اكتب رمز PIN.' : 'اكتب كلمة المرور.']], 422);
+        }
+        $r = AdminLock::unlock($request, $admin, $secret);
+        if ($r === 'ok') {
+            return response()->json(['ok' => true, 'locked' => false]);
+        }
+        if ($r === 'logout') {
+            Log::warning('[أمان] تسجيل خروج بعد محاولات خاطئة لفتح لوحة التحكم المقفلة', ['admin' => $admin->id, 'ip' => $request->ip()]);
+            $this->logout($request);
+
+            return response()->json(['error' => ['message' => 'محاولات خاطئة كثيرة. سجّل الدخول من جديد.', 'code' => 'logged_out']], 401);
+        }
+
+        return response()->json(['error' => ['message' => AdminLock::hasPin($admin) ? 'رمز PIN غير صحيح.' : 'كلمة المرور غير صحيحة.']], 422);
+    }
+
+    /** GET /api/admin/security/lock  إعداد قفل اللوحة + هل للمدير الحالي رمز */
+    public function lockInfo(Request $request): JsonResponse
+    {
+        $admin = $request->user('admin');
+
+        return response()->json(AdminLock::config() + ['options' => AdminLock::SECONDS, 'has_pin' => AdminLock::hasPin($admin),
+            'can_toggle' => $admin->role === 'owner']);
+    }
+
+    /** PUT /api/admin/security/lock  { enabled, seconds } — المالك (التشغيل يحتاج رمز PIN للمالك أولاً) */
+    public function updateLock(Request $request, Settings $settings): JsonResponse
+    {
+        $d = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'seconds' => ['nullable', 'integer', 'in:'.implode(',', AdminLock::SECONDS)],
+        ], ['enabled.required' => 'اختر تشغيل أو إيقاف.', 'seconds.in' => 'اختر مدة من القائمة.']);
+        $admin = $request->user('admin');
+        $on = $request->boolean('enabled');
+        if ($on && ! AdminLock::hasPin($admin)) {
+            return response()->json(['error' => ['message' => 'احفظ رمز PIN الخاص بك أولاً ثم شغّل القفل.', 'code' => 'pin_required']], 422);
+        }
+        $settings->set('security', ['idle_lock' => $on] + (isset($d['seconds']) ? ['idle_seconds' => (int) $d['seconds']] : []));
+        AdminLock::fresh($request);   // الجهاز الذي شغّله لا يُقفل فوراً
+        Log::warning('[أمان] '.($on ? 'تشغيل' : 'إيقاف').' قفل لوحة التحكم عند عدم الاستخدام', ['admin' => $admin->id, 'ip' => $request->ip()]);
+
+        return response()->json(AdminLock::config() + ['message' => $on ? 'تم تشغيل القفل التلقائي.' : 'تم إيقاف القفل التلقائي.']);
+    }
+
+    /** PUT /api/admin/security/pin  { pin (4–6 أرقام) أو null للحذف, current_password } — أي مدير لنفسه */
+    public function updatePin(Request $request): JsonResponse
+    {
+        $request->validate([
+            'pin' => ['nullable', 'string', 'regex:/^\d{4,6}$/'],
+            'current_password' => ['required', 'string'],
+        ], ['pin.regex' => 'رمز PIN من 4 إلى 6 أرقام.', 'current_password.required' => 'اكتب كلمة المرور الحالية للتأكيد.']);
+        /** @var Admin $admin */
+        $admin = $request->user('admin');
+        if (! Hash::check((string) $request->input('current_password'), $admin->password)) {
+            return response()->json(['error' => ['message' => 'كلمة المرور الحالية غير صحيحة.', 'fields' => ['current_password' => 'كلمة المرور الحالية غير صحيحة.']]], 422);
+        }
+        $pin = $request->input('pin');
+        if ($pin === null && $admin->role === 'owner' && AdminLock::config()['enabled']) {
+            return response()->json(['error' => ['message' => 'أوقف القفل التلقائي أولاً ثم احذف الرمز.']], 422);
+        }
+        AdminLock::setPin($admin, $pin);
+        Log::info('[أمان] '.($pin === null ? 'حذف' : 'تغيير').' رمز PIN لفتح لوحة التحكم', ['admin' => $admin->id, 'ip' => $request->ip()]);
+
+        return response()->json(['has_pin' => $pin !== null, 'message' => $pin === null ? 'تم حذف الرمز.' : 'تم حفظ رمز PIN.']);
     }
 
     /** GET /api/admin/devices  أجهزة الدخول الموثوقة للمدير الحالي */
@@ -292,6 +384,7 @@ class AuthController extends Controller
         Auth::guard('admin')->login($admin, $remember);
         $request->session()->regenerate();   // رقم جلسة جديد بعد الدخول
         $admin->forceFill(['last_login_at' => now()])->save();
+        AdminLock::fresh($request);
 
         return response()->json(['twoFactor' => false, 'admin' => $admin->toPublic()]);
     }

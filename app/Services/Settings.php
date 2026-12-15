@@ -120,7 +120,10 @@ class Settings
             'handling_max' => 1,
         ],
         // أمان لوحة التحكم: الرابط السري لصفحة الدخول (فارغ = /admin)
-        'security' => ['admin_path' => '', 'admin_otp' => true],   // admin_otp: رمز التحقق على البريد عند دخول اللوحة من جهاز جديد (الإعدادات ← الأمان)
+        // admin_otp: رمز التحقق على البريد عند دخول اللوحة من جهاز جديد؛ idle_lock/idle_seconds: قفل اللوحة بعد عدم الاستخدام (AdminLock) — الإعدادات ← الأمان
+        'security' => ['admin_path' => '', 'admin_otp' => true, 'idle_lock' => false, 'idle_seconds' => 60],
+        // رموز PIN لفتح اللوحة المقفلة لكل مدير {a<id>: hash} (AdminLock::setPin)
+        'admin_pins' => [],
         // تتبع نشاط العملاء: التشغيل ومدة الاحتفاظ بالسجلات (بالأيام) ثم تُحذف تلقائياً
         'tracking' => ['enabled' => true, 'retention_days' => 90],
         // سلايدر الصفحة الرئيسية (واجهة المتجر ← السلايدر): الشرائح بصورها وروابطها

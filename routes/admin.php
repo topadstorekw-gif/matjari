@@ -46,6 +46,10 @@ Route::put('account', [AdminAuth::class, 'updateAccount'])->middleware('throttle
 Route::get('security', [AdminAuth::class, 'security'])->middleware('admin.role:owner');
 Route::put('security', [AdminAuth::class, 'updateSecurity'])->middleware(['admin.role:owner', 'throttle:10,1']);
 Route::put('security/otp', [AdminAuth::class, 'updateOtp'])->middleware(['admin.role:owner', 'throttle:10,1,otp']);
+// قفل اللوحة عند عدم الاستخدام: الإعداد للمالك، ورمز PIN لكل مدير لنفسه
+Route::get('security/lock', [AdminAuth::class, 'lockInfo']);
+Route::put('security/lock', [AdminAuth::class, 'updateLock'])->middleware(['admin.role:owner', 'throttle:10,1,idle-lock']);
+Route::put('security/pin', [AdminAuth::class, 'updatePin'])->middleware('throttle:10,1,admin-pin');
 Route::delete('devices', [AdminAuth::class, 'forgetDevice']);
 Route::delete('devices/{id}', [AdminAuth::class, 'forgetDevice'])->whereNumber('id');
 Route::get('orders', [AdminOrders::class, 'index']);

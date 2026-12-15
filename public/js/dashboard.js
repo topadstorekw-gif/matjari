@@ -334,7 +334,9 @@
   // ===== التحقق من تسجيل دخول المدير =====
   const ROLES = { owner: 'المالك', manager: 'مدير', staff: 'موظف' };
   Api.get('admin/auth/me')
-    .then(({ admin }) => {
+    .then(({ admin, lock }) => {
+      window.AdminLockState = lock || null;   // قفل اللوحة عند عدم الاستخدام (dashboard-lock.js)
+      if (lock && lock.locked) root.classList.add('dash-locked');   // لا تظهر البيانات قبل رمز PIN
       $('meName').textContent = admin.name;
       $('meSub').textContent = `${admin.role_ar || ROLES[admin.role] || admin.role} · ${admin.username || admin.email}`;
       $('meAv').textContent = admin.name.trim().charAt(0) || 'م';
