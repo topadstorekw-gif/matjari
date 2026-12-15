@@ -26,7 +26,7 @@
         "رجع الخط الأصفر بجانب اسم القسم (في الرئيسية وصفحة المنتج)"
       ],
       "migration": false,
-      "built": false,
+      "built": true,
       "ask": "ارسل ipa",
       "commit": "46f0dfa"
     },
