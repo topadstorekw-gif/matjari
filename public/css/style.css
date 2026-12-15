@@ -519,15 +519,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ps-clean .pc-add { background: #fff; border: 1.5px solid #0f1111; color: #0f1111; height: 34px; }
 .ps-clean .pc-add:hover { background: #0f1111; color: #fff; }
 
-/* 2) مرتفع */
-.ps-lift .prow-track, .ps-lift .prow-grid { padding: 6px 4px 12px; }
-.ps-lift .pc { border: 0; border-radius: 14px; padding: 8px; box-shadow: 0 2px 10px rgba(15,17,17,.09); transition: transform .2s, box-shadow .2s; }
-.ps-lift .pc:hover { transform: translateY(-4px); box-shadow: 0 10px 22px rgba(15,17,17,.14); }
-.ps-lift .pc-img { background: #fff; border-radius: 10px; }
-.ps-lift .pc-add { border-radius: 10px; height: 36px; font-weight: 700; }
-.ps-lift .pc-add:not(:disabled)::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; }
-.ps-lift .pc-add.loading::before, .ps-lift .pc-add.done::before { display: none; }
-
 /* 3) زر دائري (+) في زاوية البطاقة */
 .ps-fab .pc { border-radius: 14px; padding: 8px; border-color: #e6e9e9; }
 .ps-fab .pc-img { border-radius: 10px; }
@@ -566,14 +557,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ps-tag .pc-off { position: absolute; top: calc(-100cqw + 50px); right: 0; background: #cc0c39; color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .ps-tag .pc-add { border-radius: 8px; }
 
-/* 6) إطار برتقالي عند المرور */
-.ps-outline .pc { border: 1.5px solid #e3e6e6; border-radius: 12px; padding: 8px; }
-.ps-outline .pc:hover { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,153,0,.15); }
-.ps-outline .pc-img { background: #fff; }
-.ps-outline .pc-whole { font-weight: 700; }
-.ps-outline .pc-add { background: #fff; border: 1.5px solid #ff9900; color: #b25e00; font-weight: 700; }
-.ps-outline .pc-add:hover { background: #ff9900; color: #0f1111; }
-
 /* 7) أفقي */
 .ps-row .prow-track { grid-auto-columns: 330px; }
 .ps-row .prow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -592,14 +575,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ps-tall .pc-whole { font-weight: 700; }
 .ps-tall .pc-add { align-self: stretch; background: #0f1111; border-color: #0f1111; color: #fff; }
 .ps-tall .pc-add:hover { background: #232f3e; }
-
-/* 9) بدون صندوق: البطاقات على رمادي الصفحة */
-.ps-float { background: transparent; padding: 0; }
-.ps-float .prow-head { padding: 0 2px; }
-.ps-float .pc { border: 0; border-radius: 14px; padding: 8px; box-shadow: 0 1px 3px rgba(15,17,17,.08); }
-.ps-float .pc-img { background: #f6f7f7; border-radius: 10px; }
-.ps-float .pc-whole { font-weight: 700; }
-.ps-float .prow-all { background: #fff; }
 
 /* 10) مضغوط */
 .ps-mini .prow-track { grid-auto-columns: 160px; }
@@ -627,7 +602,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
   .ps-row .prow-track { grid-auto-columns: 84%; }
   .ps-row .prow-grid { grid-template-columns: minmax(0, 1fr); }
   .ps-row .pc-img { width: 38%; }
-  .ps-float .pc { padding: 6px; }
   .ps-mini .prow-track { grid-auto-columns: 31%; }
   .ps-mini .prow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ps-mini .pc-name { font-size: 11.5px; }
@@ -635,13 +609,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
   .ps-mini .pc-old, .ps-mini .pc-stock { font-size: 10.5px; }
   .ps-mini .pc-add { height: 26px; font-size: 11px; }
 }
-
-/* 11) لوحة بيضاء فوق الصورة */
-.ps-sheet .pc { padding: 0; border: 1px solid #e6e9e9; border-radius: 16px; overflow: hidden; background: #f3f4f4; }
-.ps-sheet .pc-img { border-radius: 0; background: #f3f4f4; }
-.ps-sheet .pc-img img { padding: 10px; }
-.ps-sheet .pc-body { position: relative; margin-top: -16px; padding: 12px 10px 10px; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 12px rgba(15,17,17,.05); }
-.ps-sheet .pc-whole { font-weight: 700; }
 
 /* 12) زر السلة فوق الصورة */
 .ps-ovbtn .pc { container-type: inline-size; padding: 0; border-radius: 12px; overflow: hidden; }
@@ -685,12 +652,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ps-price .pc-add { align-self: stretch; background: #fff; border: 1px solid #d5d9d9; }
 .ps-price .pc-add:hover { background: #ffd814; border-color: #fcd200; }
 
-/* 17) بطاقة رمادية */
-.ps-gray .pc { background: #f3f4f4; border: 0; border-radius: 14px; padding: 8px; }
-.ps-gray .pc-img { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(15,17,17,.08); }
-.ps-gray .pc-img img { mix-blend-mode: normal; }
-.ps-gray .pc-whole { font-weight: 700; }
-
 /* 18) ملصق خصم دائري */
 .ps-sticker .pc { container-type: inline-size; padding: 0; border-radius: 12px; overflow: hidden; }
 .ps-sticker .pc-img { border-radius: 0; }
@@ -698,16 +659,6 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ps-sticker .pc-whole { font-weight: 700; }
 .ps-sticker .pc-off { position: absolute; z-index: 2; top: 10px; left: 10px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: #cc0c39; color: #fff; font-size: 14px; font-weight: 800; transform: rotate(-12deg); box-shadow: 0 3px 8px rgba(204,12,57,.35); }
 .ps-sticker .pc-stock { position: absolute; z-index: 2; top: calc(100cqw - 32px); right: 8px; padding: 3px 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(15,17,17,.15); }
-
-/* 19) تذكرة */
-.ps-ticket .pc { border: 1px solid #e3e6e6; border-radius: 14px; padding: 8px; overflow: hidden; }
-.ps-ticket .pc-img { background: #fff; }
-.ps-ticket .pc-body { position: relative; margin-top: 10px; padding-top: 12px; border-top: 2px dashed #d5d9d9; }
-.ps-ticket .pc-body::before, .ps-ticket .pc-body::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--page-bg); }
-.ps-ticket .pc-body::before { right: -18px; }
-.ps-ticket .pc-body::after { left: -18px; }
-.ps-ticket .pc-whole { font-weight: 700; }
-.ps-ticket .pc-add { border-radius: 8px; }
 
 /* 20) خطوط فاصلة بدون بطاقات */
 .ps-line .prow-track, .ps-line .prow-grid { gap: 0; }
@@ -719,6 +670,92 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 .ps-line .pc-whole { font-weight: 700; }
 .ps-line .pc-add { height: 32px; }
 
+/* 2) صورة دائرية */
+.ps-circle .pc { border: 0; padding: 4px; text-align: center; }
+.ps-circle .pc-img { width: 86%; margin: 4px auto 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff 0, #eef0f1 72%); box-shadow: inset 0 0 0 1px #e3e6e6; }
+.ps-circle .pc-img img { padding: 16%; }
+.ps-circle .pc-body { align-items: center; padding-top: 10px; }
+.ps-circle .pc-prices { justify-content: center; }
+.ps-circle .pc-whole { font-weight: 700; }
+.ps-circle .pc-off { position: absolute; top: 6px; right: 8px; z-index: 2; background: #cc0c39; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+.ps-circle .pc-add { align-self: stretch; margin-inline: 6px; background: #fff; border: 1.5px solid #ffd814; }
+.ps-circle .pc-add:hover { background: #ffd814; }
+
+/* 6) شريط كحلي للسعر والسلة */
+.ps-band .pc { padding: 0; border-radius: 12px; overflow: hidden; }
+.ps-band .pc-img { border-radius: 0; }
+.ps-band .pc-body { padding: 8px 10px 58px; }
+.ps-band .pc::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 50px; background: #232f3e; }
+.ps-band .pc-prices { position: absolute; z-index: 2; bottom: 12px; right: 10px; left: 54px; flex-wrap: nowrap; overflow: hidden; }
+.ps-band .pc-price { color: #fff; }
+.ps-band .pc-whole { font-size: 21px; font-weight: 700; }
+.ps-band .pc-prices { gap: 5px; }
+.ps-band .pc-prices .pc-off { position: static; color: #ff9b9b; font-size: 12px; }
+.ps-band .pc-add { position: absolute; z-index: 2; bottom: 8px; left: 8px; width: 36px; height: 34px; padding: 0; border-radius: 8px; border: 0; background: #febd69; color: #0f1111; font-size: 0; }
+.ps-band .pc-add:hover { background: #ffd814; }
+.ps-band .pc-add:not(:disabled):not(.loading):not(.done)::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ps-band .pc-add:disabled:not(.loading) { background: #37475a; color: #9aa6b2; }
+.ps-band .pc-add:disabled:not(.loading)::before { content: "×"; font-size: 20px; }
+.ps-band .pc-add.done::before { content: "✓"; font-size: 16px; }
+.ps-band .pc-add .pc-spin { margin: 0; }
+
+/* 9) رف: المنتجات واقفة على رف واحد */
+.ps-shelf .prow-track { gap: 0; }
+.ps-shelf .prow-grid { column-gap: 0; row-gap: 18px; }
+.ps-shelf .pc { border: 0; border-radius: 0; padding: 0 6px; background: transparent; text-align: center; }
+.ps-shelf .pc-img { border-radius: 0; background: transparent; overflow: visible; margin-inline: -6px; border-bottom: 7px solid #d5d9d9; box-shadow: 0 9px 8px -6px rgba(15,17,17,.28); }
+.ps-shelf .pc-img img { padding: 14px 14px 2px; object-position: 50% 100%; }
+.ps-shelf .pc-body { align-items: center; padding-top: 12px; }
+.ps-shelf .pc-prices { justify-content: center; }
+.ps-shelf .pc-whole { font-weight: 700; }
+.ps-shelf .pc-add { align-self: stretch; height: 32px; border-radius: 6px; background: #fff; border: 1px solid #d5d9d9; }
+.ps-shelf .pc-add:hover { background: #ffd814; border-color: #fcd200; }
+
+/* 11) بولارويد */
+.ps-polaroid .prow-track, .ps-polaroid .prow-grid { gap: 14px; padding: 8px 6px 14px; }
+.ps-polaroid .pc { border: 0; border-radius: 3px; padding: 8px 8px 12px; text-align: center; box-shadow: 0 3px 10px rgba(15,17,17,.16); transform: rotate(-1.6deg); transition: transform .2s, box-shadow .2s; }
+.ps-polaroid .pc:nth-child(even) { transform: rotate(1.6deg); }
+.ps-polaroid .pc:hover { transform: none; box-shadow: 0 6px 16px rgba(15,17,17,.2); }
+.ps-polaroid .pc-img { border-radius: 0; background: #f1f2f2; }
+.ps-polaroid .pc-body { align-items: center; padding-top: 10px; }
+.ps-polaroid .pc-name { font-weight: 700; }
+.ps-polaroid .pc-prices { justify-content: center; }
+.ps-polaroid .pc-whole { font-weight: 700; }
+.ps-polaroid .pc-add { align-self: stretch; border-radius: 4px; }
+
+/* 17) الاسم والسعر على الصورة */
+.ps-overlay .pc { padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #f3f4f4; }
+.ps-overlay .pc-img { aspect-ratio: 3 / 4; border-radius: 0; background: #f3f4f4; }
+.ps-overlay .pc-img img { padding: 10px 10px 48%; }
+.ps-overlay .pc-body { position: absolute; inset-inline: 0; bottom: 0; z-index: 2; gap: 2px; padding: 30px 10px 10px; background: linear-gradient(180deg, rgba(15,17,17,0), rgba(15,17,17,.8) 34%, rgba(15,17,17,.92)); }
+.ps-overlay .pc-name { color: #fff; font-weight: 700; min-height: 0; }
+.ps-overlay .pc-prices, .ps-overlay .pc-stock { padding-inline-end: 46px; }
+.ps-overlay .pc-price { color: #fff; }
+.ps-overlay .pc-whole { font-weight: 700; }
+.ps-overlay .pc-prices { gap: 6px; }
+.ps-overlay .pc-off { color: #ff9b9b; font-size: 15px; }
+.ps-overlay .pc-old { display: none; }
+.ps-overlay .pc-stock.low { color: #ffb366; }
+.ps-overlay .pc-stock.out { color: #ff9b9b; }
+.ps-overlay .pc-add { position: absolute; bottom: 10px; left: 10px; width: 38px; height: 38px; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+.ps-overlay .pc-add:not(:disabled):not(.loading):not(.done)::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ps-overlay .pc-add:disabled:not(.loading) { background: rgba(255,255,255,.18); border-color: transparent; color: #d5d9d9; }
+.ps-overlay .pc-add:disabled:not(.loading)::before { content: "×"; font-size: 20px; }
+.ps-overlay .pc-add.done::before { content: "✓"; font-size: 16px; }
+.ps-overlay .pc-add .pc-spin { margin: 0; }
+
+/* 19) ألوان باستيل */
+.ps-pastel .pc { border: 0; border-radius: 18px; padding: 8px; background: #fdecef; }
+.ps-pastel .pc:nth-child(5n+2) { background: #e6f1ff; }
+.ps-pastel .pc:nth-child(5n+3) { background: #e5f6ec; }
+.ps-pastel .pc:nth-child(5n+4) { background: #fff1db; }
+.ps-pastel .pc:nth-child(5n) { background: #efe9ff; }
+.ps-pastel .pc-img { border-radius: 14px; background: #fff; }
+.ps-pastel .pc-body { padding: 10px 4px 2px; }
+.ps-pastel .pc-whole { font-weight: 700; }
+.ps-pastel .pc-add { border-radius: 12px; background: #fff; border: 0; box-shadow: 0 1px 3px rgba(15,17,17,.12); }
+.ps-pastel .pc-add:hover { background: #0f1111; color: #fff; }
+
 @media (max-width: 768px) {
   .ps-ovbtn .pc-add { top: calc(100cqw - 38px); left: 6px; right: 6px; height: 32px; font-size: 12px; }
   .ps-price .pc-whole { font-size: 22px; }
@@ -726,8 +763,24 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
   .ps-sticker .pc-stock { top: calc(100cqw - 28px); right: 6px; padding: 2px 8px; font-size: 11px; }
   .ps-navy .pc { border-radius: 18px; }
   .ps-line .pc { padding: 6px 8px; }
-  .ps-ticket .pc-body::before { right: -17px; }
-  .ps-ticket .pc-body::after { left: -17px; }
+  .ps-band .pc-body { padding: 8px 8px 54px; }
+  .ps-band .pc::after { height: 46px; }
+  .ps-band .pc-prices { bottom: 11px; right: 8px; left: 46px; }
+  .ps-band .pc-prices .pc-off { display: none; }
+  .ps-band .pc-whole { font-size: 20px; }
+  .ps-band .pc-add { width: 32px; height: 32px; bottom: 7px; left: 7px; }
+  .ps-shelf .pc { padding: 0 4px; }
+  .ps-shelf .pc-img { margin-inline: -4px; }
+  .ps-polaroid .prow-track, .ps-polaroid .prow-grid { gap: 10px; }
+  .ps-polaroid .pc { padding: 6px 6px 10px; }
+  .ps-overlay .pc-body { padding: 26px 8px 8px; }
+  .ps-overlay .pc-name { font-size: 13px; }
+  .ps-overlay .pc-whole { font-size: 19px; }
+  .ps-overlay .pc-off { font-size: 12px; }
+  .ps-overlay .pc-prices { gap: 4px; }
+  .ps-overlay .pc-prices, .ps-overlay .pc-stock { padding-inline-end: 38px; }
+  .ps-overlay .pc-add { width: 32px; height: 32px; bottom: 8px; left: 8px; }
+  .ps-pastel .pc { border-radius: 16px; padding: 6px; }
 }
 
 /* مساحة مؤقتة */

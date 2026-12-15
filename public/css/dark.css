@@ -42,23 +42,27 @@
 .ps-clean .pc-add { background: #22282f; border: 1.5px solid #cdd1d6; color: #dee1e4 }
 .ps-clean .pc-add:hover { background: #e3e6e8; color: #0f1111 }
 .ps-fab .pc { border-color: #353e49 }
-.ps-outline .pc { border: 1.5px solid #363f4b }
-.ps-outline .pc-add { background: #22282f; color: #dfa768 }
 .ps-tall .pc-add { background: #e3e6e8; border-color: #e3e6e8; color: #0f1111 }
-.ps-float .prow-all { background: #22282f }
-.ps-sheet .pc { border: 1px solid #353e49; background: #1e2329 }
-.ps-sheet .pc-body { background: #22282f }
 .ps-ovbtn .pc-add:disabled:not(.loading) { background: rgba(29, 34, 40, 0.94) }
 .ps-orange .pc { border: 1px solid #353e49 }
 .ps-orange .pc-price { color: #df9b68 }
 .ps-navy .pc { border-color: #353e49 }
 .ps-price .pc-name { color: #bac0c7 }
 .ps-price .pc-add { background: #22282f; border: 1px solid #3c4652 }
-.ps-gray .pc { background: #1e2329 }
 .ps-sticker .pc-stock { background: #22282f }
-.ps-ticket .pc { border: 1px solid #363f4b }
-.ps-ticket .pc-body { border-top: 2px dashed #3c4652 }
 .ps-line .pc { border-inline-start: 1px solid #353e49 }
+.ps-circle .pc-img { box-shadow: inset 0 0 0 1px #363f4b }
+.ps-circle .pc-add { background: #22282f }
+.ps-shelf .pc-img { border-bottom: 7px solid #3c4652 }
+.ps-shelf .pc-add { background: #22282f; border: 1px solid #3c4652 }
+.ps-overlay .pc { background: #1e2329 }
+.ps-pastel .pc { background: #3f181f }
+.ps-pastel .pc:nth-child(5n+2) { background: #18293f }
+.ps-pastel .pc:nth-child(5n+3) { background: #183f28 }
+.ps-pastel .pc:nth-child(5n+4) { background: #3f3018 }
+.ps-pastel .pc:nth-child(5n) { background: #22183f }
+.ps-pastel .pc-add { background: #22282f }
+.ps-pastel .pc-add:hover { background: #e3e6e8; color: #0f1111 }
 .page-placeholder { color: #abb2ba }
 .footer-mid { border-top: 1px solid #cdd1d6 }
 .selector:hover { border-color: #2b323b }
@@ -626,3 +630,9 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 /* الحقول التي ليس لها خلفية في التصميم: نفس لون باقي الحقول بدل رمادي المتصفح */
 /* :where = بدون أولوية، فأي تصميم للحقل في style.css يبقى هو الغالب */
 :where(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { background-color: #1d242c; color: #e3e6e8; }
+
+/* أشكال المنتجات: أزرار بيضاء تصير داكنة فيلزم نص فاتح، والرف بخلفية صور فاتحة */
+.ps-circle .pc-add, .ps-shelf .pc-add, .ps-pastel .pc-add { color: #e3e6e8; }
+.ps-circle .pc-add:hover { color: #0f1111; }
+.ps-shelf .pc-add:hover { color: #0f1111; }
+.ps-shelf .pc-img { background: #fff; }

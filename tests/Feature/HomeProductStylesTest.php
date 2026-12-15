@@ -26,13 +26,13 @@ class HomeProductStylesTest extends TestCase
 
         $this->postJson("/api/admin/home-sections/$sid", $base + ['style' => 'neon'])->assertStatus(422)
             ->assertJsonPath('error.fields.style.0', 'شكل بطاقات المنتجات غير معروف.');
-        foreach (['ticket', 'line', 'sheet'] as $st) {
+        foreach (['pastel', 'line', 'overlay'] as $st) {
             $this->postJson("/api/admin/home-sections/$sid", $base + ['style' => $st])->assertOk()->assertJsonPath('section.style', $st);
             $this->assertSame($st, $row()['style']);
         }
 
         // التعديل بدون style يبقي الشكل السابق، وتغيير طريقة العرض من نموذج القسم لا يغيّره
-        $this->postJson("/api/admin/home-sections/$sid", ['layout' => 'grid'] + $base)->assertOk()->assertJsonPath('section.style', 'sheet');
+        $this->postJson("/api/admin/home-sections/$sid", ['layout' => 'grid'] + $base)->assertOk()->assertJsonPath('section.style', 'overlay');
         $this->postJson('/api/admin/home-sections', $base + ['style' => 'navy'])->assertCreated()->assertJsonPath('section.style', 'navy');
     }
 }

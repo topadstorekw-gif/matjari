@@ -35,3 +35,9 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 /* الحقول التي ليس لها خلفية في التصميم: نفس لون باقي الحقول بدل رمادي المتصفح */
 /* :where = بدون أولوية، فأي تصميم للحقل في style.css يبقى هو الغالب */
 :where(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { background-color: #1d242c; color: #e3e6e8; }
+
+/* أشكال المنتجات: أزرار بيضاء تصير داكنة فيلزم نص فاتح، والرف بخلفية صور فاتحة */
+.ps-circle .pc-add, .ps-shelf .pc-add, .ps-pastel .pc-add { color: #e3e6e8; }
+.ps-circle .pc-add:hover { color: #0f1111; }
+.ps-shelf .pc-add:hover { color: #0f1111; }
+.ps-shelf .pc-img { background: #fff; }

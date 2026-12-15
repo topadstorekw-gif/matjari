@@ -18,8 +18,8 @@ class HomeSectionController extends Controller
     /** بطاقات الأقسام: الأشكال المتاحة (classic = التصميم الأصلي) */
     public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature'];
     /** أقسام المنتجات: أشكال بطاقة المنتج (classic = التصميم الأصلي) */
-    public const PRODUCT_STYLES = ['classic', 'clean', 'lift', 'fab', 'dark', 'tag', 'outline', 'row', 'tall', 'float', 'mini',
-        'sheet', 'ovbtn', 'orange', 'navy', 'top', 'price', 'gray', 'sticker', 'ticket', 'line'];
+    public const PRODUCT_STYLES = ['classic', 'clean', 'circle', 'fab', 'dark', 'tag', 'band', 'row', 'tall', 'shelf', 'mini',
+        'polaroid', 'ovbtn', 'orange', 'navy', 'top', 'price', 'overlay', 'sticker', 'pastel', 'line'];
 
     public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 

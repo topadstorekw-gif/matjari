@@ -127,11 +127,11 @@
     $('hsSource').focus();
   }
   // شكل بطاقات المنتجات (نفس PRODUCT_STYLES في HomeSectionController؛ classic = الشكل الأصلي)
-  const PRODUCT_STYLES = [['classic', 'كلاسيكي (الحالي)'], ['clean', 'نظيف'], ['lift', 'مرتفع بظل'], ['fab', 'زر دائري +'], ['dark', 'داكن'],
-    ['tag', 'السعر على الصورة'], ['outline', 'إطار برتقالي'], ['row', 'أفقي'], ['tall', 'صورة طويلة'], ['float', 'بدون صندوق'], ['mini', 'مضغوط'],
-    ['sheet', 'لوحة بيضاء'], ['ovbtn', 'زر فوق الصورة'], ['orange', 'برتقالي'], ['navy', 'زوايا دائرية وكحلي'], ['top', 'الاسم فوق الصورة'],
-    ['price', 'السعر كبير'], ['gray', 'بطاقة رمادية'], ['sticker', 'ملصق خصم'], ['ticket', 'تذكرة'], ['line', 'خطوط فاصلة']];
-  $('hsStyles').innerHTML = PRODUCT_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="style" value="${v}"><img src="images/ps/${v}.webp" alt="" loading="lazy" width="300" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+  const PRODUCT_STYLES = [['classic', 'كلاسيكي (الحالي)'], ['clean', 'نظيف'], ['circle', 'صورة دائرية'], ['fab', 'زر دائري +'], ['dark', 'داكن'],
+    ['tag', 'السعر على الصورة'], ['band', 'شريط كحلي للسعر'], ['row', 'أفقي'], ['tall', 'صورة طويلة'], ['shelf', 'رف'], ['mini', 'مضغوط'],
+    ['polaroid', 'بولارويد'], ['ovbtn', 'زر فوق الصورة'], ['orange', 'برتقالي'], ['navy', 'زوايا دائرية وكحلي'], ['top', 'الاسم فوق الصورة'],
+    ['price', 'السعر كبير'], ['overlay', 'النص داخل الصورة'], ['sticker', 'ملصق خصم'], ['pastel', 'ألوان باستيل'], ['line', 'خطوط فاصلة']];
+  $('hsStyles').innerHTML = PRODUCT_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="style" value="${v}"><img src="images/ps/${v}.webp?v=2" alt="" loading="lazy" width="480" height="468"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
   function styleName(v) { return (PRODUCT_STYLES.find(x => x[0] === v) || [v, v])[1]; }
   const setStyle = v => {
     const r = $('hsStyles').querySelector(`input[value="${v}"]`) || $('hsStyles').querySelector('input');
