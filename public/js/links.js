@@ -103,6 +103,10 @@
   function render() {
     var s = C.store, ui = C.ui;
     var html = document.documentElement;
+    // شكل الصفحة (الخادم يضعه من البداية؛ هنا للمعاينة المباشرة في لوحة التحكم)
+    var body = document.body;
+    body.className = body.className.replace(/(^|\s)bs-\S+/g, '').trim();
+    if (C.style && C.style !== 'classic') body.classList.add('bs-' + C.style);
     html.lang = lang;
     html.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.title = t(s.name) + ' | ' + (lang === 'ar' ? 'روابطنا' : 'Links');

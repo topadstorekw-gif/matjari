@@ -33,6 +33,16 @@ class BioPage
 
     public const MAX_SHOWCASE = 4;
 
+    /** أشكال الصفحة (classic = التصميم الأصلي) — كلاس bs-<style> على body من الخادم + CSS في links.css */
+    public const STYLES = ['classic', 'light', 'gradient', 'dark', 'minimal', 'glass', 'colors', 'wave', 'tiles', 'neon', 'retro'];
+
+    public static function style(?array $bio): string
+    {
+        $s = (string) ($bio['style'] ?? 'classic');
+
+        return in_array($s, self::STYLES, true) ? $s : 'classic';
+    }
+
     public function __construct(private Settings $settings) {}
 
     /** القيمة الافتراضية للزر إن تُركت فارغة (رقم المتجر / حسابات الفوتر) */
@@ -138,6 +148,7 @@ class BioPage
 
         return [
             'defaultLang' => 'ar',
+            'style' => self::style($b),
             'showLangSwitch' => (bool) ($b['lang_switch'] ?? true),
             'store' => [
                 'name' => $name,

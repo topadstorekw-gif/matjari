@@ -28,7 +28,13 @@ class BioController extends Controller
         ]);
         $data = '<script>window.LINKS_CONFIG='.Seo::json($config).';</script>';
 
-        return response(Seo::inject(Seo::template('links'), $head, $data), 200, [
+        $html = Seo::template('links');
+        if ($config['style'] !== 'classic') {
+            // شكل الصفحة من الخادم (بدون وميض)
+            $html = str_replace('<body class="bl">', '<body class="bl bs-'.$config['style'].'">', $html);
+        }
+
+        return response(Seo::inject($html, $head, $data), 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-cache',
         ]);

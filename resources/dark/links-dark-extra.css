@@ -6,6 +6,7 @@
   --line: #222b34;
   --page-bg: #07090c;
   --link: #4fc3d9;
+  --paper: #07090c;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
 }
 ::selection { background: #febd69; color: #0f1111; }
@@ -13,4 +14,10 @@
 .bl-cta-txt small { color: #4d4300; }
 
 /* صور المنتجات: مربع رمادي فاتح بدل الداكن حتى لا تغمق الصورة */
-.bl-tile { background: #d5d9de; border-color: #d5d9de; }
+.bl .bl-tile { background: #d5d9de; border-color: #d5d9de; }
+
+/* أشكال الصفحة: الأزرار الغامقة (تيك توك/إكس/الاتصال) تصير فاتحة على الخلفية الداكنة */
+.bl-link--tiktok, .bl-link--x, .bl-link--phone { --c: #dfe4ea; }
+.bs-colors .bl-link--tiktok, .bs-colors .bl-link--x, .bs-colors .bl-link--phone { --c: #2a3442; }
+.bs-colors .bl-link--tiktok, .bs-colors .bl-link--x, .bs-colors .bl-link--phone { box-shadow: inset 0 0 0 1px #3a4656; }
+.bs-retro { --bd: #e9e4d6; --sh: #ffd814; }

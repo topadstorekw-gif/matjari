@@ -31,6 +31,7 @@ class BioController extends Controller
         return [
             'bio' => $this->settings->get('bio'),
             'url' => url('/links'),
+            'styles' => BioPage::STYLES,
             'types' => array_map(fn ($t) => ['label' => $t[0], 'kind' => $t[1]], BioPage::TYPES),
             'perk_icons' => BioPage::PERK_ICONS,
             'limits' => ['links' => BioPage::MAX_LINKS, 'perks' => BioPage::MAX_PERKS, 'showcase' => BioPage::MAX_SHOWCASE],
@@ -71,6 +72,7 @@ class BioController extends Controller
         $s = fn (int $max) => ['nullable', 'string', 'max:'.$max];
         $d = $request->validate([
             'enabled' => ['required', 'boolean'],
+            'style' => ['sometimes', Rule::in(BioPage::STYLES)],
             'lang_switch' => ['required', 'boolean'],
             'name' => $s(80), 'name_en' => $s(80),
             'tagline' => $s(200), 'tagline_en' => $s(200),
@@ -113,6 +115,7 @@ class BioController extends Controller
             'shop_url.regex' => 'الرابط يبدأ بـ / (مثل /deals) أو https://',
             'ios_url.regex' => 'الصق رابط التطبيق من App Store كاملاً (يبدأ بـ https://).',
             'android_url.regex' => 'الصق رابط التطبيق من Google Play كاملاً (يبدأ بـ https://).',
+            'style.in' => 'شكل الصفحة غير معروف.',
             '*.regex' => 'قيمة غير صحيحة.',
             '*.boolean' => 'قيمة غير صحيحة.',
         ]);
@@ -138,6 +141,7 @@ class BioController extends Controller
         $before = $this->settings->get('bio');
         $bio = $this->settings->set('bio', [
             'enabled' => (bool) $d['enabled'],
+            'style' => $d['style'] ?? BioPage::style($before),
             'lang_switch' => (bool) $d['lang_switch'],
             'name' => $t($d['name'] ?? ''), 'name_en' => $t($d['name_en'] ?? ''),
             'tagline' => $t($d['tagline'] ?? ''), 'tagline_en' => $t($d['tagline_en'] ?? ''),

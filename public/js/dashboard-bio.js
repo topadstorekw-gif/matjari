@@ -37,6 +37,11 @@
     email: ['البريد الإلكتروني', 'info@example.com'], url: ['الرابط', 'https://']
   };
 
+  // أشكال الصفحة (BioPage::STYLES) — صور المعاينة images/bs/<style>.webp
+  const BIO_STYLES = [['classic', 'كلاسيكي (الحالي)'], ['light', 'فاتح ناعم'], ['gradient', 'متدرّج ملوّن'], ['dark', 'داكن ذهبي'], ['minimal', 'بسيط'],
+    ['glass', 'زجاجي'], ['colors', 'أزرار ملوّنة'], ['wave', 'برتقالي بموجة'], ['tiles', 'مربعات'], ['neon', 'نيون'], ['retro', 'ريترو']];
+  $('bioStyles').innerHTML = BIO_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="biostyle" value="${v}"><img src="images/bs/${v}.webp?v=1" alt="" loading="lazy" width="300" height="600"><span>${i ? i + '. ' : ''}${esc(t)}</span></label>`).join('');
+
   let canEdit = true, loaded = false, dirty = false, meta = {}, b = {};
   let perks = [], shots = [], links = [];
   const lim = k => (meta.limits || {})[k] || 4;
@@ -155,6 +160,7 @@
     $('bioNameEn').placeholder = (r.store || {}).name_en || '';
     $('bioUrl').value = r.url || location.origin + '/links';
     $('bioOpen').href = '/links';
+    ($('bioStyles').querySelector(`input[value="${b.style || 'classic'}"]`) || $('bioStyles').querySelector('input')).checked = true;
     perks = (b.perks || []).map(p => ({ ...p }));
     shots = [...(b.showcase || [])];
     links = (b.links || []).map(l => ({ ...l }));
@@ -169,6 +175,7 @@
     Object.entries(TOGGLES).forEach(([id, k]) => { d[k] = tg($(id)); });
     Object.entries(CHECKS).forEach(([id, k]) => { d[k] = $(id).checked; });
     d.perks = perks.map(p => ({ icon: p.icon, text: (p.text || '').trim(), text_en: (p.text_en || '').trim() }));
+    d.style = $('bioStyles').querySelector('input:checked')?.value || 'classic';
     d.showcase = [...shots];
     d.links = links.map(l => ({ type: l.type, enabled: !!l.enabled, value: (l.value || '').trim(), label: (l.label || '').trim(), label_en: (l.label_en || '').trim(), sub: (l.sub || '').trim(), sub_en: (l.sub_en || '').trim() }));
     return d;
