@@ -218,7 +218,9 @@ class OrderRequestsTest extends TestCase
         // شكل الشريط السفلي وصفحة الأقسام
         $this->assertSame(0, $pub->json('app.nav_style'));
         $this->assertSame(0, $pub->json('app.cats_style'));
-        $this->putJson('/api/admin/app-manage/look', ['nav_style' => 7])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/look', ['nav_style' => 8])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/look', ['nav_style' => 7])->assertOk();
+        $this->assertSame(7, $this->getJson('/api/settings/public')->json('app.nav_style'));
         $this->putJson('/api/admin/app-manage/look', [])->assertStatus(422);
         $this->putJson('/api/admin/app-manage/look', ['nav_style' => 5])->assertOk();
         $this->putJson('/api/admin/app-manage/look', ['cats_style' => 3])->assertOk();
