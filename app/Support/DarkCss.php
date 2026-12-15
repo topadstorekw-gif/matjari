@@ -19,6 +19,9 @@ class DarkCss
     ];
 
     /** خلفية عنصر صورة (تبقى فاتحة) */
+    /** خلفية مربعات الصور في الوضع الليلي (رمادي فاتح بدل الأبيض) */
+    private const TILE = '#d5d9de';
+
     private const IMAGE_TILE = '/(img|image|thumb|logo|\.atl\b|\.atl-ph|photo|pic\b|swatch|\.lb-)/i';
 
     private const COLOR_PROPS = '/^(color|background|background-color|background-image|border|border-(top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end)(-color)?|border-color|outline|outline-color|fill|stroke|caret-color|text-decoration|text-decoration-color|column-rule|accent-color|box-shadow|text-shadow)$/';
@@ -176,7 +179,24 @@ class DarkCss
 
                 continue;
             }
-            if (($role === 'bg' && $image) || ($role === 'text' && $keepText)) {
+            if ($role === 'bg' && $image) {
+                // خلفية الصور البيضاء ← رمادي فاتح (أخف على العين بالليل؛ الصور بـ multiply تأخذ نفس اللون)
+                $new = preg_replace_callback(self::COLOR_RE, function ($m) {
+                    $c = self::parse($m[0]);
+                    if (! $c || $c[3] <= .5) {
+                        return $m[0];
+                    }
+                    [, $cs, $cl] = self::hsl($c);
+
+                    return $cl >= .85 && $cs < .35 ? self::TILE : $m[0];
+                }, $val);
+                if ($new !== $val && ! str_contains($val, 'url(')) {
+                    $out[] = "{$prop}: {$new}";
+                }
+
+                continue;
+            }
+            if ($role === 'text' && $keepText) {
                 if ($role === 'text' && $keepText && str_contains($val, 'var(--text)')) {
                     $out[] = "{$prop}: ".str_replace('var(--text)', '#0f1111', $val);
                 }

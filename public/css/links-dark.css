@@ -1,4 +1,5 @@
 /* الوضع الليلي — ملف مُولَّد تلقائياً من css/links.css (لا تعدّله يدوياً): php artisan store:dark-css */
+.bl-logo { background: #d5d9de }
 .bl-card { background: #22282f }
 .bl-tile { background: #1f252b; border: 1px solid #323a44 }
 .bl-cta { color: #0f1111 }
@@ -26,3 +27,6 @@
 ::selection { background: #febd69; color: #0f1111; }
 /* النص الصغير داخل زر «تسوّق الآن» الأصفر يبقى غامقاً */
 .bl-cta-txt small { color: #4d4300; }
+
+/* صور المنتجات: مربع رمادي فاتح بدل الداكن حتى لا تغمق الصورة */
+.bl-tile { background: #d5d9de; border-color: #d5d9de; }

@@ -40,4 +40,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .ps-circle .pc-add, .ps-shelf .pc-add, .ps-pastel .pc-add { color: #e3e6e8; }
 .ps-circle .pc-add:hover { color: #0f1111; }
 .ps-shelf .pc-add:hover { color: #0f1111; }
-.ps-shelf .pc-img { background: #fff; }
+.ps-shelf .pc-img { background: #d5d9de; }
+
+/* صور المنتجات والأقسام: مربع رمادي فاتح بدل الأبيض، والخلفية البيضاء داخل الصورة تأخذ نفس الرمادي (multiply) */
+.pd-main, .dl-img { background: #d5d9de; }
+:where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .pd-thumb, .pd-main, .ac-i-img, .dl-img) img { mix-blend-mode: multiply; }

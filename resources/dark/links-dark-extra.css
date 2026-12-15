@@ -11,3 +11,6 @@
 ::selection { background: #febd69; color: #0f1111; }
 /* النص الصغير داخل زر «تسوّق الآن» الأصفر يبقى غامقاً */
 .bl-cta-txt small { color: #4d4300; }
+
+/* صور المنتجات: مربع رمادي فاتح بدل الداكن حتى لا تغمق الصورة */
+.bl-tile { background: #d5d9de; border-color: #d5d9de; }
