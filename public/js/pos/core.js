@@ -148,6 +148,9 @@
     ['970', '🇵🇸', 'فلسطين', 9], ['967', '🇾🇪', 'اليمن', 9], ['249', '🇸🇩', 'السودان', 9], ['212', '🇲🇦', 'المغرب', 9], ['216', '🇹🇳', 'تونس', 8], ['213', '🇩🇿', 'الجزائر', 9],
     ['91', '🇮🇳', 'الهند', 10], ['92', '🇵🇰', 'باكستان', 10], ['880', '🇧🇩', 'بنغلاديش', 10], ['94', '🇱🇰', 'سريلانكا', 9], ['977', '🇳🇵', 'نيبال', 10], ['63', '🇵🇭', 'الفلبين', 10],
     ['90', '🇹🇷', 'تركيا', 10], ['98', '🇮🇷', 'إيران', 10], ['44', '🇬🇧', 'بريطانيا', 10], ['1', '🇺🇸', 'أمريكا/كندا', 10]];
+  // القائمة المنسدلة: دول الخليج فقط (العلم + اسم الدولة)، والقائمة الكاملة تبقى لقراءة الأرقام المحفوظة — ورقم محفوظ من دولة أخرى تظهر دولته معها
+  const GCC = ['965', '966', '971', '973', '974', '968'];
+  const ccOptions = sel => CC.filter(x => GCC.includes(x[0]) || x[0] === sel).map(([k, f, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${f} ${n}</option>`).join('');
   // يقسم رقماً محفوظاً (965xxxxxxxx) إلى [رمز الدولة، الرقم المحلي]
   const splitPhone = full => {
     const d = String(full || '').replace(/\D/g, '').replace(/^00/, '');
@@ -158,7 +161,7 @@
   // حقل جوال: قائمة رمز الدولة + الرقم — name للرقم، و name + '_cc' للرمز
   const phoneField = (name, full = '', attrs = '') => {
     const [cc, local] = splitPhone(full);
-    return `<span class="ph-f"><select name="${name}_cc" aria-label="رمز الدولة">${CC.map(([k, f, n]) => `<option value="${k}" ${k === cc ? 'selected' : ''}>${f} +${k} ${n}</option>`).join('')}</select>`
+    return `<span class="ph-f"><select name="${name}_cc" aria-label="الدولة">${ccOptions(cc)}</select>`
       + `<input name="${name}" type="tel" inputmode="tel" dir="ltr" autocomplete="off" value="${esc(local)}" placeholder="${cc === '965' ? '50000000' : 'رقم الجوال'}" ${attrs}></span>`;
   };
   // الرقم الكامل الدولي (بدون +) من حقل phoneField داخل root، أو '' إن كان فارغاً
@@ -950,7 +953,7 @@
 
   // ===== واجهة للملفات الإضافية (pos-money.js, pos-sell.js, pos-more.js) =====
   window.POS = {
-    moveTable, $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, CC, splitPhone, phoneField, phoneValue,
+    moveTable, $, $$, esc, money, kwd, int, signed, debounce, today, dt, dOnly, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, CC, ccOptions, splitPhone, phoneField, phoneValue,
     emptyState, skeleton, NAV, go, route, current, setTitle, topBtn, scan, lookup, productRow, pickProduct, productForm, openProduct, stockForm, roleName, buildNav, qtyPill, start,
     view(name, fn, o = {}) { VIEWS[name] = fn; if (o.detail) DETAIL.push(name); if (o.top) TOP[name] = o.top; if (o.full) FULL.add(name); },
     nav(items, after) {

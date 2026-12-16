@@ -716,11 +716,11 @@ html.pz-full { overflow: hidden; }
 @media (min-width: 900px) { .pz .grid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* رقم الجوال برمز الدولة */
 .pz .ph-f { display: flex; gap: 6px; direction: ltr; }
-.pz .ph-f select { flex: none; width: 128px; min-width: 0; direction: rtl; }
+.pz .ph-f select { flex: none; width: 142px; min-width: 0; direction: rtl; }
 .pz .ph-f input { flex: 1; min-width: 0; }
 .pz .cs-top { display: flex; gap: 8px; direction: ltr; }
 .pz .cs-top .cs-search { flex: 1; min-width: 0; direction: rtl; }
-.pz .cs-cc { flex: none; width: 118px; border: 2px solid #93c5fd; border-radius: 14px; background: #fff; padding: 0 6px; font-weight: 700; direction: rtl; }
+.pz .cs-cc { flex: none; width: 142px; border: 2px solid #93c5fd; border-radius: 14px; background: #fff; padding: 0 6px; font-weight: 700; direction: rtl; }
 /* صفحة العميل: الجوال المحلي + رمز الدولة بجانبه */
 .pz .kv .cu-tel { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .pz .kv .cu-tcc { display: inline-block; font-size: 12px; font-weight: 700; color: var(--mut); background: var(--bg, #f3f4f6); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }

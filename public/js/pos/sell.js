@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const P = window.POS;
-  const { $, $$, esc, money, int, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, CC, splitPhone, phoneField, phoneValue, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
+  const { $, $$, esc, money, int, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, CC, ccOptions, splitPhone, phoneField, phoneValue, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
   const X = {
     hold: icon('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'),
     undo: icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
@@ -345,7 +345,7 @@
     const t = tab();
     const [ccv, locv] = t.customer?.phone ? splitPhone(t.customer.phone) : [T.prefs.cc || '965', ''];
     const s = sheet({ title: 'العميل', body: `<div class="cs">
-      <div class="cs-top"><select name="cc" class="cs-cc" aria-label="رمز الدولة">${CC.map(([k, f, n]) => `<option value="${k}" ${k === ccv ? 'selected' : ''}>${f} +${k} ${n}</option>`).join('')}</select>
+      <div class="cs-top"><select name="cc" class="cs-cc" aria-label="الدولة">${ccOptions(ccv)}</select>
       <label class="cs-search">${I.search}<input name="q" type="search" inputmode="tel" autocomplete="off" placeholder="اكتب رقم الجوال…" value="${esc(locv)}"></label></div>
       <div data-res class="cs-res"><p class="cs-tip">ابدأ بكتابة رقم الجوال — النتائج تظهر مباشرة</p></div>
     </div>`, foot: `${t.customer ? '<button class="btn o" data-rm>إزالة العميل</button>' : ''}<button class="btn o" data-x>إغلاق</button>` });
