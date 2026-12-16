@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const P = window.POS;
-  const { $, $$, esc, money, int, dt, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, phoneField, phoneValue, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
+  const { $, $$, esc, money, int, dt, dOnly, today, icon, I, Api, qs, S, toast, fail, sheet, confirmBox, fieldErrors, busy, tgl, fl, formData, phoneField, phoneValue, CC, splitPhone, emptyState, skeleton, go, setTitle, topBtn, debounce } = P;
   const X = {
     inv: icon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
     users: I.users,
@@ -361,14 +361,18 @@
     v.innerHTML = skeleton(5);
     const { customer: c } = await Api.get('customers/' + id);
     if (!alive()) return;
-    setTitle(c.name || '+' + c.phone);
+    setTitle(c.name || 'عميل');
+    // الجوال: الرقم المحلي + رمز الدولة بجانبه
+    const [pcc, ploc] = splitPhone(c.phone), known = String(c.phone || '').startsWith(pcc) && ploc;
+    const phoneHtml = known ? `<span class="cu-tel"><a href="tel:+${esc(c.phone)}" dir="ltr">${esc(ploc)}</a><span class="cu-tcc" dir="ltr">${CC.find(x => x[0] === pcc)?.[1] || ''} +${esc(pcc)}</span></span>`
+      : `<a href="tel:+${esc(c.phone)}" dir="ltr">+${esc(c.phone)}</a>`;
     topBtn(`${I.edit}<span>تعديل</span>`, () => customerForm(c, () => go('customer/' + id)));
     v.innerHTML = `<div class="grid">
         <div class="kpi ${c.due > 0 ? 'bad' : ''}"><span>عليه آجل</span><b>${money(c.due)}</b><small>د.ك</small></div>
         <div class="kpi"><span>إجمالي المشتريات</span><b>${money(c.total_spent)}</b><small>د.ك</small></div>
         <div class="kpi"><span>المحل</span><b>${int(c.pos.count)}</b><small>${money(c.pos.total)} د.ك</small></div>
         <div class="kpi"><span>آخر شراء</span><b>${c.pos.last ? dt(c.pos.last) : '—'}</b><small>&nbsp;</small></div></div>
-      <div class="card" style="margin-top:12px"><div class="kv"><div><span>الجوال</span><b dir="ltr"><a href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a></b></div>${c.address ? `<div><span>عنوان التوصيل</span><b>${esc(c.address)}</b></div>` : ''}${c.email ? `<div><span>البريد</span><b>${esc(c.email)}</b></div>` : ''}
+      <div class="card" style="margin-top:12px"><div class="kv"><div><span>الجوال</span><b>${phoneHtml}</b></div>${c.address ? `<div><span>عنوان التوصيل</span><b>${esc(c.address)}</b></div>` : ''}${c.email ? `<div><span>البريد</span><b>${esc(c.email)}</b></div>` : ''}
         
         ${c.notes ? `<div><span>ملاحظات</span><b>${esc(c.notes)}</b></div>` : ''}</div></div>
       <div class="actbar wrap">${c.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button><button class="btn o" data-remind>تذكير واتساب</button>' : ''}<button class="btn o" data-st>كشف الحساب</button><a class="btn o" href="https://wa.me/${esc(c.phone)}" target="_blank">${X.wa} محادثة</a>${S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-cdel>حذف العميل</button>' : ''}</div>
