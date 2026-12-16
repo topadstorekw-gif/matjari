@@ -5,7 +5,7 @@
   // الربح بعد التوصيل = ربح المنتجات + (رسوم التوصيل − أجرة المندوب) — نفس الرقم في كل الصفحات
   const opOf = x => x.gross_profit + (x.delivery?.net || 0);
   const P = window.POS;
-  const { $, $$, esc, money, int, dt, dOnly, today, Api, qs, S, fail, busy, emptyState, skeleton, go, setTitle, I, debounce } = P;
+  const { $, $$, esc, money, int, dt, dOnly, today, Api, qs, S, fail, busy, emptyState, skeleton, go, setTitle, I, debounce, sheet } = P;
   const pct = P.pct;
   const ic = P.icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>');
   const thumb = r => r.image ? `<img src="/${esc(r.image)}" alt="" loading="lazy">` : `<span>${esc((r.name || '؟').trim().charAt(0))}</span>`;
@@ -109,7 +109,7 @@
     let kind = 'all', q = '';
     body.innerHTML = `<div class="rq-eq one"><div class="rq-box cap"><span>رأس المال</span><b>${money(c.equity.capital ?? inv.cost_value)}</b><small>البضاعة الموجودة بسعر التكلفة · ${int(inv.units)} قطعة (${int(inv.items)} صنف)</small></div></div>
       ${d.missing_cost ? `<div class="banner warn" style="margin:10px 0 0">${int(d.missing_cost)} منتج بدون سعر تكلفة — رأس المال أقل من الحقيقة. أضف التكلفة من صفحة المنتجات.</div>` : ''}
-      <div class="sec-t" style="margin-top:16px">رأس المال حسب المنتج</div>
+      <div class="sec-t" style="margin-top:16px">رأس المال حسب المنتج<button class="btn o sm cpx-st" data-stk>${I.print} جرد المخزون</button></div>
       <div class="cpx-tools"><label class="search">${I.search}<input type="search" placeholder="ابحث باسم المنتج" data-cq></label>
         <div class="chips cpx-chips"><button class="chip on" data-k="all">الكل</button><button class="chip" data-k="new">المنتجات</button><button class="chip" data-k="used">الأجهزة المستعملة</button></div></div>
       <div class="cpx-head" aria-hidden="true"><span>المنتج</span><span>الكمية</span><span>سعر الشراء</span><span>رأس المال</span></div>
@@ -131,7 +131,37 @@
     }
     $$('[data-k]', body).forEach(b => b.onclick = () => { kind = b.dataset.k; $$('[data-k]', body).forEach(x => x.classList.toggle('on', x === b)); render(); });
     $('[data-cq]', body).addEventListener('input', debounce(e => { q = e.target.value.trim(); render(); }, 150));
+    $('[data-stk]', body).onclick = () => stocktake(kind, q);
     render();
+  }
+
+  // ===== جرد المخزون: ملف PDF على ورق A4 (طولي أو عرضي) أسود فقط وجاهز للطباعة — بنفس الفلتر والبحث الظاهرين =====
+  function stocktake(kind, q) {
+    const s = sheet({ title: 'جرد المخزون', body: `<p class="muted small" style="margin:0 0 12px">ملف PDF فيه: اسم المنتج، SKU، الكمية، سعر الشراء، سعر البيع، ورأس المال — ورأس المال الكامل في آخر صفحة.</p>
+      <div class="st-pick"><button class="st-o" data-o="portrait"><i class="st-pg"></i><b>A4 طولي</b></button><button class="st-o" data-o="landscape"><i class="st-pg l"></i><b>A4 عرضي</b></button></div>` });
+    const opts = $$('[data-o]', s.body);
+    opts.forEach(b => b.onclick = async () => {
+      // نافذة فارغة الحين (قبل انتظار الخادم) حتى لا يمنعها المتصفح، ثم نحط فيها الملف
+      const w = window.open('', '_blank');
+      const label = b.querySelector('b'), old = label.textContent;
+      opts.forEach(x => { x.disabled = true; });
+      label.textContent = 'جارٍ تجهيز الملف…';
+      try {
+        const headers = { Accept: 'application/pdf' };
+        if (S.pinToken) headers['X-POS-User'] = S.pinToken;
+        const res = await fetch('/api/admin/systempos/reports/stocktake.pdf?' + qs({ orientation: b.dataset.o, kind, q }), { headers, credentials: 'same-origin' });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error?.message || 'تعذّر تجهيز ملف الجرد.');
+        const url = URL.createObjectURL(await res.blob());
+        if (w) w.location.href = url; else location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        s.close();
+      } catch (e) {
+        if (w) w.close();
+        fail(e);
+        opts.forEach(x => { x.disabled = false; });
+        label.textContent = old;
+      }
+    });
   }
 
   // ===== مبيعات منتج واحد (المحل + الأونلاين) =====

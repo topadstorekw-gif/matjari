@@ -270,6 +270,7 @@
 
 ## رأس المال حسب المنتج
 - `GET reports/capital-products` (المالك/المدير) → `{items:[{id, name, variant, image, qty, cost|null, capital, used, ram}], total, used_total, units, missing_cost}` — كل خيار كميته > 0 (بدون الخدمات)، الأكبر رأس مال أولاً.
+- `GET reports/stocktake.pdf?orientation=portrait|landscape&kind=all|new|used&q=` (المالك/المدير، throttle 20/دقيقة) → ملف PDF «جرد المخزون» A4 طولي أو عرضي، أسود فقط: # | المنتج | SKU | الكمية | سعر الشراء | سعر البيع | رأس المال (الكمية × سعر الشراء)، رأس الجدول يتكرر بكل صفحة، و«رأس المال الكامل» + عدد الأصناف والقطع في آخر صفحة. نفس فلتر وبحث تبويب رأس المال (App\Services\Systempos\StocktakePdf).
 
 ### IMEI / السيريال في المشتريات والمبيعات
 - `POST purchases` و `POST purchases/{id}`: كل بند يقبل `serials[]` (نص ≤80، العدد ≤ الكمية وإلا 422 على `items.N.serials`). تُحفظ في الفاتورة وتُسجَّل في `pos_serials` عند الاستلام؛ رقم موجود «في المخزون» من فاتورة شراء أخرى ← 422.

@@ -189,6 +189,23 @@ class ReportController extends Base
         ]);
     }
 
+    /** GET systempos/reports/stocktake.pdf?orientation=portrait|landscape&kind=all|new|used&q= — «جرد المخزون» A4 أسود للطباعة */
+    public function stocktake(Request $request): Response
+    {
+        $data = $request->validate([
+            'orientation' => ['nullable', 'in:portrait,landscape'],
+            'kind' => ['nullable', 'in:all,new,used'],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $pdf = \App\Services\Systempos\StocktakePdf::render($data['orientation'] ?? 'portrait', $data['kind'] ?? 'all', trim((string) ($data['q'] ?? '')));
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="stocktake-'.now('Asia/Kuwait')->format('Y-m-d').'.pdf"',
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
     /** GET systempos/reports/expenses-export (128) */
     public function expensesExport(Request $request): Response
     {

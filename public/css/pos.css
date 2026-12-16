@@ -839,6 +839,15 @@ html.pz-full { overflow: hidden; }
 /* ===== رأس المال حسب المنتج (تقارير الشركة ← رأس المال) ===== */
 .pz .cpx-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .pz .cpx-tools .search { flex: 1 1 240px; }
+.pz .cpx-st { margin-inline-start: auto; font-size: 13px; }
+.pz .cpx-st svg { width: 16px; height: 16px; }
+.pz .st-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pz .st-o { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px 14px; border: 1.5px solid var(--line, #d5d9d9); border-radius: 14px; background: var(--card, #fff); color: inherit; font: inherit; cursor: pointer; }
+.pz .st-o:hover:not(:disabled) { border-color: currentColor; }
+.pz .st-o:disabled { opacity: .6; cursor: wait; }
+.pz .st-o b { font-size: 14px; }
+.pz .st-pg { display: block; width: 42px; height: 58px; border: 2px solid currentColor; border-radius: 3px; background: repeating-linear-gradient(to bottom, transparent 0 8px, currentColor 8px 9px) 6px 10px / calc(100% - 12px) calc(100% - 18px) no-repeat; opacity: .8; }
+.pz .st-pg.l { width: 58px; height: 42px; }
 .pz .cpx-chips { padding-bottom: 0; flex: 0 0 auto; max-width: 100%; }
 .pz .cpx-head, .pz .cpx-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 10px; align-items: center; }
 .pz .cpx-head { padding: 8px 14px; font-size: 12.5px; font-weight: 700; color: var(--mut); }
