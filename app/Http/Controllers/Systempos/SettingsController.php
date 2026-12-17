@@ -36,6 +36,7 @@ class SettingsController extends Base
             'few_left.max' => ['nullable', 'integer', 'min:1', 'max:20'],
             'locked_until' => ['nullable', 'date'],
             'returns.days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'home_layout' => ['nullable', 'in:list,tiles'],
             'wa.*' => ['nullable', 'string', 'max:1000'],
         ]);
         $allowed = array_keys(PosConfig::DEFAULTS);

@@ -2190,3 +2190,75 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .dv-tags svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
 .psx.dv-used { border-color: color-mix(in srgb, var(--fg) 35%, var(--line)); }
 @media (max-width: 480px) { .dv-chip span { padding: 6px 11px; font-size: 13px; } .dv-tags i { font-size: 10px; padding: 1px 5px; } }
+
+/* ===== الرئيسية بشكل «المربعات» (js/dashboard-tiles.js، يُختار من إعدادات نقطة البيع) ===== */
+#home.ht-on > :not(#homeTiles) { display: none !important; }
+.ht { min-width: 0; --ht-sh: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .06); }
+.ht svg { width: 24px; height: 24px; stroke-width: 1.9; }
+.ht-hello { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.ht-hello h2 { margin: 0; font-size: 24px; font-weight: 800; }
+.ht-hello p { margin: 2px 0 0; color: var(--mut); font-size: 13.5px; }
+.ht-range { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; max-width: 100%; }
+.ht-range::-webkit-scrollbar { display: none; }
+.ht-range button { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ht-range button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.ht-range svg { width: 15px; height: 15px; }
+.ht-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -4px 0 14px; }
+.ht-custom label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--mut); }
+.ht-custom input { height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg); font: inherit; }
+
+.ht-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.ht-kpi { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; box-shadow: var(--ht-sh); display: grid; gap: 6px; min-width: 0; }
+.ht-kh { display: flex; align-items: center; justify-content: space-between; color: var(--mut); font-size: 13px; font-weight: 700; }
+.ht-kh i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+.ht-kh i svg { width: 18px; height: 18px; }
+.ht-kpi b { font-size: 26px; font-weight: 900; letter-spacing: -.3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ht-kpi b small { font-size: 14px; font-weight: 700; color: var(--mut); margin-inline-start: 4px; }
+.ht-d { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mut); }
+.ht-d em { font-style: normal; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+.ht-d em.up { color: var(--g); background: var(--gbg); }
+.ht-d em.dn { color: var(--r); background: var(--rbg); }
+.ht-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--mut); border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 2px; }
+
+.ht-sec { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; }
+.ht-sec h3 { margin: 0; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.ht-sec hr { flex: 1; border: 0; border-top: 1px solid var(--line); margin: 0; }
+.ht-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.ht-grid.ht-shop { grid-template-columns: 2fr repeat(auto-fill, minmax(140px, 1fr)); }
+.ht-t { position: relative; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--ht-sh); padding: 18px 10px 14px; display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 124px; text-align: center; transition: transform .15s, border-color .15s; }
+.ht-t:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--fg) 25%, var(--line)); }
+.ht-t:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.ht-t i { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; color: #fff; }
+.ht-t b { font-size: 14px; font-weight: 800; line-height: 1.35; }
+.ht-n { position: absolute; top: 10px; inset-inline-start: 10px; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.ht-lk { position: absolute; top: 10px; inset-inline-end: 10px; color: var(--mut); line-height: 0; }
+.ht-lk svg { width: 15px; height: 15px; }
+.ht-big { grid-row: span 2; background: linear-gradient(135deg, #16a34a, #0d9488); color: #fff; border: 0; gap: 12px; }
+.ht-big i { width: 84px; height: 84px; border-radius: 24px; background: rgba(255, 255, 255, .18); }
+.ht-big i svg { width: 42px; height: 42px; }
+.ht-big div { display: grid; gap: 4px; justify-items: center; }
+.ht-big b { font-size: 22px; }
+.ht-big span { font-size: 13px; opacity: .9; font-weight: 700; }
+.ht-hint { margin-top: 26px; display: flex; gap: 8px; align-items: center; color: var(--mut); font-size: 12.5px; }
+.ht-hint svg { width: 16px; height: 16px; flex: none; }
+@media (max-width: 760px) {
+  .ht-hello h2 { font-size: 20px; }
+  .ht-range { width: 100%; }
+  .ht-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ht-kpi { padding: 12px 13px; border-radius: 16px; }
+  .ht-kpi b { font-size: 20px; }
+  .ht-kpi b small { font-size: 12px; }
+  .ht-kh i { width: 28px; height: 28px; }
+  .ht-kh i svg { width: 15px; height: 15px; }
+  .ht-sub { display: none; }
+  .ht-grid, .ht-grid.ht-shop { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .ht-t { min-height: 104px; padding: 14px 6px 10px; border-radius: 16px; gap: 8px; }
+  .ht-t i { width: 46px; height: 46px; border-radius: 14px; }
+  .ht-t i svg { width: 22px; height: 22px; }
+  .ht-t b { font-size: 12.5px; }
+  .ht-big { grid-column: 1 / -1; grid-row: auto; min-height: 0; display: flex; justify-content: flex-start; gap: 14px; padding: 16px 18px; text-align: start; }
+  .ht-big i { width: 58px; height: 58px; border-radius: 16px; }
+  .ht-big i svg { width: 30px; height: 30px; }
+  .ht-big div { justify-items: start; gap: 2px; }
+  .ht-big b { font-size: 19px; }
+}

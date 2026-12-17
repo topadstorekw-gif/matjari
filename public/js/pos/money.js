@@ -230,6 +230,7 @@
         ${fl('تذكير الآجل', `<textarea name="wa.debt">${esc(c.wa.debt)}</textarea>`, '{name} {amount} {store}')}
         ${fl('رسالة الشكر بعد التحصيل', `<textarea name="wa.paid">${esc(c.wa.paid || '')}</textarea>`, '{name} {amount} {status} {store} — {status} = «الفاتورة مدفوعة بالكامل» أو «المتبقي عليك»')}
 </div>
+      <div class="card"><h3>🏠 واجهة لوحة التحكم</h3>${fl('شكل الصفحة الرئيسية', sel('home_layout', [['list', 'القائمة (الشكل الحالي)'], ['tiles', 'المربعات (المحل والمتجر بأيقونات)']], c.home_layout || 'list'), 'يتغير شكل «الرئيسية» في لوحة التحكم لكل المستخدمين')}</div>
       ${S.boot.admin.role === 'owner' ? `<div class="card"><h3>🔒 قفل الشهر</h3>${fl('قفل العمليات حتى نهاية شهر', `<input type="month" name="locked_until" value="${c.locked_until ? c.locked_until.slice(0, 7) : ''}">`, 'بعد القفل لا يمكن تعديل أو حذف المصاريف والفواتير والدفعات في الأشهر المقفلة. للمالك فقط.')}</div>` : ''}
       <div class="actbar"><button class="btn" type="submit">حفظ الإعدادات</button></div></form>`;
     const form = $('form', v);
@@ -245,7 +246,7 @@
         while (parts.length > 1) { const k = parts.shift(); o = o[k] = o[k] || {}; }
         o[parts[0]] = val;
       }
-      busy($('[type=submit]', form), async () => { try { await Api.put('settings', out); toast('تم الحفظ', 'ok'); } catch (er) { fieldErrors(form, er); } });
+      busy($('[type=submit]', form), async () => { try { await Api.put('settings', out); window.HomeTiles?.set(out.home_layout === 'tiles'); toast('تم الحفظ', 'ok'); } catch (er) { fieldErrors(form, er); } });
     };
   }
 

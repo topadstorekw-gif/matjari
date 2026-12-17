@@ -215,7 +215,7 @@
 | `POST expenses` (multipart مع `image`) · `POST expenses/{id}` · `DELETE expenses/{id}` | `{title, amount, category_id?, spent_on, status paid\|due, due_date?, account_id, repeat none\|weekly\|monthly\|yearly, note?, image?, remove_image?}` |
 | `POST expenses/{id}/pay {account_id, paid_on?, amount?}` | دفع مستحق (+ إنشاء التالي للمتكرر) |
 | `GET expense-categories?month=YYYY-MM` · `POST expense-categories {id?, name, monthly_budget?, is_active}` | الميزانية |
-| `GET settings` · `PUT settings {...}` | إعدادات نقطة البيع (مفاتيح PosConfig؛ `locked_until` للمالك) |
+| `GET settings` · `PUT settings {...}` | إعدادات نقطة البيع (مفاتيح PosConfig؛ `locked_until` للمالك؛ `home_layout` = `list` القائمة \| `tiles` المربعات — شكل رئيسية لوحة التحكم، ويرجع في `GET /api/admin/overview` ‏`layout`، والذي يقبل أيضاً `from`/`to` (Y-m-d) ويرجع `pos_customers`/`pos_customers_prev`/`customers_prev`) |
 
 إشعارات الآيفون الجديدة (APNs): `pos_sale` (كل بيعة، اختياري) و `pos_alert` (خصم كبير، إلغاء، بيع بخسارة).
 

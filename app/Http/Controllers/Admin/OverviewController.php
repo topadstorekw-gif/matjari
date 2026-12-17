@@ -13,21 +13,27 @@ use Illuminate\Support\Facades\DB;
 /** الصفحة الرئيسية في لوحة التحكم: مبيعات المتجر (الموقع والتطبيق) + نقطة البيع، والطلبات والعملاء من قاعدة البيانات */
 class OverviewController extends Controller
 {
-    /** GET /api/admin/overview?days=14 */
+    /** GET /api/admin/overview?days=14  أو  ?from=Y-m-d&to=Y-m-d (فترة محددة — شكل «المربعات») */
     public function index(Request $request): JsonResponse
     {
         $days = in_array($request->integer('days', 14), [7, 14, 30], true) ? $request->integer('days', 14) : 14;
         $tz = 'Asia/Kuwait';
         $today = CarbonImmutable::now($tz)->startOfDay();
         $from = $today->subDays($days - 1);          // بداية الفترة الحالية
+        $range = $this->range($request, $tz, $today);
+        if ($range) {
+            [$from, $today] = $range;                 // $today = آخر يوم في الفترة
+            $days = (int) $from->diffInDays($today) + 1;
+        }
+        $until = $today->addDay();                    // نهاية الفترة (بداية اليوم التالي)
         $prevFrom = $from->subDays($days);           // بداية الفترة السابقة
         $utc = fn (CarbonImmutable $d) => $d->utc()->toDateTimeString();
 
         $orders = DB::table('orders')->whereNotIn('status', OrderStock::INACTIVE)
-            ->where('created_at', '>=', $utc($prevFrom))->get(['id', 'total', 'created_at', 'shipping_country'])
+            ->where('created_at', '>=', $utc($prevFrom))->where('created_at', '<', $utc($until))->get(['id', 'total', 'created_at', 'shipping_country'])
             ->each(fn ($o) => $o->src = 'online');
         // فواتير نقطة البيع المكتملة (بعد المرتجع) — المحل في الكويت
-        $pos = \App\Support\Has::table('pos_sales') ? DB::table('pos_sales')->where('status', 'completed')->where('completed_at', '>=', $utc($prevFrom))
+        $pos = \App\Support\Has::table('pos_sales') ? DB::table('pos_sales')->where('status', 'completed')->where('completed_at', '>=', $utc($prevFrom))->where('completed_at', '<', $utc($until))
             ->get(['id', DB::raw('total - refunded as total'), 'completed_at as created_at', DB::raw("'KW' as shipping_country")])->each(fn ($o) => $o->src = 'pos') : collect();
         $orders = $orders->concat($pos);
         $split = ['online' => 0.0, 'pos' => 0.0];
@@ -55,8 +61,14 @@ class OverviewController extends Controller
         }
         $sum = array_sum($cur);
         $psum = array_sum($prev);
-        $newCust = DB::table('customers')->where('created_at', '>=', $utc($from))->count();
+        $newCust = DB::table('customers')->where('created_at', '>=', $utc($from))->where('created_at', '<', $utc($until))->count();
         $prevCust = DB::table('customers')->whereBetween('created_at', [$utc($prevFrom), $utc($from)])->count();
+        // عملاء المحل الجدد (لشكل «المربعات»)
+        $posCust = $prevPosCust = 0;
+        if (\App\Support\Has::table('pos_customers')) {
+            $posCust = DB::table('pos_customers')->where('created_at', '>=', $utc($from))->where('created_at', '<', $utc($until))->count();
+            $prevPosCust = DB::table('pos_customers')->whereBetween('created_at', [$utc($prevFrom), $utc($from)])->count();
+        }
         arsort($byCountry);
         $pct = fn ($a, $b) => $b > 0 ? round(($a / $b - 1) * 100) : null;
 
@@ -75,11 +87,11 @@ class OverviewController extends Controller
         }
         // الأكثر مبيعاً: المتجر + المحل (بعد المرتجع)
         $topQ = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
-            ->whereNotIn('o.status', OrderStock::INACTIVE)->where('o.created_at', '>=', $utc($from))
+            ->whereNotIn('o.status', OrderStock::INACTIVE)->where('o.created_at', '>=', $utc($from))->where('o.created_at', '<', $utc($until))
             ->select('i.name_ar', 'i.qty');
         if (\App\Support\Has::table('pos_sales')) {
             $topQ->unionAll(DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')
-                ->where('s.status', 'completed')->where('s.completed_at', '>=', $utc($from))
+                ->where('s.status', 'completed')->where('s.completed_at', '>=', $utc($from))->where('s.completed_at', '<', $utc($until))
                 ->select('i.name as name_ar', DB::raw('i.qty - i.returned_qty as qty')));
         }
         $top = DB::query()->fromSub($topQ, 'x')->groupBy('x.name_ar')->orderByDesc(DB::raw('SUM(x.qty)'))->limit(5)
@@ -90,10 +102,14 @@ class OverviewController extends Controller
 
         return response()->json([
             'days' => $days,
+            'from' => $from->toDateString(), 'to' => $today->toDateString(),
+            // شكل الصفحة الرئيسية: list القائمة | tiles المربعات (من إعدادات نقطة البيع)
+            'layout' => \App\Services\Systempos\PosConfig::get()['home_layout'] === 'tiles' ? 'tiles' : 'list',
             'sales' => round($sum, 3), 'sales_change' => $pct($sum, $psum),
             'orders' => $curOrders, 'orders_change' => $pct($curOrders, $prevOrders),
             'avg' => $curOrders ? round($sum / $curOrders, 3) : 0, 'avg_change' => $pct($curOrders ? $sum / $curOrders : 0, $prevOrders ? $psum / $prevOrders : 0),
             'customers' => $newCust, 'customers_change' => $pct($newCust, $prevCust),
+            'pos_customers' => $posCust, 'pos_customers_prev' => $prevPosCust, 'customers_prev' => $prevCust,
             'series' => array_map(fn ($v) => round($v, 3), $cur), 'previous' => array_map(fn ($v) => round($v, 3), $prev),
             'countries' => collect($byCountry)->map(fn ($v, $c) => ['code' => $c, 'total' => round($v, 3), 'share' => $sum > 0 ? round($v / $sum * 100) : 0])->values(),
             'split' => ['online' => round($split['online'], 3), 'pos' => round($split['pos'], 3), 'online_count' => $splitN['online'], 'pos_count' => $splitN['pos']],
@@ -102,5 +118,29 @@ class OverviewController extends Controller
             'low_stock' => $low->map(fn ($l) => ['id' => $l->id, 'name' => $l->name_ar, 'stock' => (int) $l->stock_qty]),
             'new_orders' => DB::table('orders')->where('status', 'new')->count(),
         ]);
+    }
+
+    /** فترة from/to (Y-m-d بتوقيت الكويت) — حتى سنة، ولا تتجاوز اليوم؛ null = استخدم days */
+    private function range(Request $request, string $tz, CarbonImmutable $today): ?array
+    {
+        $f = (string) $request->query('from', '');
+        $t = (string) $request->query('to', '');
+        $ok = fn ($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4));
+        if (! $ok($f) || ! $ok($t)) {
+            return null;
+        }
+        $from = CarbonImmutable::parse($f, $tz)->startOfDay();
+        $to = CarbonImmutable::parse($t, $tz)->startOfDay();
+        if ($to->gt($today)) {
+            $to = $today;
+        }
+        if ($from->gt($to)) {
+            return null;
+        }
+        if ($from->diffInDays($to) > 365) {
+            $from = $to->subDays(365);
+        }
+
+        return [$from, $to];
     }
 }

@@ -48,6 +48,8 @@ class PosConfig
         'locked_until' => null,
         // المرتجع (76)
         'returns' => ['days' => 14],
+        // شكل الصفحة الرئيسية للوحة التحكم: list = القائمة (الحالي) | tiles = المربعات
+        'home_layout' => 'list',
         // واتساب
         'wa' => [
             'debt' => "مرحباً {name}\nنذكّرك بالمبلغ المستحق لدى {store}: {amount} د.ك\nشكراً لك",

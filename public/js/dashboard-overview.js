@@ -64,9 +64,16 @@
   }
 
   async function load() {
+    if (window.HomeTiles && HomeTiles.on()) return HomeTiles.load();   // شكل «المربعات» (dashboard-tiles.js)
     const my = ++token;
-    try { const r = await Api.get('admin/overview?days=' + days); if (my === token) draw(r); } catch (e) { /* يبقى آخر عرض */ }
+    try {
+      const r = await Api.get('admin/overview?days=' + days);
+      if (my !== token) return;
+      if (r.layout === 'tiles' && window.HomeTiles) { HomeTiles.set(true); HomeTiles.load(); return; }
+      draw(r);
+    } catch (e) { /* يبقى آخر عرض */ }
   }
+  window.HomeList = load;
   $('range').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
