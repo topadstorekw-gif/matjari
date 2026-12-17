@@ -371,16 +371,18 @@
   }
 
   // اختيار منتج (فاتورة الشراء، الملصقات)
-  function pickProduct({ title = 'اختر منتجاً', onPick, allowNew = true }) {
-    const s = sheet({ title, wide: true, body: `<div class="toolbar"><label class="search">${I.search}<input type="search" placeholder="ابحث بالاسم أو الباركود" enterkeyhint="search"></label><button class="ib" data-scan>${I.scan}</button></div>
+  function pickProduct({ title = 'اختر منتجاً', onPick, allowNew = true, used = false }) {
+    let src = 'products';
+    const s = sheet({ title, wide: true, body: `${used ? `<div class="chips" data-src style="margin-bottom:10px"><button type="button" class="chip on" data-s="products">منتجات المتجر</button><button type="button" class="chip" data-s="used">المستعمل</button></div>` : ''}<div class="toolbar"><label class="search">${I.search}<input type="search" placeholder="ابحث بالاسم أو الباركود" enterkeyhint="search"></label><button class="ib" data-scan>${I.scan}</button></div>
       ${allowNew && S.can.edit_products ? `<button class="btn o sm" data-new style="margin-bottom:10px">${I.plus} منتج جديد</button>` : ''}<div data-res>${skeleton(4)}</div>` });
     const res = $('[data-res]', s.el);
     const load = async q => {
-      const d = await Api.get('products?' + qs({ q, per: 30 }));
+      const d = src === 'used' ? await Api.get('used?' + qs({ q, status: 'in' })).then(r => ({ products: r.devices.map(x => ({ ...x, image: x.image && x.image.replace(/^\/+/, '') })) })) : await Api.get('products?' + qs({ q, per: 30 }));
       res.innerHTML = d.products.length ? `<div class="list">${d.products.map(p => productRow(p, `data-pick="${p.id}"`)).join('')}</div>` : emptyState('لا توجد نتائج.');
       $$('[data-pick]', res).forEach(b => b.onclick = () => { s.close(); onPick(d.products.find(x => String(x.id) === b.dataset.pick)); });
     };
     $('input', s.el).addEventListener('input', debounce(e => load(e.target.value.trim()).catch(fail), 300));
+    $$('[data-s]', s.el).forEach(b => b.onclick = () => { src = b.dataset.s; $$('[data-s]', s.el).forEach(x => x.classList.toggle('on', x === b)); res.innerHTML = skeleton(4); load($('input', s.el).value.trim()).catch(fail); });
     $('[data-scan]', s.el).onclick = () => scan({ title, onCode: async c => { const p = await lookup(c); if (!p) throw new Error('المنتج غير موجود'); s.close(); onPick(p); return p.name; } });
     $('[data-new]', s.el)?.addEventListener('click', () => { s.close(); productForm(null, {}, p => onPick({ ...p, name: p.name_ar, price: p.selling_price })); });
     load('').catch(fail);
@@ -921,7 +923,7 @@
     const label = (l, store) => `<div class="lbl al-${opts.align}${opts.invName ? ' inv-n' : ''}${opts.invPrice ? ' inv-p' : ''}">${opts.name ? `<div class="ln">${esc(l.name)}</div>` : ''}${PosBarcode.svg(l.barcode)}<div class="lc">${esc(l.barcode)}</div>${opts.price ? `<div class="lp">${money(l.price)} د.ك${l.compare_at_price ? `<s>${money(l.compare_at_price)}</s>` : ''}</div>` : ''}${opts.store ? `<div class="ls">${esc(store)}</div>` : ''}</div>`;
     const add = p => { const ex = items.find(i => i.id === p.id); ex ? ex.qty++ : items.push({ id: p.id, name: p.name || p.name_ar, qty: 1, price: p.price ?? p.selling_price, barcode: p.barcode, compare_at_price: p.compare_at_price }); render(); return p.name || p.name_ar; };
     S.onScan = { fn: async c => { const p = await lookup(c); if (!p) throw new Error('المنتج غير موجود'); return add(p); }, continuous: true };
-    $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً', allowNew: false, onPick: add });
+    $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً', allowNew: false, used: true, onPick: add });
     $('[data-scan]', v).onclick = () => scan({ title: 'مسح للملصقات', continuous: true, onCode: S.onScan.fn });
     const keepLook = () => { try { localStorage.setItem('pos-lbl-look', JSON.stringify({ align: opts.align, invName: opts.invName, invPrice: opts.invPrice })); } catch (e) {} };
     $$('.tgl input', v).forEach(i => i.onchange = () => { opts[i.name] = i.checked; keepLook(); render(); });

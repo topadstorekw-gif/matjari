@@ -33,7 +33,7 @@ class UsedController extends Base
             ->when($q === '' && $request->query('status', 'in') === 'in', fn ($w) => $w->where('v.stock_qty', '>', 0))
             ->when($q === '' && $request->query('status') === 'sold', fn ($w) => $w->where('v.stock_qty', '<=', 0))
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->limit(300)
-            ->get(['p.id', 'p.name_ar', 'p.used_ram', 'p.used_serials', 'p.warranty_months', 'p.created_at', 'v.id as variant_id', 'v.price', 'v.cost', 'v.stock_qty']);
+            ->get(['p.id', 'p.name_ar', 'p.used_ram', 'p.used_serials', 'p.warranty_months', 'p.created_at', 'v.id as variant_id', 'v.price', 'v.cost', 'v.stock_qty', 'v.barcode']);
         $sold = $this->soldSerials($rows->pluck('id')->all());
         $imgs = $this->images($rows->pluck('id')->all());
         $all = DB::table('products as p')->join('product_variants as v', 'v.product_id', '=', 'p.id')->where('p.is_used', true)->where('v.stock_qty', '>', 0)
@@ -202,14 +202,14 @@ class UsedController extends Base
             'serials' => $all, 'available' => array_values(array_diff($all, $soldSn)), 'sold' => array_values(array_intersect($all, $soldSn)),
             'sold_in' => (object) array_filter($sold), 'match' => array_slice($match, 0, 6),
             'warranty_months' => $r->warranty_months !== null ? (int) $r->warranty_months : null,
-            'price' => (float) $r->price, 'stock' => (int) $r->stock_qty, 'date' => substr((string) $r->created_at, 0, 10), 'image' => $image,
+            'price' => (float) $r->price, 'barcode' => $r->barcode ?? null, 'stock' => (int) $r->stock_qty, 'date' => substr((string) $r->created_at, 0, 10), 'image' => $image,
         ] + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : []);
     }
 
     private function one(int $id, Request $request): array
     {
         $r = DB::table('products as p')->join('product_variants as v', 'v.product_id', '=', 'p.id')->where('p.id', $id)->orderBy('v.id')
-            ->first(['p.id', 'p.name_ar', 'p.used_ram', 'p.used_serials', 'p.warranty_months', 'p.created_at', 'v.id as variant_id', 'v.price', 'v.cost', 'v.stock_qty']);
+            ->first(['p.id', 'p.name_ar', 'p.used_ram', 'p.used_serials', 'p.warranty_months', 'p.created_at', 'v.id as variant_id', 'v.price', 'v.cost', 'v.stock_qty', 'v.barcode']);
 
         return $this->row($r, $this->soldSerials([$id])[$id] ?? [], $this->seesCost($request), $this->images([$id])[$id] ?? null);
     }
