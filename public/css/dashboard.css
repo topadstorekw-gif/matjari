@@ -1013,6 +1013,16 @@ tr.click:hover td { background: var(--soft); }
 .or-warn { color: var(--r); }
 .mut { color: var(--mut); }
 .or-origin h3 { margin-bottom: 10px; }
+.or-fb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--soft, #f6f7f9); font-size: 13px; }
+.or-fb span { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.or-fb small { font-weight: 500; opacity: .7; }
+.or-fb .fb-3 { color: #067d62; } .or-fb .fb-2 { color: #8a6d00; } .or-fb .fb-1 { color: #b12704; }
+.or-fbe { margin-inline-start: 2px; }
+.or-fbcard h3 { margin-bottom: 8px; }
+.or-fbv { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; }
+.or-fbv span { font-size: 26px; line-height: 1; }
+.or-fbv.fb-3 b { color: #067d62; } .or-fbv.fb-2 b { color: #8a6d00; } .or-fbv.fb-1 b { color: #b12704; }
+.or-fbn { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--soft, #f6f7f9); white-space: pre-wrap; }
 .oo-grid { display: grid; gap: 10px; margin: 0; }
 .oo-grid > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: start; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
 .oo-grid > div:last-child { border-bottom: 0; padding-bottom: 0; }

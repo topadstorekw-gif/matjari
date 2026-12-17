@@ -91,6 +91,7 @@ class OrderController extends Controller
                     'total' => (float) $o->total, 'created_at' => $o->created_at,
                     'count' => (int) $its->sum('qty'), 'first' => $its->first()->name_ar ?? '', 'image' => $its->first()->image_url ?? null, 'more' => max(0, $its->count() - 1),
                     'source' => $o->source ?? null, 'channel' => $o->channel ?? null,
+                    'delivery_rating' => isset($o->delivery_rating) ? (int) $o->delivery_rating : null,
                     'channel_label' => ! empty($o->channel) && ! in_array($o->channel, ['app', 'direct'], true) ? \App\Services\TrafficSource::label($o->channel) : null,
                 ];
             }),
@@ -100,6 +101,8 @@ class OrderController extends Controller
                 ->groupBy('channel')->orderByRaw('COUNT(*) DESC')->pluck(DB::raw('COUNT(*)'), 'channel')
                 ->map(fn ($n, $k) => ['code' => $k, 'label' => \App\Services\TrafficSource::label($k), 'count' => (int) $n])->values() : [],
             'with_pos' => $withPos,
+            // «كيف كانت تجربة التوصيل؟» آخر 30 يوماً
+            'delivery_feedback' => \App\Services\DeliveryFeedback::summary(30),
             'counts' => ['all' => (int) $counts->sum()] + collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => (int) ($counts[$s] ?? 0)])->all(),
             'statuses' => CustomerAccountController::STATUS,
         ]);

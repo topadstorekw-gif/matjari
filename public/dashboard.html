@@ -185,6 +185,7 @@
               <select class="fi" id="orChannel" aria-label="مصدر الطلب"><option value="">كل المصادر</option><option value="android">📱 تطبيق أندرويد</option><option value="ios">📱 تطبيق آيفون</option></select>
             </div>
             <p class="save-msg" id="orMsg" role="status"></p>
+            <div class="or-fb" id="orFbSum" hidden></div>
             <div class="or-rows" id="orRows"></div>
             <div class="cat-empty" id="orEmpty" hidden>لا توجد طلبات مطابقة.</div>
             <nav class="pager" id="orPager" aria-label="الصفحات"></nav>
@@ -223,6 +224,10 @@
                 <div><h3>عنوان الشحن</h3><address id="orAddress"></address></div>
                 <div><h3>التوصيل والدفع</h3><div id="orDelivery"></div></div>
                 <div id="orNotesBox"><h3>الملاحظات</h3><div id="orNotes"></div></div>
+              </div>
+              <div class="card or-fbcard" id="orFb" hidden>
+                <h3>🚚 تقييم العميل لتجربة التوصيل</h3>
+                <div id="orFbBody"></div>
               </div>
               <div class="card or-origin" id="orOrigin" hidden>
                 <h3>🧭 مصدر الطلب وجهاز العميل</h3>

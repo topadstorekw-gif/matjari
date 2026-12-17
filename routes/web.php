@@ -147,6 +147,7 @@ Route::prefix('api')->group(function () {
     Route::get('orders/reasons', [OrderActionsController::class, 'reasons'])->middleware('throttle:60,1,orderreasons');
     Route::post('orders/cancel', [OrderActionsController::class, 'cancel'])->middleware('throttle:10,1,ordercancel');
     Route::post('orders/return', [OrderActionsController::class, 'return'])->middleware('throttle:10,1,orderreturn');
+    Route::post('orders/delivery-feedback', [OrderActionsController::class, 'deliveryFeedback'])->middleware('throttle:10,1,orderfeedback');
     // الكوبونات والعروض: حساب الخصم في السلة وصفحة الدفع
     Route::post('cart/discount', [\App\Http\Controllers\CartDiscountController::class, 'check'])->middleware('throttle:60,1,discount');
     // تتبع الطلب (/track): رقم الطلب + الجوال/البريد، أو رمز تحقق على الجوال (واتساب) أو البريد

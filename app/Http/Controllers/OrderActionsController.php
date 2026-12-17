@@ -14,6 +14,7 @@ use Illuminate\Validation\Rule;
  * العميل على طلبه (برابط الطلب الخاص n + k، مثل صفحة الطلب):
  * POST /api/orders/cancel  {n, k, reason, note?}
  * POST /api/orders/return  {n, k, type, reason, note?, items: [{id, qty}], images[]?} (multipart)
+ * POST /api/orders/delivery-feedback {n, k, rating: 1|2|3, note?} — «كيف كانت تجربة التوصيل؟» بعد اكتمال الطلب
  */
 class OrderActionsController extends Controller
 {
@@ -71,6 +72,25 @@ class OrderActionsController extends Controller
 
         return response()->json(['message' => 'وصلنا طلبك وسنراجعه ونتواصل معك قريباً.', 'request' => OrderRequests::presentReturn($r),
             'order' => $this->orders->present(DB::table('orders')->find($o->id))], 201);
+    }
+
+    public function deliveryFeedback(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'rating' => ['required', 'integer', Rule::in([1, 2, 3])],
+            'note' => ['nullable', 'string', 'max:300'],
+        ], ['rating.*' => 'اختر تقييم التوصيل.', 'note.max' => 'الملاحظة طويلة جداً (300 حرف).']);
+        $o = $this->order($request);
+        if ($o instanceof JsonResponse) {
+            return $o;
+        }
+        try {
+            \App\Services\DeliveryFeedback::save($o, (int) $d['rating'], $d['note'] ?? null);
+        } catch (\RuntimeException $e) {
+            return response()->json(['error' => ['code' => 'cannot_rate', 'message' => $e->getMessage()]], 422);
+        }
+
+        return response()->json(['message' => 'شكراً لك! وصلنا تقييمك.', 'order' => $this->orders->present(DB::table('orders')->find($o->id))]);
     }
 
     /** أسباب الإلغاء والإرجاع (للموقع والتطبيق) */

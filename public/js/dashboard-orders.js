@@ -16,6 +16,7 @@
     if (m < 1) return 'الآن'; if (m < 60) return `قبل ${m} د`; const h = Math.round(m / 60);
     if (h < 24) return `قبل ${h} س`; return dt(d);
   };
+  const FB_EMOJI = { 3: '😊', 2: '😐', 1: '😞' };
   const PILL = { new: 'p-new', processing: 'p-pr', on_hold: 'p-hold', shipped: 'p-sh', completed: 'p-ok', cancelled: 'p-x', refunded: 'p-x' };
   const ORDER = ['new', 'processing', 'on_hold', 'shipped', 'completed', 'cancelled', 'refunded'];
   let STATUS = { new: 'تم الطلب', processing: 'جاري التجهيز', on_hold: 'معلّق', shipped: 'تم الشحن', completed: 'مكتمل', cancelled: 'ملغي', refunded: 'مسترجع' };
@@ -55,11 +56,21 @@
           <span class="or-main-c"><b dir="ltr">#${esc(o.number)}</b><small>${esc(o.first)}${o.more ? ` + ${o.more}` : ''} · ${o.count} قطعة</small>${o.source === 'android' || o.source === 'ios' ? `<small class="or-src">📱 ${o.source === 'ios' ? 'آيفون' : 'أندرويد'}</small>` : o.kind === 'pos' ? `<small class="or-src">🧾 نقطة البيع${o.pos_kind_label ? ' · ' + esc(o.pos_kind_label) : ''}</small>` : o.channel_label ? `<small class="or-src">🧭 ${esc(o.channel_label)}</small>` : ''}</span>
           <span class="or-cust"><b>${esc(o.customer)}</b><small dir="ltr">${esc(o.phone)}</small></span>
           <span class="or-cty">${flag(o.country)}</span>
-          <span class="pill ${PILL[o.status] || ''}">${esc(o.status_ar)}</span>
+          <span class="pill ${PILL[o.status] || ''}">${esc(o.status_ar)}${o.delivery_rating ? ` <span class="or-fbe" title="تقييم التوصيل">${FB_EMOJI[o.delivery_rating] || ''}</span>` : ''}</span>
           <span class="or-total"><b>${kwd(o.total)}</b><small>${o.payment_status === 'paid' ? 'مدفوع' : o.kind === 'pos' ? `متبقي ${kwd(o.left)}` : 'عند الاستلام'}</small></span>
           <span class="or-time">${ago(o.created_at)}</span>
         </button>`).join('');
       $('orEmpty').hidden = r.orders.length > 0;
+      // «كيف كانت تجربة التوصيل؟» آخر 30 يوماً (من تطبيق الجوال)
+      const fb = r.delivery_feedback;
+      $('orFbSum').hidden = !fb || !fb.total;
+      if (fb && fb.total) {
+        const pct = n => Math.round(n * 100 / fb.total);
+        $('orFbSum').innerHTML = `<b>تجربة التوصيل (آخر ${fb.days} يوماً · ${fb.total} تقييم):</b>` +
+          `<span class="fb-3">😊 ممتازة ${fb[3]} <small>${pct(fb[3])}%</small></span>` +
+          `<span class="fb-2">😐 عادية ${fb[2]} <small>${pct(fb[2])}%</small></span>` +
+          `<span class="fb-1">😞 سيئة ${fb[1]} <small>${pct(fb[1])}%</small></span>`;
+      }
       $('orEmpty').textContent = r.counts.all ? 'لا توجد طلبات مطابقة.' : 'لا توجد طلبات بعد. ستظهر هنا مباشرة أول ما يطلب عميل من المتجر.';
       $('orPager').innerHTML = r.pages > 1 ? `<button type="button" class="btn o" data-page="${r.page - 1}"${r.page <= 1 ? ' disabled' : ''}>‹ السابق</button><span>${r.page} / ${r.pages}</span><button type="button" class="btn o" data-page="${r.page + 1}"${r.page >= r.pages ? ' disabled' : ''}>التالي ›</button>` : '';
       newCount(r.counts.new);
@@ -159,6 +170,7 @@
     stockHint();
     drawShip();
     drawOrigin();
+    drawFeedback();
     // السجل
     $('orTimeline').innerHTML = o.timeline.slice().reverse().map(h => `<li>
       <span class="pill ${PILL[h.to] || ''}">${esc(h.to_ar)}</span>
@@ -182,6 +194,15 @@
   }
   $('orStatus').addEventListener('change', stockHint);
 
+  // «كيف كانت تجربة التوصيل؟» — تقييم العميل من تطبيق الجوال بعد اكتمال الطلب
+  function drawFeedback() {
+    const f = current.delivery_feedback;
+    $('orFb').hidden = !f || !f.rating;
+    if (!f || !f.rating) return;
+    $('orFbBody').innerHTML = `<p class="or-fbv fb-${f.rating}"><span>${esc(f.emoji || '')}</span> <b>${esc(f.label || '')}</b>` +
+      `${f.at ? ` <small class="mut">${new Date(f.at).toLocaleString('ar-KW', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small>` : ''}</p>` +
+      (f.note ? `<p class="or-fbn">«${esc(f.note)}»</p>` : '');
+  }
   // مصدر الطلب وجهاز العميل (IP، الجهاز، المتصفح، من أين جاء)
   function drawOrigin() {
     const g = current.origin;

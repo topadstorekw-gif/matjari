@@ -416,6 +416,7 @@ class OrderController extends Controller
                 'at' => CarbonImmutable::parse($h->created_at)->toIso8601String()]),
             'source' => $o->source ?? null,
             'cancel_reason' => $o->cancel_reason ?? null,
+            'delivery_feedback' => \App\Services\DeliveryFeedback::forOrder($o),
         ] + \App\Services\OrderRequests::forOrder($o) + [
             'store' => ['name' => $store['name_ar'] ?? 'متجري', 'name_en' => $store['name_en'] ?? '', 'email' => $store['email'] ?? '', 'phone' => $store['phone'] ?? '', 'url' => url('/'), 'logo' => $this->settings->logoUrl(false)],
         ];
