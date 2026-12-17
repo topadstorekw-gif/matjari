@@ -295,6 +295,11 @@ class AppPush
         } catch (Throwable $e) {
             report($e);
         }
+        try {
+            $this->runReviewRequests();
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return $ids->count();
     }
@@ -376,6 +381,46 @@ class AppPush
                 $sent += $ok;
             }
             DB::table('app_favorites')->whereIn('id', $list->pluck('id'))->update(['price_seen' => $first->price]);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * «قيّم طلبك»: إشعار واحد لعميل التطبيق بعد review_hours ساعة من اكتمال طلبه (وقبل مرور 7 أيام)،
+     * فقط إذا بقي في الطلب منتج لم يقيّمه. 10 ص – 10 م بتوقيت الكويت. الرابط يفتح تفاصيل الطلب (فيها «قيّم المنتج»).
+     */
+    public function runReviewRequests(?\Carbon\CarbonImmutable $now = null): int
+    {
+        $c = $this->cfg();
+        if (empty($c['review_request'] ?? true) || ! $this->ready() || ! \App\Support\Has::column('orders', 'review_push_at')
+            || ! \App\Support\Has::table('reviews') || ! Reviews::enabled()) {
+            return 0;
+        }
+        $now = $now ?? \Carbon\CarbonImmutable::now();
+        $hour = (int) $now->setTimezone('Asia/Kuwait')->format('G');
+        if ($hour < 10 || $hour >= 22) {
+            return 0;
+        }
+        $hours = max(1, min(168, (int) ($c['review_hours'] ?? 24)));
+        $done = "COALESCE((select max(h.created_at) from order_status_history h where h.order_id = orders.id and h.to_status = 'completed'), orders.updated_at)";
+        $rows = DB::table('orders')->whereIn('status', Reviews::ELIGIBLE_STATUSES)->whereNotNull('customer_id')->whereNull('review_push_at')
+            ->whereExists(fn ($q) => $q->from('app_devices')->whereColumn('app_devices.customer_id', 'orders.customer_id'))
+            ->whereRaw("$done <= ?", [$now->subHours($hours)->utc()->format('Y-m-d H:i:s')])
+            ->whereRaw("$done >= ?", [$now->subDays(7)->utc()->format('Y-m-d H:i:s')])
+            ->orderBy('id')->limit(100)->get(['id', 'order_number', 'customer_id', 'customer_name']);
+        $sent = 0;
+        foreach ($rows as $o) {
+            DB::table('orders')->where('id', $o->id)->update(['review_push_at' => $now->utc()]);
+            $left = DB::table('order_items as i')->where('i.order_id', $o->id)->whereNotNull('i.product_id')
+                ->whereNotExists(fn ($q) => $q->from('reviews as r')->whereColumn('r.product_id', 'i.product_id')->where('r.customer_id', $o->customer_id))
+                ->count();
+            if ($left === 0) {
+                continue;
+            }
+            $first = trim(explode(' ', trim((string) $o->customer_name))[0] ?? '');
+            $sent += $this->toCustomer((int) $o->customer_id, "كيف كان طلبك {$o->order_number}؟ ⭐",
+                ($first !== '' ? "{$first}، " : '').'قيّم المنتجات بضغطة وساعد غيرك يختار.', '/account/orders/'.rawurlencode((string) $o->order_number)) > 0 ? 1 : 0;
         }
 
         return $sent;

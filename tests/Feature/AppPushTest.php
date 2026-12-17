@@ -263,4 +263,47 @@ class AppPushTest extends TestCase
         Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm.googleapis.com') && str_contains($r->data()['message']['notification']['title'] ?? '', '25%'));
         $this->assertSame(0, $push->runPriceDrops($noon));   // مرة واحدة
     }
+
+    public function test_review_request_after_completed_order(): void
+    {
+        $a = $this->configure();
+        $this->fakeFcm();
+        DB::table('currencies')->insertOrIgnore(['code' => 'KWD', 'name_ar' => 'دينار', 'rate_per_kwd' => 1, 'symbol' => 'د.ك', 'decimals' => 3]);
+        DB::table('countries')->insertOrIgnore(['code' => 'KW', 'name_ar' => 'الكويت', 'name_en' => 'Kuwait', 'dial_code' => '965', 'phone_length' => 8, 'phone_pattern' => '^[4569]\\d{7}$', 'currency_code' => 'KWD']);
+        $c = Customer::forceCreate(['full_name' => 'سالم علي', 'email' => 'r@x.com', 'phone_country' => 'KW', 'phone' => '51234560', 'password' => bcrypt('x12345678'), 'status' => 'active', 'email_verified_at' => now()]);
+        $this->actingAs($c, 'customer');
+        $this->device(str_repeat('r', 40));
+        $pid = DB::table('products')->insertGetId(['slug' => 'rv1', 'name_ar' => 'ماوس', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $noon = \Carbon\CarbonImmutable::parse('tomorrow 12:00', 'Asia/Kuwait');
+        $order = fn (string $num, string $status) => DB::table('orders')->insertGetId([
+            'order_number' => $num, 'customer_id' => $c->id, 'status' => $status, 'payment_status' => 'paid', 'payment_method' => 'cod', 'currency_code' => 'KWD',
+            'subtotal' => 5, 'total' => 5, 'customer_name' => 'سالم علي', 'customer_email' => 'r@x.com', 'customer_phone' => '+96551234560', 'shipping_country' => 'KW',
+            'shipping_address' => '{}', 'created_at' => $noon->subDays(3)->utc(), 'updated_at' => $noon->subHours(30)->utc(),
+        ]);
+        $done = $order('700001', 'completed');
+        $open = $order('700002', 'shipped');
+        $rated = $order('700003', 'completed');
+        foreach ([$done, $open, $rated] as $oid) {
+            DB::table('order_items')->insert(['order_id' => $oid, 'product_id' => $pid, 'name_ar' => 'ماوس', 'sku' => 'RV1', 'unit_price' => 5, 'qty' => 1, 'line_total' => 5]);
+        }
+        $p2 = DB::table('products')->insertGetId(['slug' => 'rv2', 'name_ar' => 'كيبل', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('order_items')->where('order_id', $rated)->update(['product_id' => $p2]);
+        DB::table('reviews')->insert(['product_id' => $p2, 'customer_id' => $c->id, 'order_id' => $rated, 'rating' => 5, 'body' => 'ممتاز', 'author_name' => 'سالم ع.', 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
+        $push = app(AppPush::class);
+
+        $this->assertSame(0, $push->runReviewRequests(\Carbon\CarbonImmutable::parse('tomorrow 23:00', 'Asia/Kuwait')));   // ليلاً
+        $this->assertSame(0, $push->runReviewRequests($noon->subHours(10)));    // قبل 24 ساعة من الاكتمال
+        $this->assertSame(1, $push->runReviewRequests($noon));                  // المكتمل فقط، والمقيَّم كله لا يُرسل له
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm') && $r['message']['data']['link'] === '/account/orders/700001'
+            && str_contains($r['message']['notification']['title'], '700001'));
+        $this->assertNotNull(DB::table('orders')->where('id', $rated)->value('review_push_at'));
+        $this->assertNull(DB::table('orders')->where('id', $open)->value('review_push_at'));
+        $this->assertSame(0, $push->runReviewRequests($noon->addHour()));      // مرة واحدة لكل طلب
+
+        // الإيقاف من اللوحة
+        $this->actingAs($a, 'admin')->putJson('/api/admin/app-push/settings', ['enabled' => true, 'order_status' => true, 'review_request' => false, 'review_hours' => 48])->assertOk();
+        $this->actingAs($a, 'admin')->getJson('/api/admin/app-push')->assertJsonPath('settings.review_request', false)->assertJsonPath('settings.review_hours', 48);
+        DB::table('orders')->where('id', $open)->update(['status' => 'completed']);
+        $this->assertSame(0, $push->runReviewRequests($noon));
+    }
 }

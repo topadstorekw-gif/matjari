@@ -41,6 +41,8 @@ class AppPushController extends Controller
                 'cart_body' => (string) ($c['cart_body'] ?? ''),
                 'stock_push' => (bool) ($c['stock_push'] ?? true),
                 'price_drop' => (bool) ($c['price_drop'] ?? true),
+                'review_request' => (bool) ($c['review_request'] ?? true),
+                'review_hours' => (int) ($c['review_hours'] ?? 24),
                 'project_id' => $sa['project_id'] ?? null,
                 'service_account_email' => $sa['client_email'] ?? null,
                 'android' => ! empty($c['android']['appId']) ? ['project_id' => $c['android']['projectId'], 'package' => $c['android']['package'] ?? ''] : null,
@@ -74,10 +76,12 @@ class AppPushController extends Controller
             'cart_body' => ['sometimes', 'string', 'max:250'],
             'stock_push' => ['sometimes', 'boolean'],
             'price_drop' => ['sometimes', 'boolean'],
-        ], ['cart_hours.*' => 'مدة التذكير من 1 إلى 48 ساعة.', 'cart_title.*' => 'عنوان التذكير مطلوب (80 حرفاً على الأكثر).', 'cart_body.*' => 'نص التذكير مطلوب (250 حرفاً على الأكثر).']);
+            'review_request' => ['sometimes', 'boolean'],
+            'review_hours' => ['sometimes', 'integer', 'min:1', 'max:168'],
+        ], ['cart_hours.*' => 'مدة التذكير من 1 إلى 48 ساعة.', 'cart_title.*' => 'عنوان التذكير مطلوب (80 حرفاً على الأكثر).', 'cart_body.*' => 'نص التذكير مطلوب (250 حرفاً على الأكثر).', 'review_hours.*' => 'مدة طلب التقييم من 1 إلى 168 ساعة.']);
         $c = $this->push->cfg();
         $new = ['enabled' => $d['enabled'], 'order_status' => $d['order_status']]
-            + array_intersect_key($d, array_flip(['cart_reminder', 'cart_hours', 'cart_title', 'cart_body', 'stock_push', 'price_drop']));
+            + array_intersect_key($d, array_flip(['cart_reminder', 'cart_hours', 'cart_title', 'cart_body', 'stock_push', 'price_drop', 'review_request', 'review_hours']));
         try {
             if (! empty($d['service_account'])) {
                 $sa = AppPush::parseServiceAccount($d['service_account']);
