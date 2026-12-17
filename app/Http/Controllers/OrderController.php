@@ -236,7 +236,7 @@ class OrderController extends Controller
 
                 // حالة الطلب حسب إعداد «الدفع عند الاستلام» في لوحة التحكم
                 $status = in_array($cod['order_status'] ?? 'new', Admin\PaymentController::COD_STATUSES, true) ? $cod['order_status'] : 'new';
-                $delivery = ['id' => $opt['id'], 'label' => $opt['label'], 'eta' => $opt['eta'] ?? '', 'detail' => $opt['detail'] ?? null] + self::estimate($opt['eta'] ?? '');
+                $delivery = ['id' => $opt['id'], 'label' => $opt['label'], 'eta' => $opt['eta'] ?? '', 'detail' => $opt['detail'] ?? null] + self::estimate($opt['eta'] ?? '', null, $pickup ? null : $country);
                 if ($pickup) {
                     $delivery += ['pickup' => true, 'address' => $opt['detail'] ?? '', 'map_url' => $opt['map_url'] ?? ''];
                 }
@@ -443,8 +443,9 @@ class OrderController extends Controller
     /**
      * تاريخ التوصيل المتوقع من نص المدة في إعدادات الشحن، مثل:
      * «خلال 3-4 ساعات» · «خلال 24 ساعة» · «خلال 3-5 أيام عمل» (أيام العمل لا تشمل الجمعة)
+     * مع $country (طلب توصيل): المدة بالساعات تُحسب داخل أوقات عمل التوصيل فقط (خارج فترة تنبيه delivery_hours)
      */
-    public static function estimate(string $eta, ?CarbonImmutable $from = null): array
+    public static function estimate(string $eta, ?CarbonImmutable $from = null, ?string $country = null): array
     {
         $now = $from ?? CarbonImmutable::now('Asia/Kuwait');
         $text = strtr($eta, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
@@ -456,7 +457,9 @@ class OrderController extends Controller
         $min = min($nums);
         $max = max($nums);
         if (preg_match('/ساع/u', $text)) {
-            return ['date_from' => $now->addHours($min)->toDateString(), 'date_to' => $now->addHours($max)->toDateString(), 'by' => $now->addHours($max)->toIso8601String()];
+            $at = fn (int $h) => self::workHours($now, $h, $country);
+
+            return ['date_from' => $at($min)->toDateString(), 'date_to' => $at($max)->toDateString(), 'by' => $at($max)->toIso8601String()];
         }
         $mult = preg_match('/أسبوع|اسبوع|أسابيع/u', $text) ? 7 : 1;
         $work = preg_match('/عمل/u', $text);
@@ -473,6 +476,38 @@ class OrderController extends Controller
         };
 
         return ['date_from' => $add($min * $mult), 'date_to' => $add($max * $mult)];
+    }
+
+    /**
+     * يضيف ساعات التوصيل داخل أوقات العمل فقط: الطلب خارج أوقات التوصيل يبدأ عدّه من وقت فتح التوصيل،
+     * واللي يتعدى وقت الإغلاق يكمل في اليوم التالي. بدون دولة أو مع إيقاف delivery_hours = إضافة عادية.
+     */
+    private static function workHours(CarbonImmutable $now, int $hours, ?string $country): CarbonImmutable
+    {
+        $c = app(\App\Services\Settings::class)->get('delivery_hours');
+        $countries = array_values($c['countries'] ?? []);
+        $off = fn (CarbonImmutable $t) => \App\Services\DeliveryHours::inWindow($c['from'], $c['to'], $t);
+        if ($country === null || empty($c['enabled']) || ($countries && ! in_array($country, $countries, true))
+            || $c['from'] === $c['to']) {
+            return $now->addHours($hours);
+        }
+        $cur = $now->setTimezone(\App\Services\DeliveryHours::TZ);
+        $left = $hours * 60;
+        for ($i = 0; $i < 60; $i++) {
+            if ($off($cur)) {
+                $cur = $cur->addSeconds(\App\Services\DeliveryHours::secondsToFlip($c['from'], $c['to'], $cur))->startOfMinute();
+
+                continue;
+            }
+            $open = intdiv(\App\Services\DeliveryHours::secondsToFlip($c['from'], $c['to'], $cur), 60);
+            if ($left <= $open) {
+                return $cur->addMinutes($left);
+            }
+            $left -= $open;
+            $cur = $cur->addMinutes($open);
+        }
+
+        return $now->addHours($hours);
     }
 
     public const OPEN_LIMIT = 3;
