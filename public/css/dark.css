@@ -782,6 +782,10 @@ html, body { background: #181c21 !important }
 .mc-float .cd-foot { background: #181c21 }
 .mc-tiles .cd-item { border: 1px solid #2d353f }
 .mc-tiles .cd-del { background: #181c21 }
+.wf-i::after { border: 2px solid #22282f }
+.wf-b { background: #181c21 }
+.wf-b a { color: #839ab9 }
+.wf-b b { color: #4cf0de }
 
 /* ===== إضافات يدوية ===== */
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
@@ -856,3 +860,8 @@ main.product-page .pd-main { background: #d5d9de; }
 .au-banner .auth-tabs { background: #252c35; }
 @media (max-width: 768px) { .ct-cards .citem .ci-qty { background: #262d36; } }
 .ck-split { --ck-pane: #161b21; }
+
+/* زر واتساب العائم: فقاعة داكنة بنص فاتح واضح */
+.wf-b a { color: #e6e8eb; }
+.wf-b b { color: #4ade80; }
+.wf-b { box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }

@@ -41,6 +41,20 @@ class Site
     /** شكل الشريط السفلي في الجوال: classic = الأصلي، والكلاس nb-<style> على nav.nbar من الخادم */
     public const NBAR_STYLES = ['classic', 'float', 'cart', 'bubble', 'icons', 'tiles', 'center'];
 
+    /** حجم زر واتساب العائم (نسبة مئوية) — لوحة التحكم ← واجهة المتجر ← إعدادات أخرى */
+    public static function waSize(): int
+    {
+        return max(60, min(160, (int) (app(Settings::class)->get('appearance')['wa_size'] ?? 100)));
+    }
+
+    /** رابط واتساب المتجر: رقم واتساب الفوتر أو جوال المتجر */
+    public static function whatsappUrl(): ?string
+    {
+        $s = app(Settings::class);
+
+        return self::socialUrl('whatsapp', (string) (($s->get('footer')['whatsapp'] ?? '') ?: ($s->get('store')['phone'] ?? '')));
+    }
+
     public static function nbarStyle(): string
     {
         $st = app(Settings::class)->get('appearance')['nbar_style'] ?? 'classic';

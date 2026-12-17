@@ -1235,6 +1235,14 @@
             <fieldset class="ps-pick hn-pick"><div class="ps-grid" id="ckStyles" role="radiogroup" aria-label="شكل صفحة إتمام الطلب"></div></fieldset>
             <div class="ppd-foot"><button type="button" class="btn" id="ckSave" disabled>حفظ شكل صفحة الطلب</button><span class="save-msg" id="ckMsg" role="status"></span></div>
           </section>
+          <!-- زر واتساب العائم في المتجر (Seo::waFloat، PUT admin/appearance {wa_size}) -->
+          <section class="card" id="wfCard" aria-labelledby="wfTitle">
+            <h3 id="wfTitle">💬 زر واتساب العائم</h3>
+            <p class="s">يظهر أسفل يسار كل صفحات المتجر، وعلى الجوال فوق الشريط السفلي. يفتح محادثة واتساب على رقم «واتساب» في إعدادات الفوتر (أو جوال المتجر إن كان فارغاً). حرّك الشريط للتكبير أو التصغير — يُحفظ مباشرة.</p>
+            <div class="wfd-row"><label for="wfSize">الحجم</label><input type="range" id="wfSize" min="60" max="160" step="5" value="100" disabled><output id="wfVal" for="wfSize">100%</output></div>
+            <div class="wfd-demo" aria-hidden="true"><div class="wfd" id="wfDemo"><span class="wfd-i"><svg viewBox="0 0 24 24"><path d="M12 2.6a9.3 9.3 0 0 0-8 14.1L2.7 21.3l4.7-1.2A9.3 9.3 0 1 0 12 2.6z"/><path class="f" d="M8.6 7.3c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2 0 .5-.1.7l-.6.7c-.1.2-.1.4 0 .6a7 7 0 0 0 3.1 2.8c.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.9.9c.3.1.4.3.4.5 0 .5-.1 1.1-.5 1.5-.5.5-1.4.9-2.2.8-3.6-.6-6.3-3.3-6.9-6.8-.1-.9.2-1.7.4-2.6z"/></svg></span><span class="wfd-b"><b>هلا 👋</b>كيف نقدر نساعدك؟</span></div></div>
+            <p class="save-msg" id="wfMsg" role="status"></p>
+          </section>
         </div>
       </section>
 

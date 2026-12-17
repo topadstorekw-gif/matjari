@@ -548,8 +548,20 @@
         if (h.dv) { h.paint(a.per_device && a.per_device[h.key]); h.dv.querySelectorAll('input').forEach(x => { x.disabled = !canEdit; }); }
         h.btn.disabled = true; h.say('');
       });
+      wfShow(a.wa_size || 100); $('wfSize').disabled = !canEdit;
     } catch (e) { toggles[0].say(e.message, 'err'); }
   }
+
+  // حجم زر واتساب العائم (60–160%) — معاينة مباشرة، والحفظ عند ترك الشريط: PUT admin/appearance {wa_size}
+  const wfShow = v => { $('wfSize').value = v; $('wfVal').textContent = v + '%'; $('wfDemo').style.setProperty('--wf-s', v / 100); };
+  const wfSay = (t, type) => { $('wfMsg').textContent = t || ''; $('wfMsg').className = 'save-msg ' + (type || ''); };
+  $('wfSize').addEventListener('input', e => wfShow(+e.target.value));
+  $('wfSize').addEventListener('change', async e => {
+    if (!canEdit) return;
+    wfSay('جارٍ الحفظ…');
+    try { wfSay('✓ ' + (await Api.put('admin/appearance', { wa_size: +e.target.value })).message, 'ok'); }
+    catch (x) { wfSay(x.message, 'err'); }
+  });
 
   document.addEventListener('dash:view', e => { if (e.detail === 'storefront') { load(); dkLoad(); } });
   if (!$('storefront').hidden) { load(); dkLoad(); }

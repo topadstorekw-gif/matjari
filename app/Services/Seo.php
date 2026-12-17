@@ -234,7 +234,29 @@ class Seo
             $html = preg_replace('#<body>#', '<body class="mc-'.$mc.'">', $html, 1);
         }
 
+        // زر واتساب العائم أسفل يسار كل صفحات المتجر (اللي فيها الشريط السفلي)
+        $html = self::waFloat($html);
+
         return preg_replace_callback('#</head>#', fn () => implode("\n", $tags)."\n</head>", $html, 1);
+    }
+
+    /** زر واتساب العائم: أيقونة + فقاعة «هلا 👋» (× يخفيها لنفس الجلسة)، الحجم من Site::waSize، والمكان فوق الشريط السفلي من js/wa-float.js */
+    private static function waFloat(string $html): string
+    {
+        $url = Site::whatsappUrl();
+        if ($url === null || ! str_contains($html, 'class="nbar') || ! str_contains($html, '</body>') || str_contains($html, 'id="waFloat"')) {
+            return $html;
+        }
+        $ic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6a9.3 9.3 0 0 0-8 14.1L2.7 21.3l4.7-1.2A9.3 9.3 0 1 0 12 2.6z"/>'
+            .'<path class="wf-f" d="M8.6 7.3c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2 0 .5-.1.7l-.6.7c-.1.2-.1.4 0 .6a7 7 0 0 0 3.1 2.8c.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.9.9c.3.1.4.3.4.5 0 .5-.1 1.1-.5 1.5-.5.5-1.4.9-2.2.8-3.6-.6-6.3-3.3-6.9-6.8-.1-.9.2-1.7.4-2.6z"/></svg>';
+        $u = e($url);
+        $box = '<div class="wf" id="waFloat" style="--wf-s:'.(Site::waSize() / 100).'">'
+            .'<a class="wf-i" href="'.$u.'" target="_blank" rel="noopener" aria-label="تواصل معنا على واتساب">'.$ic.'</a>'
+            .'<div class="wf-b"><a href="'.$u.'" target="_blank" rel="noopener"><b>هلا 👋</b>كيف نقدر نساعدك؟</a><button type="button" class="wf-x" aria-label="إخفاء الرسالة">×</button></div></div>'
+            .'<script>try{sessionStorage.getItem("wf-x")&&document.getElementById("waFloat").classList.add("wf-nob")}catch(e){}</script>'
+            .'<script src="/js/wa-float.js" defer></script>';
+
+        return preg_replace_callback('#</body>#', fn () => $box."\n</body>", $html, 1);
     }
 
     /** يكتب اسم المتجر الحقيقي مكان «متجري» في الصفحة والعنوان، ويضيف الشعار للهيدر (مثل header() في js/main.js) */

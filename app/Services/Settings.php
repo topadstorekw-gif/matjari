@@ -22,6 +22,8 @@ class Settings
             // شكل الهيدر والشريط السفلي في الجوال: Site::HEADER_STYLES و Site::NBAR_STYLES
             'header_style' => 'classic',
             'nbar_style' => 'classic',
+            // حجم زر واتساب العائم في المتجر (نسبة مئوية 60–160)
+            'wa_size' => 100,
             // شكل نافذة الأقسام: Site::DRAWER_STYLES
             'drawer_style' => 'classic',
             // نافذة الدخول، صفحة السلة، إتمام الطلب، السلة الجانبية: Site::AUTH_STYLES …

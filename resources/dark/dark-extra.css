@@ -70,3 +70,8 @@ main.product-page .pd-main { background: #d5d9de; }
 .au-banner .auth-tabs { background: #252c35; }
 @media (max-width: 768px) { .ct-cards .citem .ci-qty { background: #262d36; } }
 .ck-split { --ck-pane: #161b21; }
+
+/* زر واتساب العائم: فقاعة داكنة بنص فاتح واضح */
+.wf-b a { color: #e6e8eb; }
+.wf-b b { color: #4ade80; }
+.wf-b { box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
