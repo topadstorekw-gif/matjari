@@ -62,6 +62,8 @@
   .bar a, .bar button { font: inherit; padding: 10px 16px; border-radius: 10px; border: 1px solid #131921; background: #131921; color: #fff; text-decoration: none; cursor: pointer; }
   .bar .o { background: #fff; color: #131921; }
   @media print { body { background: #fff; } .rc { margin: 0; padding: 0; width: auto; } .bar { display: none; } }
+  {{-- إذا الطابعة تجاهلت مقاس الورق (مثلاً A4 أو Letter من إعدادات الطابعة): الإيصال يبقى بعرضه من الطرف الأيسر حيث تطبع الطابعة الحرارية --}}
+  @if (empty($pdf) && $paper !== 'a4')@media print { .rc { width: {{ $width }}; max-width: 100%; margin: 0 auto 0 0; } }@endif
 </style>
 </head>
 <body>
