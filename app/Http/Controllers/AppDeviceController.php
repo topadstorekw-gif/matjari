@@ -128,4 +128,21 @@ class AppDeviceController extends Controller
 
         return response()->json(['ok' => true, 'count' => count($ids)]);
     }
+
+    /** POST /api/app/errors {platform, version?, model?, os?, message, stack?, fatal?} — تقرير عطل من التطبيق (بدون بيانات العميل) */
+    public function error(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'platform' => ['required', 'in:android,ios'],
+            'version' => ['nullable', 'string', 'max:20'],
+            'model' => ['nullable', 'string', 'max:60'],
+            'os' => ['nullable', 'string', 'max:30'],
+            'message' => ['required', 'string', 'max:2000'],
+            'stack' => ['nullable', 'string', 'max:20000'],
+            'fatal' => ['nullable', 'boolean'],
+        ]);
+        \App\Services\AppErrors::record($d);
+
+        return response()->json(['ok' => true]);
+    }
 }

@@ -161,7 +161,8 @@ Route::prefix('api')->group(function () {
     Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
 
     // الصفحة الرئيسية للمتجر: الأقسام بالترتيب ومنتجاتها
-    Route::get('home', fn () => AdminHome::publicData() + ['hero' => app(Settings::class)->get('hero'), 'slider' => app(\App\Services\HomeSlider::class)->publicData()]);
+    Route::get('home', fn () => AdminHome::publicData() + ['hero' => app(Settings::class)->get('hero'), 'slider' => app(\App\Services\HomeSlider::class)->publicData(),
+        'product_week' => \App\Services\ProductWeek::publicData()]);
     // اسم المتجر وشعاره والفوتر لكل الصفحات
     Route::get('site', fn () => response()->json(Site::data())->header('Cache-Control', 'public, max-age=60'));
 
@@ -179,6 +180,7 @@ Route::prefix('api')->group(function () {
     Route::get('app/config', [AppDeviceController::class, 'config'])->middleware('throttle:60,1,appcfg');
     Route::post('app/devices', [AppDeviceController::class, 'register'])->middleware('throttle:30,1,appdev');
     Route::post('app/cart', [AppDeviceController::class, 'cart'])->middleware('throttle:60,1,appcart');
+    Route::post('app/errors', [AppDeviceController::class, 'error'])->middleware('throttle:20,1,apperrors');
     Route::post('app/stock-alert', [AppDeviceController::class, 'stockAlert'])->middleware('throttle:20,1,appstock');
     Route::post('app/favorites', [AppDeviceController::class, 'favorites'])->middleware('throttle:30,1,appfav');
     Route::get('products/{id}/questions', [ProductQuestionController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1,questions');

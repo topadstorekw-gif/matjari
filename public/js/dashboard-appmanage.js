@@ -94,9 +94,71 @@
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
       $('amPopFrom').value = toLocal(p.starts_at); $('amPopTo').value = toLocal(p.ends_at);
+      if (r.week) drawWeek(r.week);
     } catch (e) { say('amCtlMsg', e.message, 'err'); }
     loadStats();
+    loadErrors();
   }
+
+  // «منتج الأسبوع» في رئيسية التطبيق
+  let weekPid = null, wqT = 0;
+  function drawWeekSel(p) {
+    weekPid = p ? p.id : null;
+    $('amWeekSel').innerHTML = p ? `${p.image ? `<img src="${esc(/^https?:/.test(p.image) ? p.image : '/' + String(p.image).replace(/^\//, ''))}" alt="">` : ''}<b>${esc(p.name)}</b><span>${kwd(p.price)}${p.old ? ` <s>${kwd(p.old)}</s>` : ''}</span>` : '<span class="hint">لم يُختر منتج</span>';
+  }
+  function drawWeek(w) {
+    tg($('amWeekOn'), w.enabled); drawWeekSel(w.product);
+    $('amWeekTitle').value = w.title || ''; $('amWeekNote').value = w.note || ''; $('amWeekEnd').value = toLocal(w.ends_at);
+    say('amWeekMsg', w.enabled ? (w.live ? '● ظاهر الآن في التطبيق' : '⚠️ لا يظهر الآن (انتهى الوقت أو المنتج مخفي)') : '', w.enabled ? (w.live ? 'ok' : 'err') : '');
+  }
+  $('amWeekQ').addEventListener('input', () => {
+    clearTimeout(wqT);
+    const q = $('amWeekQ').value.trim();
+    if (!q) { $('amWeekRes').hidden = true; return; }
+    wqT = setTimeout(async () => {
+      try {
+        const r = await Api.get('admin/slider/products?q=' + encodeURIComponent(q));
+        $('amWeekRes').innerHTML = r.products.length ? r.products.map(p => `<button type="button" data-wp='${esc(JSON.stringify(p))}'>${p.image ? `<img src="${esc(/^https?:/.test(p.image) ? p.image : '/' + String(p.image).replace(/^\//, ''))}" alt="">` : '<i></i>'}<b>${esc(p.name)}</b><span>${kwd(p.price)}</span></button>`).join('') : '<p class="hint">لا توجد نتائج.</p>';
+        $('amWeekRes').hidden = false;
+      } catch (e) { $('amWeekRes').innerHTML = `<p class="save-msg err">${esc(e.message)}</p>`; $('amWeekRes').hidden = false; }
+    }, 250);
+  });
+  $('amWeekRes').addEventListener('click', e => {
+    const b = e.target.closest('[data-wp]'); if (!b) return;
+    drawWeekSel(JSON.parse(b.dataset.wp)); $('amWeekRes').hidden = true; $('amWeekQ').value = '';
+  });
+  $('amWeekOn').addEventListener('click', () => tg($('amWeekOn'), !isOn($('amWeekOn'))));
+  $('amWeek').addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_id: weekPid, title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null });
+      errors($('amWeek'), {}); drawWeek(r.week); say('amWeekMsg', '✓ ' + r.message, 'ok');
+    } catch (err) { errors($('amWeek'), err); say('amWeekMsg', err.message, 'err'); }
+  });
+
+  // أعطال التطبيق (تصل تلقائياً من التطبيق)
+  const ago = s => { const m = Math.round((Date.now() - new Date(String(s).replace(' ', 'T') + (/[zZ+]/.test(s) ? '' : 'Z')).getTime()) / 60000); return m < 60 ? `قبل ${Math.max(1, m)} د` : m < 1440 ? `قبل ${Math.round(m / 60)} س` : `قبل ${Math.round(m / 1440)} يوم`; };
+  function drawErrors(r) {
+    $('amErrClear').hidden = !r.errors.length;
+    $('amErrList').innerHTML = r.errors.length ? `<p class="hint">آخر 7 أيام: <b>${n(r.last_7)}</b> مرة · أخطاء مختلفة: <b>${n(r.total)}</b></p>` + r.errors.map(x => `<details class="am-err${x.fatal ? ' fatal' : ''}">
+        <summary><span class="am-err-m">${x.fatal ? '<em>توقّف</em> ' : ''}${esc(x.message.split('\n')[0].slice(0, 160))}</span>
+        <small>${x.platform === 'ios' ? '🍏 آيفون' : '🤖 أندرويد'} · <bdi dir="ltr">${esc(x.version || '')}</bdi> · ${n(x.count)} مرة · ${ago(x.last_at)}</small></summary>
+        <p class="hint">${esc([x.model, x.os].filter(Boolean).join(' · '))} · أول مرة ${ago(x.first_at)}</p>
+        <pre dir="ltr">${esc(x.message)}${x.stack ? '\n\n' + esc(x.stack) : ''}</pre>
+        <button type="button" class="btn o sm" data-err-del="${x.id}">✓ تم الإصلاح</button></details>`).join('') : '<p class="hint">👍 لا توجد أعطال.</p>';
+  }
+  async function loadErrors() {
+    try { drawErrors(await Api.get('admin/app-manage/errors')); } catch (e) { $('amErrList').innerHTML = `<p class="save-msg err">${esc(e.message)}</p>`; }
+  }
+  $('amErrList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-err-del]'); if (!b) return;
+    b.disabled = true;
+    try { drawErrors(await Api.del('admin/app-manage/errors/' + b.dataset.errDel)); } catch (err) { b.disabled = false; alert(err.message); }
+  });
+  $('amErrClear').addEventListener('click', async () => {
+    if (!confirm('مسح كل الأعطال؟')) return;
+    try { drawErrors(await Api.del('admin/app-manage/errors')); } catch (err) { alert(err.message); }
+  });
 
   const list = (title, rows, fmt, empty) => `<div class="am-list"><h4>${title}</h4>${rows.length ? `<ol>${rows.map(fmt).join('')}</ol>` : `<p class="hint">${empty}</p>`}</div>`;
   async function loadStats() {

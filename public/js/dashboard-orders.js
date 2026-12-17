@@ -21,7 +21,7 @@
   const ORDER = ['new', 'processing', 'on_hold', 'shipped', 'completed', 'cancelled', 'refunded'];
   let STATUS = { new: 'تم الطلب', processing: 'جاري التجهيز', on_hold: 'معلّق', shipped: 'تم الشحن', completed: 'مكتمل', cancelled: 'ملغي', refunded: 'مسترجع' };
   const PAY = { pending: 'لم يُدفع بعد', paid: 'مدفوع', failed: 'فشل الدفع', refunded: 'مسترجع' };
-  const EMAIL_KIND = { placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'إشعار المتجر (طلب جديد)', merchant: 'إشعار المتجر (طلب جديد)', invoice: 'الفاتورة PDF' };
+  const EMAIL_KIND = { delivery_bad: '😞 تنبيه تقييم توصيل سيئ', placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'إشعار المتجر (طلب جديد)', merchant: 'إشعار المتجر (طلب جديد)', invoice: 'الفاتورة PDF' };
   let canEdit = true, state = { status: '', page: 1 }, current = null, token = 0, poll = null, qt = null;
 
   function msg(el, t, type) { el.textContent = t || ''; el.className = 'save-msg ' + (el.id === 'orVMsg' ? 'cu-vmsg ' : '') + (type || ''); }

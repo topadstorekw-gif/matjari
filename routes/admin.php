@@ -224,6 +224,9 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::put('app-manage/font-style', [\App\Http\Controllers\Admin\AppManageController::class, 'fontStyle']);
     Route::put('app-manage/look', [\App\Http\Controllers\Admin\AppManageController::class, 'look']);
     Route::put('app-manage/popup', [\App\Http\Controllers\Admin\AppManageController::class, 'popup']);
+    Route::put('app-manage/week', [\App\Http\Controllers\Admin\AppManageController::class, 'week']);
+    Route::get('app-manage/errors', [\App\Http\Controllers\Admin\AppManageController::class, 'errors']);
+    Route::delete('app-manage/errors/{id?}', [\App\Http\Controllers\Admin\AppManageController::class, 'deleteError'])->whereNumber('id');
     Route::get('app-manage/stats', [\App\Http\Controllers\Admin\AppManageController::class, 'stats'])->middleware('throttle:30,1,appstats');
 });
 

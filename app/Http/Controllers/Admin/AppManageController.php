@@ -25,6 +25,7 @@ class AppManageController extends Controller
         return response()->json([
             'control' => $this->settings->get('app_control'),
             'popup' => $p + ['image_url' => $p['image'] ? url('/'.ltrim($p['image'], '/')) : null],
+            'week' => \App\Services\ProductWeek::admin(),
             'store_links' => ['android_url' => $this->settings->get('footer')['android_url'] ?? '', 'ios_url' => $this->settings->get('footer')['ios_url'] ?? ''],
         ]);
     }
@@ -107,6 +108,52 @@ class AppManageController extends Controller
         $d['button'] = trim((string) ($d['button'] ?? '')) ?: 'تسوّق الآن';
 
         return response()->json(['popup' => $this->settings->set('app_popup', $d), 'message' => $d['enabled'] ? 'تم حفظ الإعلان، ويظهر عند فتح التطبيق.' : 'تم إيقاف الإعلان.']);
+    }
+
+    /** PUT admin/app-manage/week {enabled, product_id, title, note?, ends_at?} — «منتج الأسبوع» في رئيسية التطبيق */
+    public function week(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'title' => ['nullable', 'string', 'max:40'],
+            'note' => ['nullable', 'string', 'max:120'],
+            'ends_at' => ['nullable', 'date'],
+        ], ['product_id.*' => 'اختر المنتج.', 'title.max' => 'العنوان طويل (40 حرفاً على الأكثر).', 'note.max' => 'السطر طويل (120 حرفاً على الأكثر).', 'ends_at.*' => 'تاريخ النهاية غير صحيح.']);
+        if ($d['enabled'] && empty($d['product_id'])) {
+            return response()->json(['error' => ['message' => 'اختر المنتج أولاً.', 'fields' => ['product_id' => 'اختر المنتج.']]], 422);
+        }
+        // من اللوحة بتوقيت الكويت ← UTC؛ بدون تاريخ = بعد 7 أيام (آخر اليوم)
+        $ends = ! empty($d['ends_at']) ? Carbon::parse($d['ends_at'], 'Asia/Kuwait') : Carbon::now('Asia/Kuwait')->addDays(7)->endOfDay();
+        if ($d['enabled'] && $ends->isPast()) {
+            return response()->json(['error' => ['message' => 'وقت النهاية مضى، اختر وقتاً قادماً.', 'fields' => ['ends_at' => 'وقت قادم.']]], 422);
+        }
+        if ($d['enabled'] && ! \App\Services\ProductWeek::product((int) $d['product_id'])) {
+            return response()->json(['error' => ['message' => 'هذا المنتج مخفي في المتجر، أظهره أولاً أو اختر غيره.', 'fields' => ['product_id' => 'منتج مخفي.']]], 422);
+        }
+        $this->settings->set('app_week', [
+            'enabled' => (bool) $d['enabled'], 'product_id' => isset($d['product_id']) ? (int) $d['product_id'] : null,
+            'title' => trim((string) ($d['title'] ?? '')) ?: 'منتج الأسبوع', 'note' => trim((string) ($d['note'] ?? '')),
+            'ends_at' => $ends->utc()->toIso8601String(),
+        ]);
+
+        return response()->json(['week' => \App\Services\ProductWeek::admin(), 'message' => $d['enabled'] ? 'تم الحفظ، ويظهر في رئيسية التطبيق خلال دقائق.' : 'تم إيقاف «منتج الأسبوع».']);
+    }
+
+    /** GET admin/app-manage/errors — أعطال التطبيق (الأحدث أولاً) */
+    public function errors(): JsonResponse
+    {
+        return response()->json(\App\Services\AppErrors::list(50));
+    }
+
+    /** DELETE admin/app-manage/errors/{id?} — «تم الإصلاح» لخطأ واحد، أو مسح الكل */
+    public function deleteError(?int $id = null): JsonResponse
+    {
+        if (\App\Services\AppErrors::ready()) {
+            DB::table('app_errors')->when($id, fn ($q) => $q->where('id', $id))->delete();
+        }
+
+        return response()->json(['message' => $id ? 'تم حذف الخطأ.' : 'تم مسح كل الأعطال.'] + \App\Services\AppErrors::list(50));
     }
 
     /** GET admin/app-manage/stats — إحصاءات تطبيق الجوال (آخر 30 يوماً) */

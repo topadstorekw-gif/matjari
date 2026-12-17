@@ -56,6 +56,57 @@ class DeliveryFeedback
             'delivery_note' => $note !== null && trim($note) !== '' ? mb_substr(trim(strip_tags($note)), 0, 300) : null,
             'delivery_rated_at' => now(),
         ]);
+        if ($rating === 1) {
+            $id = (int) $o->id;
+            dispatch(fn () => self::alert($id))->afterResponse();
+        }
+    }
+
+    /**
+     * تقييم سيئ 😞 ← تنبيه فوري لك حتى تتواصل مع العميل: تطبيق الإدارة (آيفون)، إشعار المتصفح للوحة،
+     * وواتساب لأرقام التاجر (نفس إعدادات «طلب جديد» في الإشعارات). يُسجَّل في سجل رسائل الطلب.
+     */
+    public static function alert(int $orderId): int
+    {
+        $o = DB::table('orders')->find($orderId);
+        if (! $o) {
+            return 0;
+        }
+        $num = OrderNumber::of($o);
+        $title = "😞 تقييم توصيل سيئ — الطلب {$num}";
+        $note = trim((string) $o->delivery_note);
+        $body = $o->customer_name.' · '.$o->customer_phone.($note !== '' ? ' — «'.mb_substr($note, 0, 140).'»' : '');
+        $link = url('/dashboard#orders/'.$o->id);
+        $log = fn (string $action, array $d) => DB::table('audit_log')->insert([
+            'admin_id' => null, 'action' => $action, 'entity' => 'order', 'entity_id' => $o->id,
+            'details' => json_encode($d + ['kind' => 'delivery_bad', 'status' => $o->status], JSON_UNESCAPED_UNICODE), 'ip' => null, 'created_at' => now(),
+        ]);
+        $sent = 0;
+        try {
+            $n = app(Apns::class)->event('review_new', $title, $body, ['order_id' => $o->id, 'number' => $num]);
+            $sent += $n;
+            $cfg = app(Settings::class)->get('notifications');
+            if (! empty($cfg['merchant_push'])) {
+                $n = app(AdminPush::class)->send($title, $body, $link);
+                if ($n) {
+                    $log('order.push', ['ok' => true, 'devices' => $n]);
+                    $sent += $n;
+                }
+            }
+            $wa = app(WhatsApp::class);
+            if (! empty($cfg['merchant_whatsapp']) && $wa->configured()) {
+                $text = $title."\nالعميل: {$o->customer_name} — {$o->customer_phone}".($note !== '' ? "\nملاحظته: {$note}" : '')."\n\nفتح الطلب: {$link}";
+                foreach (array_slice($cfg['merchant_numbers'] ?? [], 0, 5) as $to) {
+                    $err = $wa->sendText((string) $to, $text);
+                    $log('order.whatsapp', ['to' => $to, 'ok' => ! $err, 'error' => $err]);
+                    $sent += $err ? 0 : 1;
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $sent;
     }
 
     /** ملخص آخر N يوماً: {total, 3, 2, 1} */
