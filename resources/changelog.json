@@ -12,7 +12,7 @@
         "مسافة بين عمودي الكمية والمجموع"
       ],
       "migration": false,
-      "commit": ""
+      "commit": "cfe5f8c"
     },
     {
       "id": "2026-12-17-pos-load-retry",
