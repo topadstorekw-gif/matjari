@@ -63,7 +63,8 @@
   .bar .o { background: #fff; color: #131921; }
   @media print { body { background: #fff; } .rc { margin: 0; padding: 0; width: auto; } .bar { display: none; } }
   {{-- إذا الطابعة تجاهلت مقاس الورق (مثلاً A4 أو Letter من إعدادات الطابعة): الإيصال يبقى بعرضه من الطرف الأيسر حيث تطبع الطابعة الحرارية --}}
-  @if (empty($pdf) && $paper !== 'a4')@media print { .rc { width: {{ $width }}; max-width: 100%; margin: 0 auto 0 0; } }@endif
+  {{-- عرض الطباعة أقل من مساحة الطباعة الفعلية للطابعة الحرارية (72 ملم لورق 80، 48 لورق 58) مع الهامش، وكل النصوص أسود كامل (الرمادي يطلع منقّط وباهت) --}}
+  @if (empty($pdf) && $paper !== 'a4')@media print { .rc { width: {{ $paper === '58' ? '44mm' : '66mm' }}; max-width: 100%; margin: 0 auto 0 0; } .rc, .rc * { color: #000 !important; } .rc th.n, .rc td.n { padding-inline-start: 6px; } }@endif
 </style>
 </head>
 <body>
