@@ -45,20 +45,39 @@
     });
     return scanLoading;
   };
-  function load() {
-    if (loading) return loading;
-    loading = (scanLoading || Promise.resolve()).catch(() => {}).then(() => new Promise((ok, fail) => {
-      addCss();
-      const files = FILES.filter(f => !loaded[f]);
+  // ملف وصل ناقصاً أو فشل تنفيذه (انقطاع الشبكة/كاش قديم): نعرفه من خطأ التنفيذ ونعيد تحميله وحده
+  const broken = new Set();
+  window.addEventListener('error', e => { const m = /\/js\/pos\/(\w+)\.js/.exec(e.filename || ''); if (m && loading) broken.add(m[1]); });
+  // يحمّل الملفات بالترتيب وينتظر انتهاءها كلها (نجاح أو فشل)
+  function inject(files, bust) {
+    return new Promise(done => {
       let left = files.length;
+      if (!left) return done();
       files.forEach(f => {
         const s = document.createElement('script');
-        s.src = 'js/pos/' + f + '.js' + V; s.async = false;   // بالترتيب
-        s.onload = () => { loaded[f] = true; if (!--left) ok(); };
-        s.onerror = () => { loading = null; fail(new Error('تعذّر تحميل نقطة البيع. تحقق من الإنترنت.')); };
+        s.src = 'js/pos/' + f + '.js' + V + (bust ? (V ? '&' : '?') + 'r=' + bust : ''); s.async = false;   // بالترتيب
+        s.onload = () => { if (!broken.has(f)) loaded[f] = true; if (!--left) done(); };
+        s.onerror = () => { if (!--left) done(); };
         document.body.appendChild(s);
       });
-    })).then(() => window.POS.start());
+    });
+  }
+  async function loadAll() {
+    await (scanLoading || Promise.resolve()).catch(() => {});
+    addCss();
+    for (let attempt = 0; ; attempt++) {
+      broken.clear();
+      // المحاولة الثانية تتجاوز الكاش حتى لا يرجع نفس الملف الناقص
+      await inject(FILES.filter(f => !loaded[f]), attempt ? Date.now() : 0);
+      if (window.POS && FILES.every(f => loaded[f])) break;
+      if (attempt >= 1) throw new Error('تعذّر تحميل نقطة البيع. تحقق من الإنترنت ثم حدّث الصفحة.');
+    }
+    await window.POS.start();
+  }
+  function load() {
+    if (loading) return loading;
+    loading = loadAll();
+    loading.catch(() => { loading = null; });   // المرة الجاية يحاول من جديد بدل ما يبقى الخطأ
     return loading;
   }
 
