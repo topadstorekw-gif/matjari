@@ -60,9 +60,11 @@
   // شكل الشريط السفلي وصفحة الأقسام في التطبيق (نفس الفكرة: يُحفظ فوراً)
   const NAVS = ['الكبسولة البيضاء (الحالي)', 'الليلي الفاخر', 'الزجاجي', 'الزر البارز', 'الذهبي', 'الموجة', 'نيون الجيمنج', 'أمازون العائم (يحتاج نسخة 0.11.26)'];
   const CATS = ['الأساسي (الحالي)', 'القائمة الجانبية', 'البطاقات الملوّنة', 'القائمة الأنيقة', 'البنتو', 'التبويبات', 'الشرائح'];
+  const BARS = ['الأساسي (الحالي)', 'الكبسولة الذكية', 'اللوحة الموحدة', 'الترتيب السريع'];
   const LOOKS = {
     nav_style: { box: 'amNavs', msg: 'amNavMsg', names: NAVS, img: 'an', cls: 'am-nav' },
     cats_style: { box: 'amCatsDesigns', msg: 'amCatsMsg', names: CATS, img: 'acat', cls: 'am-card' },
+    bar_style: { box: 'amBars', msg: 'amBarMsg', names: BARS, img: 'abar', cls: 'am-nav am-bar' },
   };
   function drawLook(key, cur) {
     const L = LOOKS[key];
@@ -91,6 +93,7 @@
       drawFonts(+c.font_style || 0);
       drawLook('nav_style', +c.nav_style || 0);
       drawLook('cats_style', +c.cats_style || 0);
+      drawLook('bar_style', +c.bar_style || 0);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
       $('amPopFrom').value = toLocal(p.starts_at); $('amPopTo').value = toLocal(p.ends_at);

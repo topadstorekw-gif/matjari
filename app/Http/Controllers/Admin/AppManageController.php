@@ -46,15 +46,21 @@ class AppManageController extends Controller
         return response()->json(['control' => $this->settings->set('app_control', ['font_style' => (int) $d['font_style']]), 'message' => 'تم تغيير خط التطبيق.']);
     }
 
-    /** PUT admin/app-manage/look {nav_style?: 0–7, cats_style?: 0–6} — شكل الشريط السفلي وصفحة الأقسام في التطبيق (يُحفظ فوراً، من الإصدار 0.11.24) */
+    /** PUT admin/app-manage/look {nav_style?: 0–7, cats_style?: 0–6, bar_style?: 0–3} — شكل الشريط السفلي وصفحة الأقسام (0.11.24)
+     *  وشريط البحث والتصفية في صفحات الأقسام (0.11.57) في التطبيق — يُحفظ فوراً */
     public function look(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'nav_style' => ['required_without:cats_style', 'integer', 'between:0,7'],
-            'cats_style' => ['required_without:nav_style', 'integer', 'between:0,6'],
-        ], ['*.between' => 'اختر شكلاً من القائمة.', '*.integer' => 'اختر شكلاً من القائمة.', '*.required_without' => 'اختر شكلاً من القائمة.']);
-        $set = array_map('intval', array_intersect_key($d, array_flip(['nav_style', 'cats_style'])));
-        $msg = isset($set['nav_style']) ? 'تم تغيير شكل الشريط السفلي في التطبيق.' : 'تم تغيير شكل صفحة الأقسام في التطبيق.';
+            'nav_style' => ['required_without_all:cats_style,bar_style', 'integer', 'between:0,7'],
+            'cats_style' => ['required_without_all:nav_style,bar_style', 'integer', 'between:0,6'],
+            'bar_style' => ['required_without_all:nav_style,cats_style', 'integer', 'between:0,3'],
+        ], ['*.between' => 'اختر شكلاً من القائمة.', '*.integer' => 'اختر شكلاً من القائمة.', '*.required_without_all' => 'اختر شكلاً من القائمة.']);
+        $set = array_map('intval', array_intersect_key($d, array_flip(['nav_style', 'cats_style', 'bar_style'])));
+        $msg = match (true) {
+            isset($set['nav_style']) => 'تم تغيير شكل الشريط السفلي في التطبيق.',
+            isset($set['bar_style']) => 'تم تغيير شكل البحث والتصفية في صفحات الأقسام.',
+            default => 'تم تغيير شكل صفحة الأقسام في التطبيق.',
+        };
 
         return response()->json(['control' => $this->settings->set('app_control', $set), 'message' => $msg]);
     }

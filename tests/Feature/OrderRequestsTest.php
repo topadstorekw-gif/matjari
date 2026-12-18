@@ -227,6 +227,13 @@ class OrderRequestsTest extends TestCase
         $p2 = $this->getJson('/api/settings/public');
         $this->assertSame(5, $p2->json('app.nav_style'));
         $this->assertSame(3, $p2->json('app.cats_style'));
+        // شكل البحث والتصفية في صفحات الأقسام
+        $this->assertSame(0, $pub->json('app.bar_style'));
+        $this->putJson('/api/admin/app-manage/look', ['bar_style' => 4])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/look', ['bar_style' => 2])->assertOk();
+        $p3 = $this->getJson('/api/settings/public');
+        $this->assertSame(2, $p3->json('app.bar_style'));
+        $this->assertSame(5, $p3->json('app.nav_style'));
         $this->assertSame(2, $p2->json('app.font_style'));
         $this->assertSame('0.11.0', $pub->json('app.min_version'));
         $this->assertTrue($pub->json('app.maintenance'));
