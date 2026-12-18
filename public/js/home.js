@@ -13,7 +13,7 @@
 
   // 1) تحميل: صفّان رماديان بدون أي منتج تجريبي
   const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
-  root.innerHTML = skelRow() + skelRow();
+  if (!root.hasAttribute('data-empty')) root.innerHTML = skelRow() + skelRow();   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
   root.setAttribute('aria-busy', 'true');
 
   // شكل البطاقات من لوحة التحكم (classic = التصميم الأصلي)

@@ -56,7 +56,7 @@ class StoreHomeController extends Controller
             '<script type="application/ld+json">'.Seo::json($org).'</script>',
             '<script type="application/ld+json">'.Seo::json($site).'</script>',
         ]));
-        $tpl = Seo::template('index');
+        $tpl = $this->homeBlocks(Seo::template('index'));
         // «منتج الأسبوع» تحت السلايدر (نفس اختيار لوحة التحكم ← التطبيق)
         $week = \App\Services\ProductWeek::html();
         if ($slides || $week) {
@@ -68,6 +68,49 @@ class StoreHomeController extends Controller
         }
 
         return $this->html(Seo::inject($tpl, $head));
+    }
+
+    /**
+     * أجزاء الرئيسية من الخادم حسب «واجهة المتجر»: الجزء الموقّف لا يظهر أبداً (كان هيكل التحميل الرمادي يظهر لحظة ثم يختفي بعد js/home.js).
+     * البنر الرئيسي يُرسم بمحتواه مباشرة، وبطاقات الأقسام/العلامات/صفوف المنتجات تُحذف إذا لا يوجد لها قسم مفعّل.
+     */
+    private function homeBlocks(string $tpl): string
+    {
+        $sections = \App\Http\Controllers\Admin\HomeSectionController::publicData()['sections'] ?? null;
+        if (! is_array($sections)) {
+            return $tpl;   // قبل تحديث قاعدة البيانات: التصميم كما هو
+        }
+        $types = array_column($sections, 'type');
+        $h = $this->settings->get('hero');
+        $heroOn = in_array('hero', $types, true) && ($h['enabled'] ?? true) !== false && (trim((string) ($h['title'] ?? '')) !== '' || trim((string) ($h['text'] ?? '')) !== '');
+        $replace = function (string $re, string $with) use (&$tpl) {
+            $tpl = preg_replace_callback($re, fn () => $with, $tpl, 1);
+        };
+        if (! $heroOn) {
+            $replace('#\s*<!-- البنر الرئيسي -->\s*<section class="hero hero-loading".*?</section>#su', '');
+        } else {
+            $img = trim((string) ($h['image'] ?? ''));
+            $btn = trim((string) ($h['button_text'] ?? ''));
+            $link = trim((string) ($h['button_link'] ?? ''));
+            $btnHtml = $btn === '' ? '' : ($link !== ''
+                ? '<a class="hero-btn" href="'.e($link).'">'.e($btn).'</a>'
+                : '<button type="button" class="hero-btn" data-open-drawer>'.e($btn).'</button>');
+            $text = trim((string) ($h['text'] ?? ''));
+            $replace('#<section class="hero hero-loading".*?</section>#su',
+                '<section class="hero'.($img !== '' ? ' has-img' : '').'" aria-labelledby="heroTitle"'.($img !== '' ? ' style="--hero-img: url(&quot;'.e(str_replace(['"', '\\'], '', $img)).'&quot;)"' : '').'>'
+                .'<div class="hero-in"><h1 id="heroTitle">'.nl2br(e(trim((string) ($h['title'] ?? ''))), false).'</h1>'.($text !== '' ? '<p>'.e($text).'</p>' : '').$btnHtml.'</div></section>');
+        }
+        if (! in_array('categories', $types, true)) {
+            $replace('#\s*<!-- بطاقات الأقسام تحت البنر -->\s*<div class="acr-wrap">.*?</section>\s*</div>#su', '');
+        }
+        if (! in_array('brands', $types, true)) {
+            $replace('#\s*<!-- تسوق حسب العلامة التجارية -->\s*<div class="rows-wrap">.*?</section>\s*</div>#su', '');
+        }
+        if (! array_intersect(['products', 'deals'], $types)) {
+            $tpl = str_replace('<div class="rows-wrap" id="productRows"></div>', '<div class="rows-wrap" id="productRows" data-empty></div>', $tpl);
+        }
+
+        return $tpl;
     }
 
     /** GET /brands */
