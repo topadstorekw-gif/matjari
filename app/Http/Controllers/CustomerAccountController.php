@@ -85,7 +85,7 @@ class CustomerAccountController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $c = $this->me();
-        $data = $request->validate(['password' => ['required', 'string'], 'confirm' => ['required', 'in:حذف']], [
+        $data = $request->validate(['password' => ['required', 'string'], 'confirm' => ['required', 'in:حذف'], 'reason' => ['nullable', 'string', 'max:300']], [
             'password.required' => 'اكتب كلمة المرور لتأكيد الحذف.',
             'confirm.*' => 'اكتب كلمة «حذف» للتأكيد.',
         ]);
@@ -93,17 +93,80 @@ class CustomerAccountController extends Controller
             throw ValidationException::withMessages(['password' => 'كلمة المرور غير صحيحة.']);
         }
         \App\Services\Activity::log('account_delete', $c->full_name, null, null, [], $c->id);
-        Auth::guard('customer')->logout();
-        $request->session()->regenerateToken();
         $reviewed = \App\Support\Has::table('reviews')
             ? DB::table('reviews')->where('customer_id', $c->id)->where('status', 'approved')->pluck('product_id') : collect();
-        DB::transaction(function () use ($c) {
+        Auth::guard('customer')->logout();
+        $request->session()->regenerateToken();
+        DB::transaction(function () use ($c, $request, $data) {
+            // نسخة كاملة في «الحسابات المحذوفة» قبل الحذف (البيانات، الطلبات، الدفع، IP، الأجهزة) — حماية للمتجر
+            \App\Services\DeletedAccounts::archive($c, $request, $data['reason'] ?? null);
             DB::table('customer_addresses')->where('customer_id', $c->id)->delete();
             $c->delete();   // الطلبات: customer_id يصبح فارغاً وتبقى بياناتها المحفوظة وقت الطلب (وتقييماته تُحذف معه)
         });
         $reviewed->each(fn ($p) => \App\Services\Reviews::refresh((int) $p));
 
         return response()->json(['message' => 'تم حذف حسابك. نتمنى أن نراك مرة أخرى.']);
+    }
+
+    // ===== تقييماتي وأسئلتي =====
+
+    /** GET /api/account/reviews — تقييمات العميل وحالتها ورد المتجر */
+    public function reviews(): JsonResponse
+    {
+        if (! \App\Support\Has::table('reviews')) {
+            return response()->json(['reviews' => []]);
+        }
+        $rows = DB::table('reviews as r')->join('products as p', 'p.id', '=', 'r.product_id')->where('r.customer_id', $this->me()->id)
+            ->orderByDesc('r.created_at')->orderByDesc('r.id')->limit(200)
+            ->get(['r.id', 'r.product_id', 'r.rating', 'r.title', 'r.body', 'r.status', 'r.reject_reason', 'r.reply', 'r.replied_at', 'r.created_at', 'r.edited_at',
+                'p.slug', 'p.name_ar', 'p.name_en']);
+        $imgs = $this->productImages($rows->pluck('product_id')->all());
+        $st = ['pending' => 'بانتظار المراجعة', 'approved' => 'منشور', 'rejected' => 'مرفوض'];
+
+        return response()->json(['reviews' => $rows->map(fn ($r) => [
+            'id' => $r->id, 'rating' => (int) $r->rating, 'title' => $r->title, 'body' => $r->body,
+            'status' => $r->status, 'status_ar' => $st[$r->status] ?? $r->status, 'reject_reason' => $r->status === 'rejected' ? $r->reject_reason : null,
+            'reply' => $r->status === 'approved' ? $r->reply : null, 'replied_at' => $r->status === 'approved' ? $r->replied_at : null,
+            'created_at' => $r->created_at, 'edited_at' => $r->edited_at,
+            'product' => ['id' => $r->product_id, 'slug' => $r->slug, 'name' => $r->name_ar, 'name_en' => $r->name_en, 'image' => $imgs[$r->product_id] ?? null],
+        ])->values()]);
+    }
+
+    /** GET /api/account/questions — أسئلة العميل عن المنتجات وإجابات المتجر */
+    public function questions(): JsonResponse
+    {
+        if (! \App\Support\Has::table('product_questions')) {
+            return response()->json(['questions' => []]);
+        }
+        $rows = DB::table('product_questions as q')->join('products as p', 'p.id', '=', 'q.product_id')->where('q.customer_id', $this->me()->id)
+            ->orderByDesc('q.created_at')->orderByDesc('q.id')->limit(200)
+            ->get(['q.id', 'q.product_id', 'q.question', 'q.answer', 'q.status', 'q.answered_at', 'q.created_at', 'p.slug', 'p.name_ar', 'p.name_en']);
+        $imgs = $this->productImages($rows->pluck('product_id')->all());
+
+        return response()->json(['questions' => $rows->map(function ($q) use ($imgs) {
+            $answered = trim((string) $q->answer) !== '';
+
+            return [
+                'id' => $q->id, 'question' => $q->question, 'answer' => $answered ? $q->answer : null, 'answered_at' => $answered ? $q->answered_at : null,
+                'status' => $q->status, 'status_ar' => $answered ? 'تمت الإجابة' : ($q->status === 'hidden' ? 'لن يُنشر' : 'بانتظار الإجابة'),
+                'created_at' => $q->created_at,
+                'product' => ['id' => $q->product_id, 'slug' => $q->slug, 'name' => $q->name_ar, 'name_en' => $q->name_en, 'image' => $imgs[$q->product_id] ?? null],
+            ];
+        })->values()]);
+    }
+
+    /** أول صورة لكل منتج (رابط كامل) */
+    private function productImages(array $ids): array
+    {
+        if (! $ids) {
+            return [];
+        }
+        $out = [];
+        foreach (DB::table('product_images')->whereIn('product_id', array_unique($ids))->orderBy('sort_order')->orderBy('id')->get(['product_id', 'url']) as $i) {
+            $out[$i->product_id] ??= str_starts_with((string) $i->url, 'http') ? $i->url : url('/'.ltrim((string) $i->url, '/'));
+        }
+
+        return $out;
     }
 
     // ===== العناوين =====

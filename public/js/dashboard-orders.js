@@ -21,7 +21,7 @@
   const ORDER = ['new', 'processing', 'on_hold', 'shipped', 'completed', 'cancelled', 'refunded'];
   let STATUS = { new: 'تم الطلب', processing: 'جاري التجهيز', on_hold: 'معلّق', shipped: 'تم الشحن', completed: 'مكتمل', cancelled: 'ملغي', refunded: 'مسترجع' };
   const PAY = { pending: 'لم يُدفع بعد', paid: 'مدفوع', failed: 'فشل الدفع', refunded: 'مسترجع' };
-  const EMAIL_KIND = { delivery_bad: '😞 تنبيه تقييم توصيل سيئ', placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'إشعار المتجر (طلب جديد)', merchant: 'إشعار المتجر (طلب جديد)', invoice: 'الفاتورة PDF' };
+  const EMAIL_KIND = { courier_out: '🛵 المندوب طالع لك (التطبيق)', delivery_bad: '😞 تنبيه تقييم توصيل سيئ', placed: 'تأكيد الطلب والفاتورة', status: 'تحديث الحالة', updated: 'تعديل الطلب', admin_new: 'إشعار المتجر (طلب جديد)', merchant: 'إشعار المتجر (طلب جديد)', invoice: 'الفاتورة PDF' };
   let canEdit = true, state = { status: '', page: 1 }, current = null, token = 0, poll = null, qt = null;
 
   function msg(el, t, type) { el.textContent = t || ''; el.className = 'save-msg ' + (el.id === 'orVMsg' ? 'cu-vmsg ' : '') + (type || ''); }
@@ -61,7 +61,25 @@
           <span class="or-time">${ago(o.created_at)}</span>
         </button>`).join('');
       $('orEmpty').hidden = r.orders.length > 0;
-      // «كيف كانت تجربة التوصيل؟» آخر 30 يوماً (من تطبيق الجوال)
+      // «المندوب طالع لك» — إشعار لتطبيق العميل بضغطة
+  function drawCourier() {
+    const c = current.courier_out, box = $('orCourier'), btn = $('orCourierBtn');
+    box.hidden = !c || c.pickup || ['cancelled', 'refunded', 'completed'].includes(current.status);
+    if (box.hidden) return;
+    const can = canEdit && c.ready && c.devices > 0;
+    btn.disabled = !can;
+    $('orCourierHint').innerHTML = !c.ready ? 'إشعارات التطبيق غير مفعّلة — فعّلها من «إشعارات التطبيق».'
+      : !c.devices ? 'العميل لا يستخدم تطبيق المتجر، فلا يمكن إرسال الإشعار له.'
+      : (c.sent_at ? `<b class="ok">✓ أُرسل ${esc(dt(c.sent_at))}</b><br>` : '') + 'اضغط عند خروج المندوب ليصل العميل إشعار على جواله: «طلبك في الطريق إليك الآن».';
+    btn.textContent = c.sent_at ? 'إرسال مرة ثانية' : 'إرسال «المندوب طالع لك»';
+  }
+  $('orCourierBtn').addEventListener('click', async () => {
+    const b = $('orCourierBtn'); b.disabled = true;
+    try { const r = await Api.post(`admin/orders/${current.id}/courier-out`, {}); current = r.order; draw(); msg($('orVMsg'), (r.ok ? '✓ ' : '⚠ ') + r.message, r.ok ? 'ok' : 'err'); }
+    catch (err) { msg($('orVMsg'), err.message, 'err'); drawCourier(); }
+  });
+
+  // «كيف كانت تجربة التوصيل؟» آخر 30 يوماً (من تطبيق الجوال)
       const fb = r.delivery_feedback;
       $('orFbSum').hidden = !fb || !fb.total;
       if (fb && fb.total) {
@@ -171,6 +189,8 @@
     drawShip();
     drawOrigin();
     drawFeedback();
+    drawCourier();
+    $('orFraud').innerHTML = window.FraudBox ? FraudBox(o.fraud) : '';
     // السجل
     $('orTimeline').innerHTML = o.timeline.slice().reverse().map(h => `<li>
       <span class="pill ${PILL[h.to] || ''}">${esc(h.to_ar)}</span>

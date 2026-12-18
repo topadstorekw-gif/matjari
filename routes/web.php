@@ -118,6 +118,8 @@ Route::prefix('api')->group(function () {
             Route::post('forgot', [CustomerAuth::class, 'forgot']);
             Route::post('forgot-phone', [CustomerAuth::class, 'forgotPhone']);
             Route::post('forgot-phone/verify', [CustomerAuth::class, 'verifyPhoneCode']);
+            Route::post('login-whatsapp', [CustomerAuth::class, 'loginWhatsApp']);
+            Route::post('login-whatsapp/verify', [CustomerAuth::class, 'loginWhatsAppVerify']);
             Route::post('reset', [CustomerAuth::class, 'reset']);
         });
         Route::get('me', [CustomerAuth::class, 'me'])->middleware('customer.active');
@@ -133,6 +135,8 @@ Route::prefix('api')->group(function () {
             Route::delete('addresses/{id}', [Account::class, 'deleteAddress'])->whereNumber('id');
             Route::get('orders', [Account::class, 'orders']);
             Route::get('orders/{number}', [Account::class, 'order']);
+            Route::get('reviews', [Account::class, 'reviews']);
+            Route::get('questions', [Account::class, 'questions']);
         });
     });
 

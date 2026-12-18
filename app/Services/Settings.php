@@ -61,6 +61,7 @@ class Settings
             'register_enabled' => true,   // السماح بفتح حسابات جديدة
             'email_verification' => true, // الحساب الجديد لا يعمل إلا بعد تفعيله من رابط البريد
             'reset_whatsapp' => true,     // استعادة كلمة المرور برمز يصل على واتساب (يعمل فقط إذا كان واتساب مضبوطاً)
+            'login_whatsapp' => true,     // الدخول في التطبيق برمز يصل على واتساب (يعمل فقط إذا كان واتساب مضبوطاً)
         ],
         // النسخ الاحتياطي التلقائي (App\Services\BackupAuto) — الساعة بتوقيت الكويت
         'backup_auto' => [
@@ -162,6 +163,7 @@ class Settings
             'tpl_merchant' => "🛒 طلب جديد {number}\nالعميل: {full_name} — {phone}\nالدولة: {country}\nالإجمالي: {total}\nالمنتجات:\n{items}\n\nفتح الطلب: {admin_link}",
             'tpl_placed' => "مرحباً {name} 👋\nتم استلام طلبك رقم {number} من {store} بنجاح ✅\n\nالإجمالي: {total} ({payment})\nالتوصيل المتوقع: {eta}\n\nتفاصيل الطلب والفاتورة:\n{link}\n\nشكراً لتسوقك معنا 💛",
             'tpl_otp' => "رمز استعادة كلمة المرور في {store}: *{code}*\nالرمز صالح لمدة 10 دقائق.\n\nلا تشارك هذا الرمز مع أي أحد. إذا لم تطلبه تجاهل الرسالة.",
+            'tpl_login' => "رمز الدخول إلى حسابك في {store}: *{code}*\nالرمز صالح لمدة 10 دقائق.\n\nلا تشارك هذا الرمز مع أي أحد. إذا لم تطلبه تجاهل الرسالة.",
             'tpl_track' => "رمز تتبع طلباتك في {store}: *{code}*\nالرمز صالح لمدة 10 دقائق.\n\nلا تشارك هذا الرمز مع أي أحد. إذا لم تطلبه تجاهل الرسالة.",
             'tpl_status' => "مرحباً {name}،\nتم تحديث حالة طلبك {number} إلى: *{status}*\n{note}\nتفاصيل الطلب:\n{link}\n\n{store}",
         ],
@@ -382,6 +384,7 @@ class Settings
             'login_enabled' => (bool) $accounts['login_enabled'],
             'register_enabled' => (bool) $accounts['register_enabled'],
             'reset_whatsapp' => app(WhatsApp::class)->otpReady(),
+            'login_whatsapp' => app(WhatsApp::class)->loginReady(),
             'coupons_enabled' => (bool) ($this->get('coupons')['codes_enabled'] ?? true),
             // تنبيه خارج أوقات التوصيل (لتطبيق الجوال؛ الموقع يرسمه من الخادم في السلة/الدفع)
             'delivery_notice' => app(DeliveryHours::class)->state(),

@@ -142,6 +142,7 @@ class SettingsController extends Controller
             'customer_accounts.register_enabled' => ['required', 'boolean'],
             'customer_accounts.email_verification' => ['sometimes', 'boolean'],
             'customer_accounts.reset_whatsapp' => ['sometimes', 'boolean'],
+            'customer_accounts.login_whatsapp' => ['sometimes', 'boolean'],
             // البريد الصادر
             'mail' => ['sometimes', 'array'],
             'mail.host' => ['nullable', 'string', 'max:150', 'regex:/^[A-Za-z0-9.-]+$/'],
@@ -276,6 +277,7 @@ class SettingsController extends Controller
             'register_enabled' => (bool) $data['customer_accounts']['register_enabled'],
             'email_verification' => (bool) ($data['customer_accounts']['email_verification'] ?? $this->settings->get('customer_accounts')['email_verification']),
             'reset_whatsapp' => (bool) ($data['customer_accounts']['reset_whatsapp'] ?? $this->settings->get('customer_accounts')['reset_whatsapp'] ?? true),
+            'login_whatsapp' => (bool) ($data['customer_accounts']['login_whatsapp'] ?? $this->settings->get('customer_accounts')['login_whatsapp'] ?? true),
         ]);
         if (isset($data['features'])) {
             $this->settings->set('features', [

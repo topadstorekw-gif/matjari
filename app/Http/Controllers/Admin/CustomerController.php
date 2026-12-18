@@ -57,7 +57,15 @@ class CustomerController extends Controller
         $items = DB::table('order_items')->whereIn('order_id', $orders->pluck('id'))->get()->groupBy('order_id');
         $valid = $orders->where('status', '!=', 'cancelled');
 
+        // تنبيه: بياناته مطابقة لحساب محذوف (الجوال/البريد/IP) — للمالك والمدير
+        $fraud = in_array(auth('admin')->user()?->role, ['owner', 'manager'], true)
+            ? \App\Services\DeletedAccounts::matches($c->phone_country, $c->phone, $c->email, array_merge(
+                $orders->pluck('client_ip')->filter()->take(20)->all(),
+                \App\Support\Has::table('activity_visits') ? DB::table('activity_visits')->where('customer_id', $id)->orderByDesc('last_seen_at')->limit(20)->pluck('ip')->all() : []
+            ), null, $id) : [];
+
         return response()->json([
+            'fraud' => $fraud,
             'customer' => $this->row($c, (object) ['n' => $valid->count(), 't' => $valid->sum('total')]),
             'addresses' => DB::table('customer_addresses')->where('customer_id', $id)->orderByDesc('is_default')->orderByDesc('updated_at')->get(),
             'orders' => $orders->map(fn ($o) => [

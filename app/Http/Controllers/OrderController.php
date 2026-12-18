@@ -117,6 +117,12 @@ class OrderController extends Controller
         if (! $customer && ($why = $this->tooManyOpen($d['phone'], $deviceId, $origin['client_ip'] ?? null))) {
             return $this->fail('too_many_orders', $why, [], 429);
         }
+        // بيانات حساب محذوف حظره المدير (الحسابات المحذوفة): الجوال أو البريد
+        if ($blocked = \App\Services\DeletedAccounts::blockedFor(null, null, $customer ? null : ($d['email'] ?? null), $d['phone'])) {
+            \App\Services\Activity::log('order_blocked', '***'.substr($d['phone'], -3), null, null, ['deleted_id' => $blocked->id], $customer?->id);
+
+            return $this->fail('blocked', 'لا يمكن إتمام الطلب بهذه البيانات. تواصل مع المتجر.', [], 403);
+        }
         $minOrder = $this->settings->minOrder($country);
         $cod = ($this->settings->get('payments')['cod'] ?? []) + Settings::DEFAULTS['payments']['cod'];
 

@@ -60,6 +60,7 @@ Route::post('orders/{id}/status', [AdminOrders::class, 'status'])->whereNumber('
 Route::put('orders/{id}/shipment', [AdminOrders::class, 'shipment'])->whereNumber('id')->middleware('throttle:60,1');
 Route::put('orders/{id}/serials', [AdminOrders::class, 'serials'])->whereNumber('id')->middleware('throttle:60,1');
 Route::post('orders/{id}/email', [AdminOrders::class, 'email'])->whereNumber('id')->middleware('throttle:20,1');
+Route::post('orders/{id}/courier-out', [AdminOrders::class, 'courierOut'])->whereNumber('id')->middleware('throttle:20,1');
 Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('orders', [AdminOrders::class, 'store']);
     Route::post('orders/{id}', [AdminOrders::class, 'update'])->whereNumber('id');
@@ -249,6 +250,12 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::get('activity/settings', [\App\Http\Controllers\Admin\ActivityController::class, 'settings']);
     Route::put('activity/settings', [\App\Http\Controllers\Admin\ActivityController::class, 'updateSettings']);
     Route::post('activity/prune', [\App\Http\Controllers\Admin\ActivityController::class, 'prune'])->middleware('throttle:6,1');
+    // الحسابات المحذوفة (نسخة كاملة + الحظر)
+    Route::get('deleted-customers', [\App\Http\Controllers\Admin\DeletedCustomerController::class, 'index']);
+    Route::get('deleted-customers/{id}', [\App\Http\Controllers\Admin\DeletedCustomerController::class, 'show'])->whereNumber('id');
+    Route::put('deleted-customers/{id}', [\App\Http\Controllers\Admin\DeletedCustomerController::class, 'update'])->whereNumber('id');
+    Route::post('deleted-customers/{id}/block-ips', [\App\Http\Controllers\Admin\DeletedCustomerController::class, 'blockIps'])->whereNumber('id');
+    Route::delete('deleted-customers/{id}', [\App\Http\Controllers\Admin\DeletedCustomerController::class, 'destroy'])->whereNumber('id')->middleware('admin.role:owner');
     Route::get('ip-blocks', [\App\Http\Controllers\Admin\ActivityController::class, 'blocks']);
     Route::post('ip-blocks', [\App\Http\Controllers\Admin\ActivityController::class, 'storeBlock']);
     Route::put('ip-blocks/{id}', [\App\Http\Controllers\Admin\ActivityController::class, 'updateBlock'])->whereNumber('id');

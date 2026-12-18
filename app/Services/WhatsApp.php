@@ -47,6 +47,14 @@ class WhatsApp
         return $c['provider'] !== 'meta' || trim((string) ($c['meta_tpl_otp'] ?? '')) !== '';
     }
 
+    /** الدخول برمز على واتساب: الدخول مفعّل + الخيار مفعّل + واتساب مضبوط (Meta يحتاج قالب الرمز) */
+    public function loginReady(): bool
+    {
+        $acc = $this->settings->get('customer_accounts');
+
+        return ! empty($acc['login_enabled']) && ! empty($acc['login_whatsapp'] ?? true) && $this->codeReady();
+    }
+
     /** إرسال رمز تحقق عام (تتبع الطلبات): واتساب مضبوط، و Meta يحتاج قالب الرمز */
     public function codeReady(): bool
     {

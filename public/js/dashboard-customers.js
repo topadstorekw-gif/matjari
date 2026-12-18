@@ -82,6 +82,7 @@
   function draw() {
     const c = current.customer;
     $('cuName').innerHTML = `${esc(c.name)} ${statusPill(c)}`;
+    $('cuFraud').innerHTML = window.FraudBox ? FraudBox(current.fraud) : '';
     $('cuSub').innerHTML = `<span dir="ltr">${esc(c.email)}</span> · سجّل ${dt(c.created_at)} · آخر دخول: ${ago(c.last_login_at)}`;
     // الإجراءات حسب حالة الحساب
     const acts = [];

@@ -64,6 +64,8 @@ class Activity
         'stock_alert' => ['طلب إشعار عند التوفر', 'browse'],
         'admin_login_failed' => ['محاولة دخول فاشلة للوحة التحكم', 'security'],
         'blocked_attempt' => ['محاولة وصول من IP محظور', 'security'],
+        'register_blocked' => ['محاولة فتح حساب ببيانات حساب محذوف محظور', 'security'],
+        'order_blocked' => ['محاولة طلب ببيانات حساب محذوف محظور', 'security'],
     ];
 
     public const GROUPS = [

@@ -83,6 +83,14 @@ class CustomerAuthController extends Controller
         if (Customer::where('phone_country', $data['phone_country'])->where('phone', $data['phone'])->exists()) {
             throw ValidationException::withMessages(['phone' => 'رقم الجوال مسجّل في حساب آخر.']);
         }
+        // حساب محذوف محظور بنفس الجوال أو البريد (الحسابات المحذوفة في لوحة التحكم)
+        if ($blocked = \App\Services\DeletedAccounts::blockedFor($data['phone_country'], $data['phone'], $data['email'])) {
+            Activity::log('register_blocked', '***'.substr($data['phone'], -3), null, null, ['deleted_id' => $blocked->id]);
+
+            return $this->fail('لا يمكن فتح حساب بهذه البيانات. تواصل مع المتجر.', 403);
+        }
+        $matches = \App\Services\DeletedAccounts::matches($data['phone_country'], $data['phone'], $data['email'], [$request->ip()]);
+        $flag = $matches ? ['matches_deleted' => array_column($matches, 'id')] : [];
 
         $customer = Customer::create([
             'full_name' => $data['full_name'], 'email' => $data['email'],
@@ -93,7 +101,7 @@ class CustomerAuthController extends Controller
         if (! $needVerify) {
             $customer->forceFill(['email_verified_at' => now()])->save();
             $this->loginNow($request, $customer, false);
-            Activity::log('register', null, null, null, [], $customer->id);
+            Activity::log('register', $flag ? 'مطابق لحساب محذوف' : null, null, null, $flag, $customer->id);
 
             return response()->json(['status' => 'ok', 'customer' => $customer->toPublic(), 'message' => 'تم إنشاء حسابك. أهلاً بك!'], 201);
         }
@@ -104,7 +112,7 @@ class CustomerAuthController extends Controller
             return $this->fail('تعذّر إرسال رسالة التفعيل إلى بريدك. تأكد من البريد أو حاول لاحقاً.', 503);
         }
         RateLimiter::hit('cust-verify:'.$customer->email, 60);
-        Activity::log('register', 'بانتظار تفعيل البريد', null, null, [], $customer->id);
+        Activity::log('register', 'بانتظار تفعيل البريد'.($flag ? ' · مطابق لحساب محذوف' : ''), null, null, $flag, $customer->id);
 
         return response()->json(['status' => 'verify', 'email' => $customer->email, 'message' => 'أرسلنا رابط التفعيل إلى بريدك.'], 201);
     }
@@ -300,6 +308,103 @@ class CustomerAuthController extends Controller
         $request->session()->put('customer_reset', ['id' => $c->id, 'until' => now()->addMinutes(20)->timestamp, 'via' => 'whatsapp']);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * POST /api/account/login-whatsapp {phone, phone_country} — الدخول برمز على واتساب (التطبيق)
+     * الرمز يُرسل لأي رقم صحيح (حتى لو غير مسجّل) ولا يكشف الرد وجود الحساب؛ بعد التحقق: دخول، أو فتح حساب بالرقم
+     */
+    public function loginWhatsApp(Request $request): JsonResponse
+    {
+        $wa = app(WhatsApp::class);
+        if (! $wa->loginReady()) {
+            return $this->fail('الدخول عن طريق واتساب غير متاح حالياً. سجّل دخولك بكلمة المرور.', 403);
+        }
+        [$country, $phone] = $this->phoneInput($request);
+        $this->checkPhone($country, $phone);
+        $key = 'cust-login-wa:'.$country.$phone;
+        $ipKey = 'cust-login-wa-ip:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($key, 1)) {
+            return $this->fail('انتظر '.RateLimiter::availableIn($key).' ثانية قبل طلب رمز جديد.', 429);
+        }
+        if (RateLimiter::tooManyAttempts($ipKey, 5)) {
+            return $this->fail('طلبات كثيرة. حاول بعد '.ceil(RateLimiter::availableIn($ipKey) / 60).' دقيقة.', 429);
+        }
+        RateLimiter::hit($key, 60);
+        RateLimiter::hit($ipKey, 30 * 60);
+
+        $c = Customer::where('phone_country', $country)->where('phone', $phone)->first();
+        $code = (string) random_int(100000, 999999);
+        Cache::put($this->loginOtpKey($country, $phone), ['id' => $c?->id, 'hash' => Hash::make($code), 'tries' => 0, 'exp' => now()->addMinutes(10)->timestamp], now()->addMinutes(10));
+        $dial = (string) DB::table('countries')->where('code', $country)->value('dial_code');
+        $event = ($wa->cfg()['provider'] ?? '') === 'meta' ? 'otp' : 'login';   // Meta: قالب الرمز المعتمد نفسه
+        $err = $wa->send('+'.$dial.$phone, $event, ['code' => $code, 'store' => $this->store()['name'], 'name' => $c ? $this->firstName($c) : ''], [$code]);
+        if ($err) {
+            Log::warning('[login_whatsapp] تعذّر إرسال رمز الدخول: '.$err);
+
+            return $this->fail('تعذّر إرسال الرمز على واتساب. تأكد أن الرقم عليه واتساب، أو سجّل دخولك بكلمة المرور.', 502);
+        }
+
+        return response()->json(['message' => 'أرسلنا رمزاً من 6 أرقام على واتساب إلى رقمك.', 'expires_in' => 600]);
+    }
+
+    /** POST /api/account/login-whatsapp/verify {phone, phone_country, code, remember?} */
+    public function loginWhatsAppVerify(Request $request): JsonResponse
+    {
+        if (! app(WhatsApp::class)->loginReady()) {
+            return $this->fail('الدخول عن طريق واتساب غير متاح حالياً. سجّل دخولك بكلمة المرور.', 403);
+        }
+        [$country, $phone] = $this->phoneInput($request);
+        $code = preg_replace('/\D/', '', (string) $request->input('code'));
+        if (strlen($code) !== 6) {
+            throw ValidationException::withMessages(['code' => 'اكتب الرمز المكوّن من 6 أرقام.']);
+        }
+        [$st, $r, $left] = \App\Services\CachedCode::check($this->loginOtpKey($country, $phone), $code);
+        if ($st === 'missing') {
+            return $this->fail('انتهت صلاحية الرمز أو لم يُطلب. اطلب رمزاً جديداً.', 410);
+        }
+        if ($st === 'busy') {
+            return $this->fail('حاول مرة أخرى بعد لحظات.', 429);
+        }
+        if ($st === 'locked') {
+            Activity::log('login_failed', '***'.substr($phone, -3), null, null, ['reason' => 'otp_locked', 'via' => 'whatsapp'], $r['id'] ?? null);
+
+            return $this->fail('أخطأت في الرمز 5 مرات. اطلب رمزاً جديداً.', 429);
+        }
+        if ($st === 'wrong') {
+            throw ValidationException::withMessages(['code' => 'الرمز غير صحيح. تبقّى '.$left.' محاولات.']);
+        }
+        $c = ! empty($r['id']) ? Customer::find($r['id']) : null;
+        if (! $c) {
+            // رقم غير مسجّل: الرقم تأكد أنه للعميل ← صفحة فتح حساب بالرقم معبّأ
+            if (\App\Services\DeletedAccounts::blockedFor($country, $phone, null)) {
+                return $this->fail('لا يمكن فتح حساب بهذا الرقم. تواصل مع المتجر.', 403);
+            }
+            $acc = $this->settings->get('customer_accounts');
+
+            return response()->json(['register' => true, 'register_enabled' => ! empty($acc['register_enabled']), 'phone' => $phone, 'phone_country' => $country,
+                'message' => empty($acc['register_enabled']) ? 'لا يوجد حساب بهذا الرقم، وفتح الحسابات متوقف حالياً.' : 'لا يوجد حساب بهذا الرقم. افتح حسابك الآن.']);
+        }
+        if ($c->status === 'blocked') {
+            Activity::log('login_failed', 'حساب موقوف', null, null, ['reason' => 'account_blocked', 'via' => 'whatsapp'], $c->id);
+
+            return $this->fail('هذا الحساب موقوف. تواصل مع المتجر.', 403);
+        }
+        if (! $c->isVerified()) {
+            return response()->json(['error' => [
+                'message' => 'حسابك غير مفعّل بعد. افتح رسالة التفعيل التي أرسلناها إلى بريدك.',
+                'code' => 'unverified', 'email' => $c->email,
+            ]], 403);
+        }
+        $this->loginNow($request, $c, (bool) $request->boolean('remember'));
+        Activity::log('login', 'عن طريق واتساب', null, null, ['via' => 'whatsapp'], $c->id);
+
+        return response()->json(['customer' => $c->toPublic(), 'message' => 'أهلاً بعودتك!']);
+    }
+
+    private function loginOtpKey(string $country, string $phone): string
+    {
+        return 'cust-login-otp:'.sha1($country.'|'.$phone);
     }
 
     private function phoneInput(Request $request): array

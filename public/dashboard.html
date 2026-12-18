@@ -46,6 +46,7 @@
 <button class="nav" data-v="brands"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>العلامات التجارية</button>
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء<span class="n" id="custNew" hidden></span></button>
+    <button class="nav" data-v="deleted" id="navDeleted" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6 1.6 0 3 .4 4.1 1.2M15.5 15.5l5 5M20.5 15.5l-5 5"/></svg>الحسابات المحذوفة</button>
     <button class="nav" data-v="reviews"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>التقييمات<span class="n" id="rvPending" hidden></span></button>
     <button class="nav" data-v="questions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg>أسئلة المنتجات<span class="n" id="pqPending" hidden></span></button>
     <button class="nav" data-v="tracking" id="navTracking" hidden><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>تتبع النشاط<span class="n trk-n" id="trkBadge" hidden></span></button>
@@ -211,6 +212,7 @@
           </div>
           <p class="hint warn" id="orInvWarn" hidden></p>
           <p class="save-msg cu-vmsg" id="orVMsg" role="status"></p>
+          <div id="orFraud"></div>
 
           <div class="or-grid">
             <div class="or-main">
@@ -252,6 +254,11 @@
                 <div class="fld"><label for="odcVal">الأجرة (د.ك)</label><input class="fi ltr" id="odcVal" type="number" min="0" step="0.001" inputmode="decimal" placeholder="غير محسوبة"><small class="ferr" data-err="delivery_cost"></small></div>
                 <div class="or-ship-acts"><button type="submit" class="btn" id="odcSave">حفظ الأجرة</button><button type="button" class="link" id="odcDef" hidden></button></div>
               </form>
+              <div class="card or-courier" id="orCourier" hidden>
+                <h3>🛵 المندوب طالع لك</h3>
+                <p class="hint" id="orCourierHint"></p>
+                <button type="button" class="btn" id="orCourierBtn">إرسال «المندوب طالع لك»</button>
+              </div>
               <form class="card or-status" id="orStatusForm" novalidate>
                 <h3>تحديث حالة الطلب</h3>
                 <div class="fld"><label for="orStatus">الحالة الجديدة</label><select class="fi" id="orStatus"></select><small class="ferr" data-err="status"></small></div>
@@ -692,6 +699,13 @@
                 <p>في «نسيت كلمة المرور» يستطيع العميل اختيار واتساب، فيصله رمز من 6 أرقام على رقم جواله المسجّل. يحتاج تفعيل واتساب في صفحة «الإشعارات».</p>
               </div>
               <button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblResetWa" data-key="reset_whatsapp"></button>
+            </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblLoginWa">الدخول عن طريق واتساب (التطبيق)</b>
+                <p>في تطبيق الجوال يكتب العميل رقم جواله فيصله رمز من 6 أرقام على واتساب ويدخل به. إذا الرقم غير مسجّل تنفتح له صفحة فتح حساب. يحتاج تفعيل واتساب في صفحة «الإشعارات».</p>
+              </div>
+              <button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblLoginWa" data-key="login_whatsapp"></button>
             </div>
             <p class="sw-warn" id="accountsWarn" hidden>⚠ الخياران متوقفان: لن يظهر للعملاء أي زر للدخول أو التسجيل في المتجر.</p>
           </div>
@@ -2072,6 +2086,7 @@
             <div class="tools" id="cuActions"></div>
           </div>
           <p class="save-msg cu-vmsg" id="cuVMsg" role="status"></p>
+          <div id="cuFraud"></div>
           <div class="kpis cu-kpis" id="cuKpis"></div>
           <div class="cu-grid">
             <div class="card">
@@ -2096,6 +2111,36 @@
             <p class="s" id="cuOrdersSub"></p>
             <ul class="cu-orders" id="cuOrders"></ul>
           </div>
+        </div>
+      </section>
+
+      <!-- الحسابات المحذوفة — js/dashboard-deleted.js (المالك والمدير) -->
+      <section id="deleted" class="view" hidden>
+        <div id="dcList">
+          <div class="head mb">
+            <div><h2>الحسابات المحذوفة</h2><p>كل عميل يحذف حسابه تُحفظ نسخته الكاملة هنا: البيانات، الطلبات، طرق الدفع، عناوين IP والأجهزة — حماية للمتجر من التلاعب والشكاوي والاحتيال</p></div>
+            <div class="tools"><button class="btn o" type="button" id="dcRefresh">تحديث</button></div>
+          </div>
+          <div class="card">
+            <div class="cu-tabs" id="dcTabs" role="tablist">
+              <button type="button" class="on" data-st="all">الكل <b></b></button>
+              <button type="button" data-st="open">حذف وعنده طلب مفتوح <b></b></button>
+              <button type="button" data-st="blocked">محظور <b></b></button>
+            </div>
+            <div class="tools mb"><input class="fi grow" id="dcQ" type="search" placeholder="ابحث بالاسم أو البريد أو الجوال أو IP" aria-label="بحث في الحسابات المحذوفة"></div>
+            <ul class="cu-rows" id="dcRows"></ul>
+            <div class="cat-empty" id="dcEmpty" hidden></div>
+            <nav class="pager" id="dcPager" aria-label="الصفحات"></nav>
+            <p class="save-msg" id="dcMsg" role="status"></p>
+          </div>
+        </div>
+        <div id="dcView" hidden>
+          <div class="head mb">
+            <div><button type="button" class="link pe-back" id="dcBack">‹ كل الحسابات المحذوفة</button><h2 id="dcName"></h2><p id="dcSub"></p></div>
+            <div class="tools" id="dcActions"></div>
+          </div>
+          <p class="save-msg cu-vmsg" id="dcVMsg" role="status"></p>
+          <div id="dcBody"></div>
         </div>
       </section>
 
@@ -3020,6 +3065,7 @@
 <script src="js/dashboard-overview.js"></script>
 <script src="js/dashboard-orders.js"></script>
 <script src="js/dashboard-customers.js"></script>
+<script src="js/dashboard-deleted.js"></script>
 <script src="js/dashboard-reviews.js"></script>
 <script src="js/dashboard-questions.js"></script>
 <script src="js/dashboard-returns.js"></script>

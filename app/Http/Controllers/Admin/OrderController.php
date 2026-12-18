@@ -155,7 +155,73 @@ class OrderController extends Controller
             'origin' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) ? \App\Services\OrderOrigin::present($o)
                 : array_intersect_key(\App\Services\OrderOrigin::present($o), array_flip(['platform', 'platform_label', 'channel', 'channel_label'])),
             'channels' => ['email' => app(\App\Services\StoreMailer::class)->configured(), 'whatsapp' => app(\App\Services\WhatsApp::class)->configured()],
+            'courier_out' => $this->courierState($o),
+            // تنبيه: الطلب مطابق لحساب محذوف (الجوال/البريد/IP) — للمالك والمدير
+            'fraud' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true)
+                ? \App\Services\DeletedAccounts::matches(null, null, $o->customer_email, [$o->client_ip ?? null], $o->customer_phone) : [],
         ]]);
+    }
+
+    /** أجهزة التطبيق التي يصلها إشعار هذا الطلب: أجهزة حساب العميل، أو جهاز الطلب نفسه للزائر */
+    private function orderTokens(object $o): array
+    {
+        if (! \App\Support\Has::table('app_devices')) {
+            return [];
+        }
+        if ($o->customer_id) {
+            $t = DB::table('app_devices')->where('customer_id', $o->customer_id)->pluck('token')->all();
+            if ($t) {
+                return $t;
+            }
+        }
+        $dev = property_exists($o, 'app_device_id') ? $o->app_device_id : null;
+
+        return $dev ? DB::table('app_devices')->where('id', $dev)->pluck('token')->all() : [];
+    }
+
+    private function courierState(object $o): array
+    {
+        $last = DB::table('audit_log')->where('entity', 'order')->where('entity_id', $o->id)->where('action', 'order.push')
+            ->where('details', 'like', '%"courier_out"%')->orderByDesc('id')->value('created_at');
+
+        return ['ready' => app(\App\Services\AppPush::class)->ready(), 'devices' => count($this->orderTokens($o)), 'sent_at' => $last,
+            'pickup' => ! empty((json_decode((string) $o->shipping_address, true) ?: [])['pickup'])];
+    }
+
+    /** POST /api/admin/orders/{id}/courier-out — إشعار «المندوب طالع لك» لتطبيق العميل */
+    public function courierOut(Request $request, int $id): JsonResponse
+    {
+        $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
+        if (in_array($o->status, ['cancelled', 'refunded', 'completed'], true)) {
+            return response()->json(['error' => ['message' => 'لا يمكن الإرسال لطلب '.(CustomerAccountController::STATUS[$o->status] ?? $o->status).'.']], 422);
+        }
+        $push = app(\App\Services\AppPush::class);
+        if (! $push->ready()) {
+            return response()->json(['error' => ['message' => 'إشعارات التطبيق غير مفعّلة. فعّلها من «إشعارات التطبيق».']], 422);
+        }
+        $tokens = $this->orderTokens($o);
+        if (! $tokens) {
+            return response()->json(['error' => ['message' => 'العميل لا يستخدم التطبيق (أو أوقف الإشعارات)، فلا يمكن إرسال الإشعار له.']], 422);
+        }
+        $last = $this->courierState($o)['sent_at'];
+        if ($last && now()->diffInSeconds(\Carbon\Carbon::parse($last), true) < 120) {
+            return response()->json(['error' => ['message' => 'أُرسل الإشعار قبل لحظات. انتظر دقيقتين قبل إعادة الإرسال.']], 429);
+        }
+        $first = trim(explode(' ', trim((string) $o->customer_name))[0] ?? '');
+        $link = $o->customer_id ? '/account/orders/'.rawurlencode((string) $o->order_number) : $this->orders->viewUrl($o);
+        try {
+            [$ok, , $err] = $push->sendTo($tokens, [
+                'title' => '🛵 المندوب طالع لك!',
+                'body' => ($first !== '' ? "{$first}، " : '')."طلبك {$o->order_number} في الطريق إليك الآن. خلّك قريب من جوالك 👋",
+                'link' => $link,
+            ]);
+        } catch (\Throwable $e) {
+            [$ok, $err] = [0, $e->getMessage()];
+        }
+        $this->log($request, 'order.push', $id, ['kind' => 'courier_out', 'ok' => $ok > 0, 'devices' => $ok, 'error' => $ok ? null : $err]);
+
+        return response()->json($this->show($id)->getData(true) + ['ok' => $ok > 0,
+            'message' => $ok > 0 ? 'وصل إشعار «المندوب طالع لك» إلى جوال العميل.' : 'لم يُرسل الإشعار: '.($err ?: 'تعذّر الوصول لجهاز العميل.')]);
     }
 
     /** POST /api/admin/orders — إضافة طلب من لوحة التحكم */
