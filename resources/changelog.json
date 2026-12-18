@@ -14,7 +14,7 @@
         "السجل يبدأ من هذا التحديث (الدخول القديم قبله غير مسجّل)."
       ],
       "migration": true,
-      "commit": ""
+      "commit": "744b23f"
     },
     {
       "id": "store-customer-info",
