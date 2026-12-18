@@ -15,7 +15,7 @@
           "الطلبات المشحونة أو المكتملة القديمة ما تنلمس."
         ],
         "migration": false,
-        "commit": ""
+        "commit": "235bdc1"
       },
       {
         "id": "store-2026-12-18-pin-no-delete",
