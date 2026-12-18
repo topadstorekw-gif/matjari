@@ -12,7 +12,7 @@
           "يشمل التحرير السريع (القلم) وصفحة تعديل المنتج الكاملة."
         ],
         "migration": false,
-        "commit": ""
+        "commit": "dd01df4"
       },
     {
       "id": "store-verify-no-login",
