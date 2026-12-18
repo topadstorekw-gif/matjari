@@ -36,6 +36,18 @@
     $('pdBrand').innerHTML = `${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : ''}${esc(brand.name)}`;
   }
   $('pdSku').textContent = d.sku;
+  // زر نسخ رمز المنتج («تم النسخ ✓» لثانيتين)
+  const skuBtn = $('pdSkuCopy');
+  if (skuBtn) {
+    skuBtn.hidden = d.sku === '—';
+    skuBtn.onclick = async () => {
+      const t = $('pdSku').textContent.trim();
+      try { await navigator.clipboard.writeText(t); }
+      catch (e) { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch (x) {} a.remove(); }
+      skuBtn.classList.add('ok'); skuBtn.querySelector('.pd-sku-ok').hidden = false;
+      clearTimeout(skuBtn._t); skuBtn._t = setTimeout(() => { skuBtn.classList.remove('ok'); skuBtn.querySelector('.pd-sku-ok').hidden = true; }, 2000);
+    };
+  }
   $('pdPrice').textContent = kwd(p.price);
   if (off) {
     $('pdOld').hidden = false; $('pdOld').textContent = kwd(p.old);
