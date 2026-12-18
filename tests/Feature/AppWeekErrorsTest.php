@@ -122,6 +122,31 @@ class AppWeekErrorsTest extends TestCase
         $this->assertSame([$p2], array_column($this->getJson('/api/home')->json('product_week.products'), 'id'));
     }
 
+    public function test_product_of_the_week_timer_can_be_turned_off(): void
+    {
+        $a = $this->owner();
+        $p = $this->product('t1', 10);
+        $this->actingAs($a, 'admin');
+        $past = now('Asia/Kuwait')->subHour()->format('Y-m-d\\TH:i');
+
+        // العدّاد شغّال: وقت مضى مرفوض، والبطاقة فيها وقت النهاية
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => [$p], 'ends_at' => $past])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => [$p]])->assertOk()->assertJsonPath('week.timer', true);
+        $this->assertNotNull($this->getJson('/api/home')->json('product_week.ends_at'));
+        $this->assertStringContainsString('data-ends=', $this->get('/')->getContent());
+
+        // العدّاد موقّف: بدون نهاية ولا عدّاد، حتى لو الوقت المحفوظ مضى
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => [$p], 'ends_at' => $past, 'timer' => false])->assertOk()
+            ->assertJsonPath('week.timer', false)->assertJsonPath('week.live', true);
+        $this->assertNull($this->getJson('/api/home')->json('product_week.ends_at'));
+        $html = $this->get('/')->getContent();
+        $this->assertStringContainsString('id="productWeek"', $html);
+        $this->assertStringNotContainsString('data-ends=', $html);
+
+        // حفظ بدون الحقل (نسخة قديمة من اللوحة) يبقيه موقّفاً
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => [$p]])->assertOk()->assertJsonPath('week.timer', false);
+    }
+
     public function test_app_errors_are_grouped_and_listed_for_the_owner(): void
     {
         $e = ['platform' => 'android', 'version' => '0.11.52', 'model' => 'SM-S918B', 'os' => '14',

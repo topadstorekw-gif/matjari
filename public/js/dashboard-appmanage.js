@@ -131,6 +131,7 @@
   function drawWeek(w) {
     tg($('amWeekOn'), w.enabled); drawWeekSel(w.products || (w.product ? [w.product] : []));
     $('amWeekTitle').value = w.title || ''; $('amWeekNote').value = w.note || ''; $('amWeekEnd').value = toLocal(w.ends_at);
+    weekTimer(w.timer !== false);
     say('amWeekMsg', w.enabled ? (w.live ? '● ظاهر الآن في التطبيق' : '⚠️ لا يظهر الآن (انتهى الوقت أو المنتج مخفي)') : '', w.enabled ? (w.live ? 'ok' : 'err') : '');
   }
   $('amWeekQ').addEventListener('input', () => {
@@ -152,10 +153,13 @@
     $('amWeekRes').hidden = true; $('amWeekQ').value = '';
   });
   $('amWeekOn').addEventListener('click', () => tg($('amWeekOn'), !isOn($('amWeekOn'))));
+  // عدّاد الوقت: موقّف = بدون عدّاد ولا نهاية، فحقل «ينتهي» يختفي
+  function weekTimer(on) { tg($('amWeekTimer'), on); $('amWeekEndBox').hidden = !on; }
+  $('amWeekTimer').addEventListener('click', () => weekTimer(!isOn($('amWeekTimer'))));
   $('amWeek').addEventListener('submit', async e => {
     e.preventDefault();
     try {
-      const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_ids: weekList.map(p => p.id), title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null });
+      const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_ids: weekList.map(p => p.id), title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null, timer: isOn($('amWeekTimer')) });
       errors($('amWeek'), {}); drawWeek(r.week); say('amWeekMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amWeek'), err); say('amWeekMsg', err.message, 'err'); }
   });

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * «منتج الأسبوع» في رئيسية تطبيق الجوال: منتج يختاره المالك من اللوحة ← بطاقة كبيرة بعدّاد حتى نهاية العرض.
- * Settings app_week {enabled, product_id, title, note, ends_at (UTC)}. السعر = سعر المنتج الحالي (والسعر قبل الخصم إن وُجد).
+ * Settings app_week {enabled, product_id, title, note, ends_at (UTC), timer (false = بدون عدّاد ولا نهاية)}. السعر = سعر المنتج الحالي (والسعر قبل الخصم إن وُجد).
  * /api/home ← product_week (null إذا موقف، أو انتهى الوقت، أو كل المنتجات مخفية/محذوفة).
  * أكثر من منتج: product_ids بالترتيب ← products[] (الظاهرة فقط)، و product = أولها للنسخ القديمة من التطبيق (حتى 0.11.53).
  */
@@ -62,7 +62,8 @@ class ProductWeek
         if (empty($c['enabled']) || ! $ids) {
             return null;
         }
-        $ends = ! empty($c['ends_at']) ? CarbonImmutable::parse($c['ends_at']) : null;
+        // عدّاد الوقت موقّف: بدون نهاية ولا عدّاد (ends_at يبقى محفوظاً للتشغيل مرة ثانية)
+        $ends = ($c['timer'] ?? true) !== false && ! empty($c['ends_at']) ? CarbonImmutable::parse($c['ends_at']) : null;
         if ($ends && $ends->isPast()) {
             return null;
         }

@@ -110,7 +110,7 @@ class AppManageController extends Controller
         return response()->json(['popup' => $this->settings->set('app_popup', $d), 'message' => $d['enabled'] ? 'تم حفظ الإعلان، ويظهر عند فتح التطبيق.' : 'تم إيقاف الإعلان.']);
     }
 
-    /** PUT admin/app-manage/week {enabled, product_id, title, note?, ends_at?} — «منتج الأسبوع» في رئيسية التطبيق */
+    /** PUT admin/app-manage/week {enabled, product_id, title, note?, ends_at?, timer?} — «منتج الأسبوع» في رئيسية التطبيق */
     public function week(Request $request): JsonResponse
     {
         $d = $request->validate([
@@ -121,6 +121,7 @@ class AppManageController extends Controller
             'title' => ['nullable', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:120'],
             'ends_at' => ['nullable', 'date'],
+            'timer' => ['sometimes', 'boolean'],
         ], ['product_id.*' => 'اختر المنتج.', 'product_ids.max' => 'حتى '.\App\Services\ProductWeek::MAX.' منتجات.', 'product_ids.*' => 'اختر المنتجات.', 'title.max' => 'العنوان طويل (40 حرفاً على الأكثر).', 'note.max' => 'السطر طويل (120 حرفاً على الأكثر).', 'ends_at.*' => 'تاريخ النهاية غير صحيح.']);
         // product_ids (أكثر من منتج، بالترتيب) أو product_id القديم
         $ids = array_key_exists('product_ids', $d) && $d['product_ids'] !== null
@@ -131,7 +132,9 @@ class AppManageController extends Controller
         }
         // من اللوحة بتوقيت الكويت ← UTC؛ بدون تاريخ = بعد 7 أيام (آخر اليوم)
         $ends = ! empty($d['ends_at']) ? Carbon::parse($d['ends_at'], 'Asia/Kuwait') : Carbon::now('Asia/Kuwait')->addDays(7)->endOfDay();
-        if ($d['enabled'] && $ends->isPast()) {
+        // عدّاد الوقت: بدون الحقل يبقى السابق؛ موقّف = لا نهاية فلا يُفحص الوقت
+        $timer = array_key_exists('timer', $d) ? (bool) $d['timer'] : ((\App\Services\ProductWeek::cfg()['timer'] ?? true) !== false);
+        if ($d['enabled'] && $timer && $ends->isPast()) {
             return response()->json(['error' => ['message' => 'وقت النهاية مضى، اختر وقتاً قادماً.', 'fields' => ['ends_at' => 'وقت قادم.']]], 422);
         }
         if ($d['enabled']) {
@@ -146,7 +149,7 @@ class AppManageController extends Controller
         $this->settings->set('app_week', [
             'enabled' => (bool) $d['enabled'], 'product_id' => $ids[0] ?? null, 'product_ids' => $ids,
             'title' => trim((string) ($d['title'] ?? '')) ?: 'منتج الأسبوع', 'note' => trim((string) ($d['note'] ?? '')),
-            'ends_at' => $ends->utc()->toIso8601String(),
+            'ends_at' => $ends->utc()->toIso8601String(), 'timer' => $timer,
         ]);
 
         return response()->json(['week' => \App\Services\ProductWeek::admin(), 'message' => $d['enabled'] ? 'تم الحفظ، ويظهر في رئيسية التطبيق خلال دقائق.' : 'تم إيقاف «منتج الأسبوع».']);
