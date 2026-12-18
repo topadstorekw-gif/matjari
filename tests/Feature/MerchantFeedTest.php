@@ -36,6 +36,20 @@ class MerchantFeedTest extends TestCase
         $mk('out', true, true, 5, null, 0);
     }
 
+    /** صور المنتج الإضافية في قوائم المنتجات (تقليب الصور داخل بطاقة التطبيق) */
+    public function test_listing_products_include_gallery_images(): void
+    {
+        $by = fn ($res) => collect($res->assertOk()->json('products'))->keyBy('slug');
+        $cat = $by($this->getJson('/api/categories/headphones'));
+        $this->assertSame(['uploads/wh-1000-1.webp', 'uploads/wh-1000-2.webp'], $cat['wh-1000']['images']);
+        $this->assertSame([], $cat['no-img']['images']);
+        $this->assertSame('uploads/wh-1000-1.webp', $cat['wh-1000']['image']);
+        DB::table('product_images')->insert(['product_id' => $this->pid, 'url' => 'uploads/wh-1000-1.webp', 'sort_order' => 2]);
+        $this->assertCount(2, $by($this->getJson('/api/categories/headphones'))['wh-1000']['images']);
+        $this->assertCount(2, $by($this->getJson('/api/brands/sony'))['wh-1000']['images']);
+        $this->assertCount(2, $by($this->getJson('/api/deals'))['wh-1000']['images']);
+    }
+
     private function admin(string $role = 'owner'): Admin
     {
         return Admin::create(['name' => 'A', 'email' => "{$role}@x.com", 'password' => bcrypt('x12345678'), 'role' => $role, 'is_active' => true]);

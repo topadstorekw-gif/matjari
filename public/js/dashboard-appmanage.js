@@ -81,6 +81,14 @@
     });
   });
 
+  // تقليب صور المنتج داخل البطاقة (تشغيل/إيقاف، يُحفظ فوراً)
+  $('amGallery').addEventListener('click', async () => {
+    const b = $('amGallery'), on = !isOn(b);
+    tg(b, on); say('amGalMsg', '…');
+    try { const r = await Api.put('admin/app-manage/look', { card_gallery: on }); say('amGalMsg', '✓ ' + r.message, 'ok'); }
+    catch (err) { tg(b, !on); say('amGalMsg', err.message, 'err'); }
+  });
+
   async function load() {
     try {
       const r = await Api.get('admin/app-manage');
@@ -94,6 +102,7 @@
       drawLook('nav_style', +c.nav_style || 0);
       drawLook('cats_style', +c.cats_style || 0);
       drawLook('bar_style', +c.bar_style || 0);
+      tg($('amGallery'), c.card_gallery !== false);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
       $('amPopFrom').value = toLocal(p.starts_at); $('amPopTo').value = toLocal(p.ends_at);

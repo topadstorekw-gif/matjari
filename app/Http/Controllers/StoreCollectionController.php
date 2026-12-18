@@ -62,7 +62,7 @@ class StoreCollectionController extends Controller
             return [
                 'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
                 'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
-                'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'alt' => $img->alt_ar ?? $r->name_ar,
+                'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'alt' => $img->alt_ar ?? $r->name_ar,
                 'brand_id' => $r->brand_id, 'brand' => $r->brand_ar ?: $r->brand,
                 'subs' => $cats->map(fn ($c) => $branch[$c] ?? null)->filter()->unique()->values()->all(),
                 'created' => $r->created_at,

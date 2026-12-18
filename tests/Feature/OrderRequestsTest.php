@@ -234,6 +234,13 @@ class OrderRequestsTest extends TestCase
         $p3 = $this->getJson('/api/settings/public');
         $this->assertSame(2, $p3->json('app.bar_style'));
         $this->assertSame(5, $p3->json('app.nav_style'));
+        // تقليب صور المنتج داخل البطاقة
+        $this->assertTrue($pub->json('app.card_gallery'));
+        $this->putJson('/api/admin/app-manage/look', ['card_gallery' => 'x'])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/look', ['card_gallery' => false])->assertOk()->assertJsonPath('control.card_gallery', false);
+        $p4 = $this->getJson('/api/settings/public');
+        $this->assertFalse($p4->json('app.card_gallery'));
+        $this->assertSame(2, $p4->json('app.bar_style'));
         $this->assertSame(2, $p2->json('app.font_style'));
         $this->assertSame('0.11.0', $pub->json('app.min_version'));
         $this->assertTrue($pub->json('app.maintenance'));
