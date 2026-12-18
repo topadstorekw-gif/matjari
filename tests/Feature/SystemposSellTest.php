@@ -160,6 +160,37 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/shifts/current', $h)->assertNotFound();
     }
 
+    public function test_pin_cashier_and_supervisor_cannot_delete(): void
+    {
+        $this->actingAs($this->admin(), 'admin');   // الجهاز داخل بحساب المالك
+        $v = $this->variant();
+        $this->postJson(self::API.'/cashiers', ['name' => 'سارة', 'pin' => '1234', 'role' => 'cashier'])->assertOk();
+        $this->postJson(self::API.'/cashiers', ['name' => 'خالد', 'pin' => '5678', 'role' => 'supervisor'])->assertOk();
+        $this->postJson(self::API.'/cashiers', ['name' => 'مدير', 'pin' => '4321', 'role' => 'manager'])->assertOk();
+        $sale = fn () => $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => 1]], 'payments' => [['method' => 'cash', 'amount' => 10]]])->assertCreated()->json('sale.id');
+        $cust = $this->postJson(self::API.'/customers', ['name' => 'عميل', 'phone' => '+96550000001'])->assertSuccessful()->json('customer.id');
+        foreach (['1234', '5678'] as $pin) {
+            $h = ['X-POS-User' => $this->postJson(self::API.'/pin/login', ['pin' => $pin])->assertOk()->json('token')];
+            $sid = $sale();
+            $this->deleteJson(self::API."/sales/{$sid}", [], $h)->assertForbidden()->assertJsonPath('error.code', 'pin_no_delete');
+            $this->postJson(self::API.'/sales/bulk-delete', ['all' => true], $h)->assertForbidden();
+            $this->deleteJson(self::API."/customers/{$cust}", [], $h)->assertForbidden();
+            $this->postJson(self::API.'/customers/bulk-delete', ['ids' => [$cust]], $h)->assertForbidden();
+            $this->postJson(self::API.'/purchases/1/purge', [], $h)->assertForbidden();
+            $this->assertTrue(DB::table('pos_sales')->where('id', $sid)->exists());
+        }
+        $this->assertTrue(DB::table('pos_customers')->where('id', $cust)->exists());
+        // حذف الفاتورة المعلّقة يبقى متاحاً للكاشير
+        $h = ['X-POS-User' => $this->postJson(self::API.'/pin/login', ['pin' => '1234'])->assertOk()->json('token')];
+        $held = $this->postJson(self::API.'/sales/hold', ['items' => [['variant_id' => $v, 'qty' => 1]]], $h)->assertSuccessful()->json('id');
+        $this->deleteJson(self::API."/sales/held/{$held}", [], $h)->assertSuccessful();
+        // المدير برمزه والمالك بدون رمز يحذفان
+        $hm = ['X-POS-User' => $this->postJson(self::API.'/pin/login', ['pin' => '4321'])->assertOk()->json('token')];
+        $this->deleteJson(self::API.'/sales/'.$sale(), [], $hm)->assertOk();
+        $this->deleteJson(self::API.'/sales/'.$sale())->assertOk();
+        $this->deleteJson(self::API."/customers/{$cust}")->assertOk();
+    }
+
     public function test_forgot_cashier_pin_owner_can_turn_off_required(): void
     {
         $owner = $this->admin();

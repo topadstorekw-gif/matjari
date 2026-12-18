@@ -99,7 +99,7 @@
       bar.innerHTML = `<span class="sb-n"><b>${int(n)}</b> ${allSel ? 'فاتورة (كل الفلتر)' : 'فاتورة محددة'}</span>
         <span class="sb-k"><small>المبيعات</small><b>${money(tot)}</b></span>
         ${pf !== undefined ? `<span class="sb-k ${pf < 0 ? 'neg' : 'pos'}"><small>الأرباح</small><b>${money(pf)}</b></span>` : ''}
-        ${owner ? `<button class="btn sm sb-del" data-bdel>${X.trash} حذف ${allSel ? 'الكل' : 'المحدد'}</button>` : ''}
+        ${S.canDel() ? `<button class="btn sm sb-del" data-bdel>${X.trash} حذف ${allSel ? 'الكل' : 'المحدد'}</button>` : ''}
         <button class="btn o sm" data-unsel>إلغاء التحديد</button>`;
       $('[data-unsel]', bar).onclick = () => { allSel = false; sel.clear(); $$('[data-ck]', v).forEach(c => c.checked = false); selBar(); };
       $('[data-bdel]', bar)?.addEventListener('click', async e => {
@@ -202,7 +202,7 @@
         ${s.due > 0 ? `<button class="btn g" data-pay>${s.payments.some(p => p.method === 'cod') ? 'تحصيل (استلم العميل ودفع)' : 'تحصيل الآجل'}</button>` : ''}
         ${s.status === 'completed' && P.returnSale && s.items.some(i => i.qty > i.returned_qty) ? '<button class="btn o" data-ret>مرتجع</button>' : ''}
         ${s.status === 'completed' ? '<button class="btn d" data-void>إلغاء الفاتورة</button>' : ''}
-        ${S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-del>حذف نهائي</button>' : ''}
+        ${S.canDel() ? '<button class="btn d" data-del>حذف نهائي</button>' : ''}
       </div>`;
     $('[data-print]', v)?.addEventListener('click', () => P.printReceipt(s, '80'));
     $('[data-print4]', v)?.addEventListener('click', () => P.printReceipt(s, 'a4'));
@@ -273,7 +273,7 @@
     setTitle('عملاء المحل والآجل');
     topBtn(`${I.plus}<span>عميل جديد</span>`, () => customerForm(null, c => go('customer/' + c.id)));
     let q = '', due = id === 'due', page = 1, total = 0;
-    const owner = S.boot?.admin?.role === 'owner';
+    const owner = S.canDel();   // التحديد هنا للحذف فقط
     const sel = new Map(), rows = new Map();
     let allSel = false;
     v.innerHTML = `<div class="inv-sum cu-sum" data-sum>${skeleton(1)}</div>
@@ -375,7 +375,7 @@
       <div class="card" style="margin-top:12px"><div class="kv"><div><span>الجوال</span><b>${phoneHtml}</b></div>${c.address ? `<div><span>عنوان التوصيل</span><b>${esc(c.address)}</b></div>` : ''}${c.email ? `<div><span>البريد</span><b>${esc(c.email)}</b></div>` : ''}
         
         ${c.notes ? `<div><span>ملاحظات</span><b>${esc(c.notes)}</b></div>` : ''}</div></div>
-      <div class="actbar wrap">${c.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button><button class="btn o" data-remind>تذكير واتساب</button>' : ''}<button class="btn o" data-st>كشف الحساب</button><a class="btn o" href="https://wa.me/${esc(c.phone)}" target="_blank">${X.wa} محادثة</a>${S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-cdel>حذف العميل</button>' : ''}</div>
+      <div class="actbar wrap">${c.due > 0 ? '<button class="btn g" data-pay>تحصيل الآجل</button><button class="btn o" data-remind>تذكير واتساب</button>' : ''}<button class="btn o" data-st>كشف الحساب</button><a class="btn o" href="https://wa.me/${esc(c.phone)}" target="_blank">${X.wa} محادثة</a>${S.canDel() ? '<button class="btn d" data-cdel>حذف العميل</button>' : ''}</div>
       <div class="sec-t">فواتير المحل</div>${c.sales.length ? `<div class="list">${c.sales.map(s => `<button class="li" data-go="sale/${s.id}"><span class="tx"><b>${esc(s.number || '—')} ${s.status !== 'completed' ? badge(s.status) : ''}</b><small><span>${dt(s.at)}</span>${s.kind !== 'sale' ? `<span>${esc(s.kind_label)}</span>` : ''}</small></span><span class="end"><b>${money(s.total)}</b>${s.due > 0 ? `<small class="neg">آجل ${money(s.due)}</small>` : ''}</span></button>`).join('')}</div>` : '<p class="muted small">لا توجد.</p>'}
       ${c.products.length ? `<div class="sec-t">ماذا يشتري</div><div class="chips">${c.products.map(p => `<span class="chip">${esc(p.name)} × ${int(p.qty)}</span>`).join('')}</div>` : ''}`;
     $('[data-cdel]', v)?.addEventListener('click', async e => {

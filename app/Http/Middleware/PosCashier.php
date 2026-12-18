@@ -52,6 +52,10 @@ class PosCashier
         if (! $user && $cfg['pin']['required'] && ! $open && ! str_starts_with($path, 'pin/') && DB::table('pos_users')->where('is_active', true)->exists()) {
             return response()->json(['error' => ['message' => 'أدخل رمز الكاشير (PIN).', 'code' => 'pin_required']], 423);
         }
+        // الحذف ممنوع للكاشير والمشرف الفاتحين برمزهم (حتى لو الجهاز داخل بحساب المالك) — إلا حذف الفاتورة المعلّقة
+        if ($user && in_array($user->role, ['cashier', 'supervisor'], true) && self::deletes($request, $path)) {
+            return response()->json(['error' => ['message' => 'الحذف للمالك فقط.', 'code' => 'pin_no_delete']], 403);
+        }
         if ($user && $user->role === 'cashier') {
             $ok = false;
             foreach (self::CASHIER as $p) {
@@ -66,5 +70,15 @@ class PosCashier
         }
 
         return $next($request);
+    }
+
+    /** طلبات الحذف: DELETE (عدا sales/held) و bulk-delete و purge */
+    private static function deletes(Request $request, string $path): bool
+    {
+        if ($request->isMethod('DELETE')) {
+            return ! str_starts_with($path, 'sales/held/');
+        }
+
+        return str_ends_with($path, 'bulk-delete') || str_ends_with($path, '/purge');
     }
 }

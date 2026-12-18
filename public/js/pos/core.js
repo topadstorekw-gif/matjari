@@ -74,6 +74,8 @@
   const qs = o => Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 
   const S = { boot: null, can: {}, onScan: null, pinToken: null, pinUser: null, register: null };
+  // الحذف النهائي للمالك فقط، وممنوع إذا كاشير أو مشرف فاتح برمزه (نفس الفحص في PosCashier)
+  S.canDel = () => S.boot?.admin?.role === 'owner' && !['cashier', 'supervisor'].includes(S.pinUser?.role);
   try { S.pinToken = localStorage.getItem('pos-pin') || null; S.register = localStorage.getItem('pos-register') || null; } catch (e) {}
 
   // ===== تنبيهات ونوافذ =====
@@ -483,7 +485,7 @@
   async function Purchases(v, _, __, alive) {
     setTitle('فواتير الشراء');
     topBtn(`${I.plus}<span>فاتورة</span>`, () => go('purchase/new'));
-    const owner = S.boot?.admin?.role === 'owner';
+    const owner = S.canDel();   // التحديد هنا للحذف فقط
     v.innerHTML = `<div class="toolbar"><label class="search">${I.search}<input type="search" placeholder="رقم الفاتورة، المورد، المنتج، IMEI أو السيريال"></label></div>
       <div class="inv-bar2"><div class="chips">${PSTATUS.map(([k, l]) => `<button class="chip ${k ? '' : 'on'}" data-f="${k}">${l}</button>`).join('')}</div>
         ${owner ? '<label class="inv-all"><input type="checkbox" data-all> تحديد الكل</label>' : ''}</div><div data-list>${skeleton(5)}</div>
@@ -578,7 +580,7 @@
         ${p.status === 'ordered' ? `<button class="btn g" data-act="receive">✓ وصلت البضاعة</button><button class="btn o" data-act="wa">واتساب للمورد</button><a class="btn o" href="${esc(p.share_url)}" target="_blank" rel="noopener">${I.print} PDF</a><button class="btn o" data-act="order">موعد الوصول</button><button class="btn o" data-go="purchase/${p.id}/edit">${I.edit} تعديل</button><button class="btn d" data-act="cancel">إلغاء</button>` : ''}
         ${p.status === 'received' && p.supplier_id && remaining > 0 ? `<button class="btn" data-act="pay">${I.cash} دفعة للمورد</button>` : ''}
         ${p.status === 'received' ? `<button class="btn o" data-act="labels">${I.print} ملصقات للبضاعة</button><button class="btn d" data-act="cancel">إلغاء الفاتورة</button>` : ''}
-        ${p.status !== 'draft' && S.boot?.admin?.role === 'owner' ? '<button class="btn d" data-act="purge">🗑 حذف نهائي</button>' : ''}
+        ${p.status !== 'draft' && S.canDel() ? '<button class="btn d" data-act="purge">🗑 حذف نهائي</button>' : ''}
       </div>`;
     attachBox($('[data-files]', v), [...(p.attachments || [])], async files => {
       try { const r = await Api.post(`purchases/${p.id}/files`, { attachments: files }); toast(r.message, 'ok'); } catch (er) { fail(er); }
