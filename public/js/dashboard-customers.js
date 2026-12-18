@@ -85,7 +85,7 @@
     $('cuFraud').innerHTML = window.FraudBox ? FraudBox(current.fraud) : '';
     $('cuSub').innerHTML = `<span dir="ltr">${esc(c.email)}</span> · سجّل ${dt(c.created_at)} · آخر دخول: ${ago(c.last_login_at)}`;
     // الإجراءات حسب حالة الحساب
-    const acts = [];
+    const acts = [['info', 'ℹ️ معلومات العميل', 'btn o']];
     if (canEdit) {
       if (!c.verified) acts.push(['activate', 'تفعيل الحساب', 'btn'], ['resend', 'إعادة إرسال رابط التفعيل', 'btn o']);
       if (c.status === 'blocked') acts.push(['unblock', 'إعادة تفعيل الحساب', 'btn']);
@@ -138,6 +138,7 @@
   };
   $('cuActions').addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'info') { if (window.CustInfo) CustInfo.open(`admin/customers/${current.customer.id}/info`); return; }
     if (CONFIRM[b.dataset.act] && !confirm(CONFIRM[b.dataset.act])) return;
     b.disabled = true;
     try {

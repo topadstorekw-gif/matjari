@@ -97,6 +97,10 @@ class CustomerAuthController extends Controller
             'phone_country' => $data['phone_country'], 'phone' => $data['phone'],
             'password' => $data['password'], 'status' => 'active',
         ]);
+        // من أين سجّل (الموقع / تطبيق أندرويد / آيفون) + IP والمتصفح والدولة — «معلومات العميل» في لوحة التحكم
+        if ($signup = \App\Services\CustomerInfo::capture($request)) {
+            $customer->forceFill($signup)->save();
+        }
 
         if (! $needVerify) {
             $customer->forceFill(['email_verified_at' => now()])->save();

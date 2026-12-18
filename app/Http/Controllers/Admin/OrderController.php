@@ -109,7 +109,19 @@ class OrderController extends Controller
     }
 
     /** GET /api/admin/orders/{id} */
-    /** GET /api/admin/orders/{id}/invoice.pdf[?download=1] — طباعة الفاتورة من لوحة التحكم (وتطبيق الآيفون) */
+        /** GET /api/admin/orders/{id}/customer-info — «معلومات العميل»: حسابه (من أين سجّل + IP والدولة والمتصفح) والطلب نفسه؛ الموظف: المصدر فقط */
+    public function customerInfo(int $id): JsonResponse
+    {
+        $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
+        $info = \App\Services\CustomerInfo::forOrder($o);
+        if (! in_array(auth('admin')->user()?->role, ['owner', 'manager'], true)) {
+            $info = ['account' => $info['account'] ? \App\Services\CustomerInfo::limit($info['account']) : null, 'order' => \App\Services\CustomerInfo::limit($info['order'])];
+        }
+
+        return response()->json(['info' => $info]);
+    }
+
+/** GET /api/admin/orders/{id}/invoice.pdf[?download=1] — طباعة الفاتورة من لوحة التحكم (وتطبيق الآيفون) */
     public function invoicePdf(Request $request, int $id)
     {
         $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');

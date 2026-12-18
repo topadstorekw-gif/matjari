@@ -55,6 +55,7 @@ Route::delete('devices/{id}', [AdminAuth::class, 'forgetDevice'])->whereNumber('
 Route::get('orders', [AdminOrders::class, 'index']);
 Route::get('orders/products', [AdminOrders::class, 'products']);
 Route::get('orders/{id}', [AdminOrders::class, 'show'])->whereNumber('id');
+Route::get('orders/{id}/customer-info', [AdminOrders::class, 'customerInfo'])->whereNumber('id');
 Route::get('orders/{id}/invoice.pdf', [AdminOrders::class, 'invoicePdf'])->whereNumber('id')->middleware('throttle:30,1,invoice');
 Route::post('orders/{id}/status', [AdminOrders::class, 'status'])->whereNumber('id')->middleware('throttle:60,1');
 Route::put('orders/{id}/shipment', [AdminOrders::class, 'shipment'])->whereNumber('id')->middleware('throttle:60,1');
@@ -153,6 +154,7 @@ Route::middleware('admin.role:owner,manager')->group(function () {
 // العملاء
 Route::get('customers', [AdminCustomers::class, 'index']);
 Route::get('customers/{id}', [AdminCustomers::class, 'show'])->whereNumber('id');
+Route::get('customers/{id}/info', [AdminCustomers::class, 'info'])->whereNumber('id');
 Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('customers/{id}', [AdminCustomers::class, 'update'])->whereNumber('id');
     Route::post('customers/{id}/action', [AdminCustomers::class, 'action'])->whereNumber('id')->middleware('throttle:30,1');

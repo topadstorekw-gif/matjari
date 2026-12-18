@@ -79,6 +79,15 @@ class CustomerController extends Controller
         ]);
     }
 
+    /** GET /api/admin/customers/{id}/info — «معلومات العميل»: من أين سجّل + IP والدولة والمتصفح (الموظف: من أين سجّل فقط) */
+    public function info(int $id): JsonResponse
+    {
+        $c = DB::table('customers')->find($id) ?? abort(404, 'العميل غير موجود.');
+        $info = ['id' => $c->id, 'name' => $c->full_name] + \App\Services\CustomerInfo::of($c);
+
+        return response()->json(['info' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) ? $info : \App\Services\CustomerInfo::limit($info)]);
+    }
+
     /** POST /api/admin/customers/{id} — تعديل بيانات العميل */
     public function update(Request $request, int $id): JsonResponse
     {

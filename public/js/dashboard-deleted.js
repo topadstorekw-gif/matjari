@@ -79,7 +79,7 @@
     const a = current;
     $('dcName').innerHTML = `${esc(a.name)} ${a.blocked ? '<span class="pill p-x">محظور</span>' : '<span class="pill">محذوف</span>'}`;
     $('dcSub').innerHTML = `حُذف ${esc(dt(a.deleted_at))} من ${esc(VIA[a.deleted_via] || a.deleted_via)} · رقم الحساب الأصلي ${a.customer_id}`;
-    $('dcActions').innerHTML = (a.blocked ? '<button type="button" class="btn" data-act="unblock">إلغاء الحظر</button>' : '<button type="button" class="btn danger" data-act="block">حظر الجوال والبريد</button>') +
+    $('dcActions').innerHTML = (a.signup ? '<button type="button" class="btn o" data-act="cinfo">ℹ️ معلومات العميل</button>' : '') + (a.blocked ? '<button type="button" class="btn" data-act="unblock">إلغاء الحظر</button>' : '<button type="button" class="btn danger" data-act="block">حظر الجوال والبريد</button>') +
       (isOwner ? '<button type="button" class="btn o danger-o" data-act="purge">حذف النسخة نهائياً</button>' : '');
     const ips = a.ips || [];
     $('dcBody').innerHTML =
@@ -123,6 +123,7 @@
   $('dcView').addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b || !current) return;
     const id = current.id, act = b.dataset.act;
+    if (act === 'cinfo') { if (window.CustInfo) CustInfo.show(current.signup); return; }
     let r;
     try {
       if (act === 'block') {

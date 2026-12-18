@@ -171,7 +171,8 @@
     // العميل والعنوان
     $('orCustomer').innerHTML = `<b>${esc(o.customer.name)}</b><br><a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a>` +
       (o.customer.email ? `<br><a href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a>` : '<br><small class="or-warn">لا يوجد بريد — لن تصل الإشعارات</small>') +
-      (o.account ? `<br><button type="button" class="link" data-customer="${o.account.id}">حساب العميل ›</button>` : '<br><small class="mut">طلب زائر (بدون حساب)</small>');
+      (o.account ? `<br><button type="button" class="link" data-customer="${o.account.id}">حساب العميل ›</button>` : '<br><small class="mut">طلب زائر (بدون حساب)</small>') +
+      '<br><button type="button" class="btn o sm ci-btn" data-cinfo>ℹ️ معلومات العميل</button>';
     $('orAddress').innerHTML = a.pickup ? `<b>🏬 استلام من المحل</b>${dl.address ? `<br>${esc(dl.address)}` : ''}` : addressHtml(a);
     const eta = dl.date_to ? (dl.date_from && dl.date_from !== dl.date_to ? `بين ${new Date(dl.date_from + 'T12:00').toLocaleDateString('ar-KW', { weekday: 'short', day: 'numeric', month: 'short' })} و${new Date(dl.date_to + 'T12:00').toLocaleDateString('ar-KW', { weekday: 'short', day: 'numeric', month: 'short' })}` : new Date(dl.date_to + 'T12:00').toLocaleDateString('ar-KW', { weekday: 'long', day: 'numeric', month: 'long' })) : '';
     $('orDelivery').innerHTML = `<b>${esc(dl.label || 'توصيل')}</b>${dl.eta ? ` · ${esc(dl.eta)}` : ''}${eta ? `<br>المتوقع: ${esc(eta)}` : ''}<br>${esc(o.payment_label)} · <span class="pill ${o.payment_status === 'paid' ? 'p-ok' : 'p-pr'}">${esc(o.payment_status_ar)}</span>`;
@@ -354,7 +355,10 @@
       if (!shown) msg($('orVMsg'), err.message, 'err');
     } finally { btn.disabled = false; }
   });
-  $('orCustomer').addEventListener('click', e => { const b = e.target.closest('[data-customer]'); if (b) location.hash = 'customers/' + b.dataset.customer; });
+  $('orCustomer').addEventListener('click', e => {
+    if (e.target.closest('[data-cinfo]') && current && window.CustInfo) { CustInfo.open(`admin/orders/${current.id}/customer-info`); return; }
+    const b = e.target.closest('[data-customer]'); if (b) location.hash = 'customers/' + b.dataset.customer;
+  });
 
   $('orStatusForm').addEventListener('submit', async e => {
     e.preventDefault();
