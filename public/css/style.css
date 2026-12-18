@@ -1851,22 +1851,22 @@ body.cart-open { overflow: hidden; }
 /* رمز المنتج: بطاقة رمادية فاتحة «رمز المنتج : XXXX» + زر النسخ */
 .pd-sku {
   align-self: flex-start; display: flex; align-items: center; gap: 10px; max-width: 100%;
-  margin: 2px 0 12px; padding: 7px 10px; padding-inline-start: 16px;
-  background: #f7f7f7; border: 1.5px solid #e2e2e2; border-radius: 14px; color: #6b7280; font-size: 14px;
+  margin: 2px 0 10px; padding: 4px 8px; padding-inline-start: 12px;
+  background: #f7f7f7; border: 1px solid #e2e2e2; border-radius: 10px; color: #6b7280; font-size: 12.5px;
 }
 .pd-sku-t { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .pd-sku-k { color: #6b7280; }
-#pdSku { direction: ltr; unicode-bidi: isolate; color: #111; font-size: 17px; letter-spacing: .4px; overflow-wrap: anywhere; }
+#pdSku { direction: ltr; unicode-bidi: isolate; color: #111; font-size: 14px; letter-spacing: .4px; overflow-wrap: anywhere; }
 .pd-sku-copy {
-  flex: none; display: flex; align-items: center; gap: 6px; margin-inline-start: 4px; padding: 4px 0; padding-inline-start: 10px;
-  border: 0; border-inline-start: 1.5px solid #e2e2e2; background: none; color: #4b5563; font: inherit; font-size: 12.5px; cursor: pointer;
+  flex: none; display: flex; align-items: center; gap: 5px; margin-inline-start: 2px; padding: 2px 0; padding-inline-start: 8px;
+  border: 0; border-inline-start: 1px solid #e2e2e2; background: none; color: #4b5563; font: inherit; font-size: 11.5px; cursor: pointer;
 }
 .pd-sku-copy[hidden] { display: none; }
-.pd-sku-copy svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.pd-sku-copy svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .pd-sku-copy:hover { color: #111; }
 .pd-sku-copy:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; border-radius: 6px; }
 .pd-sku-copy.ok { color: #067d62; }
-@media (max-width: 768px) { .pd-sku { font-size: 13px; padding: 6px 8px; padding-inline-start: 12px; } #pdSku { font-size: 15px; } .pd-sku-copy svg { width: 19px; height: 19px; } }
+@media (max-width: 768px) { .pd-sku { font-size: 12px; padding: 3px 7px; padding-inline-start: 10px; } #pdSku { font-size: 13px; } .pd-sku-copy svg { width: 15px; height: 15px; } }
 .pd-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
 .pd-price { font-size: 30px; font-weight: 800; direction: ltr; font-variant-numeric: tabular-nums; }
 .pd-old { color: #6b7280; direction: ltr; font-variant-numeric: tabular-nums; }

@@ -256,10 +256,10 @@
 .pd-brand { color: #c6cbd0 }
 .pd-brand img { background: #d5d9de; border: 1px solid #2c333d }
 .pd-brand:hover { color: #f0934c }
-.pd-sku { background: #161a1f; border: 1.5px solid #2e3640; color: #b7bdc4 }
+.pd-sku { background: #161a1f; border: 1px solid #2e3640; color: #b7bdc4 }
 .pd-sku-k { color: #b7bdc4 }
 #pdSku { color: #e9eaed }
-.pd-sku-copy { border-inline-start: 1.5px solid #2e3640; color: #c6cbd0 }
+.pd-sku-copy { border-inline-start: 1px solid #2e3640; color: #c6cbd0 }
 .pd-sku-copy:hover { color: #e9eaed }
 .pd-sku-copy.ok { color: #4cf0cb }
 .pd-old { color: #b7bdc4 }
