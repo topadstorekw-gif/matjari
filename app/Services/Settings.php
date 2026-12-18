@@ -261,6 +261,7 @@ class Settings
             'cats_style' => 0,          // شكل صفحة الأقسام في التطبيق (0 الأساسي، 1–6)
             'bar_style' => 0,           // شكل شريط البحث والتصفية في صفحات الأقسام بالتطبيق (0 الأساسي، 1–3، من 0.11.57)
             'card_gallery' => true,     // تقليب صور المنتج داخل البطاقة بالسحب في التطبيق (من 0.11.58)
+            'suggest_style' => 0,       // شكل اقتراحات البحث أثناء الكتابة في التطبيق (0 الأساسي، 1–3، من 0.11.60)
         ],
         // «منتج الأسبوع» في رئيسية التطبيق (لوحة التحكم ← التطبيق: تحكم وإحصاءات)
         'app_week' => [
@@ -459,6 +460,7 @@ class Settings
             'cats_style' => max(0, min(6, (int) ($a['cats_style'] ?? 0))),
             'bar_style' => max(0, min(3, (int) ($a['bar_style'] ?? 0))),
             'card_gallery' => (bool) ($a['card_gallery'] ?? true),
+            'suggest_style' => max(0, min(3, (int) ($a['suggest_style'] ?? 0))),
             'android_url' => (string) ($f['android_url'] ?? ''), 'ios_url' => (string) ($f['ios_url'] ?? ''),
         ];
     }

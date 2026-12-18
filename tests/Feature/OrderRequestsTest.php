@@ -230,6 +230,10 @@ class OrderRequestsTest extends TestCase
         // شكل البحث والتصفية في صفحات الأقسام
         $this->assertSame(0, $pub->json('app.bar_style'));
         $this->putJson('/api/admin/app-manage/look', ['bar_style' => 4])->assertStatus(422);
+        $this->assertSame(0, $pub->json('app.suggest_style'));
+        $this->putJson('/api/admin/app-manage/look', ['suggest_style' => 4])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/look', ['suggest_style' => 3])->assertOk()->assertJsonPath('control.suggest_style', 3);
+        $this->assertSame(3, $this->getJson('/api/settings/public')->json('app.suggest_style'));
         $this->putJson('/api/admin/app-manage/look', ['bar_style' => 2])->assertOk();
         $p3 = $this->getJson('/api/settings/public');
         $this->assertSame(2, $p3->json('app.bar_style'));

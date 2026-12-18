@@ -1848,6 +1848,7 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .am-nav b { display: block; font-size: 12.5px; margin-top: 6px; }
 .am-nav.on { border-color: #ff9900; box-shadow: 0 0 0 3px rgba(255,153,0,.22); }
 .am-bar img { aspect-ratio: 390/170; object-position: top; }
+.am-sug img { aspect-ratio: 390/520; object-position: top; }
 .am-nav.on b::before { content: '✓ '; color: #e77600; }
 /* خط التطبيق: معاينة كل خط */
 @font-face { font-family: AMCairo; src: url(../fonts/cairo.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }

@@ -46,17 +46,18 @@ class AppManageController extends Controller
         return response()->json(['control' => $this->settings->set('app_control', ['font_style' => (int) $d['font_style']]), 'message' => 'تم تغيير خط التطبيق.']);
     }
 
-    /** PUT admin/app-manage/look {nav_style?: 0–7, cats_style?: 0–6, bar_style?: 0–3, card_gallery?: bool} — شكل الشريط السفلي وصفحة الأقسام (0.11.24)
-     *  وشريط البحث والتصفية في صفحات الأقسام (0.11.57) في التطبيق — يُحفظ فوراً */
+    /** PUT admin/app-manage/look {nav_style?: 0–7, cats_style?: 0–6, bar_style?: 0–3, suggest_style?: 0–3, card_gallery?: bool} — شكل الشريط السفلي وصفحة الأقسام (0.11.24)
+     *  وشريط البحث والتصفية في صفحات الأقسام (0.11.57) واقتراحات البحث (0.11.60) في التطبيق — يُحفظ فوراً */
     public function look(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'nav_style' => ['required_without_all:cats_style,bar_style,card_gallery', 'integer', 'between:0,7'],
-            'cats_style' => ['required_without_all:nav_style,bar_style,card_gallery', 'integer', 'between:0,6'],
-            'bar_style' => ['required_without_all:nav_style,cats_style,card_gallery', 'integer', 'between:0,3'],
-            'card_gallery' => ['required_without_all:nav_style,cats_style,bar_style', 'boolean'],
+            'nav_style' => ['required_without_all:cats_style,bar_style,suggest_style,card_gallery', 'integer', 'between:0,7'],
+            'cats_style' => ['required_without_all:nav_style,bar_style,suggest_style,card_gallery', 'integer', 'between:0,6'],
+            'bar_style' => ['required_without_all:nav_style,cats_style,suggest_style,card_gallery', 'integer', 'between:0,3'],
+            'suggest_style' => ['required_without_all:nav_style,cats_style,bar_style,card_gallery', 'integer', 'between:0,3'],
+            'card_gallery' => ['required_without_all:nav_style,cats_style,bar_style,suggest_style', 'boolean'],
         ], ['*.between' => 'اختر شكلاً من القائمة.', '*.integer' => 'اختر شكلاً من القائمة.', '*.required_without_all' => 'اختر شكلاً من القائمة.', '*.boolean' => 'قيمة غير صحيحة.']);
-        $set = array_map('intval', array_intersect_key($d, array_flip(['nav_style', 'cats_style', 'bar_style'])));
+        $set = array_map('intval', array_intersect_key($d, array_flip(['nav_style', 'cats_style', 'bar_style', 'suggest_style'])));
         if (array_key_exists('card_gallery', $d)) {
             $set['card_gallery'] = (bool) $d['card_gallery'];
         }
@@ -64,6 +65,7 @@ class AppManageController extends Controller
             isset($set['card_gallery']) => $set['card_gallery'] ? 'تم تشغيل تقليب صور المنتج داخل البطاقة.' : 'تم إيقاف تقليب صور المنتج داخل البطاقة.',
             isset($set['nav_style']) => 'تم تغيير شكل الشريط السفلي في التطبيق.',
             isset($set['bar_style']) => 'تم تغيير شكل البحث والتصفية في صفحات الأقسام.',
+            isset($set['suggest_style']) => 'تم تغيير شكل اقتراحات البحث في التطبيق.',
             default => 'تم تغيير شكل صفحة الأقسام في التطبيق.',
         };
 

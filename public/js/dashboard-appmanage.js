@@ -61,10 +61,12 @@
   const NAVS = ['الكبسولة البيضاء (الحالي)', 'الليلي الفاخر', 'الزجاجي', 'الزر البارز', 'الذهبي', 'الموجة', 'نيون الجيمنج', 'أمازون العائم (يحتاج نسخة 0.11.26)'];
   const CATS = ['الأساسي (الحالي)', 'القائمة الجانبية', 'البطاقات الملوّنة', 'القائمة الأنيقة', 'البنتو', 'التبويبات', 'الشرائح'];
   const BARS = ['الأساسي (الحالي)', 'الكبسولة الذكية', 'اللوحة الموحدة', 'الترتيب السريع'];
+  const SUGS = ['الأساسي (الحالي)', 'الشرائح والبطاقات', 'أمازون المرتب', 'العصري الجريء'];
   const LOOKS = {
     nav_style: { box: 'amNavs', msg: 'amNavMsg', names: NAVS, img: 'an', cls: 'am-nav' },
     cats_style: { box: 'amCatsDesigns', msg: 'amCatsMsg', names: CATS, img: 'acat', cls: 'am-card' },
     bar_style: { box: 'amBars', msg: 'amBarMsg', names: BARS, img: 'abar', cls: 'am-nav am-bar' },
+    suggest_style: { box: 'amSugs', msg: 'amSugMsg', names: SUGS, img: 'asug', cls: 'am-nav am-sug' },
   };
   function drawLook(key, cur) {
     const L = LOOKS[key];
@@ -102,6 +104,7 @@
       drawLook('nav_style', +c.nav_style || 0);
       drawLook('cats_style', +c.cats_style || 0);
       drawLook('bar_style', +c.bar_style || 0);
+      drawLook('suggest_style', +c.suggest_style || 0);
       tg($('amGallery'), c.card_gallery !== false);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
