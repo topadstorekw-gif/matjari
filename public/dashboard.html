@@ -1068,32 +1068,22 @@
         </section>
         <!-- سلايدر الصفحة الرئيسية -->
         <section class="card sl-card" id="slForm" aria-labelledby="slTitle">
-          <div class="head mb">
-            <div><h3 id="slTitle">سلايدر الصفحة الرئيسية</h3><p class="s">صور متحركة أعلى الصفحة الرئيسية، كل صورة تفتح قسماً أو منتجاً أو رابطاً. يُحفظ أي تغيير مباشرة.</p></div>
-            <button type="button" class="tg on" role="switch" aria-checked="true" aria-label="إظهار السلايدر في المتجر" id="slOn"></button>
-          </div>
-          <div class="sl-sizes" role="note">
-            <b>📐 المقاسات المقترحة</b>
-            <span>🖥️ كمبيوتر <bdi dir="ltr">1600 × 500</bdi></span>
-            <span>📱 تابلت <bdi dir="ltr">1200 × 450</bdi></span>
-            <span>📱 جوال <bdi dir="ltr">800 × 400</bdi></span>
-            <small>بكسل · JPG أو PNG أو WebP وتُضغط تلقائياً عند الرفع · ضع الكلام والمنتج في وسط الصورة · صورة التابلت والجوال اختيارية (تُستخدم صورة الكمبيوتر بدلها).</small>
-          </div>
-          <div class="sl-opts">
-            <label class="chk-row"><input type="checkbox" id="slAuto" checked> تشغيل تلقائي</label>
-            <label class="sl-int">كل <select class="fi" id="slInt" aria-label="مدة كل شريحة"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="15">15</option></select> ثوانٍ</label>
-            <button type="button" class="btn" id="slAdd">+ إضافة شريحة</button>
-          </div>
+          <div class="sl-bar"><span class="sl-bar-i" aria-hidden="true">⭐</span><h3 id="slTitle">سلايدر الصفحة الرئيسية</h3></div>
+          <div class="sw-row"><div><b id="lblSlOn">إظهار السلايدر في المتجر</b><p>صور متحركة أعلى الصفحة الرئيسية، كل صورة تفتح قسماً أو منتجاً أو رابطاً. يُحفظ أي تغيير مباشرة.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblSlOn" id="slOn"></button></div>
+          <div class="sw-row"><div><b id="lblSlAuto">تشغيل تلقائي</b><p>تتغير الشرائح لوحدها حسب المدة المختارة.</p></div><input type="checkbox" class="sl-tgc" id="slAuto" aria-labelledby="lblSlAuto" checked></div>
           <div class="sl-look">
             <div class="sl-look-f">
-              <label class="lbl" for="slFx">حركة الانتقال بين الشرائح</label>
-              <select class="fi" id="slFx"></select>
+              <div class="form-grid">
+                <div class="fld"><label for="slInt">مدة كل شريحة <span class="opt">(ثوانٍ)</span></label><select class="fi" id="slInt"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="15">15</option></select></div>
+                <div class="fld"><label for="slFx">حركة الانتقال بين الشرائح</label><select class="fi" id="slFx"></select></div>
+              </div>
               <div class="sl-sh">
-                <div class="sl-sh-h"><b>ظل أسفل السلايدر</b><small>يظهر على الجوال والتابلت فقط</small>
-                  <button type="button" class="tg on" role="switch" aria-checked="true" aria-label="إظهار الظل" id="slShOn"></button></div>
-                <label class="sl-sh-r">القوة <input type="range" id="slShK" min="0" max="100" step="5" value="40" aria-label="قوة الظل"> <output id="slShKv">40%</output></label>
-                <label class="sl-sh-r">اللون <input type="color" id="slShC" value="#0f1111" aria-label="لون الظل">
-                  <span class="sl-sw" id="slSw"><button type="button" data-c="#0f1111" style="background:#0f1111" aria-label="أسود"></button><button type="button" data-c="#232f3e" style="background:#232f3e" aria-label="كحلي"></button><button type="button" data-c="#ff9900" style="background:#ff9900" aria-label="برتقالي"></button><button type="button" data-c="#007185" style="background:#007185" aria-label="أزرق مخضر"></button><button type="button" data-c="#6b7280" style="background:#6b7280" aria-label="رمادي"></button></span></label>
+                <div class="sw-row sl-sh-h"><div><b id="lblSlSh">ظل أسفل السلايدر</b><p>يظهر على الجوال والتابلت فقط</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblSlSh" id="slShOn"></button></div>
+                <div class="form-grid">
+                  <div class="fld"><label for="slShK">القوة</label><div class="sl-sh-r"><input type="range" id="slShK" min="0" max="100" step="5" value="40"> <output id="slShKv">40%</output></div></div>
+                  <div class="fld"><label for="slShC">اللون</label><div class="sl-sh-r"><input type="color" id="slShC" value="#0f1111">
+                  <span class="sl-sw" id="slSw"><button type="button" data-c="#0f1111" style="background:#0f1111" aria-label="أسود"></button><button type="button" data-c="#232f3e" style="background:#232f3e" aria-label="كحلي"></button><button type="button" data-c="#ff9900" style="background:#ff9900" aria-label="برتقالي"></button><button type="button" data-c="#007185" style="background:#007185" aria-label="أزرق مخضر"></button><button type="button" data-c="#6b7280" style="background:#6b7280" aria-label="رمادي"></button></span></div></div>
+                </div>
               </div>
             </div>
             <div class="sl-demo-w">
@@ -1102,6 +1092,8 @@
               <div class="sl-demo-under"></div>
             </div>
           </div>
+          <small class="hint sl-sizes">📐 المقاسات المقترحة: كمبيوتر <bdi dir="ltr">1600 × 500</bdi> · تابلت <bdi dir="ltr">1200 × 450</bdi> · جوال <bdi dir="ltr">800 × 400</bdi> بكسل. JPG أو PNG أو WebP وتُضغط تلقائياً عند الرفع. ضع الكلام والمنتج في وسط الصورة. صورة التابلت والجوال اختيارية (تُستخدم صورة الكمبيوتر بدلها).</small>
+          <div class="ap-actions"><button type="button" class="btn" id="slAdd">+ إضافة شريحة</button></div>
           <ol class="sl-list" id="slList"></ol>
           <div class="cat-empty" id="slEmpty" hidden><b>لا توجد شرائح</b><p>اضغط «إضافة شريحة» واختر الصورة ورابطها.</p></div>
           <p class="save-msg" id="slMsg" role="status"></p>

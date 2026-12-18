@@ -1730,28 +1730,28 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .dk-card .head > div { min-width: 0; }
 .dk-card .tg { flex: none; }
 .dk-card .save-msg:empty { display: none; }
-.sl-sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 12px; border-radius: 10px; background: var(--bbg); color: var(--b); font-size: 13px; margin-bottom: 12px; }
-.sl-sizes span { font-weight: 700; }
-.sl-sizes small { flex-basis: 100%; opacity: .9; font-size: 12px; }
-.sl-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
-.sl-opts .btn { margin-inline-start: auto; }
-.sl-int { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-.sl-int .fi { width: auto; height: 36px; padding: 0 8px; }
-.sl-look { display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: start; padding: 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.sl-card { border: 1.2px solid #F2C200; border-radius: 20px; overflow: hidden; padding-top: 0; }
+.sl-bar { display: flex; align-items: center; gap: 6px; margin: 0 -16px 6px; padding: 12px 16px; background: linear-gradient(#FFE14D, #FFD814); border-bottom: 1px solid #F2C200; color: #0F1111; }
+.sl-bar h3 { margin: 0; font-size: 17px; font-weight: 800; color: #0F1111; }
+.sl-bar-i { font-size: 18px; line-height: 1; }
+.sl-bar + .sw-row { border-top: 0; }
+.sl-tgc { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 26px; margin: 0; border-radius: 13px; background: var(--line); cursor: pointer; transition: background .15s; }
+.sl-tgc::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: .15s; }
+.sl-tgc:checked { background: var(--g); }
+.sl-tgc:checked::after { inset-inline-start: 23px; }
+.sl-tgc:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
+.sl-tgc:disabled { opacity: .5; cursor: not-allowed; }
+.sl-look { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; padding-top: 14px; border-top: 1px solid var(--line); margin-bottom: 12px; }
 @media (max-width: 760px) { .sl-look { grid-template-columns: 1fr; } }
-.sl-look-f .lbl { display: block; margin-bottom: 6px; }
-.sl-look-f .fi { margin-bottom: 14px; max-width: 280px; }
-.sl-sh { display: grid; gap: 10px; }
-.sl-sh-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.sl-sh-h small { color: var(--mut); font-size: 12px; }
-.sl-sh-h .tg { margin-inline-start: auto; }
-.sl-sh-r { display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+.sl-sh { margin-top: 6px; }
+.sl-sh-r { display: flex; align-items: center; gap: 10px; min-height: 42px; flex-wrap: wrap; }
 .sl-sh-r input[type=range] { flex: 1; min-width: 120px; accent-color: #ff9900; }
-.sl-sh-r input[type=color] { width: 40px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+.sl-sh-r input[type=color] { width: 42px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
 .sl-sh-r input:disabled { opacity: .45; cursor: not-allowed; }
 .sl-sh-r output { min-width: 40px; font-weight: 700; }
 .sl-sw { display: flex; gap: 6px; }
 .sl-sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.sl-sizes { display: block; line-height: 1.8; margin-bottom: 10px; }
 .sl-demo-w { display: grid; gap: 6px; }
 .sl-demo-w small { color: var(--mut); font-size: 12px; }
 .sl-demo { position: relative; z-index: 1; aspect-ratio: 2 / 1; overflow: hidden; background: #dfe3e3; }
@@ -2341,3 +2341,4 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .dc-act { max-height: 420px; overflow: auto; }
 .dc-ips label { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 760px) { .dc-row { grid-template-columns: 40px minmax(0, 1fr); } .dc-row .cu-side { grid-column: 2; } }
+@media (max-width: 480px) { .sl-bar { margin-inline: -12px; padding-inline: 12px; } }
