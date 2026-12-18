@@ -18,6 +18,8 @@
   };
   const FB_EMOJI = { 3: '😊', 2: '😐', 1: '😞' };
   const PILL = { new: 'p-new', processing: 'p-pr', on_hold: 'p-hold', shipped: 'p-sh', completed: 'p-ok', cancelled: 'p-x', refunded: 'p-x' };
+  // لون خط الطلب على الجوال: ملغي/مسترجع أحمر، مدفوع أخضر، وإلا حسب الحالة (المكتمل غير المدفوع كاملاً = برتقالي مستحق)
+  const tone = o => PILL[o.status] === 'p-x' || o.status === 'void' ? 'x' : o.payment_status === 'paid' ? 'paid' : o.status === 'completed' ? 'due' : (o.status || '');
   const ORDER = ['new', 'processing', 'on_hold', 'shipped', 'completed', 'cancelled', 'refunded'];
   let STATUS = { new: 'تم الطلب', processing: 'جاري التجهيز', on_hold: 'معلّق', shipped: 'تم الشحن', completed: 'مكتمل', cancelled: 'ملغي', refunded: 'مسترجع' };
   const PAY = { pending: 'لم يُدفع بعد', paid: 'مدفوع', failed: 'فشل الدفع', refunded: 'مسترجع' };
@@ -51,7 +53,7 @@
       $('orTabs').innerHTML = [['', 'الكل', r.counts.all], ...ORDER.map(s => [s, STATUS[s], r.counts[s]])]
         .map(([k, t, n]) => `<button type="button" role="tab" data-st="${k}" class="${state.status === k ? 'on' : ''}" aria-selected="${state.status === k}">${t}<b>${n}</b></button>`).join('');
       $('orRows').innerHTML = r.orders.map(o => `
-        <button type="button" class="or-row${o.status === 'new' ? ' is-new' : ''}${o.kind === 'pos' ? ' is-pos' : ''}" data-id="${o.id}"${o.kind === 'pos' ? ' data-pos="1"' : ''}>
+        <button type="button" class="or-row or-t-${esc(tone(o))}${o.status === 'new' ? ' is-new' : ''}${o.kind === 'pos' ? ' is-pos' : ''}" data-id="${o.id}"${o.kind === 'pos' ? ' data-pos="1"' : ''}>
           <span class="or-img">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy">` : ''}</span>
           <span class="or-main-c"><b dir="ltr">#${esc(o.number)}</b><small>${esc(o.first)}${o.more ? ` + ${o.more}` : ''} · ${o.count} قطعة</small>${o.source === 'android' || o.source === 'ios' ? `<small class="or-src">📱 ${o.source === 'ios' ? 'آيفون' : 'أندرويد'}</small>` : o.kind === 'pos' ? `<small class="or-src">🧾 نقطة البيع${o.pos_kind_label ? ' · ' + esc(o.pos_kind_label) : ''}</small>` : o.channel_label ? `<small class="or-src">🧭 ${esc(o.channel_label)}</small>` : ''}</span>
           <span class="or-cust"><b>${esc(o.customer)}</b><small dir="ltr">${esc(o.phone)}</small></span>
