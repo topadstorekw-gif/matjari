@@ -2419,9 +2419,9 @@
           <form class="card" id="amWeek" novalidate>
             <h3>⭐ منتج الأسبوع في رئيسية التطبيق</h3>
             <div class="sw-row"><div><b id="lblAmWeek">تفعيل منتج الأسبوع</b><p>بطاقة كبيرة أعلى رئيسية التطبيق فيها المنتج وسعره وعدّاد حتى نهاية العرض، وتختفي تلقائياً بعد الوقت.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblAmWeek" id="amWeekOn"></button></div>
-            <div class="fld"><label for="amWeekQ">المنتج</label>
-              <div class="am-wk-pick" id="amWeekSel"><span class="hint">لم يُختر منتج</span></div>
-              <input class="fi" id="amWeekQ" type="search" placeholder="ابحث باسم المنتج أو SKU لتغييره" autocomplete="off">
+            <div class="fld"><label for="amWeekQ">المنتجات <span class="opt">(حتى 10 — أكثر من منتج يقلّبها العميل يمين ويسار)</span></label>
+              <div class="am-wk-list" id="amWeekSel"><div class="am-wk-pick"><span class="hint">لم يُختر منتج</span></div></div>
+              <input class="fi" id="amWeekQ" type="search" placeholder="ابحث باسم المنتج أو SKU لإضافته" autocomplete="off">
               <div class="am-wk-res" id="amWeekRes" hidden></div>
               <small class="ferr" data-err="product_id"></small>
             </div>
@@ -2430,7 +2430,7 @@
               <div class="fld"><label for="amWeekEnd">ينتهي</label><input class="fi ltr" id="amWeekEnd" name="ends_at" type="datetime-local"><small class="ferr"></small></div>
               <div class="fld span2"><label for="amWeekNote">سطر قصير <span class="opt">(اختياري)</span></label><input class="fi" id="amWeekNote" name="note" maxlength="120" placeholder="مثال: أقل سعر في الكويت هالأسبوع فقط 🔥"><small class="ferr"></small></div>
             </div>
-            <small class="hint">السعر في البطاقة هو سعر المنتج الحالي. للسعر الخاص: غيّر سعر المنتج وضع «السعر قبل الخصم» من صفحة المنتج، فيظهر الخصم في البطاقة. بدون تاريخ = 7 أيام. التواريخ بتوقيت الكويت. يحتاج نسخة التطبيق 0.11.52.</small>
+            <small class="hint">السعر في البطاقة هو سعر المنتج الحالي. للسعر الخاص: غيّر سعر المنتج وضع «السعر قبل الخصم» من صفحة المنتج، فيظهر الخصم في البطاقة. بدون تاريخ = 7 أيام. التواريخ بتوقيت الكويت. يحتاج نسخة التطبيق 0.11.52، وأكثر من منتج يحتاج 0.11.54 (النسخ الأقدم تعرض أول منتج فقط).</small>
             <div class="ap-actions"><button type="submit" class="btn">حفظ</button><span class="save-msg" id="amWeekMsg" role="status"></span></div>
           </form>
           <div class="card" id="amErrors">

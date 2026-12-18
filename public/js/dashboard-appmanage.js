@@ -101,13 +101,35 @@
   }
 
   // «منتج الأسبوع» في رئيسية التطبيق
-  let weekPid = null, wqT = 0;
-  function drawWeekSel(p) {
-    weekPid = p ? p.id : null;
-    $('amWeekSel').innerHTML = p ? `${p.image ? `<img src="${esc(/^https?:/.test(p.image) ? p.image : '/' + String(p.image).replace(/^\//, ''))}" alt="">` : ''}<b>${esc(p.name)}</b><span>${kwd(p.price)}${p.old ? ` <s>${kwd(p.old)}</s>` : ''}</span>` : '<span class="hint">لم يُختر منتج</span>';
+  // أكثر من منتج بالترتيب (حتى 10): ↑↓ للترتيب و ✕ للحذف
+  let weekList = [], wqT = 0;
+  const WEEK_MAX = 10;
+  const wkImg = p => p.image ? `<img src="${esc(/^https?:/.test(p.image) ? p.image : '/' + String(p.image).replace(/^\//, ''))}" alt="">` : '<i></i>';
+  function drawWeekSel(list) {
+    weekList = list || [];
+    $('amWeekSel').innerHTML = weekList.length ? weekList.map((p, i) => `<div class="am-wk-pick${p.hidden ? ' off' : ''}">
+        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.name)}${p.hidden ? ' <small class="ferr">مخفي في المتجر</small>' : ''}</b>
+        <span>${p.price != null ? kwd(p.price) : ''}${p.old ? ` <s>${kwd(p.old)}</s>` : ''}</span>
+        <span class="am-wk-act">
+          <button type="button" class="btn o sm" data-wk-up="${i}" ${i ? '' : 'disabled'} aria-label="لفوق">↑</button>
+          <button type="button" class="btn o sm" data-wk-down="${i}" ${i < weekList.length - 1 ? '' : 'disabled'} aria-label="لتحت">↓</button>
+          <button type="button" class="btn o sm" data-wk-del="${i}" aria-label="حذف">✕</button>
+        </span></div>`).join('') : '<div class="am-wk-pick"><span class="hint">لم يُختر منتج</span></div>';
+    $('amWeekQ').disabled = weekList.length >= WEEK_MAX;
+    $('amWeekQ').placeholder = weekList.length >= WEEK_MAX ? `وصلت الحد (${WEEK_MAX} منتجات)` : 'ابحث باسم المنتج أو SKU لإضافته';
   }
+  $('amWeekSel').addEventListener('click', e => {
+    const b = e.target.closest('[data-wk-up],[data-wk-down],[data-wk-del]'); if (!b) return;
+    const l = weekList.slice();
+    if (b.dataset.wkDel != null) l.splice(+b.dataset.wkDel, 1);
+    else {
+      const i = +(b.dataset.wkUp ?? b.dataset.wkDown), j = b.dataset.wkUp != null ? i - 1 : i + 1;
+      [l[i], l[j]] = [l[j], l[i]];
+    }
+    drawWeekSel(l);
+  });
   function drawWeek(w) {
-    tg($('amWeekOn'), w.enabled); drawWeekSel(w.product);
+    tg($('amWeekOn'), w.enabled); drawWeekSel(w.products || (w.product ? [w.product] : []));
     $('amWeekTitle').value = w.title || ''; $('amWeekNote').value = w.note || ''; $('amWeekEnd').value = toLocal(w.ends_at);
     say('amWeekMsg', w.enabled ? (w.live ? '● ظاهر الآن في التطبيق' : '⚠️ لا يظهر الآن (انتهى الوقت أو المنتج مخفي)') : '', w.enabled ? (w.live ? 'ok' : 'err') : '');
   }
@@ -125,13 +147,15 @@
   });
   $('amWeekRes').addEventListener('click', e => {
     const b = e.target.closest('[data-wp]'); if (!b) return;
-    drawWeekSel(JSON.parse(b.dataset.wp)); $('amWeekRes').hidden = true; $('amWeekQ').value = '';
+    const p = JSON.parse(b.dataset.wp);
+    if (!weekList.some(x => x.id === p.id) && weekList.length < WEEK_MAX) drawWeekSel([...weekList, p]);
+    $('amWeekRes').hidden = true; $('amWeekQ').value = '';
   });
   $('amWeekOn').addEventListener('click', () => tg($('amWeekOn'), !isOn($('amWeekOn'))));
   $('amWeek').addEventListener('submit', async e => {
     e.preventDefault();
     try {
-      const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_id: weekPid, title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null });
+      const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_ids: weekList.map(p => p.id), title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null });
       errors($('amWeek'), {}); drawWeek(r.week); say('amWeekMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amWeek'), err); say('amWeekMsg', err.message, 'err'); }
   });

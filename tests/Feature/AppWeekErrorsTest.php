@@ -91,6 +91,37 @@ class AppWeekErrorsTest extends TestCase
         $this->getJson('/api/home')->assertJsonPath('product_week', null);
     }
 
+    public function test_product_of_the_week_with_several_products_in_order(): void
+    {
+        $a = $this->owner();
+        $p1 = $this->product('w1', 10, 14);
+        $p2 = $this->product('w2', 20, null);
+        $p3 = $this->product('w3', 30, null);
+        $hidden = $this->product('wh', 3, null, false);
+        $this->actingAs($a, 'admin');
+
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => []])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => [$p1, $hidden]])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => range(1, 11)])->assertStatus(422);
+        $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => [$p3, $p1, $p2]])->assertOk()
+            ->assertJsonPath('week.product_ids', [$p3, $p1, $p2])->assertJsonPath('week.live', true);
+
+        $w = $this->getJson('/api/home')->assertOk()->json('product_week');
+        $this->assertSame([$p3, $p1, $p2], array_column($w['products'], 'id'));   // نفس الترتيب
+        $this->assertSame($p3, $w['product']['id']);                               // النسخ القديمة: أول منتج
+        $this->assertEquals(14, $w['products'][1]['old']);
+
+        DB::table('products')->where('id', $p3)->update(['is_visible' => false]);   // المخفي يختفي من البطاقة فقط
+        $w = $this->getJson('/api/home')->json('product_week');
+        $this->assertSame([$p1, $p2], array_column($w['products'], 'id'));
+        $this->assertSame($p1, $w['product']['id']);
+        $this->assertTrue($this->getJson('/api/admin/app-manage')->json('week.products.0.hidden'));
+
+        // الإعداد القديم (product_id فقط) يبقى يعمل
+        app(\App\Services\Settings::class)->set('app_week', ['enabled' => true, 'product_id' => $p2, 'product_ids' => [], 'title' => '', 'note' => '', 'ends_at' => now()->addDay()->toIso8601String()]);
+        $this->assertSame([$p2], array_column($this->getJson('/api/home')->json('product_week.products'), 'id'));
+    }
+
     public function test_app_errors_are_grouped_and_listed_for_the_owner(): void
     {
         $e = ['platform' => 'android', 'version' => '0.11.52', 'model' => 'SM-S918B', 'os' => '14',

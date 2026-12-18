@@ -8,13 +8,33 @@ use Illuminate\Support\Facades\DB;
 /**
  * «منتج الأسبوع» في رئيسية تطبيق الجوال: منتج يختاره المالك من اللوحة ← بطاقة كبيرة بعدّاد حتى نهاية العرض.
  * Settings app_week {enabled, product_id, title, note, ends_at (UTC)}. السعر = سعر المنتج الحالي (والسعر قبل الخصم إن وُجد).
- * /api/home ← product_week (null إذا موقف، أو انتهى الوقت، أو المنتج مخفي/محذوف).
+ * /api/home ← product_week (null إذا موقف، أو انتهى الوقت، أو كل المنتجات مخفية/محذوفة).
+ * أكثر من منتج: product_ids بالترتيب ← products[] (الظاهرة فقط)، و product = أولها للنسخ القديمة من التطبيق (حتى 0.11.53).
  */
 class ProductWeek
 {
     public static function cfg(): array
     {
         return app(Settings::class)->get('app_week');
+    }
+
+    public const MAX = 10;
+
+    /** المنتجات المختارة بالترتيب (product_ids، أو product_id القديم) */
+    public static function ids(array $c): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($c['product_ids'] ?? [])))));
+        if (! $ids && ! empty($c['product_id'])) {
+            $ids = [(int) $c['product_id']];
+        }
+
+        return array_slice($ids, 0, self::MAX);
+    }
+
+    /** المنتجات الظاهرة فقط بنفس الترتيب */
+    public static function products(array $ids): array
+    {
+        return array_values(array_filter(array_map(fn ($id) => self::product($id), $ids)));
     }
 
     public static function product(int $id): ?array
@@ -38,20 +58,22 @@ class ProductWeek
     public static function publicData(): ?array
     {
         $c = self::cfg();
-        if (empty($c['enabled']) || empty($c['product_id'])) {
+        $ids = self::ids($c);
+        if (empty($c['enabled']) || ! $ids) {
             return null;
         }
         $ends = ! empty($c['ends_at']) ? CarbonImmutable::parse($c['ends_at']) : null;
         if ($ends && $ends->isPast()) {
             return null;
         }
-        $p = self::product((int) $c['product_id']);
+        $list = self::products($ids);
 
-        return $p ? [
+        return $list ? [
             'title' => (string) ($c['title'] ?: 'منتج الأسبوع'),
             'note' => (string) ($c['note'] ?? ''),
             'ends_at' => $ends?->toIso8601String(),
-            'product' => $p,
+            'product' => $list[0],
+            'products' => $list,
         ] : null;
     }
 
@@ -60,8 +82,19 @@ class ProductWeek
     {
         $c = self::cfg();
 
-        return $c + [
-            'product' => ! empty($c['product_id']) ? self::product((int) $c['product_id']) : null,
+        // كل المختارة بالترتيب؛ المخفي في المتجر يظهر بعلامة hidden (لا يظهر في التطبيق)
+        $list = [];
+        foreach (self::ids($c) as $id) {
+            if ($p = self::product($id)) {
+                $list[] = $p;
+            } elseif ($row = DB::table('products')->where('id', $id)->first(['id', 'name_ar'])) {
+                $list[] = ['id' => $row->id, 'name' => $row->name_ar, 'price' => null, 'old' => null, 'image' => null, 'hidden' => true];
+            }
+        }
+
+        return ['product_ids' => array_column($list, 'id')] + $c + [
+            'product' => $list[0] ?? null,
+            'products' => $list,
             'live' => self::publicData() !== null,
         ];
     }
