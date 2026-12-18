@@ -444,15 +444,11 @@ class CustomerAuthController extends Controller
             return redirect('/account?verify=expired&email='.rawurlencode($c->email));
         }
         if ($c->isVerified()) {
-            // الرابط يدخّل أول مرة فقط؛ بعدها يفتح صفحة الحساب بدون دخول (لا يصير رابط دخول دائم)
             return redirect('/account?verified=1');
         }
         $c->forceFill(['email_verified_at' => now()])->save();
         $this->sendWelcome($c);
-        if ($c->status === 'active') {
-            $this->loginNow($request, $c, false);
-            \App\Services\CustomerInfo::logEvent($request, $c->id, 'login', 'email');
-        }
+        // لا دخول تلقائي (طلب المالك): رسالة «تم تفعيل حسابك بنجاح» والعميل يسجّل دخوله بنفسه
         Activity::log('email_verified', null, null, null, [], $c->id);
 
         return redirect('/account?verified=1');

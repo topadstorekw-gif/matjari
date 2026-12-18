@@ -29,6 +29,11 @@
       const m = box.querySelector('.auth-form[data-form="login"] .form-msg');
       m.textContent = 'رابط التفعيل غير صالح. سجّل دخولك لنرسل لك رابطاً جديداً.'; m.className = 'form-msg show bad';
       cleanUrl();
+    } else if (q.get('verified') === '1' && box) {
+      // رابط تفعيل البريد لا يسجّل الدخول تلقائياً: رسالة النجاح فوق تسجيل الدخول
+      const lf = box.querySelector('.auth-form[data-form="login"]');
+      if (lf) { const m = document.createElement('p'); m.className = 'form-msg show ok'; m.textContent = '✓ تم تفعيل حسابك بنجاح.'; lf.prepend(m); }
+      cleanUrl();
     } else if (q.get('reset') === '1' && box) {
       CustomerAuth.resetPanel(box);
       cleanUrl();

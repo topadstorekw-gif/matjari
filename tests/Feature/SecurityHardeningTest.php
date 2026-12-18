@@ -114,14 +114,15 @@ class SecurityHardeningTest extends TestCase
         $this->assertFalse(Backup::validKey('$1 hack'));
     }
 
-    public function test_verify_link_logs_in_only_first_time(): void
+    public function test_verify_link_verifies_without_logging_in(): void
     {
         $id = $this->customer();
         $url = URL::temporarySignedRoute('customer.verify', now()->addHours(48), ['id' => $id, 'h' => sha1('c@x.com')]);
         DB::table('customers')->where('id', $id)->update(['email_verified_at' => null]);
+        // تفعيل فقط بدون دخول تلقائي (طلب المالك): رسالة النجاح والعميل يسجّل دخوله بنفسه
         $this->get($url)->assertRedirect('/account?verified=1');
-        $this->getJson('/api/account/me')->assertJsonPath('customer.id', $id);
-        $this->postJson('/api/account/logout');
+        $this->assertNotNull(DB::table('customers')->where('id', $id)->value('email_verified_at'));
+        $this->getJson('/api/account/me')->assertJsonPath('customer', null);
         $this->get($url)->assertRedirect('/account?verified=1');
         $this->getJson('/api/account/me')->assertJsonPath('customer', null);
     }
