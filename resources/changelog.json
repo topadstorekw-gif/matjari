@@ -13,7 +13,7 @@
           "المالك بدون رمز كاشير، أو برمز «مدير»، يحذف عادي."
         ],
         "migration": false,
-        "commit": ""
+        "commit": "5a41ff6"
       },
       {
         "id": "store-2026-12-18-stock-seen",
