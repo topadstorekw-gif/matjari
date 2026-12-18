@@ -75,3 +75,8 @@ main.product-page .pd-main { background: #d5d9de; }
 .wf-b a { color: #e6e8eb; }
 .wf-b b { color: #4ade80; }
 .wf-b { box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+
+/* «منتج الأسبوع»: البطاقة داكنة، والشريط أصفر ومربع الصورة أبيض مثل التطبيق */
+.pw { --pw-card: #181c21; --pw-text: #e6e8eb; --pw-mut: #9aa3ad; --pw-line: transparent; --pw-ar: #2a323d; --pw-arl: #3a434f; --pw-dot: #3a4450; }
+.pw .pw-ar { color: #e6e8eb; }
+.pw-card { box-shadow: none; }

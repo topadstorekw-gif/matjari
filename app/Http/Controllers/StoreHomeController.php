@@ -57,8 +57,12 @@ class StoreHomeController extends Controller
             '<script type="application/ld+json">'.Seo::json($site).'</script>',
         ]));
         $tpl = Seo::template('index');
+        // «منتج الأسبوع» تحت السلايدر (نفس اختيار لوحة التحكم ← التطبيق)
+        $week = \App\Services\ProductWeek::html();
+        if ($slides || $week) {
+            $tpl = str_replace('<main class="home">', '<main class="home">'."\n  ".($slides ? $slider->html($slides) : '').$week, $tpl);
+        }
         if ($slides) {
-            $tpl = str_replace('<main class="home">', '<main class="home">'."\n  ".$slider->html($slides), $tpl);
             // بعد وسم viewport حتى يختار الجوال صورته هو (قبله يُحسب عرض الصفحة 980px فيحمّل صورة التابلت)
             $tpl = preg_replace('#(<meta name="viewport"[^>]*>)#', '$1'."\n".str_replace(['\\', '$'], ['\\\\', '\\$'], $slider->preloads($slides)), $tpl, 1);
         }

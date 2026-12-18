@@ -98,4 +98,45 @@ class ProductWeek
             'live' => self::publicData() !== null,
         ];
     }
+
+    /** رئيسية المتجر: نفس بطاقة التطبيق تحت السلايدر (من نفس الإعداد؛ '' إذا موقف/انتهى) */
+    public static function html(?array $d = null): string
+    {
+        $d ??= self::publicData();
+        if (! $d) {
+            return '';
+        }
+        $list = $d['products'];
+        $n = count($list);
+        $fmt = fn ($v) => number_format((float) $v, 3, '.', '').' د.ك';
+        $items = '';
+        foreach ($list as $i => $p) {
+            $href = '/p/'.rawurlencode((string) $p['slug']);
+            $img = $p['image'] ? (preg_match('#^https?://#', $p['image']) ? $p['image'] : '/'.ltrim($p['image'], '/')) : '';
+            $off = $p['old'] ? (int) round((1 - $p['price'] / $p['old']) * 100) : 0;
+            $items .= '<div class="pw-item" role="group" aria-roledescription="منتج" aria-label="'.($i + 1).' من '.$n.'">'
+                .'<a class="pw-img" href="'.e($href).'" tabindex="-1" aria-hidden="true">'
+                .($img ? '<img src="'.e($img).'" alt="" loading="'.($i ? 'lazy' : 'eager').'" decoding="async" draggable="false">' : '')
+                .($off > 0 ? '<span class="pw-off">خصم '.$off.'%</span>' : '').'</a>'
+                .'<div class="pw-tx"><a class="pw-name" href="'.e($href).'">'.e($p['name']).'</a>'
+                .($d['note'] !== '' ? '<p class="pw-note">'.e($d['note']).'</p>' : '')
+                .'<div class="pw-pr"><b'.($p['old'] ? ' class="pw-sale"' : '').'>'.$fmt($p['price']).'</b>'.($p['old'] ? '<s>'.$fmt($p['old']).'</s>' : '').'</div>'
+                .'<a class="pw-btn" href="'.e($href).'">تسوّق الآن<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a></div></div>';
+        }
+        $multi = $n > 1;
+        $nav = $multi
+            ? '<button type="button" class="pw-ar pw-prev" aria-label="المنتج السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'
+              .'<button type="button" class="pw-ar pw-next" aria-label="المنتج التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>'
+            : '';
+        $dots = $multi
+            ? '<div class="pw-dots" role="group" aria-label="اختيار المنتج">'.implode('', array_map(fn ($i) => '<button type="button" aria-label="المنتج '.($i + 1).'"'.($i === 0 ? ' aria-current="true"' : '').'></button>', range(0, $n - 1))).'</div>'
+            : '';
+        $timer = $d['ends_at']
+            ? '<span class="pw-cd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span class="pw-days"></span><span class="pw-t" dir="ltr"></span></span>'
+            : '';
+
+        return '<section class="pw'.($multi ? ' pw-multi' : '').'" id="productWeek" aria-labelledby="pwTitle"'.($d['ends_at'] ? ' data-ends="'.e($d['ends_at']).'"' : '').'>'
+            .'<div class="pw-card"><div class="pw-bar"><span class="pw-star" aria-hidden="true">⭐</span><h2 id="pwTitle">'.e($d['title']).'</h2>'.$timer.'</div>'
+            .'<div class="pw-body"><div class="pw-track">'.$items.'</div>'.$nav.'</div></div>'.$dots.'</section>';
+    }
 }

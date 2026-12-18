@@ -115,7 +115,7 @@ class Seo
             return null;
         }
 
-        return '<style id="noOldPrice">.pc-old,.pd-old,.ci-price s,.dl-prices s,.sr-side s{display:none!important}</style>';
+        return '<style id="noOldPrice">.pc-old,.pd-old,.ci-price s,.dl-prices s,.sr-side s,.pw-pr s{display:none!important}</style>';
     }
 
     /** لون خلفية الفوتر للشكل 7 (orange «قائمة بأسهم») من footer.color: النص والخطوط تتغير تلقائياً حسب اللون، والفاتح يصير داكناً في الوضع الليلي */
