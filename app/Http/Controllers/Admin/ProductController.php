@@ -169,6 +169,7 @@ class ProductController extends Controller
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
             'stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'stock_seen' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'sku' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
         ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []), [
             'price.required' => 'اكتب سعر البيع.', 'price.numeric' => 'سعر البيع يجب أن يكون رقماً.',
@@ -188,9 +189,8 @@ class ProductController extends Controller
             DB::table('product_variants')->where('id', $vid)->update([
                 'price' => $sale ? $d['sale_price'] : $d['price'],
                 'compare_at_price' => $sale ? $d['price'] : null,
-                'stock_qty' => (int) $d['stock_qty'],
                 'updated_at' => now(),
-            ] + $skuUp + array_intersect_key($d, ['cost' => 1]));
+            ] + self::stockWrite($before, $d) + $skuUp + array_intersect_key($d, ['cost' => 1]));
             \App\Services\Systempos\Inventory::compareVariant($before, (int) $vid, 'dashboard', 'dashboard');
         });
         DB::table('products')->where('id', $id)->update(['updated_at' => now()]);
@@ -338,6 +338,7 @@ class ProductController extends Controller
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
             'sku' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
             'stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'stock_seen' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'low_stock_threshold' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'category_ids' => ['nullable', 'array', 'max:30'],
@@ -436,6 +437,30 @@ class ProductController extends Controller
         ] : []);
     }
 
+    /**
+     * الكمية عند حفظ المنتج: stock_seen = الكمية التي ظهرت للمدير عند فتح النموذج.
+     * لم يغيّرها ← لا نلمس المخزون (قد يكون تغيّر ببيع بعد فتح النموذج)،
+     * غيّرها والمخزون تغيّر بعد فتح النموذج ← 409 code=stock_changed (لا يُحفظ شيء).
+     * بدون stock_seen (تطبيق الإدارة القديم) ← تُحفظ الكمية المرسلة كما كانت.
+     */
+    private static function stockWrite(?object $before, array $d): array
+    {
+        if (! $before || ! array_key_exists('stock_seen', $d) || $d['stock_seen'] === null) {
+            return ['stock_qty' => (int) $d['stock_qty']];
+        }
+        $seen = (int) $d['stock_seen'];
+        $now = (int) $before->stock_qty;
+        if ((int) $d['stock_qty'] === $seen) {
+            return [];
+        }
+        if ($now !== $seen) {
+            $m = "الكمية تغيّرت إلى {$now} (بيع أو طلب بعد فتح النافذة). راجع الكمية ثم احفظ.";
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json(['error' => ['message' => $m, 'code' => 'stock_changed', 'fields' => ['stock_qty' => [$m]]]], 409));
+        }
+
+        return ['stock_qty' => (int) $d['stock_qty']];
+    }
+
     private function saveRelations(int $id, array $d, bool $new): void
     {
         // السعر والمخزون: السعر الأصلي + سعر الخصم ← price = السعر الذي يدفعه العميل، compare_at_price = السعر قبل الخصم
@@ -443,18 +468,17 @@ class ProductController extends Controller
         $variant = [
             'price' => $sale ? $d['sale_price'] : $d['price'],
             'compare_at_price' => $sale ? $d['price'] : null,
-            'stock_qty' => (int) $d['stock_qty'],
             'low_stock_threshold' => (int) ($d['low_stock_threshold'] ?? 5),
             'weight_grams' => isset($d['weight_kg']) && $d['weight_kg'] !== '' ? (int) round($d['weight_kg'] * 1000) : null,
             'updated_at' => now(),
         ] + array_intersect_key($d, ['barcode' => 1, 'cost' => 1]);
         $variantId = $new ? null : DB::table('product_variants')->where('product_id', $id)->min('id');
         if ($variantId) {
-            $before = DB::table('product_variants')->find($variantId);
-            DB::table('product_variants')->where('id', $variantId)->update($variant + (! empty($d['sku']) ? ['sku' => $d['sku']] : []));
+            $before = DB::table('product_variants')->where('id', $variantId)->lockForUpdate()->first();
+            DB::table('product_variants')->where('id', $variantId)->update($variant + self::stockWrite($before, $d) + (! empty($d['sku']) ? ['sku' => $d['sku']] : []));
             \App\Services\Systempos\Inventory::compareVariant($before, (int) $variantId, 'dashboard', 'dashboard');
         } else {
-            $vid = DB::table('product_variants')->insertGetId($variant + [
+            $vid = DB::table('product_variants')->insertGetId($variant + ['stock_qty' => (int) $d['stock_qty']] + [
                 'product_id' => $id, 'sku' => $d['sku'] ?? ('P'.$id.'-'.Str::upper(Str::random(5))), 'created_at' => now(),
             ]);
             \App\Services\Systempos\Inventory::compareVariant(null, (int) $vid, 'dashboard', 'dashboard');

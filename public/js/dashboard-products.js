@@ -257,7 +257,8 @@
     f.onsubmit = async e => {
       e.preventDefault();
       const m = v('qeMsg'), btn = f.querySelector('[type=submit]');
-      const body = { price: n('qePrice'), sale_price: n('qeSale'), stock_qty: n('qeQty'), sku: v('qeSku').value.trim() };
+      // stock_seen = الكمية الظاهرة عند فتح النافذة: بدون تغيير لا يلمس الخادم المخزون، ومع تغيير يرفض إن تغيّر المخزون ببيع بعد الفتح
+      const body = { price: n('qePrice'), sale_price: n('qeSale'), stock_qty: n('qeQty'), stock_seen: p.stock, sku: v('qeSku').value.trim() };
       if (body.sku && !/^[A-Za-z0-9._-]+$/.test(body.sku)) { m.textContent = 'رمز SKU يقبل أحرفاً إنجليزية وأرقاماً و . _ - فقط.'; m.className = 'save-msg err'; return v('qeSku').focus(); }
       if (seesCost) body.cost = n('qeCost');
       if (body.price == null) { m.textContent = 'اكتب سعر البيع.'; m.className = 'save-msg err'; return v('qePrice').focus(); }
@@ -269,7 +270,12 @@
         const x = r.product, onSale = x.sale_price != null && x.sale_price !== '';
         Object.assign(p, { price: onSale ? Number(x.sale_price) : Number(x.price), compare_at_price: onSale ? Number(x.price) : null, stock: x.stock_qty, cost: x.cost, sku: x.sku ?? p.sku });
         renderList(); qDlg.close(); msg('✓ تم حفظ «' + p.name + '»', 'ok');
-      } catch (err) { m.textContent = err.message; m.className = 'save-msg err'; }
+      } catch (err) {
+        m.textContent = err.message; m.className = 'save-msg err';
+        if (err.code === 'stock_changed') {
+          try { const q = (await Api.get(`admin/products/${p.id}`)).product.stock_qty; p.stock = q; v('qeQty').value = q; renderList(); calc(); v('qeQty').focus(); } catch (e) { /* */ }
+        }
+      }
       finally { btn.disabled = false; }
     };
     calc();
@@ -742,6 +748,7 @@
       price: num($('pePrice').value),
       sale_price: num($('peSale').value),
       stock_qty: num($('peStock').value),
+      ...(editingId && state ? { stock_seen: state.stock_qty } : {}),   // الكمية عند فتح المحرر (انظر stockWrite في ProductController)
       low_stock_threshold: num($('peLow').value),
       sku: $('peSku').value.trim(),
       weight_kg: num($('peWeight').value),
@@ -798,6 +805,9 @@
       fill(r.product);
       $('peMsg').textContent = '✓ ' + r.message; $('peMsg').className = 'save-msg ok';
     } catch (err) {
+      if (err.code === 'stock_changed' && editingId) {
+        try { const q = (await Api.get(`admin/products/${editingId}`)).product.stock_qty; if (state) state.stock_qty = q; $('peStock').value = q; } catch (e) { /* */ }
+      }
       const els = Object.entries(err.fields || {}).map(([k, m]) => fieldError(k, m[0])).filter(Boolean);
       els[0]?.focus?.();
       els[0]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
