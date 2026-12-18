@@ -17,6 +17,7 @@ class Inventory
         'purchase' => 'فاتورة شراء',
         'purchase_cancel' => 'إلغاء فاتورة شراء',
         'online_order' => 'طلب أونلاين',
+        'preorder' => 'حجز مسبق (طلب أونلاين)',
         'order_change' => 'تعديل/إلغاء طلب',
         'count' => 'جرد',
         'opening' => 'جرد افتتاحي',
@@ -62,6 +63,9 @@ class Inventory
     /** يسجّل حركة تمت فعلاً على المخزون (الكمية بعد الحركة تُقرأ من القاعدة) */
     public static function log(int $variantId, int $change, string $type, ?string $refType = null, ?int $refId = null, ?string $note = null, ?float $unitCost = null, ?int $adminId = null): void
     {
+        if ($change > 0 && $type !== 'preorder') {
+            \App\Services\Preorders::later($variantId);   // كمية دخلت ← تُخصم للطلبات المحجوزة مسبقاً
+        }
         if ($change === 0 || ! self::ready()) {
             return;
         }

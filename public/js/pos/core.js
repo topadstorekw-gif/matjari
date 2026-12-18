@@ -849,12 +849,12 @@
   }
 
   // ===== حركة المخزون: جدول (النوع، المنتج، التغيير، الكمية الجديدة، التاريخ، المرجع، العميل/المورد) =====
-  const MV_GROUPS = [['', 'الكل'], ['purchase,purchase_cancel', 'مشتريات'], ['pos_sale,pos_void,pos_return,damaged,online_order,order_change,reserve,unreserve', 'مبيعات'],
+  const MV_GROUPS = [['', 'الكل'], ['purchase,purchase_cancel', 'مشتريات'], ['pos_sale,pos_void,pos_return,damaged,online_order,preorder,order_change,reserve,unreserve', 'مبيعات'],
     ['manual,dashboard,app,new,opening,count', 'معدّل'], ['deleted', 'محذوف']];
-  const MV_SHORT = { purchase: 'شراء', purchase_cancel: 'إلغاء شراء', pos_sale: 'بيع', online_order: 'بيع أونلاين', pos_void: 'إلغاء بيع', pos_return: 'مرتجع', damaged: 'تالف',
+  const MV_SHORT = { purchase: 'شراء', purchase_cancel: 'إلغاء شراء', pos_sale: 'بيع', online_order: 'بيع أونلاين', preorder: 'حجز مسبق', pos_void: 'إلغاء بيع', pos_return: 'مرتجع', damaged: 'تالف',
     order_change: 'تعديل طلب', manual: 'تعديل يدوي', dashboard: 'تعديل يدوي', app: 'تعديل يدوي', new: 'منتج جديد', opening: 'تعديل يدوي', count: 'جرد', deleted: 'حذف منتج', reserve: 'حجز', unreserve: 'إلغاء حجز' };
   // لون كل نوع: مشتريات (أزرق) · مبيعات (برتقالي) · معدّل (رمادي) · محذوف (أحمر)
-  const MV_KIND = t => /^purchase/.test(t) ? 'buy' : t === 'deleted' ? 'del' : /^(pos_|online_order|order_change|damaged|reserve|unreserve)/.test(t) ? 'sell' : 'edit';
+  const MV_KIND = t => /^purchase/.test(t) ? 'buy' : t === 'deleted' ? 'del' : /^(pos_|online_order|preorder|order_change|damaged|reserve|unreserve)/.test(t) ? 'sell' : 'edit';
   const mvRef = m => !m.ref ? '' : m.ref_type === 'sale' ? `<a href="#pos/sale/${m.ref_id}" dir="ltr">${esc(m.ref)}</a>` : m.ref_type === 'purchase' ? `<a href="#pos/purchase/${m.ref_id}" dir="ltr">${esc(m.ref)}</a>`
     : m.ref_type === 'order' ? `<a href="/dashboard#orders/${m.ref_id}" target="_blank" dir="ltr">${esc(m.ref)}</a>` : `<span dir="ltr">${esc(m.ref)}</span>`;
   const mvDt = s => { const d = new Date(/T|Z/.test(s) ? s : String(s).replace(' ', 'T') + 'Z'); if (isNaN(d)) return esc(s);

@@ -611,6 +611,9 @@ class Sales
                 $net = (int) $m->net;
                 if ($m->variant_id && $net !== 0) {
                     DB::table('product_variants')->where('id', $m->variant_id)->increment('stock_qty', -$net);
+                    if ($net < 0) {
+                        \App\Services\Preorders::later((int) $m->variant_id);   // كمية رجعت ← الطلبات المحجوزة مسبقاً
+                    }
                 }
             }
             $mv->delete();

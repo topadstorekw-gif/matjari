@@ -170,6 +170,38 @@ class OrderRequestsTest extends TestCase
         $this->assertSame(0, (int) DB::table('product_variants')->where('product_id', $p)->value('stock_qty'));
     }
 
+    public function test_preorder_takes_stock_when_goods_arrive(): void
+    {
+        \App\Services\Systempos\Inventory::resetReady();
+        $p = $this->product(10, 0, ['preorder' => true]);
+        $vid = (int) DB::table('product_variants')->where('product_id', $p)->value('id');
+        $this->postJson('/api/orders', $this->body($p, 2, 10, 22))->assertCreated();
+        $a = $this->placed();
+        $this->postJson('/api/orders', $this->body($p, 1, 10, 12, ['phone' => '+96551234568']))->assertCreated();
+        $b = $this->placed();
+        $this->postJson('/api/orders', $this->body($p, 1, 10, 12, ['phone' => '+96551234569']))->assertCreated();
+        $done = $this->placed();
+        DB::table('orders')->where('id', $done->id)->update(['status' => 'completed']);   // المكتمل لا يُلمس
+        $pre = fn ($o) => (bool) DB::table('order_items')->where('order_id', $o->id)->value('preorder');
+        $stock = fn () => (int) DB::table('product_variants')->where('id', $vid)->value('stock_qty');
+        $this->actingAs($this->admin(), 'admin');
+        // وصلت قطعة واحدة: الطلب الأقدم يحتاج 2 فينتظر، والأحدث لا يتخطاه
+        $this->patchJson("/api/admin/products/{$p}/quick", ['price' => 10, 'stock_qty' => 1, 'stock_seen' => 0])->assertOk()->assertJsonPath('product.stock_qty', 1);
+        $this->assertTrue($pre($a));
+        $this->assertTrue($pre($b));
+        // وصلت 4 أخرى (5): الأقدم يأخذ 2 ثم التالي 1، ويبقى 2 للبيع
+        $this->patchJson("/api/admin/products/{$p}/quick", ['price' => 10, 'stock_qty' => 5, 'stock_seen' => 1])->assertOk()->assertJsonPath('product.stock_qty', 2);
+        $this->assertSame(2, $stock());
+        $this->assertFalse($pre($a));
+        $this->assertFalse($pre($b));
+        $this->assertTrue($pre($done));
+        $this->assertSame(2, DB::table('pos_stock_movements')->where('variant_id', $vid)->where('type', 'preorder')->count());
+        $this->assertSame(-2, (int) DB::table('pos_stock_movements')->where('type', 'preorder')->where('ref_id', $a->id)->value('qty_change'));
+        // إلغاء طلب اكتمل حجزه يرجّع قطعته للمخزون
+        $this->postJson('/api/orders/cancel', ['n' => $b->order_number, 'k' => OrderController::key($b), 'reason' => 'changed_mind'])->assertOk();
+        $this->assertSame(3, $stock());
+    }
+
     public function test_product_questions_flow(): void
     {
         $p = $this->product(10);
