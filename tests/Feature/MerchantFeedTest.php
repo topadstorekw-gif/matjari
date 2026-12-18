@@ -48,6 +48,13 @@ class MerchantFeedTest extends TestCase
         $this->assertCount(2, $by($this->getJson('/api/categories/headphones'))['wh-1000']['images']);
         $this->assertCount(2, $by($this->getJson('/api/brands/sony'))['wh-1000']['images']);
         $this->assertCount(2, $by($this->getJson('/api/deals'))['wh-1000']['images']);
+        // الرئيسية وصفوف صفحة المنتج و«الأكثر مبيعاً» في السلة الفارغة (ProductBlocks::cards)
+        $home = collect(\App\Http\Controllers\Admin\HomeSectionController::products((object) ['type' => 'products', 'source' => 'latest', 'item_limit' => 12]))->keyBy('slug');
+        $this->assertSame(['uploads/wh-1000-1.webp', 'uploads/wh-1000-2.webp'], $home['wh-1000']['images']);
+        $this->assertSame([], $home['no-img']['images']);
+        $cards = collect(\App\Services\ProductBlocks::cards([$this->pid]))->keyBy('slug');
+        $this->assertSame(['uploads/wh-1000-1.webp', 'uploads/wh-1000-2.webp'], $cards['wh-1000']['images']);
+        $this->assertCount(2, $by($this->getJson('/api/recommend?limit=12'))['wh-1000']['images']);
     }
 
     private function admin(string $role = 'owner'): Admin
