@@ -104,4 +104,41 @@ class CustomerInfoTest extends TestCase
         $this->getJson('/api/admin/deleted-customers/'.$d->id)->assertOk()
             ->assertJsonPath('account.signup.source', 'android')->assertJsonPath('account.signup.source_label', 'تطبيق أندرويد');
     }
+
+    public function test_login_log_records_each_login_and_platform_change(): void
+    {
+        // سجّل من تطبيق أندرويد ثم دخل من المتصفح
+        $c = $this->register(['X-App-Platform' => 'android', 'User-Agent' => 'Dart/3.5 (dart:io)'], '50000015', 'l@x.com', ['REMOTE_ADDR' => '203.0.113.21']);
+        $this->withHeaders(['User-Agent' => self::CHROME])->withServerVariables(['REMOTE_ADDR' => '203.0.113.22'])
+            ->postJson('/api/account/login', ['email' => 'l@x.com', 'password' => 'Pass-1234'])->assertOk();
+        auth('customer')->logout();
+        $this->flushHeaders();
+        $this->assertSame(2, DB::table('customer_logins')->where('customer_id', $c->id)->count());
+
+        $this->actingAs($this->admin(), 'admin');
+        $log = $this->getJson("/api/admin/customers/{$c->id}/info")->assertOk()->json('logins');
+        $this->assertCount(2, $log);
+        // الأحدث أولاً: دخول من الموقع بعد التسجيل من أندرويد
+        $this->assertSame(['login', 'web', 'password', 'تطبيق أندرويد', true], [$log[0]['event'], $log[0]['source'], $log[0]['via'], $log[0]['changed_from'], $log[0]['new_ip']]);
+        $this->assertSame('203.0.113.22', $log[0]['ip']);
+        $this->assertStringContainsString('Safari', $log[0]['device']);
+        $this->assertSame(['register', 'android', null], [$log[1]['event'], $log[1]['source'], $log[1]['changed_from']]);
+
+        // صفحة الطلب فيها نفس السجل، والموظف يرى من أين ومتى فقط
+        $oid = $this->order(['customer_id' => $c->id]);
+        $this->assertCount(2, $this->getJson("/api/admin/orders/$oid/customer-info")->assertOk()->json('logins'));
+        $this->actingAs($this->admin('staff'), 'admin');
+        $s = $this->getJson("/api/admin/customers/{$c->id}/info")->json('logins');
+        $this->assertSame('web', $s[0]['source']);
+        $this->assertArrayNotHasKey('ip', $s[0]);
+
+        // بعد حذف الحساب: السجل محفوظ في الأرشيف
+        $this->actingAs($c->fresh(), 'customer')->deleteJson('/api/account', ['password' => 'Pass-1234', 'confirm' => 'حذف'])->assertOk();
+        $this->assertSame(0, DB::table('customer_logins')->where('customer_id', $c->id)->count());
+        $d = DB::table('deleted_customers')->first();
+        $this->actingAs($this->admin('manager'), 'admin');
+        $a = $this->getJson('/api/admin/deleted-customers/'.$d->id)->assertOk()->json('account.logins');
+        $this->assertCount(2, $a);
+        $this->assertSame('تطبيق أندرويد', $a[0]['changed_from']);
+    }
 }

@@ -101,6 +101,7 @@ class CustomerAuthController extends Controller
         if ($signup = \App\Services\CustomerInfo::capture($request)) {
             $customer->forceFill($signup)->save();
         }
+        \App\Services\CustomerInfo::logEvent($request, $customer->id, 'register');   // سجل الدخول في «معلومات العميل»
 
         if (! $needVerify) {
             $customer->forceFill(['email_verified_at' => now()])->save();
@@ -172,6 +173,7 @@ class CustomerAuthController extends Controller
         RateLimiter::clear($key);
         $this->loginNow($request, $customer, (bool) ($data['remember'] ?? false));
         Activity::log('login', null, null, null, [], $customer->id);
+        \App\Services\CustomerInfo::logEvent($request, $customer->id, 'login', 'password');
 
         return response()->json(['customer' => $customer->toPublic(), 'message' => 'أهلاً بعودتك!']);
     }
@@ -402,6 +404,7 @@ class CustomerAuthController extends Controller
         }
         $this->loginNow($request, $c, (bool) $request->boolean('remember'));
         Activity::log('login', 'عن طريق واتساب', null, null, ['via' => 'whatsapp'], $c->id);
+        \App\Services\CustomerInfo::logEvent($request, $c->id, 'login', 'whatsapp');
 
         return response()->json(['customer' => $c->toPublic(), 'message' => 'أهلاً بعودتك!']);
     }
@@ -448,6 +451,7 @@ class CustomerAuthController extends Controller
         $this->sendWelcome($c);
         if ($c->status === 'active') {
             $this->loginNow($request, $c, false);
+            \App\Services\CustomerInfo::logEvent($request, $c->id, 'login', 'email');
         }
         Activity::log('email_verified', null, null, null, [], $c->id);
 

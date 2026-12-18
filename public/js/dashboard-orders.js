@@ -356,7 +356,7 @@
     } finally { btn.disabled = false; }
   });
   $('orCustomer').addEventListener('click', e => {
-    if (e.target.closest('[data-cinfo]') && current && window.CustInfo) { CustInfo.open(`admin/orders/${current.id}/customer-info`); return; }
+    if (e.target.closest('[data-cinfo]') && current && window.CustInfo) { CustInfo.go('o', current.id); return; }
     const b = e.target.closest('[data-customer]'); if (b) location.hash = 'customers/' + b.dataset.customer;
   });
 

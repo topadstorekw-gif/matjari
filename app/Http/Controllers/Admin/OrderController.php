@@ -114,11 +114,13 @@ class OrderController extends Controller
     {
         $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
         $info = \App\Services\CustomerInfo::forOrder($o);
+        $logins = $info['account'] ? \App\Services\CustomerInfo::history(\App\Services\CustomerInfo::loginRows((int) $o->customer_id)) : [];
         if (! in_array(auth('admin')->user()?->role, ['owner', 'manager'], true)) {
             $info = ['account' => $info['account'] ? \App\Services\CustomerInfo::limit($info['account']) : null, 'order' => \App\Services\CustomerInfo::limit($info['order'])];
+            $logins = \App\Services\CustomerInfo::limitHistory($logins);
         }
 
-        return response()->json(['info' => $info]);
+        return response()->json(['info' => $info + ['number' => \App\Services\OrderNumber::of($o)], 'logins' => $logins]);
     }
 
 /** GET /api/admin/orders/{id}/invoice.pdf[?download=1] — طباعة الفاتورة من لوحة التحكم (وتطبيق الآيفون) */

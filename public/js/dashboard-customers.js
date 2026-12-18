@@ -138,7 +138,7 @@
   };
   $('cuActions').addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
-    if (b.dataset.act === 'info') { if (window.CustInfo) CustInfo.open(`admin/customers/${current.customer.id}/info`); return; }
+    if (b.dataset.act === 'info') { if (window.CustInfo) CustInfo.go('c', current.customer.id); return; }
     if (CONFIRM[b.dataset.act] && !confirm(CONFIRM[b.dataset.act])) return;
     b.disabled = true;
     try {

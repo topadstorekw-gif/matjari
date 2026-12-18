@@ -84,8 +84,11 @@ class CustomerController extends Controller
     {
         $c = DB::table('customers')->find($id) ?? abort(404, 'العميل غير موجود.');
         $info = ['id' => $c->id, 'name' => $c->full_name] + \App\Services\CustomerInfo::of($c);
+        $logins = \App\Services\CustomerInfo::history(\App\Services\CustomerInfo::loginRows($c->id));
+        $full = in_array(auth('admin')->user()?->role, ['owner', 'manager'], true);
 
-        return response()->json(['info' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) ? $info : \App\Services\CustomerInfo::limit($info)]);
+        return response()->json($full ? ['info' => $info, 'logins' => $logins]
+            : ['info' => \App\Services\CustomerInfo::limit($info), 'logins' => \App\Services\CustomerInfo::limitHistory($logins)]);
     }
 
     /** POST /api/admin/customers/{id} — تعديل بيانات العميل */

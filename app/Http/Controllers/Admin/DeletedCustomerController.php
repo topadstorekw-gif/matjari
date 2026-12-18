@@ -69,6 +69,7 @@ class DeletedCustomerController extends Controller
             'reviews' => $data['reviews'] ?? [], 'questions' => $data['questions'] ?? [], 'returns' => $data['returns'] ?? [],
             'activity' => array_map(fn ($a) => $a + ['type_ar' => \App\Services\Activity::label((string) ($a['type'] ?? ''))], array_slice($data['activity'] ?? [], 0, 150)),
             'signup' => \App\Services\CustomerInfo::fromArchive($data, $r->registered_at),
+            'logins' => \App\Services\CustomerInfo::history($data['logins'] ?? []),
             'new_account' => $now ? ['id' => $now->id, 'name' => $now->full_name, 'created_at' => $now->created_at] : null,
         ]]);
     }

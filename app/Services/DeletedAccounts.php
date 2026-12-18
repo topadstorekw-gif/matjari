@@ -100,6 +100,7 @@ class DeletedAccounts
                 ? DB::table('return_requests')->where('customer_id', $id)->get(['order_id', 'type', 'reason', 'note', 'status', 'created_at'])->map(fn ($r) => (array) $r)->all() : [],
             'activity' => $activity->map(fn ($a) => (array) $a)->all(),
             'signup' => CustomerInfo::of($c->getAttributes() + ['id' => $id]),   // «معلومات العميل»: من أين سجّل + IP والمتصفح والدولة
+            'logins' => CustomerInfo::loginRows($id),   // سجل الدخول (الموقع / أندرويد / آيفون)
             'deleted' => ['ip' => $ip, 'user_agent' => mb_substr($ua, 0, 400), 'platform' => $platform ?: 'web', 'country' => $request ? ClientIp::country($request) : null],
         ];
 
