@@ -100,8 +100,12 @@ class StoreHomeController extends Controller
                 '<section class="hero'.($img !== '' ? ' has-img' : '').'" aria-labelledby="heroTitle"'.($img !== '' ? ' style="--hero-img: url(&quot;'.e(str_replace(['"', '\\'], '', $img)).'&quot;)"' : '').'>'
                 .'<div class="hero-in"><h1 id="heroTitle">'.nl2br(e(trim((string) ($h['title'] ?? ''))), false).'</h1>'.($text !== '' ? '<p>'.e($text).'</p>' : '').$btnHtml.'</div></section>');
         }
-        if (! in_array('categories', $types, true)) {
+        $ci = array_search('categories', $types, true);
+        if ($ci === false) {
             $replace('#\s*<!-- بطاقات الأقسام تحت البنر -->\s*<div class="acr-wrap">.*?</section>\s*</div>#su', '');
+        } elseif (! $heroOn || ($types[$ci - 1] ?? null) !== 'hero') {
+            // بدون بنر فوقها: البطاقات لا تصعد فوق ما قبلها (كانت تغطي «منتج الأسبوع» لحظة التحميل) — نفس acr-solo في home.js
+            $tpl = preg_replace('#<div class="acr-wrap">#u', '<div class="acr-wrap acr-solo">', $tpl, 1);
         }
         if (! in_array('brands', $types, true)) {
             $replace('#\s*<!-- تسوق حسب العلامة التجارية -->\s*<div class="rows-wrap">.*?</section>\s*</div>#su', '');

@@ -27,6 +27,8 @@ class HomeBlocksTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString('class="hero', $html);
         $this->assertStringNotContainsString('عنوان البنر', $html);
+        // بطاقات الأقسام بدون بنر فوقها لا تصعد فوق ما قبلها (منتج الأسبوع/السلايدر)
+        $this->assertStringContainsString('<div class="acr-wrap acr-solo">', $html);
     }
 
     public function test_enabled_hero_is_rendered_with_content(): void
@@ -36,6 +38,7 @@ class HomeBlocksTest extends TestCase
         $this->assertStringContainsString('<h1 id="heroTitle">عروض $10 الشتاء</h1>', $html);
         $this->assertStringContainsString('<a class="hero-btn" href="/deals">تسوق</a>', $html);
         $this->assertStringNotContainsString('hero-loading', $html);
+        $this->assertStringContainsString('<div class="acr-wrap">', $html);
     }
 
     public function test_sections_turned_off_have_no_skeleton(): void
