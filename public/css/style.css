@@ -4390,3 +4390,25 @@ body.drawer-open .drawer.dr-chips { transform: none; }
   .pw-next { inset-inline-end: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .pw-track { scroll-behavior: auto; } }
+
+/* ===== تقليب صور المنتج داخل البطاقة (products.js dbCard، يظهر إذا data-cg على <html> — مفتاح «تقليب صور المنتج داخل البطاقة» في لوحة التحكم) ===== */
+.pcg-track {
+  display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none; background: inherit; border-radius: inherit;
+}
+.pcg-track::-webkit-scrollbar { display: none; }
+.pcg-track img { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
+.pcg-dots { position: absolute; inset-inline: 0; bottom: 6px; z-index: 1; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
+.pcg-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(15,17,17,.25); transition: width .2s, background .2s; }
+.pcg-dots i.on { width: 14px; background: #febd69; }
+.pcg-nav {
+  display: none; position: absolute; top: 50%; z-index: 2; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%;
+  background: rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(15,17,17,.25); place-items: center; cursor: pointer;
+}
+.pcg-nav svg { width: 16px; height: 16px; fill: none; stroke: #0f1111; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pcg-nav.prev { right: 6px; }
+.pcg-nav.next { left: 6px; }
+@media (hover: hover) and (pointer: fine) {
+  .pc-gal:hover .pcg-nav { display: grid; }
+  .pc-gal.at-start .pcg-nav.prev, .pc-gal.at-end .pcg-nav.next { display: none; }
+}

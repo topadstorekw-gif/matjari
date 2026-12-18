@@ -21,10 +21,21 @@ const Catalog = (function () {
     byId[id] = { id, canonical: id, name: p.name, img: p.image || NO_IMG, price: p.price, old: p.old, stock: p.stock, preorder: p.stock === 0 && !!p.preorder };
     const url = '/p/' + encodeURIComponent(p.slug);
     const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
+    // تقليب صور المنتج داخل البطاقة (نفس مفتاح التطبيق في لوحة التحكم ← التطبيق: تحكم وإحصاءات ← data-cg على <html> من الخادم)
+    const gal = document.documentElement.hasAttribute('data-cg') && Array.isArray(p.images) && p.images.length > 1 ? p.images : null;
+    const alt = escH(p.alt || p.name);
+    const media = gal
+      ? `<a href="${url}" class="pc-img pc-gal at-start">
+        <span class="pcg-track">${gal.map(u => `<img src="${escH(u)}" alt="${alt}" loading="lazy" draggable="false">`).join('')}</span>
+        <span class="pcg-dots" aria-hidden="true">${gal.map((u, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
+        <span class="pcg-nav prev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+        <span class="pcg-nav next" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></span>
+      </a>`
+      : `<a href="${url}" class="pc-img">
+        <img src="${escH(p.image || NO_IMG)}" alt="${alt}" loading="lazy">
+      </a>`;
     return `<article class="pc" data-id="${id}">
-      <a href="${url}" class="pc-img">
-        <img src="${escH(p.image || NO_IMG)}" alt="${escH(p.alt || p.name)}" loading="lazy">
-      </a>
+      ${media}
       <div class="pc-body">
         <a href="${url}" class="pc-name">${escH(p.name)}</a>
         <div class="pc-prices">
@@ -85,6 +96,26 @@ const Catalog = (function () {
       update();
     });
   }
+
+  // تقليب الصور: النقاط تتبع السحب، والأسهم (للماوس فقط) تقلّب بدون فتح المنتج
+  function galPos(track) {
+    const w = track.clientWidth || 1, n = track.children.length;
+    return Math.max(0, Math.min(n - 1, Math.round(Math.abs(track.scrollLeft) / w)));
+  }
+  function galSync(track) {
+    const box = track.parentElement, i = galPos(track), n = track.children.length;
+    box.querySelectorAll('.pcg-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    box.classList.toggle('at-start', i === 0);
+    box.classList.toggle('at-end', i === n - 1);
+  }
+  document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('pcg-track')) galSync(t); }, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.pcg-nav'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const track = b.parentElement.querySelector('.pcg-track');
+    // الصفحات عربية: الصورة التالية على اليسار
+    track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
+  }, true);
 
   return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, arrows };
 })();

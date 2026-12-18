@@ -202,6 +202,11 @@ class Seo
         // الأشكال حسب جهاز الزائر (كمبيوتر/تابلت/جوال) — data-dv على <html> + سكربت صغير يصحّح الآيباد (نص متصفحه مثل الماك)
         $html = self::deviceTag($html);
 
+        // تقليب صور المنتج داخل البطاقة: نفس مفتاح التطبيق (لوحة التحكم ← التطبيق: تحكم وإحصاءات) — products.js يقرأ data-cg
+        if (app(Settings::class)->appControl()['card_gallery']) {
+            $html = preg_replace('#<html\b([^>]*)>#', '<html$1 data-cg>', $html, 1);
+        }
+
         // شكل الهيدر والشريط السفلي من لوحة التحكم ← واجهة المتجر ← إعدادات أخرى
         $hd = Site::headerStyle();
         if ($hd !== 'classic') {

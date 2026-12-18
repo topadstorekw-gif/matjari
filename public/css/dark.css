@@ -791,6 +791,8 @@ html, body { background: #181c21 !important }
 .wf-b { background: #181c21 }
 .wf-b a { color: #839ab9 }
 .wf-b b { color: #4cf0de }
+.pcg-nav { background: rgba(24, 28, 33, 0.92) }
+.pcg-nav svg { stroke: #e9ebed }
 
 /* ===== إضافات يدوية ===== */
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
