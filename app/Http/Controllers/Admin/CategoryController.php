@@ -18,7 +18,7 @@ class CategoryController extends Controller
 {
     public const MAX_DEPTH = 5;
 
-    private ?array $homeLayouts = null;   // category_id => carousel|grid
+    private ?array $homeLayouts = null;   // category_id => طريقة العرض (HomeSectionController::LAYOUTS)
     public const CACHE_KEY = 'categories.tree';
 
     public function __construct(private ImageUploader $images) {}
@@ -250,7 +250,7 @@ class CategoryController extends Controller
             return;
         }
         $layout = $request->input('home_layout');
-        if (! in_array($layout, ['none', 'carousel', 'grid'], true)) {
+        if (! in_array($layout, ['none', ...HomeSectionController::LAYOUTS], true)) {
             throw ValidationException::withMessages(['home_layout' => 'طريقة العرض غير صحيحة.']);
         }
         HomeSectionController::syncCategory($id, $layout, $name);

@@ -593,6 +593,26 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .lp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .lp-grid i { width: auto; height: auto; }
 .lp-none { background: repeating-linear-gradient(45deg, var(--soft), var(--soft) 6px, var(--line) 6px, var(--line) 7px); }
+/* رسومات طرق العرض الجديدة (نفس أشكال .pv-* في المتجر) */
+.lp-featured, .lp-bento { display: grid; gap: 3px; }
+.lp-featured { grid-template-columns: 1.6fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.lp-featured i, .lp-bento i { width: auto; }
+.lp-featured i.b { grid-row: span 2; background: #f5c451; }
+.lp-list { flex-direction: column; gap: 4px; justify-content: center; }
+.lp-list i { width: 100%; height: 7px; flex: none; border-radius: 2px; box-shadow: inset -9px 0 0 #ff9900; }
+.lp-spot i.b { width: 28px; }
+.lp-spot i.t { flex: 1; background: linear-gradient(#c9cfd3 0 0) top / 90% 6px no-repeat, linear-gradient(#c9cfd3 0 0) 0 13px / 60% 5px no-repeat, linear-gradient(#f5c451 0 0) bottom / 55% 9px no-repeat; }
+.lp-circles { align-items: center; justify-content: center; gap: 6px; }
+.lp-circles i:nth-child(4) { display: none; }
+.lp-circles i { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 2px #d62976; margin: 0 1px; }
+.lp-bento { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; }
+.lp-bento i { background: #fde7d9; }
+.lp-bento i.b { grid-column: span 2; grid-row: span 2; background: #dff1ff; }
+.lp-bento i.w { grid-column: span 2; background: #e8f7e4; }
+.lp-bento i:last-child { background: #f1e8ff; }
+.lp-band { background: linear-gradient(120deg, #0b1a33, #1f3d7a 60%, #3b2b7a); border-color: transparent; padding: 7px 6px; }
+.lp-band i { width: 16px; background: #fff; border-radius: 4px; }
+.lp-band i.cut { width: 8px; }
 @media (max-width: 700px) {
   .hslist li { flex-wrap: wrap; }
   .hslist .cname { flex: 1 1 calc(100% - 100px); }

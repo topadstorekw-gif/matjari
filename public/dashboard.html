@@ -1317,14 +1317,26 @@
               <input class="fi" id="hsTitle" name="title" maxlength="120" placeholder="مثال: شواحن (يُستخدم اسم القسم إذا تركته فارغاً)">
               <small class="ferr"></small>
             </div>
-            <fieldset class="fld layout-pick">
+            <fieldset class="fld layout-pick layout-pick-3">
               <legend>طريقة العرض</legend>
               <label class="lp"><input type="radio" name="layout" value="carousel" checked>
                 <span class="lp-card"><span class="lp-art lp-carousel"><i></i><i></i><i></i><i class="cut"></i></span><b>متحرك</b><small>صف واحد يتحرك يميناً ويساراً</small></span></label>
               <label class="lp"><input type="radio" name="layout" value="grid">
                 <span class="lp-card"><span class="lp-art lp-grid"><i></i><i></i><i></i><i></i></span><b>ثابت</b><small>شبكة، منتجين في كل صف على الجوال</small></span></label>
+              <label class="lp"><input type="radio" name="layout" value="featured">
+                <span class="lp-card"><span class="lp-art lp-featured"><i class="b"></i><i></i><i></i><i></i><i></i></span><b>منتج مميز + شبكة</b><small>منتج كبير والباقي حوله</small></span></label>
+              <label class="lp"><input type="radio" name="layout" value="list">
+                <span class="lp-card"><span class="lp-art lp-list"><i></i><i></i><i></i></span><b>قائمة مرقّمة</b><small>سطور بأرقام وزر إضافة</small></span></label>
+              <label class="lp"><input type="radio" name="layout" value="spot">
+                <span class="lp-card"><span class="lp-art lp-spot"><i class="b"></i><i class="t"></i></span><b>عرض كبير متحرك</b><small>منتج واحد كبير مع أسهم</small></span></label>
+              <label class="lp"><input type="radio" name="layout" value="circles">
+                <span class="lp-card"><span class="lp-art lp-circles"><i></i><i></i><i></i><i></i></span><b>دوائر</b><small>صور دائرية تتحرك بالسحب</small></span></label>
+              <label class="lp"><input type="radio" name="layout" value="bento">
+                <span class="lp-card"><span class="lp-art lp-bento"><i class="b"></i><i class="w"></i><i></i><i></i></span><b>فسيفساء</b><small>مربعات بأحجام وألوان مختلفة</small></span></label>
+              <label class="lp"><input type="radio" name="layout" value="band">
+                <span class="lp-card"><span class="lp-art lp-band"><i></i><i></i><i></i><i class="cut"></i></span><b>شريط بعرض الشاشة</b><small>خلفية ملوّنة وبطاقات طويلة</small></span></label>
             </fieldset>
-            <fieldset class="fld ps-pick">
+            <fieldset class="fld ps-pick" id="hsStyleBox">
               <legend>شكل بطاقات المنتجات <span class="opt">(اختر التصميم)</span></legend>
               <div class="ps-grid" id="hsStyles" role="radiogroup" aria-label="شكل بطاقات المنتجات"></div>
               <small class="ferr"></small>
@@ -3004,13 +3016,25 @@
               <div class="fld"><label for="catMetaD">الوصف في جوجل <span class="seo-n" data-for="catMetaD"></span></label><textarea class="fi" id="catMetaD" name="meta_description" rows="2" maxlength="170" placeholder="جملة أو جملتان تشجع على الضغط (يُكتب تلقائياً إذا تركته فارغاً)"></textarea><small class="ferr" data-err="meta_description"></small></div>
             </details>
             <fieldset class="fld layout-pick layout-pick-3">
-              <legend>العرض في الصفحة الرئيسية</legend>
+              <legend>طريقة عرض القسم في الصفحة الرئيسية</legend>
               <label class="lp"><input type="radio" name="home_layout" value="none" checked>
                 <span class="lp-card"><span class="lp-art lp-none"></span><b>لا يظهر</b><small>في نافذة الأقسام فقط</small></span></label>
               <label class="lp"><input type="radio" name="home_layout" value="carousel">
                 <span class="lp-card"><span class="lp-art lp-carousel"><i></i><i></i><i></i><i class="cut"></i></span><b>متحرك</b><small>صف يتحرك يميناً ويساراً</small></span></label>
               <label class="lp"><input type="radio" name="home_layout" value="grid">
                 <span class="lp-card"><span class="lp-art lp-grid"><i></i><i></i><i></i><i></i></span><b>ثابت</b><small>منتجين في كل صف على الجوال</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="featured">
+                <span class="lp-card"><span class="lp-art lp-featured"><i class="b"></i><i></i><i></i><i></i><i></i></span><b>منتج مميز + شبكة</b><small>منتج كبير والباقي حوله</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="list">
+                <span class="lp-card"><span class="lp-art lp-list"><i></i><i></i><i></i></span><b>قائمة مرقّمة</b><small>سطور بأرقام وزر إضافة</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="spot">
+                <span class="lp-card"><span class="lp-art lp-spot"><i class="b"></i><i class="t"></i></span><b>عرض كبير متحرك</b><small>منتج واحد كبير مع أسهم</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="circles">
+                <span class="lp-card"><span class="lp-art lp-circles"><i></i><i></i><i></i><i></i></span><b>دوائر</b><small>صور دائرية تتحرك بالسحب</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="bento">
+                <span class="lp-card"><span class="lp-art lp-bento"><i class="b"></i><i class="w"></i><i></i><i></i></span><b>فسيفساء</b><small>مربعات بأحجام وألوان مختلفة</small></span></label>
+              <label class="lp"><input type="radio" name="home_layout" value="band">
+                <span class="lp-card"><span class="lp-art lp-band"><i></i><i></i><i></i><i class="cut"></i></span><b>شريط بعرض الشاشة</b><small>خلفية ملوّنة وبطاقات طويلة</small></span></label>
             </fieldset>
             <div class="sw-row">
               <div><b id="catActiveLbl">ظاهر في المتجر</b><p>عند الإخفاء تختفي معه كل أقسامه الفرعية.</p></div>

@@ -26,6 +26,10 @@
     grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>'
   };
 
+  // طرق العرض (نفس HomeSectionController::LAYOUTS)؛ الجديدة لا تستخدم «شكل بطاقات المنتجات»
+  const LAYOUT_NAMES = { carousel: 'متحرك', grid: 'ثابت', featured: 'منتج مميز + شبكة', list: 'قائمة مرقّمة', spot: 'عرض كبير متحرك', circles: 'دوائر', bento: 'فسيفساء', band: 'شريط بعرض الشاشة' };
+  const isView = l => !!LAYOUT_NAMES[l] && l !== 'carousel' && l !== 'grid';
+  const syncLayout = () => { $('hsStyleBox').hidden = isView(form.querySelector('[name="layout"]:checked')?.value); };
   function msg(t, type) { const m = $('hsMsg'); m.textContent = t; m.className = 'save-msg ' + (type || ''); }
   async function load() {
     try {
@@ -43,7 +47,7 @@
       const detail = deals
         ? `<span class="dl-dot" style="background:${/^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '#ec6b2c'}"></span>المنتجات المخفّضة تلقائياً · حتى ${s.item_limit} منتج`
         : prod
-        ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${s.layout === 'grid' ? 'ثابت' : 'متحرك'} · حتى ${s.item_limit} منتج${s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}`
+        ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${LAYOUT_NAMES[s.layout] || 'متحرك'} · حتى ${s.item_limit} منتج${!isView(s.layout) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}`
         : s.type === 'categories'
           ? (Array.isArray(s.cards) ? (s.cards.length ? `${s.cards.length === 1 ? 'بطاقة واحدة' : s.cards.length === 2 ? 'بطاقتان' : s.cards.length + ' بطاقات'}: ${esc(s.cards.map(c => c.title).join('، '))}` : 'لا توجد بطاقات') : 'التصميم الحالي · اضغط ✎ لاختيار البطاقات والأقسام')
           : esc(sub);
@@ -51,7 +55,7 @@
       return `<li data-id="${s.id}" class="${s.is_active ? '' : 'off'}">
         ${canEdit ? `<button type="button" class="grip" aria-label="اسحب لتغيير مكان ${esc(name)} (أو استخدم الأسهم)" title="اسحب للأعلى أو للأسفل"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>` : ''}
         <span class="hs-n">${i + 1}</span>
-        <span class="hs-ico ${prod ? s.layout : s.type}">${prod ? ICON[s.layout] : ICON[s.type]}</span>
+        <span class="hs-ico ${prod ? s.layout : s.type}">${prod ? ICON[s.layout] || ICON[s.layout === 'list' || s.layout === 'featured' || s.layout === 'bento' ? 'grid' : 'carousel'] : ICON[s.type]}</span>
         <div class="cname">
           <b>${esc(name)}</b>
           <small>${detail}${prod || deals ? ` · ${s.products} ${s.products === 1 ? 'منتج ظاهر' : 'منتجات ظاهرة'}` : ''}${s.is_active ? '' : ' · <em>مخفي</em>'}</small>
@@ -118,6 +122,7 @@
     renderCats();
     $('hsTitle').value = s?.title || '';
     form.querySelectorAll('[name="layout"]').forEach(r => { r.checked = r.value === (s?.layout || 'carousel'); });
+    syncLayout();
     $('hsLimit').value = s?.item_limit || 12;
     $('hsLink').checked = s ? s.show_link : true;
     setStyle(s?.style || 'classic');
@@ -196,6 +201,7 @@
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   dlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => dlg.close()));
   form.addEventListener('input', e => e.target.closest('.fld')?.classList.remove('invalid'));
+  form.addEventListener('change', e => { if (e.target.name === 'layout') syncLayout(); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const data = {

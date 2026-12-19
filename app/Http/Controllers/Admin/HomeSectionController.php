@@ -21,6 +21,18 @@ class HomeSectionController extends Controller
     public const PRODUCT_STYLES = ['classic', 'clean', 'circle', 'fab', 'dark', 'tag', 'band', 'row', 'tall', 'shelf', 'mini',
         'polaroid', 'ovbtn', 'orange', 'navy', 'top', 'price', 'overlay', 'sticker', 'pastel', 'line'];
 
+    /**
+     * طريقة عرض قسم المنتجات (home_sections.layout): carousel متحرك، grid ثابت، والستة الجديدة
+     * featured منتج مميز + شبكة، list قائمة مرقّمة، spot عرض كبير متحرك، circles دوائر، bento فسيفساء، band شريط بعرض الشاشة
+     */
+    public const LAYOUTS = ['carousel', 'grid', 'featured', 'list', 'spot', 'circles', 'bento', 'band'];
+
+    /** تطبيق الجوال يعرف carousel و grid فقط: الطرق الجديدة تُرسل له كأقرب واحدة منهما (والطريقة الحقيقية في view) */
+    public const APP_LAYOUT = ['featured' => 'grid', 'list' => 'grid', 'bento' => 'grid', 'spot' => 'carousel', 'circles' => 'carousel', 'band' => 'carousel'];
+
+    /** عدد المنتجات الافتراضي عند إضافة القسم للرئيسية من نموذج القسم */
+    public const LAYOUT_LIMITS = ['grid' => 8, 'featured' => 7, 'list' => 6, 'spot' => 6, 'bento' => 6];
+
     public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 
     /** GET /api/home — الصفحة الرئيسية للمتجر بالترتيب، مع منتجات كل قسم */
@@ -61,7 +73,8 @@ class HomeSectionController extends Controller
                     continue;   // لا نعرض قسماً فارغاً
                 }
                 $out[] = [
-                    'type' => 'products', 'id' => $s->id, 'title' => $s->title ?: ($active[$cats[0]] ?? ''), 'layout' => $s->layout,
+                    'type' => 'products', 'id' => $s->id, 'title' => $s->title ?: ($active[$cats[0]] ?? ''),
+                    'layout' => self::APP_LAYOUT[$s->layout] ?? $s->layout, 'view' => $s->layout,
                     'style' => self::productStyle($s),
                     // «عرض الكل» لقسم واحد فقط: يفتح صفحة القسم
                     'link' => $s->show_link && $s->source === 'category' && count($cats) === 1 ? '/c/'.rawurlencode($slugs[$cats[0]]) : null,
@@ -349,7 +362,7 @@ class HomeSectionController extends Controller
         return response()->json(['message' => 'تم حذف القسم من الصفحة الرئيسية.']);
     }
 
-    /** ربط قسم المتجر بالصفحة الرئيسية من نموذج القسم: none | carousel | grid */
+    /** ربط قسم المتجر بالصفحة الرئيسية من نموذج القسم: none أو إحدى LAYOUTS */
     public static function syncCategory(int $categoryId, string $layout, string $name): void
     {
         $existing = self::singleCategoryBlock($categoryId);
@@ -369,7 +382,7 @@ class HomeSectionController extends Controller
             }
             DB::table('home_sections')->insert([
                 'type' => 'products', 'title' => $name, 'source' => 'category', 'category_id' => $categoryId, 'category_ids' => json_encode([$categoryId]),
-                'layout' => $layout, 'item_limit' => $layout === 'grid' ? 8 : 12, 'show_link' => true, 'is_active' => true,
+                'layout' => $layout, 'item_limit' => self::LAYOUT_LIMITS[$layout] ?? 12, 'show_link' => true, 'is_active' => true,
                 'sort_order' => $order,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
@@ -384,7 +397,7 @@ class HomeSectionController extends Controller
             ->get()->first(fn ($b) => self::catIds($b) === [$categoryId]);
     }
 
-    /** طريقة عرض كل قسم في الصفحة الرئيسية: [category_id => carousel|grid] */
+    /** طريقة عرض كل قسم في الصفحة الرئيسية: [category_id => إحدى LAYOUTS] */
     public static function categoryLayouts(): array
     {
         $out = [];
@@ -408,7 +421,7 @@ class HomeSectionController extends Controller
             'source' => ['required', Rule::in(array_keys(self::SOURCES))],
             'category_ids' => ['nullable', 'required_if:source,category', 'array', 'max:30'],
             'category_ids.*' => ['integer', 'exists:categories,id'],
-            'layout' => ['required', 'in:carousel,grid'],
+            'layout' => ['required', Rule::in(self::LAYOUTS)],
             'item_limit' => ['required', 'integer', 'min:2', 'max:24'],
             'show_link' => ['nullable', 'boolean'],
             'style' => ['nullable', Rule::in(self::PRODUCT_STYLES)],
@@ -419,6 +432,7 @@ class HomeSectionController extends Controller
             'category_ids.max' => 'الحد الأقصى 30 قسماً في البلوك.',
             'category_ids.*.exists' => 'قسم مختار غير موجود.',
             'layout.required' => 'اختر طريقة العرض.',
+            'layout.in' => 'طريقة العرض غير معروفة.',
             'item_limit.min' => 'أقل عدد منتجين.',
             'item_limit.max' => 'أكثر عدد 24 منتجاً.',
             'title.max' => 'العنوان طويل جداً.',

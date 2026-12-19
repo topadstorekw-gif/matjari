@@ -793,6 +793,18 @@ html, body { background: #181c21 !important }
 .wf-b b { color: #4cf0de }
 .pcg-nav { background: rgba(24, 28, 33, 0.92) }
 .pcg-nav svg { stroke: #e9ebed }
+.pv-featured .pc:first-child .pc-img { background: #d5d9de }
+.pv-list .pc { border-bottom: 1px solid #293139 }
+.pv-spot .pc { background: #131d34 }
+.pv-spot .pc-img { background: #d5d9de }
+.pv-tb { background: #161a1f }
+.pv-ar { border: 1px solid #333c47; background: #181c21; color: #e9ebed }
+.pv-dots i { background: var(--pv-dot, #0c0e10) }
+.pv-circles .pc-price { color: var(--pv-price, #f06d4c) }
+.pv-bento .pc { background: var(--pv-b, #371f10) }
+.pv-bento .pc-prices { background: #181c21 }
+.pv-band .pc-img { background: #d5d9de }
+.pv-band .pc-price { color: #e9ebed }
 
 /* ===== إضافات يدوية ===== */
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
@@ -877,3 +889,23 @@ main.product-page .pd-main { background: #d5d9de; }
 .pw { --pw-card: #181c21; --pw-text: #e6e8eb; --pw-mut: #9aa3ad; --pw-line: transparent; --pw-ar: #2a323d; --pw-arl: #3a434f; --pw-dot: #3a4450; }
 .pw .pw-ar { color: #e6e8eb; }
 .pw-card { box-shadow: none; }
+
+/* طرق عرض أقسام الرئيسية (.pv-*): المربعات الملوّنة بدرجات داكنة، والصور على مربع فاتح */
+.pv-featured .pc:first-child { --pv-f1: #2b2412; --pv-f2: #181c21; --pv-f3: #5a4a1c; }
+.pv-featured .pc:first-child .pc-img { background: #d5d9de; }
+.pv-list .pc { border-color: #2d353f; }
+.pv-spot { --pv-dot: #3a4450; --pv-dot-on: #febd69; }
+.pv-spot .pc { background: #20262e; }
+.pv-tb { background: #d5d9de; }
+.pv-ar { background: #2a323d; border-color: #3a434f; color: #e6e8eb; }
+.pv-circles { --pv-tile: #d5d9de; --pv-gap: #181c21; --pv-price: #ff8a65; }
+.pv-bento .pc { --pv-b: #3a2416; }
+.pv-bento .pc:nth-child(6n+2) { --pv-b: #14283d; }
+.pv-bento .pc:nth-child(6n+3) { --pv-b: #16301f; }
+.pv-bento .pc:nth-child(6n+4) { --pv-b: #2a2145; }
+.pv-bento .pc:nth-child(6n+5) { --pv-b: #3a3112; }
+.pv-bento .pc:nth-child(6n+6) { --pv-b: #3d1a26; }
+.pv-bento .pc-img { background: #d5d9de; }
+.pv-bento .pc-img img { mix-blend-mode: multiply; }
+.pv-band .pc-price { color: #0f1111; }
+.prow.pv-band { background: var(--pv-band); }

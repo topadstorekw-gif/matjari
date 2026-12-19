@@ -55,14 +55,17 @@ const Catalog = (function () {
   // صف منتجات: متحرك (تمرير) أو شبكة
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
   // style: شكل بطاقات المنتجات من لوحة التحكم (ps-<style>؛ classic أو فارغ = الشكل الأصلي)
+  // طرق عرض القسم الجديدة (لوحة التحكم ← الأقسام ← «العرض في الصفحة الرئيسية»): .prow.pv.pv-<view>، بنفس بطاقات المنتج (شكل البطاقة ps-* لا يُطبَّق عليها)
+  const VIEWS = ['featured', 'list', 'spot', 'circles', 'bento', 'band'];
   function row(id, title, layout, cards, link, style) {
-    const ps = /^[a-z]+$/.test(style || '') && style !== 'classic' ? ' ps-' + style : '';
-    return `<section class="prow${ps}" aria-labelledby="t-${id}">
+    const view = VIEWS.includes(layout);
+    const ps = !view && /^[a-z]+$/.test(style || '') && style !== 'classic' ? ' ps-' + style : '';
+    return `<section class="prow${ps}${view ? ' pv pv-' + layout : ''}" aria-labelledby="t-${id}">
       <div class="prow-head">
         <h2 id="t-${id}">${escH(title)}</h2>
         ${link ? `<a href="${escH(link)}" class="prow-all">عرض الكل${ARROW}</a>` : ''}
       </div>
-      ${layout === 'grid'
+      ${view ? `<div class="pv-g">${cards}</div>` : layout === 'grid'
         ? `<div class="prow-grid">${cards}</div>`
         : `<div class="prow-scroll">
         <button type="button" class="prow-arrow prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -71,8 +74,37 @@ const Catalog = (function () {
       </div>`}
     </section>`;
   }
+  // «عرض كبير متحرك»: منتج واحد في كل شريحة + أسهم ونقاط ومصغّرات (الصفحات عربية: التالي على اليسار)
+  function spots(scope) {
+    scope.querySelectorAll('.pv-spot:not([data-pv])').forEach(sec => {
+      sec.dataset.pv = '1';
+      const g = sec.querySelector('.pv-g'), cards = [...g.children];
+      if (cards.length < 2) return;
+      const src = c => c.querySelector('.pc-img img')?.getAttribute('src') || '';
+      sec.insertAdjacentHTML('beforeend', `<div class="pv-th">${cards.map((c, i) => `<button type="button" class="pv-tb${i ? '' : ' on'}" aria-label="المنتج ${i + 1}"><img src="${escH(src(c))}" alt="" loading="lazy"></button>`).join('')}</div>
+        <div class="pv-nav"><button type="button" class="pv-ar prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <span class="pv-dots" aria-hidden="true">${cards.map((c, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
+        <button type="button" class="pv-ar next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`);
+      const rtl = getComputedStyle(g).direction === 'rtl';
+      const pos = () => Math.max(0, Math.min(cards.length - 1, Math.round(Math.abs(g.scrollLeft) / (g.clientWidth || 1))));
+      const go = i => g.scrollTo({ left: (rtl ? -1 : 1) * Math.max(0, Math.min(cards.length - 1, i)) * g.clientWidth, behavior: 'smooth' });
+      const sync = () => {
+        const i = pos();
+        sec.querySelectorAll('.pv-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+        sec.querySelectorAll('.pv-tb').forEach((b, k) => b.classList.toggle('on', k === i));
+        sec.querySelector('.pv-ar.prev').disabled = i === 0;
+        sec.querySelector('.pv-ar.next').disabled = i === cards.length - 1;
+      };
+      sec.querySelector('.pv-ar.prev').addEventListener('click', () => go(pos() - 1));
+      sec.querySelector('.pv-ar.next').addEventListener('click', () => go(pos() + 1));
+      sec.querySelectorAll('.pv-tb').forEach((b, k) => b.addEventListener('click', () => go(k)));
+      g.addEventListener('scroll', sync, { passive: true });
+      sync();
+    });
+  }
   // أسهم التمرير (الديسكتوب). في الصفحات العربية «التالي» يحرّك المحتوى لليسار
   function arrows(scope) {
+    spots(scope);
     scope.querySelectorAll('.prow-scroll:not([data-arrows])').forEach(box => {
       box.dataset.arrows = '1';
       const track = box.querySelector('.prow-track');
@@ -117,5 +149,5 @@ const Catalog = (function () {
     track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
   }, true);
 
-  return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, arrows };
+  return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, arrows, VIEWS };
 })();
