@@ -3533,7 +3533,8 @@ a.hero-btn { display: inline-flex; align-items: center; }
 }
 @media (min-width: 1025px) { .hd-orange .header-main .header-spacer { display: block; flex: 1; } .hd-orange .search-panel { max-width: 640px; } }
 
-/* ===== أشكال الشريط السفلي في الجوال (الكلاس nb-<style> من الخادم) ===== */
+/* ===== أشكال الشريط السفلي في الجوال (الكلاس nb-<style> من الخادم) =====
+   نفس قاعدة الشكل الكلاسيكي (لا يرمش في سفاري): بدون ظلال ضبابية (blur) ولا transform داخل الشريط — الحلقات بظل بدون ضبابية فقط */
 @media (max-width: 768px) {
   .nbar .ni { transition: background .2s, transform .2s, box-shadow .2s; }
   .nbar a > span:last-child { white-space: nowrap; }
@@ -3542,7 +3543,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .nbar.nb-float {
     --nb-bg: #131921; --nb-fg: #aab4bf; --nb-acc: #febd69;
     left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    padding: 6px 4px; border: 0; border-radius: 22px; background: var(--nb-bg); box-shadow: 0 10px 28px rgba(15,17,17,.3);
+    padding: 6px 4px; border: 0; border-radius: 22px; background: var(--nb-bg); box-shadow: none;
   }
   .nbar.nb-float a { color: var(--nb-fg); }
   .nbar.nb-float a.on { color: var(--nb-acc); }
@@ -3555,7 +3556,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
   /* 2) زر سلة عريض: أربع أزرار صغيرة وزر «السلة» أصفر عريض في الطرف */
   .nbar.nb-cart { --nb-cart: #ffd814; --nb-cart-fg: #131921; align-items: center; gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
   .nbar.nb-cart a { font-size: 10px; }
-  .nbar.nb-cart a:nth-child(5) { flex: 0 0 auto; flex-direction: row; gap: 4px; height: 44px; padding: 0 14px 0 10px; margin-inline-start: 6px; border-radius: 14px; background: var(--nb-cart); color: var(--nb-cart-fg); font-size: 14px; font-weight: 800; box-shadow: 0 4px 12px rgba(15,17,17,.14); }
+  .nbar.nb-cart a:nth-child(5) { flex: 0 0 auto; flex-direction: row; gap: 4px; height: 44px; padding: 0 14px 0 10px; margin-inline-start: 6px; border-radius: 14px; background: var(--nb-cart); color: var(--nb-cart-fg); font-size: 14px; font-weight: 800; box-shadow: none; }
   .nbar.nb-cart a:nth-child(5) .ni { width: 26px; }
   .nbar.nb-cart a:nth-child(5) svg { width: 22px; height: 22px; stroke-width: 2; }
   .nbar.nb-cart a:nth-child(5)::before { display: none; }
@@ -3564,7 +3565,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
   /* 3) فقاعة: أيقونة الصفحة الحالية دائرة مرفوعة فوق الشريط */
   .nbar.nb-bubble { --nb-ring: #fff; --nb-acc: #007185; --nb-on-fg: #fff; border-top: 0; box-shadow: 0 -4px 16px rgba(15,17,17,.08); }
   .nbar.nb-bubble a.on::before { display: none; }
-  .nbar.nb-bubble a.on .ni { width: 46px; height: 46px; margin-top: -22px; border-radius: 50%; background: var(--nb-acc); color: var(--nb-on-fg); box-shadow: 0 0 0 5px var(--nb-ring), 0 6px 14px rgba(0,113,133,.35); }
+  .nbar.nb-bubble a.on .ni { width: 46px; height: 46px; margin-top: -22px; border-radius: 50%; background: var(--nb-acc); color: var(--nb-on-fg); box-shadow: 0 0 0 5px var(--nb-ring); }
   .nbar.nb-bubble a.on .ni svg { width: 22px; height: 22px; }
 
   /* 4) أيقونات: أيقونات فقط، والصفحة الحالية كبسولة فيها اسمها */
@@ -3579,7 +3580,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 
   /* 5) مربعات: كل زر مربع منفصل بحدود، والصفحة الحالية مربع داكن */
   .nbar.nb-tiles { --nb-on: #131921; --nb-on-fg: #febd69; gap: 6px; padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px)); background: #f3f4f6; border-top-color: #e3e6e6; }
-  .nbar.nb-tiles a { padding: 5px 0 4px; background: #fff; border: 1px solid #e3e6e6; border-radius: 12px; box-shadow: 0 1px 2px rgba(15,17,17,.06); }
+  .nbar.nb-tiles a { padding: 5px 0 4px; background: #fff; border: 1px solid #e3e6e6; border-radius: 12px; box-shadow: none; }
   .nbar.nb-tiles a.on { background: var(--nb-on); border-color: var(--nb-on); color: var(--nb-on-fg); }
   .nbar.nb-tiles a.on::before { display: none; }
 
@@ -3588,11 +3589,11 @@ a.hero-btn { display: inline-flex; align-items: center; }
   .nbar.nb-center a:nth-child(3) { order: 4; }
   .nbar.nb-center a:nth-child(4) { order: 5; }
   .nbar.nb-center a:nth-child(5) { order: 3; }
-  .nbar.nb-center a:nth-child(5) .ni { width: 54px; height: 54px; margin-top: -26px; margin-bottom: 2px; border-radius: 50%; background: var(--nb-cart); color: var(--nb-cart-fg); box-shadow: 0 0 0 5px var(--nb-ring), 0 6px 16px rgba(15,17,17,.22); }
+  .nbar.nb-center a:nth-child(5) .ni { width: 54px; height: 54px; margin-top: -26px; margin-bottom: 2px; border-radius: 50%; background: var(--nb-cart); color: var(--nb-cart-fg); box-shadow: 0 0 0 5px var(--nb-ring); }
   .nbar.nb-center a:nth-child(5) .ni svg { width: 26px; height: 26px; stroke-width: 2; }
   .nbar.nb-center a:nth-child(5) b { top: -2px; inset-inline-end: -2px; }
   .nbar.nb-center a:nth-child(5)::before { display: none; }
-  .nbar.nb-center a.on::before { top: auto; bottom: -3px; left: 50%; right: auto; width: 5px; height: 5px; border-radius: 50%; transform: translateX(-50%); }
+  .nbar.nb-center a.on::before { top: auto; bottom: -3px; left: 50%; right: auto; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; }
 }
 /* الفقاعة والسلة في الوسط: الزر المرفوع يطلع فوق الشريط، فصار الشريط نفسه أطول بمساحة شفافة فوقه (--nb-lift) حتى يبقى الزر داخل حدوده —
    لو طلع خارجها يرمش في سفاري الجوال مع التمرير (طبقة translateZ). الخلفية والخط والظل مرسومة على الشريط نفسه بتدرّج (background-image)
