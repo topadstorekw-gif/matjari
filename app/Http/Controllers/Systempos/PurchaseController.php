@@ -211,11 +211,14 @@ class PurchaseController extends Base
                 if ($short) {
                     throw ValidationException::withMessages(['purchase' => 'لا يمكن الإلغاء، الكمية بيعت جزئياً: '.implode('، ', $short)]);
                 }
+                $out = [];
+                foreach ($items->pluck('variant_id')->unique() as $vid) {
+                    $out[$vid] = self::movedOut($id, (int) $vid);   // قبل تسجيل حركات الإلغاء
+                }
                 foreach ($items as $it) {
                     $v = DB::table('product_variants')->find($it->variant_id);
                     $left = (int) $v->stock_qty - (int) $it->qty;
-                    // نعكس أثر الفاتورة على متوسط التكلفة
-                    $cost = $v->cost !== null && $left > 0 ? max(0, round(((int) $v->stock_qty * (float) $v->cost - (int) $it->qty * (float) $it->landed_cost) / $left, 3)) : $v->cost;
+                    $cost = self::reverseCost($v, (int) $it->qty, (float) $it->landed_cost, $out[$it->variant_id]);
                     DB::table('product_variants')->where('id', $v->id)->update(['stock_qty' => $left, 'cost' => $cost, 'updated_at' => now()]);
                     Inventory::priceChanged((int) $v->product_id, (int) $v->id, 'cost', $v->cost !== null ? (float) $v->cost : null, $cost !== null ? (float) $cost : null, 'purchase');
                     Inventory::log((int) $v->id, -(int) $it->qty, 'purchase_cancel', 'purchase', $id, $p->number, (float) $it->landed_cost);
@@ -292,7 +295,9 @@ class PurchaseController extends Base
             \App\Services\Systempos\PosConfig::locked((string) $p->purchase_date) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
             $num = $p->number ?: ('#'.$id);
             $mv = DB::table('pos_stock_movements')->where('ref_type', 'purchase')->where('ref_id', $id);
-            $landed = DB::table('pos_purchase_items')->where('purchase_id', $id)->whereNotNull('variant_id')->pluck('landed_cost', 'variant_id');
+            // تكلفة القطعة لكل منتج من كل سطوره (نفس المنتج في سطرين بسعرين ← متوسطهما بالكمية)
+            $landed = DB::table('pos_purchase_items')->where('purchase_id', $id)->whereNotNull('variant_id')->groupBy('variant_id')
+                ->selectRaw('variant_id, SUM(qty * landed_cost) / NULLIF(SUM(qty), 0) as lc')->pluck('lc', 'variant_id');
             foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
                 $net = (int) $m->net;
                 $v = $m->variant_id ? DB::table('product_variants')->where('id', $m->variant_id)->lockForUpdate()->first() : null;
@@ -300,8 +305,7 @@ class PurchaseController extends Base
                     continue;
                 }
                 $left = max(0, (int) $v->stock_qty - $net);
-                $lc = (float) ($landed[$v->id] ?? 0);
-                $cost = $v->cost !== null && $left > 0 && $net > 0 ? max(0, round(((int) $v->stock_qty * (float) $v->cost - $net * $lc) / $left, 3)) : $v->cost;
+                $cost = $net > 0 ? self::reverseCost($v, $net, (float) ($landed[$v->id] ?? 0), self::movedOut($id, (int) $v->id)) : $v->cost;
                 DB::table('product_variants')->where('id', $v->id)->update(['stock_qty' => $left, 'cost' => $cost, 'updated_at' => now()]);
             }
             $mv->delete();
@@ -320,6 +324,30 @@ class PurchaseController extends Base
     }
 
     // ===== أدوات =====
+
+    /**
+     * متوسط التكلفة بعد إخراج كمية فاتورة شراء (إلغاء/حذف نهائي):
+     * لم يخرج شيء من المنتج بعد استلامها ← نعكس أثرها بالضبط (القطع الباقية هي القديمة)،
+     * خرج شيء (بيع، طلب، تعديل بالنقص) ← القطع الباقية خليط فتبقى بالمتوسط الحالي وتنقص الكمية فقط.
+     */
+    private static function reverseCost(object $v, int $qty, float $landed, bool $movedOut): ?float
+    {
+        $left = (int) $v->stock_qty - $qty;
+        if ($v->cost === null || $left <= 0 || $movedOut) {
+            return $v->cost !== null ? (float) $v->cost : null;
+        }
+
+        return max(0, round(((int) $v->stock_qty * (float) $v->cost - $qty * $landed) / $left, 3));
+    }
+
+    /** هل خرجت كمية من المنتج بعد استلام هذه الفاتورة؟ (بدون سجل استلام ← نعم، فيبقى المتوسط) */
+    private static function movedOut(int $purchaseId, int $variantId): bool
+    {
+        $in = DB::table('pos_stock_movements')->where('ref_type', 'purchase')->where('ref_id', $purchaseId)
+            ->where('variant_id', $variantId)->where('qty_change', '>', 0)->min('id');
+
+        return ! $in || DB::table('pos_stock_movements')->where('variant_id', $variantId)->where('id', '>', $in)->where('qty_change', '<', 0)->exists();
+    }
 
     private function doReceive(int $id, Request $request): void
     {

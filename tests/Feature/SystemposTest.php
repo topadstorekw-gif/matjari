@@ -191,6 +191,47 @@ class SystemposTest extends TestCase
         $this->assertEquals(4.0, (float) $v->cost);
     }
 
+    public function test_cancel_or_purge_after_sale_keeps_average_cost(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();   // 5 قطع بتكلفة 4
+        $vid = $p['variant_id'];
+        $sell = function (int $q) use ($vid) {
+            DB::table('product_variants')->where('id', $vid)->decrement('stock_qty', $q);
+            Inventory::log($vid, -$q, 'pos_sale');
+        };
+        // شراء 5 بـ 8 ← 10 قطع بمتوسط 6، بيع 2، إلغاء الفاتورة ← 3 قطع بنفس المتوسط 6 (لا 3.333)
+        $pu = $this->postJson(self::API.'/purchases', ['receive' => true, 'items' => [['product_id' => $p['id'], 'qty' => 5, 'unit_cost' => 8]]])->assertCreated()->json('purchase');
+        $sell(2);
+        $this->postJson(self::API."/purchases/{$pu['id']}/cancel")->assertOk();
+        $v = DB::table('product_variants')->find($vid);
+        $this->assertSame(3, (int) $v->stock_qty);
+        $this->assertEquals(6.0, (float) $v->cost);
+        // الحذف النهائي بعد بيع: نفس القاعدة
+        $pu = $this->postJson(self::API.'/purchases', ['receive' => true, 'items' => [['product_id' => $p['id'], 'qty' => 3, 'unit_cost' => 10]]])->assertCreated()->json('purchase');
+        $this->assertEquals(8.0, (float) DB::table('product_variants')->where('id', $vid)->value('cost'));   // (3×6 + 3×10) ÷ 6
+        $sell(1);
+        $this->postJson(self::API."/purchases/{$pu['id']}/purge")->assertOk();
+        $v = DB::table('product_variants')->find($vid);
+        $this->assertSame(2, (int) $v->stock_qty);
+        $this->assertEquals(8.0, (float) $v->cost);
+    }
+
+    public function test_purge_same_product_on_two_lines_uses_both_costs(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $p = $this->product();   // 5 قطع بتكلفة 4
+        $pu = $this->postJson(self::API.'/purchases', ['receive' => true, 'items' => [
+            ['product_id' => $p['id'], 'qty' => 2, 'unit_cost' => 8], ['product_id' => $p['id'], 'qty' => 2, 'unit_cost' => 10],
+        ]])->assertCreated()->json('purchase');
+        $this->assertSame(9, (int) DB::table('product_variants')->where('id', $p['variant_id'])->value('stock_qty'));
+        // لم يُبع شيء ← ترجع التكلفة القديمة 4 بالضبط (كان يحسب السطرين بسعر واحد فيطلع 3.2)
+        $this->postJson(self::API."/purchases/{$pu['id']}/purge")->assertOk();
+        $v = DB::table('product_variants')->find($p['variant_id']);
+        $this->assertSame(5, (int) $v->stock_qty);
+        $this->assertEquals(4.0, (float) $v->cost);
+    }
+
     public function test_purchase_attachments_upload_view_remove_and_purge(): void
     {
         $this->actingAs($this->admin(), 'admin');
