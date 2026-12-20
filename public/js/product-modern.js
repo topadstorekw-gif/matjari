@@ -69,13 +69,16 @@
 
   // ===== المعرض: نسبة الصورة الأولى، «شاهد الفيديو»، شريط المصغّرات بسهمين =====
   const mainBox = $('pdMain'), img = $('pdImg');
+  // نسبة المربع من الصورة الأولى (1 إلى 2.2)، وكل صورة بنفس النسبة تقريباً تملأ المربع (cover) والباقي تظهر كاملة (contain)
+  let boxAr = 0;
   const ratio = () => {
-    if (!img.naturalWidth || root.style.getPropertyValue('--ppm-ar')) return;
+    if (!img.naturalWidth) return;
     const r = img.naturalWidth / img.naturalHeight;
-    root.style.setProperty('--ppm-ar', String(Math.max(1, Math.min(2.2, r))));
-    mainBox.classList.toggle('ppm-wide', r >= 1.25);
+    if (!boxAr) { boxAr = Math.max(1, Math.min(2.2, r)); root.style.setProperty('--ppm-ar', String(boxAr)); }
+    mainBox.classList.toggle('ppm-wide', r >= 1.25 && Math.abs(r - boxAr) / boxAr < 0.12);
   };
-  if (img.complete) ratio(); else img.addEventListener('load', ratio, { once: true });
+  img.addEventListener('load', ratio);
+  if (img.complete) ratio();
 
   const vid = (x.super && Array.isArray(x.super.blocks) ? x.super.blocks : []).some(b => b && b.type === 'video');
   if (vid) {
@@ -281,12 +284,18 @@
   // فوق الشريط السفلي (.nbar) إن كان ظاهراً، ومساحة أسفل الصفحة بقدر الزر
   const nbar = document.querySelector('.nbar');
   const place = () => {
-    let y = 0;
+    let y = 0, lift = 0;
     if (nbar && !nbar.hidden) {
       const cs = getComputedStyle(nbar);
-      if (cs.display !== 'none' && cs.position === 'fixed') y = nbar.getBoundingClientRect().height + (parseFloat(cs.bottom) || 0);
+      if (cs.display !== 'none' && cs.position === 'fixed') {
+        y = nbar.getBoundingClientRect().height + (parseFloat(cs.bottom) || 0);
+        // nb-center / nb-bubble: فوق الشريط مساحة شفافة للزر المرفوع (--nb-lift) — الزر الثابت ينزل لها ويملؤها بخلفيته
+        lift = parseFloat(cs.getPropertyValue('--nb-lift')) || 0;
+        y -= lift;
+      }
     }
     bar.style.setProperty('--ppm-by', y + 'px');
+    bar.style.setProperty('--ppm-lift', lift + 'px');
     bar.classList.toggle('ppm-nb', y > 0);
     const on = getComputedStyle(bar).display !== 'none';
     document.body.classList.toggle('ppm-bar-on', on);
@@ -295,5 +304,6 @@
   place();
   addEventListener('resize', place, { passive: true });
   addEventListener('load', place);
+  document.addEventListener('store:status', () => requestAnimationFrame(place));   // «الطلبات متوقفة» يخفي الزر (body.purchase-off)
   if (window.ResizeObserver) { const ro = new ResizeObserver(place); ro.observe(bar); if (nbar) ro.observe(nbar); }
 })();

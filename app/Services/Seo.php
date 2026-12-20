@@ -149,6 +149,17 @@ class Seo
         return '<style id="ftColor">'.$css.'</style>';
     }
 
+    /** «عصري»: js/product-modern.js بعد product-questions.js — بنفس ?v= اللي يضيفه build.sh (مرة واحدة) */
+    public static function modernScript(string $html): string
+    {
+        if (str_contains($html, 'js/product-modern.js')) {
+            return $html;
+        }
+
+        return preg_replace_callback('#<script src="js/product-questions\.js(\?v=[^"]*)?"></script>#',
+            fn ($m) => $m[0]."\n".'<script src="js/product-modern.js'.($m[1] ?? '').'"></script>', $html, 1);
+    }
+
     public static function finish(string $html): string
     {
         if (! str_contains($html, '</head>') || str_contains($html, 'data-seo-common')) {
@@ -196,7 +207,7 @@ class Seo
             $html = str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-'.$ps.'">', $html);
             // «عصري»: ترتيب العناصر والإضافات في js/product-modern.js (بعد سكربتات الصفحة)
             if ($ps === 'modern' && str_contains($html, 'pp-modern')) {
-                $html = str_replace('<script src="js/product-questions.js"></script>', '<script src="js/product-questions.js"></script>'."\n".'<script src="js/product-modern.js"></script>', $html);
+                $html = self::modernScript($html);
             }
         }
 

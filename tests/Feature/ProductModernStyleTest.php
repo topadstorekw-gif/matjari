@@ -42,6 +42,18 @@ class ProductModernStyleTest extends TestCase
         $this->assertSame('check', $d['chips'][0]['icon']);   // أيقونة غير معروفة
         $this->assertSame(['حماية'], array_column($d['cards'], 'title'));   // حتى 2 والفارغ يُحذف
         $this->assertSame('/uploads/media/chip.png', $d['side']['image']);
+        // صورة البطاقة وحدها محتوى (لا تُحذف)
+        $this->assertSame('/uploads/media/hero.png', SpecDesign::clean(['image' => '/uploads/media/hero.png'])['image']);
+    }
+
+    public function test_script_injection_keeps_build_version(): void
+    {
+        // build.sh يضيف ?v= لروابط js في resources/pages — السكربت يُضاف بنفس الرقم ومرة واحدة
+        $html = "<body>\n<script src=\"js/product-questions.js?v=202612201200\"></script>\n</body>";
+        $out = \App\Services\Seo::modernScript($html);
+        $this->assertStringContainsString("<script src=\"js/product-questions.js?v=202612201200\"></script>\n<script src=\"js/product-modern.js?v=202612201200\"></script>", $out);
+        $this->assertSame($out, \App\Services\Seo::modernScript($out));
+        $this->assertStringContainsString('<script src="js/product-modern.js"></script>', \App\Services\Seo::modernScript('<script src="js/product-questions.js"></script>'));
     }
 
     public function test_save_show_store_and_page(): void

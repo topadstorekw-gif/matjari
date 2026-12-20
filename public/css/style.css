@@ -4719,13 +4719,13 @@ main.pp-modern { background: var(--ppm-bg); color: var(--ppm-ink); }
 .ppm-ht { flex: 1; min-width: 0; }
 .pp-modern .pd-title { margin: 0; font-size: calc(15 * var(--u)); font-weight: 700; line-height: 1.3; color: var(--ppm-ink); }
 .pp-modern .pd-short { margin: calc(3 * var(--u)) 0 0; font-size: calc(10.6 * var(--u)); line-height: 1.25; color: var(--ppm-sub); }
-.pp-modern .pd-stock {
+main.pp-modern .pd-stock {
   flex: none; margin: calc(18 * var(--u)) 0 0; margin-inline-end: calc(1 * var(--u)); height: calc(24 * var(--u)); padding: 0 calc(11 * var(--u)) 0 calc(13 * var(--u)); border-radius: calc(12 * var(--u)); display: flex; align-items: center; gap: calc(7 * var(--u));
   background: var(--ppm-pill); color: var(--ppm-pc); font-size: calc(10.5 * var(--u)); font-weight: 600; white-space: nowrap;
   --ppm-pill: var(--ppm-in-bg); --ppm-pc: var(--ppm-in);
 }
-.pp-modern .pd-stock[data-k="low"], .pp-modern .pd-stock[data-k="pre"], .pp-modern .pd-stock.low { --ppm-pill: var(--ppm-low-bg); --ppm-pc: var(--ppm-low); }
-.pp-modern .pd-stock[data-k="out"], .pp-modern .pd-stock.out { --ppm-pill: var(--ppm-out-bg); --ppm-pc: var(--ppm-out); }
+main.pp-modern .pd-stock[data-k="low"], main.pp-modern .pd-stock[data-k="pre"], main.pp-modern .pd-stock.low { --ppm-pill: var(--ppm-low-bg); --ppm-pc: var(--ppm-low); }
+main.pp-modern .pd-stock[data-k="out"], main.pp-modern .pd-stock.out { --ppm-pill: var(--ppm-out-bg); --ppm-pc: var(--ppm-out); }
 .pp-modern .pd-stock svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); flex: none; stroke: none; }
 .pp-modern .pd-versions { margin: calc(12 * var(--u)) 0 0; }
 .ppm-buy { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); margin-top: calc(12 * var(--u)); }
@@ -4892,7 +4892,7 @@ main.pp-modern { background: var(--ppm-bg); color: var(--ppm-ink); }
     display: block; position: fixed; left: 0; right: 0; bottom: var(--ppm-by, 0px); z-index: 44; padding: calc(8 * var(--u)) calc(13 * var(--u)) calc(calc(10 * var(--u)) + env(safe-area-inset-bottom, 0px));
     background: var(--ppm-barbg); border-radius: calc(15 * var(--u)) calc(15 * var(--u)) 0 0; box-shadow: 0 calc(-4 * var(--u)) calc(16 * var(--u)) var(--ppm-sh); transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden;
   }
-  .ppm-bar.ppm-nb { padding-bottom: calc(8 * var(--u)); }
+  .ppm-bar.ppm-nb { padding-bottom: calc(8 * var(--u) + var(--ppm-lift, 0px)); }
   body.ppm-bar-on { padding-bottom: var(--ppm-bh, 0px); }
 }
 .ppm-bar-b { width: 100%; max-width: 560px; height: calc(35 * var(--u)); margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: calc(13 * var(--u)); border-radius: calc(18 * var(--u));
@@ -4923,3 +4923,6 @@ main.pp-modern { background: var(--ppm-bg); color: var(--ppm-ink); }
   .ppm-hp { width: calc(170 * var(--u)); height: calc(160 * var(--u)); }
 }
 .ppm-who .rv-stars { display: flex; }
+/* «عصري»: الطلبات متوقفة (body.purchase-off) ← الكمية والزرّان والزر الثابت مخفية مثل باقي التصاميم؛ وزر واتساب فوق الزر الثابت على الآيباد (769–1024) */
+.purchase-off .pp-modern .ppm-buy .pd-qty, .purchase-off .pp-modern .ppm-btns, body.purchase-off .ppm-bar { display: none !important; }
+@media (min-width: 769px) and (max-width: 1024px) { body.ppm-bar-on .wf { bottom: calc(var(--ppm-bh, 0px) + 12px); } }

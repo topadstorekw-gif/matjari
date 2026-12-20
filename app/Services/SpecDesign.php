@@ -55,7 +55,7 @@ class SpecDesign
             'cards' => $items($in['cards'] ?? [], 2, 40, 120),
             'side' => ['image' => SuperProduct::url($side['image'] ?? null), 'title' => $t($side['title'] ?? '', 40), 'text' => $t($side['text'] ?? '', 140)],
         ];
-        $empty = $d['title'] === '' && $d['subtitle'] === '' && ! $d['chips'] && ! $d['cards']
+        $empty = $d['title'] === '' && $d['subtitle'] === '' && ! $d['image'] && ! $d['chips'] && ! $d['cards']
             && ! $d['side']['image'] && $d['side']['title'] === '' && $d['side']['text'] === '';
 
         return $empty ? null : $d;
