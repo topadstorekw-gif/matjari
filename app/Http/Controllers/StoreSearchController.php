@@ -66,7 +66,7 @@ class StoreSearchController extends Controller
                 return [
                     'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
                     'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
-                    'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null), 'alt' => $img->alt_ar ?? $r->name_ar,
+                    'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $r->name_ar),
                     'category' => $r->category, 'category_id' => $r->category_id, 'brand' => $r->brand,
                     // كلمات كل جزء: الاسم (الأهم)، العلامة وSKU، ثم الأقسام
                     't_name' => $words($r->name_ar.' '.$r->name_en),

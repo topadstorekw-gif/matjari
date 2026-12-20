@@ -51,7 +51,7 @@ class ProductWeek
         return [
             'id' => $p->id, 'slug' => $p->slug, 'name' => $p->name_ar, 'name_en' => $p->name_en,
             'price' => (float) $p->price, 'old' => $p->compare_at_price !== null && (float) $p->compare_at_price > (float) $p->price ? (float) $p->compare_at_price : null,
-            'stock' => (int) $p->stock_qty, 'preorder' => (bool) $p->preorder, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => $img->alt_ar ?? $p->name_ar,
+            'stock' => (int) $p->stock_qty, 'preorder' => (bool) $p->preorder, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $p->name_ar),
         ];
     }
 

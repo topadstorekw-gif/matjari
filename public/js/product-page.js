@@ -388,16 +388,17 @@
   });
 
   // ===== «أعلمني عند التوفر»: للمنتج النافد فقط، ويُفعّل من الإعدادات ← إعدادات أخرى =====
+  // النموذج موجود في HTML فقط للمنتج النافد (الخادم يحذفه للمتوفر والحجز المسبق)
   const nf = $('pdNotify');
   function showNotify(st) {
-    if (!st || st.back_in_stock === false || p.stock !== 0 || pre) return;
+    if (!nf || !st || st.back_in_stock === false || p.stock !== 0 || pre) return;
     nf.hidden = false;
     if (window.Customer && window.Customer.email && !$('pdNotifyEmail').value) $('pdNotifyEmail').value = window.Customer.email;
   }
   if (window.StoreSettings) showNotify(window.StoreSettings);
   document.addEventListener('store:status', e => showNotify(e.detail));
-  document.addEventListener('customer:ready', e => { if (e.detail && e.detail.email && !$('pdNotifyEmail').value) $('pdNotifyEmail').value = e.detail.email; });
-  nf.addEventListener('submit', async e => {
+  document.addEventListener('customer:ready', e => { if (nf && e.detail && e.detail.email && !$('pdNotifyEmail').value) $('pdNotifyEmail').value = e.detail.email; });
+  if (nf) nf.addEventListener('submit', async e => {
     e.preventDefault();
     const email = $('pdNotifyEmail').value.trim(), m = $('pdNotifyMsg');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { m.textContent = 'اكتب بريداً إلكترونياً صحيحاً.'; m.className = 'pd-notify-msg bad'; $('pdNotifyEmail').focus(); return; }

@@ -49,7 +49,7 @@ class StoreProductController extends Controller
             'warranty_months' => (int) ($p->warranty_months ?? 0) ?: null,
             'weight_grams' => isset($v->weight_grams) ? (int) $v->weight_grams : null,
             'brand' => $brand ? ['name' => $brand->name, 'name_ar' => $brand->name_ar ?? $brand->name, 'logo' => $brand->logo_url, 'slug' => $brand->slug] : null,
-            'images' => $images->map(fn ($i) => ['url' => $i->url, 'thumb' => \App\Services\Catalog::thumb($i->url), 'alt' => $i->alt_ar ?: $p->name_ar])->all(),
+            'images' => $images->values()->map(fn ($i, $k) => ['url' => $i->url, 'thumb' => \App\Services\Catalog::thumb($i->url), 'alt' => \App\Services\Catalog::alt($i->alt_ar, $p->name_ar, $k + 1)])->all(),
             'categories' => $trail,
             'rating' => \App\Services\Reviews::enabled() ? ['average' => (float) ($p->rating_avg ?? 0), 'count' => (int) ($p->rating_count ?? 0)] : null,
             'updated_at' => $p->updated_at,
@@ -169,6 +169,22 @@ class StoreProductController extends Controller
         // صورة المنتج الرئيسية موجودة في HTML من الخادم (لا تنتظر الجافاسكربت) — جوجل يعتمدها صورةً للنتيجة
         if ($images) {
             $html = str_replace('<img id="pdImg" alt="">', '<img id="pdImg" src="'.e($images[0]).'" alt="'.e($d['name']).'" fetchpriority="high">', $html);
+        }
+        // الحالة الفعلية فقط في HTML (لا تضارب عند جوجل): المنتج موجود ← بدون نص «المنتج غير موجود» المخفي،
+        // ونموذج «أعلمني عند التوفر» فقط للمنتج النافد (غير الحجز المسبق) وأزراره معطّلة من الخادم — نفس شروط product-page.js
+        $html = preg_replace_callback('#\s*<section class="cbox sp-empty" id="pdNotFound" hidden>.*?</section>#su', fn () => '', $html, 1);
+        $pre = $d['stock'] === 0 && $d['preorder'];
+        $out = $d['stock'] === 0 && ! $d['preorder'];
+        if (! $out) {
+            $html = preg_replace_callback('#\s*<form class="pd-notify" id="pdNotify" hidden novalidate>.*?</form>#su', fn () => '', $html, 1);
+        }
+        if ($out) {
+            $html = preg_replace_callback('#<button type="button" class="pd-add" id="pdAdd">.*?</button>#su', fn () => '<button type="button" class="pd-add" id="pdAdd" disabled>غير متوفر</button>', $html, 1);
+            $html = str_replace(['<button type="button" class="pd-now" id="pdNow">', '<button type="button" id="pdMinus"', '<button type="button" id="pdPlus"'],
+                ['<button type="button" class="pd-now" id="pdNow" disabled>', '<button type="button" id="pdMinus" disabled', '<button type="button" id="pdPlus" disabled'], $html);
+        } elseif ($pre) {
+            $html = preg_replace_callback('#<button type="button" class="pd-add" id="pdAdd">.*?</button>#su', fn () => '<button type="button" class="pd-add" id="pdAdd">احجز الآن</button>', $html, 1);
+            $html = preg_replace_callback('#<button type="button" class="pd-now" id="pdNow">.*?</button>#su', fn () => '<button type="button" class="pd-now" id="pdNow">احجز واطلب الآن</button>', $html, 1);
         }
 
         return response($this->inject($html, $head, '<script>window.__PRODUCT__='.$json($d).';</script>'))

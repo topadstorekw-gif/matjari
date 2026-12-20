@@ -22,6 +22,31 @@ class Catalog
         return count($urls) > 1 ? $urls : [];
     }
 
+    /**
+     * النص البديل (alt) لصورة منتج في المتجر: النص المحفوظ يبقى فقط إذا كان وصفاً عربياً حقيقياً،
+     * وإلا (اسم ملف مثل «Hf02f272d…» أو «… 800x800.png» — كان يُؤخذ تلقائياً من اسم الملف عند الرفع)
+     * يصير اسم المنتج، ومن الصورة الثانية: «اسم المنتج - صورة 2».
+     */
+    public static function alt(?string $alt, string $name, int $n = 1): string
+    {
+        $alt = trim((string) $alt);
+        if ($alt !== '' && preg_match('/\p{Arabic}/u', $alt) && ! self::fileLike($alt)) {
+            return $alt;
+        }
+
+        return $n > 1 ? "{$name} - صورة {$n}" : $name;
+    }
+
+    /** علامات اسم الملف: امتداد صورة، مقاس في آخر النص (800x800 / 2000x)، رمز عشوائي طويل، تاريخ/وقت، أو اسم واتساب/لقطة شاشة/كاميرا */
+    private static function fileLike(string $alt): bool
+    {
+        return (bool) preg_match('/\.(png|jpe?g|webp|gif|avif|heic)\b'
+            .'|\b\d{3,4}\s*x\s*\d{0,4}\s*$'
+            .'|(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{8,}|[A-Za-z0-9]{20,}'
+            .'|\d{4}[-\s.]\d{2}[-\s.]\d{2}|\b\d{1,2}\.\d{2}\.\d{2}\b'
+            .'|واتساب|whatsapp|لقطة شاشة|screenshot|\bIMG\b|\bDSC/iu', $alt);
+    }
+
     /** نفس صور gallery() بالنسخة الصغيرة لكل صورة (أو الأصلية إن لم توجد) — لتقليب الصور داخل البطاقة */
     public static function galleryThumbs($images, int $max = 5): array
     {
