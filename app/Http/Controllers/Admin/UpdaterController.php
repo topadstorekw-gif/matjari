@@ -92,14 +92,17 @@ class UpdaterController extends Controller
             }
         } catch (Throwable $e) {
             report($e);
+            $this->markRan($migrator, $pending);   // جزء منها اشتغل؟ لا رجوع للملفات القديمة
 
-            return response()->json(['error' => ['message' => 'تعذّر تحديث قاعدة البيانات: '.$e->getMessage()]], 500);
+            return response()->json(['error' => ['message' => 'تعذّر تحديث قاعدة البيانات: '.$e->getMessage(), 'migrated' => ! $this->updater->canRollback()]], 500);
         }
+        $this->markRan($migrator, $pending);
         try {
             Artisan::call('optimize:clear');
         } catch (Throwable $e) {
             report($e);
         }
+        $this->dropStaticRobots();
         Cache::flush();
         Settings::flushMemo();
         $this->settings->set('updater', ['last_at' => now()->toIso8601String(), 'last_version' => Updater::localVersion()]);
@@ -112,9 +115,36 @@ class UpdaterController extends Controller
         return response()->json(['message' => 'تم تحديث المتجر ✓', 'version' => Updater::localVersion(), 'migrated' => $pending]);
     }
 
-    /** POST admin/updater/rollback — ترجيع ملفات آخر تحديث */
+    /**
+     * ملف robots.txt الثابت الفاضي على السيرفر (من لوحة الاستضافة: «User-agent: * / Disallow:» فقط) يغطّي على
+     * ملف المتجر اللي يبنيه (StoreProductController::robots ويدل قوقل على خريطة الموقع) ← يُحذف. أي ملف فيه قواعد أخرى لا يُلمس.
+     */
+    private function dropStaticRobots(): void
+    {
+        $f = public_path('robots.txt');
+        if (is_file($f) && filesize($f) < 200 && preg_replace('/\s+/', ' ', trim((string) file_get_contents($f))) === 'User-agent: * Disallow:') {
+            @unlink($f);
+        }
+    }
+
+    /** يسجّل تحديثات قاعدة البيانات اللي اشتغلت من هذا التحديث */
+    private function markRan(Migrator $migrator, array $pending): void
+    {
+        try {
+            $ran = array_values(array_intersect($pending, $migrator->getRepository()->getRan()));
+            $this->updater->markMigrated($ran);
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** POST admin/updater/rollback — ترجيع ملفات آخر تحديث (ممنوع بعد تحديث قاعدة البيانات) */
     public function rollback(): JsonResponse
     {
+        if (! $this->updater->canRollback() && is_file(Updater::dir().'/last.json')) {
+            return response()->json(['ok' => false, 'migrated' => true,
+                'message' => 'ما رجعنا للنسخة السابقة لأن قاعدة البيانات تحدّثت (الملفات القديمة معها ممكن تعطّل صفحات).']);
+        }
         $ok = $this->updater->rollback();
         try {
             Artisan::call('optimize:clear');

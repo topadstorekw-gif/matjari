@@ -121,7 +121,9 @@
       }
       // view = طريقة العرض الحقيقية (layout يبقى carousel/grid لتطبيق الجوال)؛ تقليب الصور داخل البطاقة فقط في «منتج مميز + شبكة»
       const view = s.view || s.layout, noGal = Catalog.VIEWS.includes(view) && view !== 'featured';
-      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, s.products.map(p => Catalog.dbCard(noGal ? { ...p, images: null } : p)).join(''), s.link, s.style));
+      // البطاقات الكبيرة تأخذ الصورة الأصلية، والباقي النسخة الصغيرة thumb (أسرع على الجوال)
+      const big = i => view === 'spot' || (view === 'featured' && i === 0) || (view === 'bento' && i % 6 === 0);
+      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, (view === 'featured' ? s.products.slice(0, 7) : s.products).map((p, i) => Catalog.dbCard({ ...p, ...(noGal ? { images: null } : {}), ...(big(i) ? { thumb: null, images_thumb: null } : {}) })).join(''), s.link, s.style));
     });
     // بطاقات الأقسام تتداخل مع البنر في التصميم: فقط البلوك الذي يأتي مباشرة بعد البنر
     frag.querySelectorAll('[data-block="categories"]').forEach(el => {

@@ -135,6 +135,14 @@ class Coupons
     }
 
     /** طلبات هذا العميل السابقة (غير الملغاة) — بالحساب أو الجوال أو البريد */
+    /** مرات الاستخدام الفعلية: used_count ناقص الطلبات الملغية بنفس الكود (الطلب الملغي لا يستهلك الكود) */
+    public static function used(object $c): int
+    {
+        $cancelled = isset($c->id) ? DB::table('orders')->where('coupon_id', $c->id)->where('status', 'cancelled')->count() : 0;
+
+        return max(0, (int) $c->used_count - $cancelled);
+    }
+
     private static function ordersOf(array $who)
     {
         $id = $who['customer_id'] ?? null;
@@ -179,7 +187,7 @@ class Coupons
         if ($c->ends_at && $now->gt(CarbonImmutable::parse($c->ends_at))) {
             return $fail('انتهت صلاحية هذا الكود.');
         }
-        if ($c->usage_limit !== null && $c->used_count >= $c->usage_limit) {
+        if ($c->usage_limit !== null && self::used($c) >= $c->usage_limit) {
             return $fail('انتهى عدد مرات استخدام هذا الكود.');
         }
         $countries = json_decode((string) $c->countries, true) ?: [];

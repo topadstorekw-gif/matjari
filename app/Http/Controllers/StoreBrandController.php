@@ -52,7 +52,7 @@ class StoreBrandController extends Controller
             return [
                 'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
                 'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
-                'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'alt' => $img->alt_ar ?? $r->name_ar,
+                'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null), 'alt' => $img->alt_ar ?? $r->name_ar,
                 'brand_id' => $b->id, 'brand' => $b->name_ar ?: $b->name, 'subs' => $subs, 'created' => $r->created_at,
             ];
         })->all();

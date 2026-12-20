@@ -3437,6 +3437,8 @@ a.hero-btn { display: inline-flex; align-items: center; }
 }
 
 @media (max-width: 360px) { .hd-light .header-main { gap: 4px; } .hd-light .menu-toggle, .hd-light .search-toggle, .hd-light .account, .hd-light .cart { width: 37px; height: 37px; } .hd-light .logo-text { font-size: 19px; } }
+/* الجوال: الشعار واسم المتجر يصغران بدل ما يوسّعان الهيدر عن عرض الشاشة (الاسم الطويل ينتهي بـ …) */
+@media (max-width: 480px) { .site-header .logo { flex-shrink: 1; min-width: 0; } .site-header .logo-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 2px; } }
 @media (prefers-reduced-motion: reduce) { .hd-light .search-panel { transition: none; } }
 
 /* 2) معكوس أزرق: القائمة والشعار على اليسار والسلة على اليمين، وحواف سفلية دائرية */
@@ -4597,3 +4599,6 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 }
 /* الشريط بعرض الشاشة يتعدى حاوية الصفوف: بدون شريط تمرير أفقي للصفحة */
 .home:has(.pv-band) { overflow-x: clip; }
+
+/* عنوان الصفحة الرئيسية لقوقل (StoreHomeController::homeBlocks بدون بنر) — مخفي عن العين فقط */
+.home-h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }

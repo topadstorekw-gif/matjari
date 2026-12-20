@@ -201,7 +201,8 @@
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   dlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => dlg.close()));
   form.addEventListener('input', e => e.target.closest('.fld')?.classList.remove('invalid'));
-  form.addEventListener('change', e => { if (e.target.name === 'layout') syncLayout(); });
+  // «منتج مميز + شبكة» مصمم لـ 7 منتجات: اختياره يضبط العدد على 7 إن كان أكثر
+  form.addEventListener('change', e => { if (e.target.name === 'layout') { syncLayout(); if (e.target.value === 'featured' && Number($('hsLimit').value) > 7) $('hsLimit').value = 7; } });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const data = {

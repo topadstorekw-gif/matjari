@@ -100,6 +100,13 @@ class BackupAuto
             $res['last_error'] = mb_substr($e->getMessage(), 0, 300);
         }
 
+        // فشلت النسخة والبريد مفعّل ← رسالة تنبيه (كان ما يوصل شيء عند الفشل)
+        if (! empty($c['email_enabled']) && ! $res['last_name']) {
+            $err = $this->emailFailure($c, (string) $res['last_error']);
+            $res['last_email'] = $err ? 'error' : 'ok';
+            $res['last_email_error'] = $err;
+        }
+
         // 2) رابط تحميل النسخة إلى البريد (إذا نجحت النسخة)
         if (! empty($c['email_enabled']) && $res['last_name']) {
             $err = $this->email($c, $res['last_name'], $res['last_size']);
@@ -143,6 +150,41 @@ class BackupAuto
                 buttonText: 'تحميل النسخة',
                 buttonUrl: url('/dashboard').'#backups/'.rawurlencode($name),
                 after: ['الرابط يفتح لوحة التحكم ويحمّل النسخة فقط إذا كنت داخل بحساب المالك.', 'حمّل نسخة لجهازك كل فترة: إذا تعطل السيرفر تبقى عندك.'],
+                storeName: $store['name_ar'] ?? 'متجري',
+                storeUrl: url('/'),
+            ));
+        } catch (Throwable $e) {
+            report($e);
+
+            return mb_substr($e->getMessage(), 0, 300);
+        }
+    }
+
+    /** تنبيه بالبريد إذا فشلت النسخة التلقائية. يرجع رسالة الخطأ أو null */
+    public function emailFailure(array $c, string $error): ?string
+    {
+        $to = $this->recipient($c);
+        if (! $to) {
+            return 'لا يوجد بريد لإرسال التنبيه.';
+        }
+        if (! $this->mailer->configured()) {
+            return 'إعدادات البريد (SMTP) غير مضبوطة في لوحة التحكم ← الإعدادات.';
+        }
+        try {
+            $store = $this->settings->get('store');
+            $date = now()->setTimezone(self::TZ)->format('Y-m-d H:i');
+
+            return $this->mailer->send($to, new StoreEmail(
+                subjectLine: '⚠️ فشلت النسخة الاحتياطية — '.($store['name_ar'] ?? 'المتجر').' — '.$date,
+                heading: 'ما انحفظت نسخة اليوم',
+                lines: [
+                    'النسخة الاحتياطية التلقائية بتاريخ '.$date.' (بتوقيت الكويت) ما اكتملت.',
+                    'السبب: '.($error !== '' ? $error : 'غير معروف').'.',
+                    'النسخ السابقة على السيرفر باقية. افتح لوحة التحكم ← النسخ الاحتياطي وجرّب «نسخة الآن».',
+                ],
+                buttonText: 'فتح النسخ الاحتياطي',
+                buttonUrl: url('/dashboard').'#backups',
+                after: [],
                 storeName: $store['name_ar'] ?? 'متجري',
                 storeUrl: url('/'),
             ));

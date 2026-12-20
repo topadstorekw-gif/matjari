@@ -103,8 +103,8 @@ class OrderActionsController extends Controller
 
     private function order(Request $request): object
     {
-        $o = OrderNumber::find((string) $request->input('n', ''));
-        if (! $o || ! hash_equals(OrderController::key($o), (string) $request->input('k', ''))) {
+        $o = OrderNumber::find(\App\Support\Input::str($request->input('n', '')));
+        if (! $o || ! hash_equals(OrderController::key($o), \App\Support\Input::str($request->input('k', '')))) {
             return response()->json(['error' => ['message' => 'الطلب غير موجود أو الرابط غير صحيح.']], 404);
         }
         if (! OrderAccess::allowed($o)) {

@@ -144,7 +144,7 @@ Route::prefix('api')->group(function () {
     Route::post('shipping/quote', [ShippingController::class, 'quote'])->middleware('throttle:60,1,quote');
 
     // الطلبات: إنشاء الطلب (تحقق كامل من المخزون والأسعار) وصفحة «تم الطلب» والفاتورة
-    Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('orders', [OrderController::class, 'store'])->middleware(['throttle:10,1', 'customer.active']);   // العميل الموقوف لا يطلب حتى لو كان داخلاً
     Route::get('orders/view', [OrderController::class, 'view'])->middleware('throttle:60,1,orderview');
     Route::get('orders/invoice.pdf', [OrderController::class, 'invoicePdf'])->middleware('throttle:20,1,invoice');
     // إلغاء الطلب وطلب الإرجاع/الاستبدال من العميل (بمفتاح رابط الطلب)
@@ -212,7 +212,7 @@ Route::prefix('api')->group(function () {
 
     // ===== لوحة التحكم (تتطلب دخول المدير) =====
     // AdminIdleLock: اللوحة المقفلة بعد عدم الاستخدام ترجع 423 حتى يُدخل رمز PIN (الويب فقط، لا تطبيق الآيفون)
-    Route::prefix('admin')->middleware(['auth:admin', \App\Http\Middleware\AdminIdleLock::class])->group(base_path('routes/admin.php'));
+    Route::prefix('admin')->middleware(['auth:admin', \App\Http\Middleware\AdminIdleLock::class, \App\Http\Middleware\PosDeviceLock::class])->group(base_path('routes/admin.php'));
 
     // أي مسار API غير موجود
     // (مسارات تطبيق الآيفون /api/mobile/* في routes/mobile.php بدون جلسة أو CSRF)

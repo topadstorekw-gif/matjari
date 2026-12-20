@@ -569,7 +569,7 @@ class Sales
         DB::transaction(function () use ($id, $reason, $ctx) {
             $s = DB::table('pos_sales')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
             $s->status === 'completed' || abort(422, 'لا يمكن إلغاء هذه الفاتورة.');
-            PosConfig::locked(substr((string) $s->completed_at ?: (string) $s->created_at, 0, 10)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
+            PosConfig::locked(self::kwDate($s->completed_at ?: $s->created_at)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
             $lines = DB::table('pos_sale_items')->where('sale_id', $id)->get()->map(fn ($l) => ['variant_id' => $l->variant_id, 'qty' => $l->qty - $l->returned_qty,
                 'is_service' => $l->is_service, 'name' => $l->name, 'unit_cost' => $l->unit_cost])->all();
             if ($s->status === 'completed') {
@@ -595,6 +595,12 @@ class Sales
         });
     }
 
+    /** تاريخ الفاتورة بتوقيت الكويت (الأوقات محفوظة UTC) — لقفل الشهر: فاتورة 1 الشهر قبل 3 الفجر كانت تُحسب على الشهر السابق */
+    public static function kwDate(?string $at): ?string
+    {
+        return $at ? \Illuminate\Support\Carbon::parse($at, 'UTC')->setTimezone('Asia/Kuwait')->toDateString() : null;
+    }
+
     /**
      * حذف فاتورة نهائياً «من جذورها» (المالك): كأنها لم تكن.
      * يعكس صافي حركات المخزون المسجّلة عليها (بيع، إلغاء، مرتجع، تالف) ثم يحذفها، ويحذف الدفعات وقيود الحسابات،
@@ -604,7 +610,7 @@ class Sales
     {
         return DB::transaction(function () use ($id, $ctx) {
             $s = DB::table('pos_sales')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
-            PosConfig::locked(substr((string) $s->completed_at ?: (string) $s->created_at, 0, 10)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
+            PosConfig::locked(self::kwDate($s->completed_at ?: $s->created_at)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
             $num = $s->number ?: ('#'.$s->id);
             $mv = DB::table('pos_stock_movements')->where('ref_type', 'sale')->where('ref_id', $id);
             foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {

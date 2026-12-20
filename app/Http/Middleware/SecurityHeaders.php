@@ -19,6 +19,11 @@ class SecurityHeaders
         // الكاميرا مسموحة لصفحات الموقع نفسه فقط (مسح الباركود في نقطة البيع والجرد)
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
 
+        // HSTS: المتصفح يفتح المتجر دائماً بـ https (سنة). فقط إذا المتجر نفسه على https، وبدون النطاقات الفرعية
+        if ($request->isSecure() || str_starts_with((string) config('app.url'), 'https://')) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+        }
+
         if ($request->is('api/*')) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }

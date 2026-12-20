@@ -13,7 +13,7 @@
   }
   const gallery = x.images.length ? x.images.map(i => i.url) : [Catalog.IMG.placeholder];
   const p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: gallery[0], badge: null };
-  const d = { desc: x.short_description || '', highlights: x.highlights, gallery, sku: x.sku || '—' };
+  const d = { desc: x.short_description || '', highlights: x.highlights, gallery, thumbs: x.images.length ? x.images.map(i => i.thumb || i.url) : gallery, sku: x.sku || '—' };
   const brand = x.brand ? { name: x.brand.name, logo: x.brand.logo, slug: x.brand.slug } : null;
   const specs = x.specs.map(s => [s.k, s.v]);
   const alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
@@ -129,7 +129,7 @@
   const img = $('pdImg');
   let cur = 0;
   $('pdThumbs').innerHTML = imgs.map((src, i) =>
-    `<button type="button" role="tab" class="pd-thumb${i ? '' : ' on'}" aria-selected="${!i}" aria-label="الصورة ${i + 1}" data-i="${i}"><img src="${src}" alt=""></button>`).join('');
+    `<button type="button" role="tab" class="pd-thumb${i ? '' : ' on'}" aria-selected="${!i}" aria-label="الصورة ${i + 1}" data-i="${i}"><img src="${d.thumbs[i] || src}" alt=""></button>`).join('');
   function show(i, dir) {
     cur = (i + imgs.length) % imgs.length;
     img.src = imgs[cur];

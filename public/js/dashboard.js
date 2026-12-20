@@ -15,6 +15,7 @@
   const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', deleted: 'الحسابات المحذوفة', custinfo: 'معلومات العميل', reviews: 'التقييمات', questions: 'أسئلة المنتجات', returns: 'الإرجاع والاستبدال', appmanage: 'التطبيق: تحكم وإحصاءات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', changelog: 'سجل التحديثات', settings: 'الإعدادات', pos: 'نقطة البيع' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); document.documentElement.classList.remove('side-open'); }
   function view(v, el) {
+    if (window.PosDevice && v !== 'pos') { location.replace('#pos/sell'); return; }   // جهاز الكاشير: نقطة البيع فقط
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== v; });
     document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', el && el.classList.contains('nav') ? n === el : (v !== 'soon' && n.dataset.v === v && !n.dataset.go)));
     const title = v === 'soon' ? (el && el.dataset.title) || 'قريباً' : TITLES[v];
@@ -334,7 +335,9 @@
   // ===== التحقق من تسجيل دخول المدير =====
   const ROLES = { owner: 'المالك', manager: 'مدير', staff: 'موظف' };
   Api.get('admin/auth/me')
-    .then(({ admin, lock }) => {
+    .then(({ admin, lock, pos_device }) => {
+      window.PosDevice = !!pos_device;   // جهاز الكاشير: نقطة البيع فقط
+      if (pos_device && !location.hash.startsWith('#pos')) location.replace('#pos/sell');
       window.AdminLockState = lock || null;   // قفل اللوحة عند عدم الاستخدام (dashboard-lock.js)
       if (lock && lock.locked) root.classList.add('dash-locked');   // لا تظهر البيانات قبل رمز PIN
       $('meName').textContent = admin.name;
@@ -403,6 +406,7 @@
   // فتح صفحة مباشرة من الرابط، مثل dashboard.html#categories
   const fromHash = () => {
     const [v, sub] = location.hash.slice(1).split('/');
+    if (window.PosDevice && v !== 'pos') { location.replace('#pos/sell'); return; }   // جهاز الكاشير
     if (!TITLES[v] || v === 'pos') return;   // روابط #pos/… يتولاها dashboard-pos.js
     if ($(v).hidden) view(v, document.querySelector(`.nav[data-v="${v}"]`));
     // رابط مباشر لعنصر داخل الصفحة، مثل dashboard.html#orders/15

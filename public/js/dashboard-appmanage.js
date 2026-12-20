@@ -2,7 +2,7 @@
 (function () {
   const $ = id => document.getElementById(id);
   if (!$('amControl')) return;
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));   // ' لأن data-wp='…' (منتج مثل Levi's)
   const n = x => Number(x || 0).toLocaleString('ar-KW');
   const kwd = x => Number(x || 0).toLocaleString('ar-KW', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' د.ك';
   const tg = (b, on) => { b.classList.toggle('on', !!on); b.setAttribute('aria-checked', !!on); };

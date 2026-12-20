@@ -543,6 +543,21 @@ class OrderController extends Controller
         ]);
     }
 
+    /** تكلفة القطعة عند تعديل سطر موجود: القديمة كما هي، والزيادة في الكمية بالتكلفة الحالية (NULL = تُحسب لاحقاً) */
+    private static function keptCost(?object $prev, int $qty, ?object $v): ?float
+    {
+        if (! $prev || $prev->unit_cost === null) {
+            return null;
+        }
+        $old = (float) $prev->unit_cost;
+        $prevQty = (int) $prev->qty;
+        if ($qty <= $prevQty || $v === null || $v->cost === null || $qty <= 0) {
+            return round($old, 3);
+        }
+
+        return round(($old * $prevQty + (float) $v->cost * ($qty - $prevQty)) / $qty, 3);
+    }
+
     /** حفظ الطلب (جديد أو تعديل) مع تعديل المخزون حسب الفرق في الكميات */
     private function save(?int $id, array $d, Request $request): int
     {
@@ -559,10 +574,11 @@ class OrderController extends Controller
                 $vids = collect($d['items'])->pluck('variant_id')->filter()->unique();
                 $hasWr = \App\Support\Has::column('order_items', 'warranty_months') && \App\Support\Has::column('products', 'warranty_months');
                 $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->whereIn('v.id', $vids)
-                    ->get(array_merge(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar'], $hasWr ? ['p.warranty_months'] : []))->keyBy('id');
+                    ->get(array_merge(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar', 'v.cost'], $hasWr ? ['p.warranty_months'] : []))->keyBy('id');
                 $images = DB::table('product_images')->whereIn('product_id', $variants->pluck('product_id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
                 $oldItems = $id ? DB::table('order_items')->where('order_id', $id)->get()->keyBy('variant_id') : collect();
                 $hasPre = \App\Support\Has::column('order_items', 'preorder');
+                $hasCost = \App\Support\Has::column('order_items', 'unit_cost');
                 $items = [];
                 foreach ($d['items'] as $i) {
                     $v = ! empty($i['variant_id']) ? ($variants[(int) $i['variant_id']] ?? null) : null;
@@ -576,7 +592,10 @@ class OrderController extends Controller
                         'unit_price' => $price, 'qty' => (int) $i['qty'], 'line_total' => round($price * (int) $i['qty'], 3),
                     ] + ($hasPre ? ['preorder' => ! empty($prev->preorder)] : [])   // منتج حجز مسبق يبقى كما هو (لا يُخصم من المخزون)
                       // IMEI والضمان يبقيان مع المنتج عند تعديل الطلب؛ المنتج الجديد يأخذ مدة ضمانه الحالية
-                      + ($hasWr ? ['serials' => $prev->serials ?? null, 'warranty_months' => $prev ? $prev->warranty_months : ((int) ($v->warranty_months ?? 0) ?: null)] : []);
+                      + ($hasWr ? ['serials' => $prev->serials ?? null, 'warranty_months' => $prev ? $prev->warranty_months : ((int) ($v->warranty_months ?? 0) ?: null)] : [])
+                      // تكلفة القطعة وقت البيع تبقى عند تعديل الطلب (حتى لا يتغير ربح الطلب القديم في التقارير)؛
+                      // القطع الزائدة فقط تأخذ التكلفة الحالية (متوسط مرجّح)، والمنتج الجديد يأخذها من snapshotOrderCost
+                      + ($hasCost ? ['unit_cost' => self::keptCost($prev, (int) $i['qty'], $v)] : []);
                 }
                 $subtotal = round(array_sum(array_column($items, 'line_total')), 3);
                 $discount = min(round((float) ($d['discount'] ?? 0), 3), $subtotal);

@@ -49,7 +49,7 @@ class StoreProductController extends Controller
             'warranty_months' => (int) ($p->warranty_months ?? 0) ?: null,
             'weight_grams' => isset($v->weight_grams) ? (int) $v->weight_grams : null,
             'brand' => $brand ? ['name' => $brand->name, 'name_ar' => $brand->name_ar ?? $brand->name, 'logo' => $brand->logo_url, 'slug' => $brand->slug] : null,
-            'images' => $images->map(fn ($i) => ['url' => $i->url, 'alt' => $i->alt_ar ?: $p->name_ar])->all(),
+            'images' => $images->map(fn ($i) => ['url' => $i->url, 'thumb' => \App\Services\Catalog::thumb($i->url), 'alt' => $i->alt_ar ?: $p->name_ar])->all(),
             'categories' => $trail,
             'rating' => \App\Services\Reviews::enabled() ? ['average' => (float) ($p->rating_avg ?? 0), 'count' => (int) ($p->rating_count ?? 0)] : null,
             'updated_at' => $p->updated_at,
@@ -186,7 +186,7 @@ class StoreProductController extends Controller
     /** GET /api/recommend?exclude=1,2&limit=6 — «قد يعجبك أيضاً» في السلة: الأكثر مبيعاً بدون منتجات السلة */
     public function recommend(\Illuminate\Http\Request $request): JsonResponse
     {
-        $exclude = array_slice(array_filter(array_map('intval', explode(',', (string) $request->query('exclude', '')))), 0, 200);
+        $exclude = array_slice(array_filter(array_map('intval', explode(',', \App\Support\Input::str($request->query('exclude', ''))))), 0, 200);
         $limit = max(1, min(24, $request->integer('limit', 6)));
 
         return response()->json(['products' => \App\Services\ProductBlocks::cards(\App\Services\ProductBlocks::bestSellers($limit, $exclude))]);
@@ -235,7 +235,8 @@ class StoreProductController extends Controller
     /** GET /robots.txt */
     public function robots(): Response
     {
-        return response("User-agent: *\nDisallow: /dashboard\nDisallow: /checkout\nDisallow: /account\nDisallow: /install.php\nDisallow: /api/\n\nSitemap: ".url('/sitemap.xml')."\n")
+        // /api/ مسموح: قوقل يحتاجه ليعرض منتجات الأقسام والبحث اللي تنرسم بالجافاسكربت
+        return response("User-agent: *\nDisallow: /dashboard\nDisallow: /checkout\nDisallow: /account\nDisallow: /install.php\n\nSitemap: ".url('/sitemap.xml')."\n")
             ->header('Content-Type', 'text/plain; charset=UTF-8');
     }
 

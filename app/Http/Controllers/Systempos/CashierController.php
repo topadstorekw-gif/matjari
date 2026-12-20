@@ -105,9 +105,15 @@ class CashierController extends Base
             DB::table('pos_sessions')->where('token_hash', hash('sha256', $old))->delete();
         }
         Sales::activity('pin.login', 'pos_user', $found->id, ['name' => $found->name], ['pos_user_id' => $found->id] + $this->ctx($request));
+        // جهاز الكاشير: الكاشير/المشرف يقفل باقي لوحة التحكم لهذه الجلسة، والمدير برمزه يفتحها
+        if ($request->hasSession()) {
+            in_array($found->role, ['cashier', 'supervisor'], true)
+                ? $request->session()->put(\App\Http\Middleware\PosDeviceLock::KEY, $found->role)
+                : $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);
+        }
 
         return response()->json(['token' => $token, 'user' => ['id' => $found->id, 'name' => $found->name, 'role' => $found->role, 'role_label' => self::ROLES[$found->role]],
-            'idle_minutes' => (int) PosConfig::get()['pin']['idle_minutes']]);
+            'idle_minutes' => (int) PosConfig::get()['pin']['idle_minutes'], 'pos_device' => \App\Http\Middleware\PosDeviceLock::on($request)]);
     }
 
     /** POST systempos/pin/logout */
@@ -131,6 +137,9 @@ class CashierController extends Base
             throw ValidationException::withMessages(['password' => 'كلمة المرور غير صحيحة.']);
         }
         PosConfig::set(['pin' => ['required' => false]]);
+        if ($request->hasSession()) {
+            $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);
+        }
         Sales::activity('pin.reset', null, null, [], $this->ctx($request));
         \Illuminate\Support\Facades\Log::warning('[أمان] إيقاف رمز الكاشير الإلزامي من شاشة القفل (نسيان الرمز)', ['admin' => $admin->id, 'ip' => $request->ip()]);
 

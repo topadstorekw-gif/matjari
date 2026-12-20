@@ -1,5 +1,7 @@
 // لوحة التحكم ← تتبع نشاط العملاء: القسم المباشر في الرئيسية + صفحة التتبع (السجل، عناوين IP، الحظر، التفاصيل، التصدير)
 (function () {
+  // فك ترميز الرابط بأمان (رابط قديم فيه % وحدها كان يوقف الصفحة كلها)
+  const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
   const $ = id => document.getElementById(id);
   if (!$('tracking')) return;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -142,7 +144,7 @@
         <td><div class="tr-act">${ico(a.group)}${what(a)}</div>${a.order ? `<small class="mut">طلب <a href="#orders/${a.order.id}" dir="ltr">#${esc(a.order.number)}</a></small>` : ''}</td>
         <td>${who(a)}${a.device ? `<small class="mut d-block">${esc(a.device)}</small>` : ''}</td>
         <td>${ipLink(a.ip, a.blocked)}</td>
-        <td>${a.path ? `<a href="${esc(a.path)}" target="_blank" rel="noopener" class="tr-path" dir="ltr">${esc(decodeURIComponent(a.path))}</a>` : '<span class="mut">—</span>'}</td></tr>`).join('');
+        <td>${a.path ? `<a href="${esc(a.path)}" target="_blank" rel="noopener" class="tr-path" dir="ltr">${esc(dec(a.path))}</a>` : '<span class="mut">—</span>'}</td></tr>`).join('');
       $('trEmpty').hidden = r.activities.length > 0;
       $('trEmpty').innerHTML = logParams().toString() ? '<b>لا توجد أنشطة مطابقة</b><p>غيّر البحث أو الفلاتر.</p>' : '<b>لا توجد أنشطة بعد</b><p>أي زيارة للمتجر ستُسجَّل هنا تلقائياً.</p>';
       $('trPager').innerHTML = pager(r, 'data-page');
@@ -323,7 +325,7 @@
       const k = dayKey(a.at);
       if (k !== lastDay) { html += `<h4 class="tr-day">${esc(day(a.at))}</h4>`; lastDay = k; }
       html += `<div class="tr-ev${bad(a.type) ? ' warn' : ''}"><time datetime="${esc(a.at)}">${time(a.at)}</time>${ico(a.group)}<div class="tr-evb">${what(a)}
-        <small>${cur.kind !== 'customer' ? who(a) + ' · ' : ''}${cur.kind !== 'ip' ? ipLink(a.ip, a.blocked) + ' · ' : ''}${a.path ? `<a href="${esc(a.path)}" target="_blank" rel="noopener" dir="ltr">${esc(decodeURIComponent(a.path))}</a>` : ''}${a.device ? ' · ' + esc(a.device) : ''}${a.order ? ` · طلب <a href="#orders/${a.order.id}" dir="ltr">#${esc(a.order.number)}</a>` : ''}</small></div></div>`;
+        <small>${cur.kind !== 'customer' ? who(a) + ' · ' : ''}${cur.kind !== 'ip' ? ipLink(a.ip, a.blocked) + ' · ' : ''}${a.path ? `<a href="${esc(a.path)}" target="_blank" rel="noopener" dir="ltr">${esc(dec(a.path))}</a>` : ''}${a.device ? ' · ' + esc(a.device) : ''}${a.order ? ` · طلب <a href="#orders/${a.order.id}" dir="ltr">#${esc(a.order.number)}</a>` : ''}</small></div></div>`;
     });
     $('trDTimeline').dataset.lastDay = lastDay;
     if (append) $('trDTimeline').insertAdjacentHTML('beforeend', html); else $('trDTimeline').innerHTML = html || '<p class="mut tr-none">لا توجد أنشطة مطابقة.</p>';
@@ -375,7 +377,7 @@
   function openDetail(sub) {
     const m = String(sub).match(/^(c|ip|v)-(.+)$/);
     if (!m) { tab(['ips', 'blocks', 'settings'].includes(sub) ? sub : 'log'); return; }
-    cur = { kind: { c: 'customer', ip: 'ip', v: 'visitor' }[m[1]], id: decodeURIComponent(m[2]) };
+    cur = { kind: { c: 'customer', ip: 'ip', v: 'visitor' }[m[1]], id: dec(m[2]) };
     $('trMain').hidden = true; $('trDetail').hidden = false;
     $('trDTitle').textContent = '…'; $('trDSub').textContent = ''; $('trDActions').innerHTML = ''; $('trDKpis').innerHTML = ''; $('trDSide').innerHTML = '';
     $('trDTimeline').innerHTML = '<p class="mut">جارٍ التحميل…</p>';

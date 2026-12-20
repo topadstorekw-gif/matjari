@@ -714,6 +714,7 @@
       try {
         const r = await Api.post('pin/login', { pin, device: (S.register || '') + ' ' + navigator.platform });
         S.pinToken = r.token; S.pinUser = r.user;
+        window.PosDevice = !!r.pos_device;   // جهاز الكاشير: باقي لوحة التحكم مقفل (PosDeviceLock)
         try { localStorage.setItem('pos-pin', r.token); } catch (e) {}
         lockEl.remove(); lockEl = null; document.documentElement.classList.remove('locked');
         document.removeEventListener('keydown', kb);

@@ -195,7 +195,7 @@ class CouponController extends Controller
         $state = ! $c->is_active ? 'off'
             : ($c->ends_at && $now->gt($c->ends_at) ? 'expired'
             : ($c->starts_at && $now->lt($c->starts_at) ? 'scheduled'
-            : ($c->usage_limit !== null && $c->used_count >= $c->usage_limit ? 'used_up' : 'active')));
+            : ($c->usage_limit !== null && \App\Services\Coupons::used($c) >= $c->usage_limit ? 'used_up' : 'active')));
         $iso = fn ($t) => $t ? CarbonImmutable::parse($t)->toIso8601String() : null;
 
         return [
@@ -206,7 +206,7 @@ class CouponController extends Controller
             'exclude_ids' => json_decode((string) $c->exclude_ids, true) ?: [], 'exclude_sale' => (bool) $c->exclude_sale,
             'countries' => json_decode((string) $c->countries, true) ?: [], 'customer_scope' => $c->customer_scope,
             'usage_limit' => $c->usage_limit !== null ? (int) $c->usage_limit : null, 'per_customer_limit' => (int) $c->per_customer_limit,
-            'used_count' => (int) $c->used_count, 'starts_at' => $iso($c->starts_at), 'ends_at' => $iso($c->ends_at),
+            'used_count' => \App\Services\Coupons::used($c), 'starts_at' => $iso($c->starts_at), 'ends_at' => $iso($c->ends_at),
             'is_active' => (bool) $c->is_active, 'state' => $state, 'label' => Coupons::label($c),
             'stats' => ['orders' => (int) ($s->orders ?? 0), 'discount' => round((float) ($s->discount ?? 0), 3), 'sales' => round((float) ($s->sales ?? 0), 3)],
         ];

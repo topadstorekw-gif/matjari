@@ -46,8 +46,8 @@ class ProductBlocks
                 $out[] = [
                     'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
                     'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
-                    'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'alt' => $img->alt_ar ?? $r->name_ar,
-                    'images' => \App\Services\Catalog::gallery($images[$id] ?? null),
+                    'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => $img->alt_ar ?? $r->name_ar,
+                    'images' => \App\Services\Catalog::gallery($images[$id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$id] ?? null),
                 ];
             }
         }

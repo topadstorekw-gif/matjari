@@ -113,6 +113,10 @@ class StoreHomeController extends Controller
         if (! array_intersect(['products', 'deals'], $types)) {
             $tpl = str_replace('<div class="rows-wrap" id="productRows"></div>', '<div class="rows-wrap" id="productRows" data-empty></div>', $tpl);
         }
+        // عنوان رئيسي واحد للصفحة (لقوقل): بدون البنر لا يوجد h1 ← اسم المتجر مخفي عن العين ويقرؤه قوقل وقارئ الشاشة
+        if (! str_contains($tpl, '<h1')) {
+            $tpl = preg_replace_callback('#<main class="home">#u', fn () => '<main class="home"><h1 class="home-h1">'.e(Seo::storeName()).'</h1>', $tpl, 1);
+        }
 
         return $tpl;
     }

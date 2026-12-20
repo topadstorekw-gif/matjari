@@ -109,7 +109,7 @@ class BackupAutoTest extends TestCase
         $this->get('/api/admin/backups/'.$name.'/download')->assertForbidden();
     }
 
-    public function test_no_email_when_server_copy_fails(): void
+    public function test_failure_email_when_server_copy_fails(): void
     {
         Mail::fake();
         app(Settings::class)->set('mail', ['host' => 'smtp.example.com', 'from_address' => 'shop@example.com']);
@@ -117,8 +117,8 @@ class BackupAutoTest extends TestCase
         $this->mock(Backup::class, fn ($m) => $m->shouldReceive('create')->andThrow(new \RuntimeException('disk')));
         $r = app(BackupAuto::class)->run();
         $this->assertSame('error', $r['last_status']);
-        $this->assertNull($r['last_email']);
-        Mail::assertNothingSent();
+        $this->assertSame('ok', $r['last_email']);   // تنبيه الفشل وصل (فحص 20 ديسمبر: كان ما يوصل شيء)
+        Mail::assertSent(\App\Mail\StoreEmail::class, fn ($m) => str_contains($m->subjectLine, 'فشلت') && str_contains(implode(' ', $m->lines), 'disk') && $m->buttonText === 'فتح النسخ الاحتياطي');
     }
 
     public function test_data_only_copy_is_encrypted_without_images(): void

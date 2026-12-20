@@ -51,10 +51,10 @@ class CustomerAuthController extends Controller
         }
 
         $request->merge([
-            'email' => Str::lower(trim((string) $request->input('email'))),
-            'phone' => ltrim(preg_replace('/\D/', '', (string) $request->input('phone')), '0'),
-            'phone_country' => strtoupper((string) $request->input('phone_country', 'KW')),
-            'full_name' => trim(preg_replace('/\s+/u', ' ', (string) $request->input('full_name'))),
+            'email' => Str::lower(trim(\App\Support\Input::str($request->input('email')))),
+            'phone' => ltrim(preg_replace('/\D/', '', \App\Support\Input::str($request->input('phone'))), '0'),
+            'phone_country' => strtoupper(\App\Support\Input::str($request->input('phone_country', 'KW'))),
+            'full_name' => trim(preg_replace('/\s+/u', ' ', \App\Support\Input::str($request->input('full_name')))),
         ]);
         $data = $request->validate([
             'full_name' => ['required', 'string', 'min:2', 'max:80'],
@@ -288,7 +288,7 @@ class CustomerAuthController extends Controller
     public function verifyPhoneCode(Request $request): JsonResponse
     {
         [$country, $phone] = $this->phoneInput($request);
-        $code = preg_replace('/\D/', '', (string) $request->input('code'));
+        $code = preg_replace('/\D/', '', \App\Support\Input::str($request->input('code')));
         if (strlen($code) !== 6) {
             throw ValidationException::withMessages(['code' => 'اكتب الرمز المكوّن من 6 أرقام.']);
         }
@@ -361,7 +361,7 @@ class CustomerAuthController extends Controller
             return $this->fail('الدخول عن طريق واتساب غير متاح حالياً. سجّل دخولك بكلمة المرور.', 403);
         }
         [$country, $phone] = $this->phoneInput($request);
-        $code = preg_replace('/\D/', '', (string) $request->input('code'));
+        $code = preg_replace('/\D/', '', \App\Support\Input::str($request->input('code')));
         if (strlen($code) !== 6) {
             throw ValidationException::withMessages(['code' => 'اكتب الرمز المكوّن من 6 أرقام.']);
         }
@@ -437,7 +437,7 @@ class CustomerAuthController extends Controller
     public function verify(Request $request, int $id): RedirectResponse
     {
         $c = Customer::find($id);
-        if (! $c || ! hash_equals(sha1($c->email), (string) $request->query('h'))) {
+        if (! $c || ! hash_equals(sha1($c->email), \App\Support\Input::str($request->query('h')))) {
             return redirect('/account?verify=invalid');
         }
         if (! $request->hasValidSignature()) {
@@ -458,7 +458,7 @@ class CustomerAuthController extends Controller
     public function resetLink(Request $request, int $id): RedirectResponse
     {
         $c = Customer::find($id);
-        if (! $c || ! $request->hasValidSignature() || ! hash_equals($this->passHash($c), (string) $request->query('h'))) {
+        if (! $c || ! $request->hasValidSignature() || ! hash_equals($this->passHash($c), \App\Support\Input::str($request->query('h')))) {
             return redirect('/account?reset=invalid');
         }
         $request->session()->put('customer_reset', ['id' => $c->id, 'until' => now()->addMinutes(20)->timestamp]);

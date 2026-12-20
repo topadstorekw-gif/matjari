@@ -330,14 +330,16 @@ class Activity
                 $q = parse_url($ref, PHP_URL_QUERY);
                 parse_str((string) $q, $qs);
 
-                return mb_substr($p.(isset($qs['q']) && $p === '/search' ? '?q='.$qs['q'] : ''), 0, 190);
+                return mb_substr($p.(isset($qs['q']) && is_string($qs['q']) && $p === '/search' ? '?q='.rawurlencode($qs['q']) : ''), 0, 190);
             }
 
             return '';
         }
         $p = '/'.ltrim($request->path(), '/');
 
-        return mb_substr($p === '/search' && $request->query('q') ? $p.'?q='.$request->query('q') : $p, 0, 190);
+        $q = $request->query('q');
+
+        return mb_substr($p === '/search' && is_string($q) && $q !== '' ? $p.'?q='.rawurlencode($q) : $p, 0, 190);
     }
 
     public static function duration(string $from, string $to): string

@@ -26,13 +26,13 @@ const Catalog = (function () {
     const alt = escH(p.alt || p.name);
     const media = gal
       ? `<a href="${url}" class="pc-img pc-gal at-start">
-        <span class="pcg-track">${gal.map(u => `<img src="${escH(u)}" alt="${alt}" loading="lazy" draggable="false">`).join('')}</span>
+        <span class="pcg-track">${gal.map((u, i) => `<img src="${escH(p.images_thumb?.[i] || u)}" alt="${alt}" loading="lazy" draggable="false">`).join('')}</span>
         <span class="pcg-dots" aria-hidden="true">${gal.map((u, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
         <span class="pcg-nav prev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
         <span class="pcg-nav next" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></span>
       </a>`
       : `<a href="${url}" class="pc-img">
-        <img src="${escH(p.image || NO_IMG)}" alt="${alt}" loading="lazy">
+        <img src="${escH(p.thumb || p.image || NO_IMG)}" alt="${alt}" loading="lazy">
       </a>`;
     return `<article class="pc" data-id="${id}">
       ${media}

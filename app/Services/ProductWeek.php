@@ -51,7 +51,7 @@ class ProductWeek
         return [
             'id' => $p->id, 'slug' => $p->slug, 'name' => $p->name_ar, 'name_en' => $p->name_en,
             'price' => (float) $p->price, 'old' => $p->compare_at_price !== null && (float) $p->compare_at_price > (float) $p->price ? (float) $p->compare_at_price : null,
-            'stock' => (int) $p->stock_qty, 'preorder' => (bool) $p->preorder, 'image' => $img->url ?? null, 'alt' => $img->alt_ar ?? $p->name_ar,
+            'stock' => (int) $p->stock_qty, 'preorder' => (bool) $p->preorder, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => $img->alt_ar ?? $p->name_ar,
         ];
     }
 
@@ -113,7 +113,8 @@ class ProductWeek
         $items = '';
         foreach ($list as $i => $p) {
             $href = '/p/'.rawurlencode((string) $p['slug']);
-            $img = $p['image'] ? (preg_match('#^https?://#', $p['image']) ? $p['image'] : '/'.ltrim($p['image'], '/')) : '';
+            $src = ($p['thumb'] ?? null) ?: $p['image'];   // الصورة صغيرة في البطاقة ← النسخة 400px إن وجدت
+            $img = $src ? (preg_match('#^https?://#', $src) ? $src : '/'.ltrim($src, '/')) : '';
             $off = $p['old'] ? (int) round((1 - $p['price'] / $p['old']) * 100) : 0;
             $items .= '<div class="pw-item" role="group" aria-roledescription="منتج" aria-label="'.($i + 1).' من '.$n.'">'
                 .'<a class="pw-img" href="'.e($href).'" tabindex="-1" aria-hidden="true">'

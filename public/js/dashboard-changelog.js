@@ -87,8 +87,11 @@
         if (!h.ok) throw new Error('المتجر ما يستجيب بعد التحديث');
       } catch (er) {
         say('⚠️ صار خطأ: ' + er.message + ' — جارٍ الرجوع للنسخة السابقة…');
-        await Api.post('admin/updater/rollback', {}).catch(() => {});
-        say('⚠️ ما تم التحديث ورجع المتجر للنسخة السابقة. أرسل هالرسالة لـ Claude: ' + er.message);
+        // الرجوع للملفات القديمة فقط إذا قاعدة البيانات ما تحدّثت (وإلا تبقى النسخة الجديدة)
+        const rb = await Api.post('admin/updater/rollback', {}).catch(() => null);
+        say(rb && rb.migrated
+          ? '⚠️ صار خطأ بعد تحديث قاعدة البيانات، فبقيت النسخة الجديدة (الرجوع يعطّل صفحات). أرسل هالرسالة لـ Claude: ' + er.message
+          : '⚠️ ما تم التحديث ورجع المتجر للنسخة السابقة. أرسل هالرسالة لـ Claude: ' + er.message);
         btn.disabled = false;
         return;
       }

@@ -145,6 +145,9 @@ class Backup
         fwrite($out, "SET NAMES utf8mb4".self::STMT);
         $tables = array_map(fn ($r) => array_values((array) $r)[0], DB::select('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"'));
         $rows = 0;
+        // قراءة الصفوف واحداً واحداً بدون تحميل الجدول كله في الذاكرة (الجداول الكبيرة مثل سجل النشاط كانت توقف النسخة)
+        $mysql = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql';
+        $buffered = $mysql ? $pdo->getAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY) : null;
         foreach ($tables as $t) {
             $q = '`'.str_replace('`', '``', $t).'`';
             $create = (array) DB::selectOne("SHOW CREATE TABLE {$q}");
@@ -153,6 +156,7 @@ class Backup
             if (in_array($t, self::SKIP_DATA, true)) {
                 continue;
             }
+            $mysql && $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
             $stmt = $pdo->query("SELECT * FROM {$q}", \PDO::FETCH_ASSOC);
             $batch = [];
             $cols = null;
@@ -165,6 +169,8 @@ class Backup
                     $batch = [];
                 }
             }
+            $stmt->closeCursor();
+            $mysql && $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
             if ($batch) {
                 fwrite($out, "INSERT INTO {$q} {$cols} VALUES ".implode(',', $batch).self::STMT);
             }

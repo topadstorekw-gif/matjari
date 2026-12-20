@@ -25,9 +25,9 @@ class CustomerAccountController extends Controller
     {
         $c = $this->me();
         $request->merge([
-            'full_name' => trim(preg_replace('/\s+/u', ' ', (string) $request->input('full_name'))),
-            'phone' => ltrim(preg_replace('/\D/', '', (string) $request->input('phone')), '0'),
-            'phone_country' => strtoupper((string) $request->input('phone_country', $c->phone_country)),
+            'full_name' => trim(preg_replace('/\s+/u', ' ', \App\Support\Input::str($request->input('full_name')))),
+            'phone' => ltrim(preg_replace('/\D/', '', \App\Support\Input::str($request->input('phone'))), '0'),
+            'phone_country' => strtoupper(\App\Support\Input::str($request->input('phone_country', $c->phone_country))),
         ]);
         $data = $request->validate([
             'full_name' => ['required', 'string', 'min:2', 'max:80'],
@@ -231,7 +231,7 @@ class CustomerAccountController extends Controller
         if (! $id && DB::table('customer_addresses')->where('customer_id', $customerId)->count() >= 10) {
             throw ValidationException::withMessages(['label' => 'الحد الأقصى 10 عناوين.']);
         }
-        $request->merge(['phone' => ltrim(preg_replace('/\D/', '', (string) $request->input('phone')), '0'), 'country_code' => strtoupper((string) $request->input('country_code', 'KW'))]);
+        $request->merge(['phone' => ltrim(preg_replace('/\D/', '', \App\Support\Input::str($request->input('phone'))), '0'), 'country_code' => strtoupper(\App\Support\Input::str($request->input('country_code', 'KW')))]);
         $d = $request->validate([
             'label' => ['nullable', 'string', 'max:40'],
             'recipient' => ['required', 'string', 'min:2', 'max:80'],

@@ -37,7 +37,7 @@ class OrderController extends Controller
             return $this->fail('purchase_off', $status['purchase_message'] ?: 'الطلبات متوقفة مؤقتاً.', [], 503);
         }
 
-        $country = strtoupper((string) $request->input('country'));
+        $country = strtoupper(\App\Support\Input::str($request->input('country')));
         // الاستلام من المحل: لا حاجة لعنوان التوصيل
         $pickup = $request->input('delivery') === 'pickup';
         $kw = $country === 'KW' && ! $pickup;
@@ -328,9 +328,9 @@ class OrderController extends Controller
     /** GET /api/orders/view?n=482915&k=... — بيانات صفحة «تم الطلب» والفاتورة */
     public function view(Request $request): JsonResponse
     {
-        $n = (string) $request->query('n', '');
+        $n = \App\Support\Input::str($request->query('n', ''));
         $o = OrderNumber::find($n);
-        if (! $o || ! hash_equals(self::key($o), (string) $request->query('k', ''))) {
+        if (! $o || ! hash_equals(self::key($o), \App\Support\Input::str($request->query('k', '')))) {
             return response()->json(['error' => ['message' => 'الطلب غير موجود أو الرابط غير صحيح.']], 404);
         }
         if (! OrderAccess::allowed($o)) {
@@ -345,8 +345,8 @@ class OrderController extends Controller
     /** GET /api/orders/invoice.pdf?n=482915&k=...[&download=1] — فاتورة PDF بنفس رابط الطلب الخاص */
     public function invoicePdf(Request $request)
     {
-        $o = OrderNumber::find((string) $request->query('n', ''));
-        if (! $o || ! hash_equals(self::key($o), (string) $request->query('k', ''))) {
+        $o = OrderNumber::find(\App\Support\Input::str($request->query('n', '')));
+        if (! $o || ! hash_equals(self::key($o), \App\Support\Input::str($request->query('k', '')))) {
             abort(404, 'الطلب غير موجود أو الرابط غير صحيح.');
         }
         if (! OrderAccess::allowed($o)) {

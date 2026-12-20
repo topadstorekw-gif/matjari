@@ -191,12 +191,32 @@ class Updater
         }
     }
 
-    /** يرجّع آخر تحديث (الملفات فقط؛ تحديثات قاعدة البيانات تبقى) */
+    /** بعد «finish»: تحديثات قاعدة البيانات التي اشتغلت لآخر تحديث (تمنع الرجوع للملفات القديمة) */
+    public function markMigrated(array $names): void
+    {
+        $f = self::dir().'/last.json';
+        $done = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+        if ($done && $names) {
+            $done['migrated'] = array_values(array_unique(array_merge($done['migrated'] ?? [], $names)));
+            file_put_contents($f, json_encode($done, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+    }
+
+    /** هل يمكن الرجوع عن آخر تحديث؟ لا، إذا تحدّثت قاعدة البيانات (الملفات القديمة مع قاعدة بيانات جديدة قد تعطّل صفحات) */
+    public function canRollback(): bool
+    {
+        $f = self::dir().'/last.json';
+        $done = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+
+        return $done && empty($done['migrated']);
+    }
+
+    /** يرجّع آخر تحديث (الملفات فقط) — فقط إذا لم تشتغل تحديثات قاعدة البيانات */
     public function rollback(): bool
     {
         $f = self::dir().'/last.json';
         $done = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
-        if (! $done) {
+        if (! $done || ! empty($done['migrated'])) {
             return false;
         }
         $this->restore($done);

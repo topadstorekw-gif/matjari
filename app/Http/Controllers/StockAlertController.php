@@ -17,7 +17,7 @@ class StockAlertController extends Controller
         if (empty($settings->get('features')['back_in_stock'])) {
             return response()->json(['error' => ['message' => 'هذه الخدمة غير متاحة حالياً.']], 403);
         }
-        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+        $request->merge(['email' => Str::lower(trim(\App\Support\Input::str($request->input('email'))))]);
         $email = $request->validate(['email' => ['required', 'email:rfc', 'max:150']], [
             'email.required' => 'اكتب بريدك الإلكتروني.',
             'email.*' => 'البريد الإلكتروني غير صحيح.',

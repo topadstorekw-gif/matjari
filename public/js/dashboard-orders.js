@@ -63,7 +63,22 @@
           <span class="or-time">${ago(o.created_at)}</span>
         </button>`).join('');
       $('orEmpty').hidden = r.orders.length > 0;
-      // «المندوب طالع لك» — إشعار لتطبيق العميل بضغطة
+      // «كيف كانت تجربة التوصيل؟» آخر 30 يوماً (من تطبيق الجوال)
+      const fb = r.delivery_feedback;
+      $('orFbSum').hidden = !fb || !fb.total;
+      if (fb && fb.total) {
+        const pct = n => Math.round(n * 100 / fb.total);
+        $('orFbSum').innerHTML = `<b>تجربة التوصيل (آخر ${fb.days} يوماً · ${fb.total} تقييم):</b>` +
+          `<span class="fb-3">😊 ممتازة ${fb[3]} <small>${pct(fb[3])}%</small></span>` +
+          `<span class="fb-2">😐 عادية ${fb[2]} <small>${pct(fb[2])}%</small></span>` +
+          `<span class="fb-1">😞 سيئة ${fb[1]} <small>${pct(fb[1])}%</small></span>`;
+      }
+      $('orEmpty').textContent = r.counts.all ? 'لا توجد طلبات مطابقة.' : 'لا توجد طلبات بعد. ستظهر هنا مباشرة أول ما يطلب عميل من المتجر.';
+      $('orPager').innerHTML = r.pages > 1 ? `<button type="button" class="btn o" data-page="${r.page - 1}"${r.page <= 1 ? ' disabled' : ''}>‹ السابق</button><span>${r.page} / ${r.pages}</span><button type="button" class="btn o" data-page="${r.page + 1}"${r.page >= r.pages ? ' disabled' : ''}>التالي ›</button>` : '';
+      newCount(r.counts.new);
+    } catch (e) { if (!quiet) msg($('orMsg'), e.message, 'err'); }
+  }
+  // «المندوب طالع لك» — إشعار لتطبيق العميل بضغطة
   function drawCourier() {
     const c = current.courier_out, box = $('orCourier'), btn = $('orCourierBtn');
     box.hidden = !c || c.pickup || ['cancelled', 'refunded', 'completed'].includes(current.status);
@@ -80,22 +95,6 @@
     try { const r = await Api.post(`admin/orders/${current.id}/courier-out`, {}); current = r.order; draw(); msg($('orVMsg'), (r.ok ? '✓ ' : '⚠ ') + r.message, r.ok ? 'ok' : 'err'); }
     catch (err) { msg($('orVMsg'), err.message, 'err'); drawCourier(); }
   });
-
-  // «كيف كانت تجربة التوصيل؟» آخر 30 يوماً (من تطبيق الجوال)
-      const fb = r.delivery_feedback;
-      $('orFbSum').hidden = !fb || !fb.total;
-      if (fb && fb.total) {
-        const pct = n => Math.round(n * 100 / fb.total);
-        $('orFbSum').innerHTML = `<b>تجربة التوصيل (آخر ${fb.days} يوماً · ${fb.total} تقييم):</b>` +
-          `<span class="fb-3">😊 ممتازة ${fb[3]} <small>${pct(fb[3])}%</small></span>` +
-          `<span class="fb-2">😐 عادية ${fb[2]} <small>${pct(fb[2])}%</small></span>` +
-          `<span class="fb-1">😞 سيئة ${fb[1]} <small>${pct(fb[1])}%</small></span>`;
-      }
-      $('orEmpty').textContent = r.counts.all ? 'لا توجد طلبات مطابقة.' : 'لا توجد طلبات بعد. ستظهر هنا مباشرة أول ما يطلب عميل من المتجر.';
-      $('orPager').innerHTML = r.pages > 1 ? `<button type="button" class="btn o" data-page="${r.page - 1}"${r.page <= 1 ? ' disabled' : ''}>‹ السابق</button><span>${r.page} / ${r.pages}</span><button type="button" class="btn o" data-page="${r.page + 1}"${r.page >= r.pages ? ' disabled' : ''}>التالي ›</button>` : '';
-      newCount(r.counts.new);
-    } catch (e) { if (!quiet) msg($('orMsg'), e.message, 'err'); }
-  }
   function newCount(n) { const b = $('newCount'); if (!b) return; b.textContent = n; b.hidden = !n; }
   document.addEventListener('orders:newcount', e => newCount(e.detail));
   $('orTabs').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; state.status = b.dataset.st; state.page = 1; load(); });

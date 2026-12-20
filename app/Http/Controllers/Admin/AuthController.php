@@ -166,7 +166,8 @@ class AuthController extends Controller
     {
         $admin = $request->user('admin');
 
-        return response()->json(['admin' => $admin->toPublic(), 'lock' => AdminLock::state($request, $admin)]);
+        return response()->json(['admin' => $admin->toPublic(), 'lock' => AdminLock::state($request, $admin),
+            'pos_device' => \App\Http\Middleware\PosDeviceLock::on($request)]);
     }
 
     /** POST /api/admin/auth/ping  حركة من المدير (ضغط/كتابة/تمرير) تؤخر قفل اللوحة */
@@ -383,6 +384,7 @@ class AuthController extends Controller
     {
         Auth::guard('admin')->login($admin, $remember);
         $request->session()->regenerate();   // رقم جلسة جديد بعد الدخول
+        $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);   // الدخول بكلمة المرور يلغي «جهاز الكاشير»
         $admin->forceFill(['last_login_at' => now()])->save();
         AdminLock::fresh($request);
 

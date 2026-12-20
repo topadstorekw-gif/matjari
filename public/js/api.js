@@ -37,6 +37,8 @@ const Api = (function () {
     if (!res.ok) {
       // لوحة التحكم مقفلة بعد عدم الاستخدام (dashboard-lock.js يعرض شاشة رمز PIN)
       if (res.status === 423 && data.error?.code === 'admin_locked') window.dispatchEvent(new CustomEvent('admin:locked'));
+      // جهاز الكاشير: صفحات اللوحة خارج نقطة البيع مقفلة لهذه الجلسة
+      if (res.status === 403 && data.error?.code === 'pos_device') { window.PosDevice = true; if (!location.hash.startsWith('#pos')) location.replace('#pos/sell'); }
       throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields, code: data.error?.code, email: data.error?.email, issues: data.error?.issues });
     }
     return data;
