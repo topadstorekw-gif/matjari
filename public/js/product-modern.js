@@ -25,7 +25,7 @@
     cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
     usb: '<rect x="2" y="8" width="20" height="8" rx="4"/><path d="M7 12h10"/>',
     plug: '<path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
-    devs: '<rect x="3" y="8" width="10" height="14" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/>',
+    devs: '<path d="M11 20H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><rect x="13" y="9" width="9" height="13" rx="2"/><path d="M17.5 18.5h.01"/>',
     battery: '<rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/>',
     screen: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
     camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.2"/>',
@@ -39,6 +39,8 @@
     size: '<path d="M21 3 3 21M21 3h-6M21 3v6M3 21h6M3 21v-6"/>',
     color: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c.93 0 1.5-.75 1.5-1.66 0-.43-.17-.82-.44-1.11-.28-.3-.45-.7-.45-1.13 0-.92.75-1.66 1.67-1.66h1.99A5.73 5.73 0 0 0 22 10.7C22 5.9 17.52 2 12 2z"/>',
     check: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+    brand: '<rect x="3" y="4" width="18" height="16" rx="3"/><rect x="6.5" y="7.5" width="11" height="3.6" rx="1"/><rect x="6.5" y="12.9" width="11" height="3.6" rx="1"/>',
+    feather: '<path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22M17.5 15H9"/>',
     chevR: '<path d="M9 18l6-6-6-6"/>', chevL: '<path d="M15 18l-6-6 6-6"/>', back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     play: '<path d="M5 3.5v17l15-8.5z"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>'
   };
@@ -182,15 +184,23 @@
   const sd = x.spec_design || null;
   const specs = (x.specs || []).filter(s => s && (s.k || s.v));
   const RULES = [
-    [/علام|ماركة|براند|brand/i, 'tag'], [/قدر|واط|قوة|power|watt/i, 'zap'], [/تقني|شريح|معالج|chip|cpu|processor/i, 'cpu'],
+    [/علام|ماركة|براند|brand/i, 'brand'], [/قدر|واط|قوة|power|watt/i, 'zap'], [/تقني|شريح|معالج|chip|cpu|processor/i, 'cpu'],
     [/منفذ|مخرج|port|usb/i, 'usb'], [/توافق|متوافق|compat/i, 'devs'], [/جهد|إدخال|ادخال|فولت|input|volt/i, 'plug'],
     [/بطاري|battery|mah/i, 'battery'], [/شاش|عرض|screen|display/i, 'screen'], [/ضمان|حماي|warranty/i, 'shield'],
     [/كاميرا|camera/i, 'camera'], [/صوت|سماع|audio|sound/i, 'sound'], [/واي|wifi|wi-fi|شبك/i, 'wifi'], [/بلوتوث|bluetooth/i, 'bt'],
-    [/وزن|weight/i, 'weight'], [/مقاس|حجم|أبعاد|ابعاد|طول|size|dimension/i, 'size'], [/لون|color|colour/i, 'color'],
+    [/وزن|weight/i, 'feather'], [/مقاس|حجم|أبعاد|ابعاد|طول|size|dimension/i, 'size'], [/لون|color|colour/i, 'color'],
     [/مدة|وقت|ساعة|time/i, 'clock'], [/محتوي|العلبة|box/i, 'box']
   ];
   const rowIcon = k => (RULES.find(r => r[0].test(k)) || [0, 'check'])[1];
-  const rowsHtml = () => specs.map(s => `<div>${svg(rowIcon(s.k || ''))}<dt>${esc(s.k)}</dt><dd dir="auto">${esc(s.v)}</dd></div>`).join('');
+  // جدول المواصفات: الأيقونة والاسم يمين والقيمة يسار، وصف العلامة التجارية بشعارها (يُضاف أولاً إذا للمنتج علامة وما في صف لها)
+  const BRAND = /علام|ماركة|براند|brand/i;
+  const blogo = x.brand && x.brand.logo ? `<img class="ppm-stlogo" src="${esc(src(x.brand.logo))}" alt="${esc(x.brand.name)}" loading="lazy">` : '';
+  if (x.brand && x.brand.name && specs.length && !specs.some(s => BRAND.test(s.k || ''))) specs.unshift({ k: 'العلامة التجارية', v: x.brand.name });
+  const rowsHtml = () => specs.map(s => {
+    const isB = blogo && BRAND.test(s.k || '');
+    return `<div${isB ? ' class="ppm-stb"' : ''}><dt>${svg(rowIcon(s.k || ''))}<span>${esc(s.k)}</span></dt><dd>${isB ? blogo : `<span dir="auto">${esc(s.v)}</span>`}</dd></div>`;
+  }).join('');
+  const stHtml = aside => `<section class="ppm-stw"><h3>المواصفات الفنية</h3><div class="ppm-stg${aside && specs.length ? '' : ' ppm-stg1'}">${specs.length ? `<dl class="ppm-st">${rowsHtml()}</dl>` : ''}${aside || ''}</div></section>`;
   const firstImg = (x.images && x.images[0] && x.images[0].url) || '';
   const panel = document.querySelector('.pd-panel[data-panel="specs"]');
   let sp = null;
@@ -207,16 +217,9 @@
           ${(sd.chips || []).length ? `<div class="ppm-mini">${sd.chips.map(c => `<span>${dIcon(c.icon)}${c.title ? `<b dir="auto">${esc(c.title)}</b>` : ''}${c.text ? `<em dir="rtl">${esc(c.text)}</em>` : ''}</span>`).join('')}</div>` : ''}
         </div></div>` : ''}
       ${(sd.cards || []).length ? `<div class="ppm-fc ppm-fc${sd.cards.length}">${sd.cards.map(c => `<div>${dIcon(c.icon, 'ppm-fci')}<span>${c.title ? `<b>${esc(c.title)}</b>` : ''}${c.text ? `<p>${esc(c.text)}</p>` : ''}</span></div>`).join('')}</div>` : ''}
-      ${specs.length || hasSide ? `<section class="ppm-tbl">
-        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="1.6"/><rect x="13" y="2" width="9" height="9" rx="1.6"/><rect x="2" y="13" width="9" height="9" rx="1.6"/><rect x="13" y="13" width="9" height="9" rx="1.6"/></svg>المواصفات الفنية</h3>
-        <div class="ppm-tb${hasSide && specs.length ? '' : ' ppm-tb1'}">
-          ${specs.length ? `<dl>${rowsHtml()}</dl>` : ''}${hasSide && specs.length ? '<i></i>' : ''}
-          ${hasSide ? `<div class="ppm-side">${side.image ? `<img src="${esc(src(side.image))}" alt="" loading="lazy">` : ''}${side.title ? `<b>${esc(side.title)}</b>` : ''}${side.text ? `<p>${esc(side.text)}</p>` : ''}</div>` : ''}
-        </div></section>` : ''}`);
+      ${specs.length || hasSide ? stHtml(hasSide ? `<div class="ppm-side">${side.image ? `<img src="${esc(src(side.image))}" alt="" loading="lazy">` : ''}${side.title ? `<b>${esc(side.title)}</b>` : ''}${side.text ? `<p>${esc(side.text)}</p>` : ''}</div>` : '') : ''}`);
   } else if (specs.length) {
-    sp = el('div', 'ppm-spec', `<div><h3>المواصفات الفنية</h3><dl>${rowsHtml()}</dl></div>`
-      + (firstImg ? `<div class="ppm-pic"><img src="${esc(src(firstImg))}" alt="" loading="lazy"></div>` : ''));
-    if (!firstImg) sp.classList.add('ppm-spec1');
+    sp = el('div', 'ppm-spec', stHtml(firstImg ? `<div class="ppm-pic"><img src="${esc(src(firstImg))}" alt="" loading="lazy"></div>` : ''));
   }
   if (sp) {
     panel.querySelector('.pd-specs')?.setAttribute('hidden', '');
