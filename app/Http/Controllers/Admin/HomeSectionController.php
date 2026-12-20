@@ -16,7 +16,7 @@ class HomeSectionController extends Controller
     /** بوكس العروض: لون الخلفية الافتراضي (برتقالي) */
     public const DEALS_BG = '#ec6b2c';
     /** بطاقات الأقسام: الأشكال المتاحة (classic = التصميم الأصلي) */
-    public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature'];
+    public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature', 'tiles'];
     /** أقسام المنتجات: أشكال بطاقة المنتج (classic = التصميم الأصلي) */
     public const PRODUCT_STYLES = ['classic', 'clean', 'circle', 'fab', 'dark', 'tag', 'band', 'row', 'tall', 'shelf', 'mini',
         'polaroid', 'ovbtn', 'orange', 'navy', 'top', 'price', 'overlay', 'sticker', 'pastel', 'line'];
@@ -111,8 +111,9 @@ class HomeSectionController extends Controller
             $items = [];
             foreach ($card['category_ids'] ?? [] as $id) {
                 if ($c = $cats[$id] ?? null) {
+                    // sub = الجملة تحت اسم القسم (شكل «بطاقات عريضة» tiles فقط)
                     $items[] = ['id' => $c->id, 'name' => $c->name_ar, 'image' => $c->image_url, 'alt' => $c->alt ?: $c->name_ar,
-                        'link' => '/c/'.rawurlencode($c->slug)];
+                        'link' => '/c/'.rawurlencode($c->slug), 'sub' => (string) ($card['subs'][$id] ?? '')];
                 }
             }
             if ($items) {
@@ -274,6 +275,9 @@ class HomeSectionController extends Controller
                     'cards.*.title' => ['required', 'string', 'max:60'],
                     'cards.*.category_ids' => ['required', 'array', 'min:1', 'max:4'],
                     'cards.*.category_ids.*' => ['integer', 'exists:categories,id'],
+                    // جملة تحت اسم كل قسم لشكل «بطاقات عريضة»: {category_id: نص}
+                    'cards.*.subs' => ['sometimes', 'nullable', 'array'],
+                    'cards.*.subs.*' => ['nullable', 'string', 'max:60'],
                     'style' => ['nullable', Rule::in(self::CARD_STYLES)],
                 ];
             }
@@ -285,14 +289,24 @@ class HomeSectionController extends Controller
                 'cards.*.category_ids.min' => 'اختر قسماً واحداً على الأقل في كل بطاقة.',
                 'cards.*.category_ids.max' => 'كل بطاقة تعرض 4 أقسام كحد أقصى.',
                 'cards.*.category_ids.*.exists' => 'قسم مختار غير موجود.',
+                'cards.*.subs.*.max' => 'الجملة تحت اسم القسم طويلة جداً (60 حرفاً).',
                 'style.in' => 'شكل البطاقات غير معروف.',
             ]);
             $changes = ['title' => ($d['title'] ?? null) ?: $s->title, 'updated_at' => now()];
             if ($s->type === 'categories') {
-                $changes['config'] = json_encode(['cards' => array_map(fn ($c) => [
-                    'title' => trim($c['title']),
-                    'category_ids' => array_values(array_unique(array_map('intval', $c['category_ids']))),
-                ], $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s)], JSON_UNESCAPED_UNICODE);
+                $changes['config'] = json_encode(['cards' => array_map(function ($c) {
+                    $ids = array_values(array_unique(array_map('intval', $c['category_ids'])));
+                    // الجمل لأقسام البطاقة فقط، والفارغة لا تُحفظ
+                    $subs = [];
+                    foreach ((array) ($c['subs'] ?? []) as $id => $t) {
+                        $t = trim((string) $t);
+                        if ($t !== '' && in_array((int) $id, $ids, true)) {
+                            $subs[(string) (int) $id] = $t;
+                        }
+                    }
+
+                    return ['title' => trim($c['title']), 'category_ids' => $ids] + ($subs ? ['subs' => $subs] : []);
+                }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s)], JSON_UNESCAPED_UNICODE);
             }
             DB::table('home_sections')->where('id', $id)->update($changes);
         }

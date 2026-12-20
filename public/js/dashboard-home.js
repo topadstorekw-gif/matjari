@@ -238,14 +238,14 @@
   let ccSection = null, ccCards = [];
   const MAX_CARDS = 8, MAX_CATS = 4;
   // شكل البطاقات في المتجر (نفس CARD_STYLES في HomeSectionController)
-  const CARD_STYLES = [['classic', 'كلاسيكي'], ['soft', 'ناعم'], ['circles', 'دوائر'], ['dark', 'داكن'], ['pastel', 'ألوان باستيل'], ['feature', 'صورة كبيرة']];
+  const CARD_STYLES = [['classic', 'كلاسيكي'], ['soft', 'ناعم'], ['circles', 'دوائر'], ['dark', 'داكن'], ['pastel', 'ألوان باستيل'], ['feature', 'صورة كبيرة'], ['tiles', 'بطاقات عريضة']];
   $('ccStyles').innerHTML = CARD_STYLES.map(([v, t]) => `<label class="cs"><input type="radio" name="cc_style" value="${v}"><span class="cs-prev cs-${v}" aria-hidden="true"><i></i><span><b></b><b></b><b></b><b></b></span><u></u></span><span class="cs-t">${t}</span></label>`).join('');
   async function openCards(s) {
     ccSection = s;
     try { cats = (await Api.get('admin/categories')).categories; } catch (e) { msg(e.message, 'err'); return; }
     // أول مرة: نقترح بطاقات من الأقسام الرئيسية حتى يرى صاحب المتجر شكلاً جاهزاً يعدّل عليه
-    ccCards = Array.isArray(s.cards) ? s.cards.map(c => ({ title: c.title, ids: [...c.category_ids], q: '' })) : suggest();
-    if (!ccCards.length) ccCards = [{ title: '', ids: [], q: '' }];
+    ccCards = Array.isArray(s.cards) ? s.cards.map(c => ({ title: c.title, ids: [...c.category_ids], q: '', subs: { ...(c.subs || {}) } })) : suggest();
+    if (!ccCards.length) ccCards = [{ title: '', ids: [], q: '', subs: {} }];
     const st = $('ccStyles').querySelector(`input[value="${s.style || 'classic'}"]`) || $('ccStyles').querySelector('input');
     st.checked = true;
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
@@ -261,11 +261,14 @@
     const out = [];
     for (let i = 0; i < Math.min(4, Math.ceil(tops.length / 4)); i++) {
       const group = tops.slice(i * 4, i * 4 + 4);
-      if (group.length) out.push({ title: `تسوّق ${group[0].name_ar}`, ids: group.map(c => c.id), q: '' });
+      if (group.length) out.push({ title: `تسوّق ${group[0].name_ar}`, ids: group.map(c => c.id), q: '', subs: {} });
     }
     return out;
   }
   const catById = id => cats.find(c => c.id === id);
+  // شكل «بطاقات عريضة»: لكل قسم جملة صغيرة تحت اسمه
+  const ccTiles = () => $('ccStyles').querySelector('input:checked')?.value === 'tiles';
+  $('ccStyles').addEventListener('change', () => { if (ccSection) renderCards(); });
   function cardHtml(c, i) {
     const q = c.q.trim().toLowerCase();
     const kids = {};
@@ -286,6 +289,7 @@
         <span><button type="button" class="cbtn" data-cc="up" aria-label="تقديم البطاقة"${i === 0 ? ' disabled' : ''}>${ICON.up}</button><button type="button" class="cbtn" data-cc="down" aria-label="تأخير البطاقة"${i === ccCards.length - 1 ? ' disabled' : ''}>${ICON.down}</button><button type="button" class="cbtn danger" data-cc="del" aria-label="حذف البطاقة">${ICON.del}</button></span></div>
       <div class="fld"><label for="ccT${i}">عنوان البطاقة</label><input class="fi" id="ccT${i}" data-cc-title maxlength="60" value="${esc(c.title)}" placeholder="مثال: تسوّق السماعات"><small class="ferr"></small></div>
       <div class="cc-tiles">${c.ids.map(id => { const x = catById(id); return x ? `<span class="cc-tile">${x.image ? `<img src="${esc(x.image)}" alt="">` : '<i></i>'}<small>${esc(x.name_ar)}</small><button type="button" data-cc-unpick="${id}" aria-label="إزالة ${esc(x.name_ar)}">×</button></span>` : ''; }).join('')}${c.ids.length < MAX_CATS ? `<span class="cc-tile cc-empty">${MAX_CATS - c.ids.length === MAX_CATS ? 'اختر حتى 4 أقسام' : `+ ${MAX_CATS - c.ids.length}`}</span>` : ''}</div>
+      ${ccTiles() && c.ids.length ? `<div class="cc-subs"><b>الجملة تحت اسم القسم (اختياري)</b>${c.ids.map(id => { const x = catById(id); return x ? `<label class="fld"><span>${esc(x.name_ar)}</span><input class="fi" data-cc-sub="${id}" maxlength="60" value="${esc(c.subs[id] || '')}" placeholder="مثال: صوت نقي لتجربة لعب أقوى"></label>` : ''; }).join('')}</div>` : ''}
       <details class="cc-pick"${c.ids.length ? '' : ' open'}><summary>اختيار الأقسام (${c.ids.length}/${MAX_CATS})</summary>
         <input class="fi pe-cat-q" data-cc-q value="${esc(c.q)}" type="search" placeholder="ابحث عن قسم" aria-label="بحث في الأقسام">
         <div class="pe-cats">${opts.join('') || '<p class="hint">لا توجد أقسام مطابقة.</p>'}</div>
@@ -301,7 +305,7 @@
     if (focusSel) ccList.querySelector(focusSel)?.focus();
   }
   $('ccAdd').addEventListener('click', () => {
-    ccCards.push({ title: '', ids: [], q: '' });
+    ccCards.push({ title: '', ids: [], q: '', subs: {} });
     renderCards(`li[data-i="${ccCards.length - 1}"] [data-cc-title]`);
     ccList.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
@@ -310,6 +314,7 @@
     $('ccMsg').textContent = '';
     const c = ccCards[Number(li.dataset.i)];
     if (e.target.matches('[data-cc-title]')) { c.title = e.target.value; e.target.closest('.fld').classList.remove('invalid'); }
+    if (e.target.matches('[data-cc-sub]')) c.subs[e.target.dataset.ccSub] = e.target.value;
     if (e.target.matches('[data-cc-q]')) { c.q = e.target.value; renderCards(`li[data-i="${li.dataset.i}"] [data-cc-q]`); }
   });
   ccList.addEventListener('change', e => {
@@ -345,7 +350,7 @@
     btn.disabled = true;
     $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
     try {
-      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic' });
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic' });
       ccDlg.close();
       await load();
       msg('✓ تم حفظ بطاقات الأقسام.', 'ok');

@@ -909,3 +909,7 @@ main.product-page .pd-main { background: #d5d9de; }
 .pv-bento .pc-img img { mix-blend-mode: multiply; }
 .pv-band .pc-price { color: #0f1111; }
 .prow.pv-band { background: var(--pv-band); }
+
+/* بطاقات الأقسام — شكل «بطاقات عريضة» (ctl) */
+.acr.ctl-on { --ctl-bg: #24272d; --ctl-p1: #2b2f36; --ctl-p2: #353941; --ctl-bd: #33363d; --ctl-ink: #f5f6f8; --ctl-sub: #b4b8bf; --ctl-sh: 0 6px 16px rgba(0,0,0,.4); --ctl-shh: 0 10px 24px rgba(0,0,0,.5); --ctl-mix: normal; }
+.ctl-img img { border-radius: 1.6cqw; filter: drop-shadow(0 1.6cqw 2cqw rgba(0,0,0,.5)); }

@@ -26,6 +26,9 @@
         </div>
         <a href="${esc(c.link)}" class="lk">عرض المزيد</a>
       </div>`).join('');
+  // «بطاقات عريضة» (tiles): كل أقسام البلوك بطاقات أفقية (الاسم + الجملة + سهم + صورة كبيرة) بدون عنوان البطاقة و«عرض المزيد»
+  const tilesHtml = cards => cards.flatMap(c => c.items).map(it => `
+      <a class="ctl-t" href="${esc(it.link)}"><span class="ctl-img">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy">` : ''}</span><span class="ctl-h"><b>${esc(it.name)}</b></span>${it.sub ? `<span class="ctl-s">${esc(it.sub)}</span>` : ''}<span class="ctl-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a>`).join('');
 
   // بوكس العروض: خلفية ملوّنة من لوحة التحكم + بطاقات بيضاء (الخصم «عرض لمدة محدودة» والسعر القديم مشطوب)
   const dealsFg = hex => {
@@ -97,6 +100,15 @@
         rows = null;
         if (s.type === 'categories') {
           if (!blocks.categories || !Array.isArray(s.cards) || !s.cards.length) return;
+          if (s.style === 'tiles') {   // بلوك مستقل لا يُدمج مع غيره
+            cats = null;
+            const el = blocks.categories.cloneNode(true), g = el.querySelector('.acr');
+            g.classList.add('ctl-on');
+            g.innerHTML = tilesHtml(s.cards);
+            el.dataset.block = 'categories';
+            frag.appendChild(el);
+            return;
+          }
           if (!cats) {
             const el = blocks.categories.cloneNode(true);
             el.querySelector('.acr').innerHTML = '';
