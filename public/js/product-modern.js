@@ -290,8 +290,15 @@
       if (cs.display !== 'none' && cs.position === 'fixed') {
         y = nbar.getBoundingClientRect().height + (parseFloat(cs.bottom) || 0);
         // nb-center / nb-bubble: فوق الشريط مساحة شفافة للزر المرفوع (--nb-lift) — الزر الثابت ينزل لها ويملؤها بخلفيته
-        lift = parseFloat(cs.getPropertyValue('--nb-lift')) || 0;
-        y -= lift;
+        const nl = parseFloat(cs.getPropertyValue('--nb-lift')) || 0;
+        y -= nl;
+        if (nl) {
+          // الخلفية تنزل فقط بقدر ما يطلع فوق الخط فعلاً (زر السلة المرفوع + حلقته)، لا كل المساحة الشفافة — حتى لا تبقى فجوة فوق الزر
+          const line = nbar.getBoundingClientRect().top + nl;
+          let top = line;
+          nbar.querySelectorAll('a, a > *').forEach(e => { const r = e.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top); });
+          lift = Math.min(nl, Math.max(0, line - top) + 8);
+        }
       }
     }
     bar.style.setProperty('--ppm-by', y + 'px');

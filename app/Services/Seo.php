@@ -277,7 +277,7 @@ class Seo
             .'<a class="wf-i" href="'.$u.'" target="_blank" rel="noopener" aria-label="تواصل معنا على واتساب">'.$ic.'</a>'
             .'<div class="wf-b"><a href="'.$u.'" target="_blank" rel="noopener"><b>هلا 👋</b>كيف نقدر نساعدك؟</a><button type="button" class="wf-x" aria-label="إخفاء الرسالة">×</button></div></div>'
             .'<script>try{sessionStorage.getItem("wf-x")&&document.getElementById("waFloat").classList.add("wf-nob")}catch(e){}</script>'
-            .'<script src="/js/wa-float.js" defer></script>';
+            .'<script src="/js/wa-float.js?v='.(@filemtime(public_path('js/wa-float.js')) ?: 1).'" defer></script>';   // ?v= حتى لا يبقى الملف القديم في كاش المتصفح بعد التحديث
 
         return preg_replace_callback('#</body>#', fn () => $box."\n</body>", $html, 1);
     }
