@@ -24,6 +24,8 @@ class Settings
             'nbar_style' => 'classic',
             // حجم زر واتساب العائم في المتجر (نسبة مئوية 60–160)
             'wa_size' => 100,
+            // شريط الشحن أعلى المتجر (App\Services\ShipBar)
+            'ship_bar' => true,
             // شكل نافذة الأقسام: Site::DRAWER_STYLES
             'drawer_style' => 'classic',
             // نافذة الدخول، صفحة السلة، إتمام الطلب، السلة الجانبية: Site::AUTH_STYLES …

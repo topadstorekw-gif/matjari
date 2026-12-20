@@ -367,16 +367,17 @@ class SettingsController extends Controller
         }
 
         // header_style … = شكل الكمبيوتر، و per_device = شكل كل جهاز {d, t, m}
-        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'wa_size' => Site::waSize(), 'nbar_style' => Site::nbarStyle()]
+        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'ship_bar' => (bool) ($a['ship_bar'] ?? true), 'wa_size' => Site::waSize(), 'nbar_style' => Site::nbarStyle()]
             + array_map(fn ($m) => $m['d'], $per) + ['per_device' => $per];
     }
 
-    /** PUT /api/admin/appearance {dark_mode?, old_price?, wa_size? (60–160), product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?, devices?: [d|t|m]} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
+    /** PUT /api/admin/appearance {dark_mode?, old_price?, ship_bar?, wa_size? (60–160), product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?, devices?: [d|t|m]} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
     public function saveAppearance(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'dark_mode' => ['required_without_all:old_price,wa_size,product_style,header_style,nbar_style,drawer_style,auth_style,cart_style,checkout_style,minicart_style', 'boolean'],
+            'dark_mode' => ['required_without_all:old_price,ship_bar,wa_size,product_style,header_style,nbar_style,drawer_style,auth_style,cart_style,checkout_style,minicart_style', 'boolean'],
             'old_price' => ['sometimes', 'boolean'],
+            'ship_bar' => ['sometimes', 'boolean'],
             'wa_size' => ['sometimes', 'integer', 'between:60,160'],
             'product_style' => ['sometimes', Rule::in(Site::PRODUCT_STYLES)],
             'header_style' => ['sometimes', Rule::in(Site::HEADER_STYLES)],
@@ -406,6 +407,7 @@ class SettingsController extends Controller
             array_key_exists('wa_size', $d) => 'تم حفظ حجم زر واتساب: '.$d['wa_size'].'%.',
             array_key_exists('product_style', $d) => 'تم حفظ تصميم صفحة المنتج.',
             (bool) array_intersect(array_keys($d), ['header_style', 'nbar_style', 'drawer_style', 'auth_style', 'cart_style', 'checkout_style', 'minicart_style']) => 'تم حفظ الشكل.',
+            array_key_exists('ship_bar', $d) => $d['ship_bar'] ? 'تم تشغيل شريط الشحن أعلى المتجر.' : 'تم إيقاف شريط الشحن: لا يظهر في المتجر.',
             array_key_exists('dark_mode', $d) => $d['dark_mode'] ? 'تم تشغيل الوضع الليلي: المتجر يتبع إعداد جهاز العميل.' : 'تم إيقاف الوضع الليلي: المتجر فاتح دائماً.',
             default => $d['old_price'] ? 'تم تشغيل السعر السابق: يظهر مشطوباً بجانب سعر الخصم.' : 'تم إيقاف السعر السابق: يظهر سعر الخصم فقط.',
         };
