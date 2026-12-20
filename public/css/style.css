@@ -1918,10 +1918,6 @@ body.cart-open { overflow: hidden; }
 .pd-tabs button.on { background: #fff; color: #0f1111; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .pd-tabs button:focus-visible { outline: 2px solid #e77600; outline-offset: 1px; }
 .pd-desc { font-size: 14px; line-height: 1.8; color: #374151; }
-.pd-specs { width: 100%; border-collapse: collapse; }
-.pd-specs td { padding: 10px 12px; border-bottom: 1px solid rgba(17,17,17,.08); font-size: 14px; }
-.pd-specs td:first-child { color: #6b7280; width: 38%; }
-.pd-specs tr:last-child td { border-bottom: 0; }
 .pd-rows { display: grid; gap: 16px; }
 
 /* ===== تقييمات العملاء ===== */
@@ -4676,7 +4672,7 @@ main.pp-modern, .ppm-bar {
   --ppm-feat: #edeef3; --ppm-div: #bfc1cf; --ppm-tabs: #f6f6f8; --ppm-tline: #e9e9ee; --ppm-tbar: #f2f2f6; --ppm-tabon: #fff; --ppm-tu: #f9c511;
   --ppm-picbg: #eef0f4; --ppm-rv: #f9f9fa; --ppm-rvl: #e1e1e7; --ppm-track: #ebebf0; --ppm-fill: #fecc09; --ppm-star0: #d9dadf; --ppm-ring: #f0c440;
   --ppm-h1: #f3f4f8; --ppm-h2: #f0f1f5; --ppm-h3: #e7e8f0; --ppm-ray: rgba(255,255,255,.95); --ppm-ray2: rgba(255,255,255,.8); --ppm-hk: #0a0a0a; --ppm-hk2: #222;
-  --ppm-mini: #fbfbfc; --ppm-fc: #f4f4f7; --ppm-stbg: #fff; --ppm-stl: #e6e6eb; --ppm-stbr: #f3f3f6; --ppm-sideimg: transparent;
+  --ppm-mini: #fbfbfc; --ppm-fc: #f4f4f7; --ppm-sideimg: transparent;
   --ppm-barbg: #fff; --ppm-sh: rgba(20,20,30,.07);
 }
 @media (min-width: 700px) { main.pp-modern, .ppm-bar { --u: 1.1px; } }
@@ -4790,22 +4786,12 @@ main.pp-modern .pd-stock[data-k="out"], main.pp-modern .pd-stock.out { --ppm-pil
 .ppm-card .pd-desc { font-size: calc(11.5 * var(--u)); color: var(--ppm-sub); }
 
 /* المواصفات: جدول بجانب صورة المنتج */
-/* جدول المواصفات: إطار بحواف دائرية، الأيقونة والاسم يمين والقيمة يسار، وصف العلامة التجارية بشعارها (.ppm-stb) */
+/* «عصري»: جدول المواصفات (.pst من js/spec-table.js) بجانب صورة المنتج أو بطاقة «تصميم المواصفات» */
 .ppm-spec { padding: calc(14 * var(--u)) calc(12 * var(--u)) calc(14 * var(--u)); }
-.ppm-sd .ppm-stw { margin-top: calc(16 * var(--u)); }
-.ppm-stw h3 { display: flex; align-items: center; gap: calc(9 * var(--u)); margin: 0 0 calc(12 * var(--u)); font-size: calc(16 * var(--u)); font-weight: 800; color: var(--ppm-ink); }
-.ppm-stw h3::before { content: ""; flex: none; width: calc(4.6 * var(--u)); height: calc(19 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--ppm-y); }
-.ppm-stg { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(12 * var(--u)); }
-.ppm-st { margin: 0; border: 1px solid var(--ppm-stl); border-radius: calc(12 * var(--u)); overflow: hidden; background: var(--ppm-stbg); }
-.ppm-st > div { display: grid; grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); min-height: calc(37 * var(--u)); border-bottom: 1px solid var(--ppm-stl); }
-.ppm-st > div:last-child { border-bottom: 0; }
-.ppm-st dt { display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(6 * var(--u)) calc(12 * var(--u)); border-inline-end: 1px solid var(--ppm-stl); font-size: calc(13.2 * var(--u)); font-weight: 500; line-height: 1.3; color: var(--ppm-ink); }
-.ppm-st dt svg { width: calc(19 * var(--u)); height: calc(19 * var(--u)); flex: none; fill: none; stroke: var(--ppm-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.ppm-st dd { margin: 0; display: flex; align-items: center; justify-content: flex-end; padding: calc(6 * var(--u)) calc(16 * var(--u)); font-size: calc(14 * var(--u)); font-weight: 500; line-height: 1.3; color: var(--ppm-ink); overflow-wrap: anywhere; }
-.ppm-st .ppm-stb dd { background: var(--ppm-stbr); }
-.ppm-stlogo { display: block; height: calc(25 * var(--u)); max-width: 100%; object-fit: contain; mix-blend-mode: multiply; }
-.ppm-stg .ppm-side { justify-content: center; padding: calc(12 * var(--u)); border: 1px solid var(--ppm-stl); border-radius: calc(12 * var(--u)); background: var(--ppm-stbg); }
-.ppm-stg .ppm-pic { height: auto; min-height: calc(150 * var(--u)); align-self: stretch; }
+.ppm-sd .pst-w { margin-top: calc(16 * var(--u)); }
+main.pp-modern .pst-w { --pst-ink: var(--ppm-ink); --pst-y: var(--ppm-y); }
+.pst-g .ppm-side { justify-content: center; padding: calc(12 * var(--u)); border: 1px solid var(--pst-ln); border-radius: calc(12 * var(--u)); background: var(--pst-bg); }
+.pst-g .ppm-pic { height: auto; min-height: calc(150 * var(--u)); align-self: stretch; }
 @media (max-width: 699px) { .ppm-spec .ppm-pic { display: none; } }
 .ppm-pic { position: relative; align-self: start; height: calc(135 * var(--u)); border-radius: calc(9 * var(--u)); overflow: hidden; background: var(--ppm-picbg); isolation: isolate; }
 .ppm-pic::before { content: ""; position: absolute; inset: 0; background: var(--ppm-y); clip-path: polygon(0 42%, 0 100%, 58% 100%); }
@@ -4910,7 +4896,6 @@ main.pp-modern .pd-stock[data-k="out"], main.pp-modern .pd-stock.out { --ppm-pil
   .pp-modern .pd-info { margin-top: 0; }
   .pp-modern .rv-side { grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.25fr); }
   .pp-modern .rv-dist li { grid-template-columns: calc(30 * var(--u)) minmax(0, 1fr) calc(26 * var(--u)); }
-  .ppm-stg:not(.ppm-stg1) { grid-template-columns: minmax(0, 1fr) min(36%, calc(300 * var(--u))); }
 }
 @media (min-width: 1100px) {
   .pp-modern .pd { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
@@ -4920,3 +4905,23 @@ main.pp-modern .pd-stock[data-k="out"], main.pp-modern .pd-stock.out { --ppm-pil
 /* «عصري»: الطلبات متوقفة (body.purchase-off) ← الكمية والزرّان والزر الثابت مخفية مثل باقي التصاميم؛ وزر واتساب فوق الزر الثابت على الآيباد (769–1024) */
 .purchase-off .pp-modern .ppm-buy .pd-qty, .purchase-off .pp-modern .ppm-btns, body.purchase-off .ppm-bar { display: none !important; }
 @media (min-width: 769px) and (max-width: 1024px) { body.ppm-bar-on .wf { bottom: calc(var(--ppm-bh, 0px) + 12px); } }
+
+/* ===== جدول المواصفات لكل تصاميم صفحة المنتج (js/spec-table.js): إطار بحواف دائرية، الأيقونة والاسم يمين والقيمة يسار، صف العلامة التجارية بشعارها (.pst-b) ===== */
+.pst-w { --pu: clamp(.82px, calc(100vw / 393), 1.15px); --pst-bg: #fff; --pst-ln: #e6e6eb; --pst-br: #f3f3f6; --pst-ink: #1d1d1f; --pst-y: #fdce14; }
+@media (min-width: 700px) { .pst-w { --pu: 1.1px; } }
+@media (min-width: 1100px) { .pst-w { --pu: 1.45px; } }
+.pst-h { display: flex; align-items: center; gap: calc(9 * var(--pu)); margin: 0 0 calc(12 * var(--pu)); font-size: calc(16 * var(--pu)); font-weight: 800; line-height: 1.3; color: var(--pst-ink); }
+.pst-h::before { content: ""; flex: none; width: calc(4.6 * var(--pu)); height: calc(19 * var(--pu)); border-radius: calc(3 * var(--pu)); background: var(--pst-y); }
+.pst-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(12 * var(--pu)); }
+.pst { margin: 0; border: 1px solid var(--pst-ln); border-radius: calc(12 * var(--pu)); overflow: hidden; background: var(--pst-bg); }
+.pst > div { display: grid; grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); min-height: calc(37 * var(--pu)); border-bottom: 1px solid var(--pst-ln); }
+.pst > div:last-child { border-bottom: 0; }
+.pst dt { display: flex; align-items: center; gap: calc(12 * var(--pu)); min-width: 0; padding: calc(6 * var(--pu)) calc(12 * var(--pu)); border-inline-end: 1px solid var(--pst-ln); font-size: calc(13.2 * var(--pu)); font-weight: 500; line-height: 1.3; color: var(--pst-ink); overflow-wrap: anywhere; }
+.pst dt svg { width: calc(19 * var(--pu)); height: calc(19 * var(--pu)); flex: none; fill: none; stroke: var(--pst-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pst dd { margin: 0; display: flex; align-items: center; justify-content: flex-end; min-width: 0; padding: calc(6 * var(--pu)) calc(16 * var(--pu)); font-size: calc(14 * var(--pu)); font-weight: 500; line-height: 1.3; color: var(--pst-ink); overflow-wrap: anywhere; }
+.pst .pst-b dd { background: var(--pst-br); }
+.pst-logo { display: block; height: calc(25 * var(--pu)); max-width: 100%; object-fit: contain; mix-blend-mode: multiply; }
+/* باقي التصاميم على الكمبيوتر: الجدول بعرض مريح وخط أصغر (لا يمتد على كل عرض الصفحة) */
+.pd-specs .pst-w { max-width: 860px; }
+@media (min-width: 1100px) { .pd-specs .pst-w { --pu: 1.1px; } }
+@media (min-width: 700px) { .pst-g:not(.pst-g1) { grid-template-columns: minmax(0, 1fr) min(36%, calc(300 * var(--pu))); } }

@@ -680,7 +680,19 @@ a.cbtn { text-decoration: none; }
 .pe-list, .pe-specs { list-style: none; display: grid; gap: 8px; }
 .pe-list li, .pe-specs li { display: flex; gap: 4px; align-items: center; }
 .pe-list .fi, .pe-specs .fi { height: 40px; flex: 1; min-width: 0; font-size: 15px; }
-.pe-specs li .fi:first-child { flex: 0 1 38%; }
+.pe-specs li .fi:first-of-type { flex: 0 1 38%; }
+/* أيقونة المواصفة (js/spec-table.js) + نافذة الاختيار */
+.pe-spic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); cursor: pointer; }
+.pe-spic.auto { border-style: dashed; color: var(--mut); }
+.pe-spic:hover, .pe-spic:focus-visible { border-color: var(--link); color: var(--fg); }
+.pe-spic svg, .pe-ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pe-icdlg { width: min(680px, calc(100% - 24px)); }
+.pe-icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.pe-ic { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg); font: inherit; font-size: 12px; line-height: 1.3; text-align: center; cursor: pointer; }
+.pe-ic svg { width: 25px; height: 25px; }
+.pe-ic:hover { border-color: var(--link); }
+.pe-ic.on { border-color: var(--org); box-shadow: inset 0 0 0 1px var(--org); background: var(--soft); }
+@media (max-width: 480px) { .pe-icgrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; } .pe-ic { min-height: 70px; font-size: 11px; } }
 .pe-add { margin-top: 8px; padding: 4px 0; }
 .pe-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .chip { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 14px; border: 1px dashed var(--line); background: var(--soft); color: var(--fg); cursor: pointer; }
@@ -799,7 +811,7 @@ a.cbtn { text-decoration: none; }
   .pprice { min-width: 0; text-align: start; margin-inline-start: 72px; }
   .pfilters select.fi { flex: 1 1 calc(50% - 4px); }
   .pe-specs li { flex-wrap: wrap; }
-  .pe-specs li .fi:first-child { flex: 1 1 100%; }
+  .pe-specs li .fi:first-of-type { flex: 1 1 calc(100% - 44px); }
   .pe-card-head { flex-direction: column; }
   .serp-title { font-size: 18px; }
   .pedit .ql-toolbar.ql-snow { top: 58px; }

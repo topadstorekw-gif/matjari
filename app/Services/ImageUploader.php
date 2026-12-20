@@ -29,6 +29,7 @@ class ImageUploader
             if ($img === false) {
                 throw new RuntimeException('الملف ليس صورة صالحة.');
             }
+            $this->trueColor($img);
             $img = $this->resize($img, $maxSize);
             $ext = function_exists('imagewebp') ? 'webp' : 'png';
             $path = "$dir/$name.$ext";
@@ -82,6 +83,7 @@ class ImageUploader
         if ($src === false) {
             throw new RuntimeException('الملف ليس صورة صالحة.');
         }
+        $this->trueColor($src);
         $webp = function_exists('imagewebp');
         $ext = $webp ? 'webp' : 'png';
         $save = fn ($img, $path) => $webp ? imagewebp($img, $path, 84) : imagepng($img, $path, 7);
@@ -120,9 +122,62 @@ class ImageUploader
         $c = imagecreatetruecolor(imagesx($img), imagesy($img));
         imagealphablending($c, false);
         imagesavealpha($c, true);
+        imagefill($c, 0, 0, imagecolorallocatealpha($c, 0, 0, 0, 127));   // شفاف (وإلا تبقى المساحة الشفافة سوداء)
         imagecopy($c, $img, 0, 0, 0, 0, imagesx($img), imagesy($img));
 
         return $c;
+    }
+
+    /** صور PNG بألوان محدودة (palette) شفافيتها لون واحد: تتحول لألوان كاملة بشفافية حقيقية قبل التصغير — وإلا خلفية النسخة الصغيرة تطلع سوداء */
+    private function trueColor(\GdImage $img): void
+    {
+        if (! imageistruecolor($img)) {
+            imagepalettetotruecolor($img);
+        }
+        imagealphablending($img, false);
+        imagesavealpha($img, true);
+    }
+
+    /**
+     * يعيد بناء النسخة الصغيرة (400px) من الصورة الكبيرة إذا كانت الكبيرة بخلفية شفافة والصغيرة بلا شفافية (الخلفية السوداء القديمة).
+     * true = أُعيد بناؤها
+     */
+    public function repairThumb(string $path, string $thumbPath): bool
+    {
+        $big = public_path($path);
+        $small = public_path($thumbPath);
+        if (! function_exists('imagecreatefromstring') || ! is_file($big) || ! is_file($small) || ! preg_match('/\.(webp|png)$/i', $thumbPath, $m)) {
+            return false;
+        }
+        $corners = function (\GdImage $im): int {   // عدد الأطراف الشفافة (الزوايا ومنتصف الحواف)
+            $w = imagesx($im) - 1;
+            $h = imagesy($im) - 1;
+            $n = 0;
+            foreach ([[0, 0], [$w, 0], [0, $h], [$w, $h], [intdiv($w, 2), 0], [intdiv($w, 2), $h], [0, intdiv($h, 2)], [$w, intdiv($h, 2)]] as [$x, $y]) {
+                $n += ((imagecolorat($im, $x, $y) >> 24) & 0x7F) > 100 ? 1 : 0;
+            }
+
+            return $n;
+        };
+        $src = @imagecreatefromstring((string) file_get_contents($big));
+        $old = @imagecreatefromstring((string) file_get_contents($small));
+        if ($src === false || $old === false) {
+            return false;
+        }
+        $this->trueColor($src);
+        $this->trueColor($old);
+        $need = $corners($src) > 0 && $corners($old) === 0;
+        imagedestroy($old);
+        if (! $need) {
+            imagedestroy($src);
+
+            return false;
+        }
+        $thumb = $this->resize($src, 400);
+        $ok = strtolower($m[1]) === 'webp' && function_exists('imagewebp') ? imagewebp($thumb, $small, 84) : imagepng($thumb, $small, 7);
+        imagedestroy($thumb);
+
+        return (bool) $ok;
     }
 
     /** حذف صورة رفعناها سابقاً (لا يحذف صور التصميم الأصلية في مجلد images) */

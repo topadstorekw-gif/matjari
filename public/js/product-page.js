@@ -81,7 +81,8 @@
   $('pdHighlights').innerHTML = d.highlights.map(h => `<li>${esc(h)}</li>`).join('');
   // وصف المحرر: HTML نظّفه الخادم قبل الحفظ
   if (x && x.description) { $('pdDesc').innerHTML = x.description; $('pdDesc').classList.add('pd-rich'); } else $('pdDesc').textContent = d.desc || 'لا يوجد وصف لهذا المنتج.';
-  $('pdSpecs').innerHTML = specs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  // جدول المواصفات (js/spec-table.js — نفس الشكل في كل تصاميم الصفحة، والأيقونة من specs[].icon أو تلقائية)
+  $('pdSpecs').innerHTML = window.SpecTable ? SpecTable.html(x.specs, brand) : specs.map(([k, v]) => `<p><b>${esc(k)}:</b> ${esc(v)}</p>`).join('');
   document.querySelector('.pd-tabs [data-tab="specs"]').hidden = !specs.length;
 
   // ===== الكمية والشراء =====

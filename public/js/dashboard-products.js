@@ -417,14 +417,47 @@
       <button type="button" class="cbtn" data-mv="-1" aria-label="أعلى">${ICON.up}</button><button type="button" class="cbtn" data-mv="1" aria-label="أسفل">${ICON.down}</button>
       <button type="button" class="cbtn danger" data-rm aria-label="حذف">${ICON.x}</button></li>`;
   }
-  function specRow(k = '', v = '') {
-    return `<li><input class="fi" maxlength="80" value="${esc(k)}" placeholder="الخاصية، مثل: اللون" aria-label="اسم المواصفة"><input class="fi" maxlength="300" value="${esc(v)}" placeholder="القيمة، مثل: أسود" aria-label="قيمة المواصفة">
+  // أيقونة كل مواصفة (js/spec-table.js — نفس App\\Services\\SpecIcons::KEYS): فارغة = تلقائية من اسم الخاصية
+  const ST = window.SpecTable;
+  const spBtn = (k, icon) => ST ? `<button type="button" class="pe-spic${icon ? '' : ' auto'}" data-spic aria-label="أيقونة المواصفة" title="${icon && ST.ICONS[icon] ? esc(ST.ICONS[icon][0]) : 'أيقونة تلقائية — اضغط للاختيار'}">${ST.svg(icon && ST.ICONS[icon] ? icon : ST.auto(k))}</button>` : '';
+  function spIcon(li) {
+    const b = li.querySelector('[data-spic]');
+    if (b) b.outerHTML = spBtn(li.querySelector('input').value, li.dataset.icon || '');
+  }
+  let icDlg = null, icLi = null;
+  function iconPicker(li) {
+    icLi = li;
+    if (!icDlg) {
+      icDlg = document.createElement('dialog');
+      icDlg.className = 'dlg pe-icdlg';
+      icDlg.setAttribute('aria-labelledby', 'peIcT');
+      icDlg.innerHTML = `<div class="dlg-head"><h3 id="peIcT">اختر أيقونة المواصفة</h3><button type="button" class="ic dlg-x" data-icx aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="dlg-body"><div class="pe-icgrid" role="listbox" aria-label="الأيقونات"></div></div>`;
+      document.body.appendChild(icDlg);
+      icDlg.addEventListener('click', e => {
+        if (e.target === icDlg || e.target.closest('[data-icx]')) { icDlg.close(); return; }
+        const b = e.target.closest('[data-ic]');
+        if (!b || !icLi) return;
+        icLi.dataset.icon = b.dataset.ic;
+        spIcon(icLi); markDirty(); icDlg.close();
+        icLi.querySelector('[data-spic]')?.focus();
+      });
+    }
+    const cur = li.dataset.icon || '', k = li.querySelector('input').value.trim();
+    const opt = (key, svg, label) => `<button type="button" class="pe-ic${cur === key ? ' on' : ''}" data-ic="${key}" role="option" aria-selected="${cur === key}">${svg}<span>${esc(label)}</span></button>`;
+    icDlg.querySelector('.pe-icgrid').innerHTML = opt('', ST.svg(ST.auto(k)), 'تلقائية') + Object.entries(ST.ICONS).map(([key, [label]]) => opt(key, ST.svg(key), label)).join('');
+    icDlg.showModal();
+    icDlg.querySelector('.pe-ic.on')?.focus();
+  }
+  function specRow(k = '', v = '', icon = '') {
+    icon = ST && ST.ICONS[icon] ? icon : '';
+    return `<li data-icon="${icon}">${spBtn(k, icon)}<input class="fi" maxlength="80" value="${esc(k)}" placeholder="الخاصية، مثل: اللون" aria-label="اسم المواصفة"><input class="fi" maxlength="300" value="${esc(v)}" placeholder="القيمة، مثل: أسود" aria-label="قيمة المواصفة">
       <button type="button" class="cbtn" data-mv="-1" aria-label="أعلى">${ICON.up}</button><button type="button" class="cbtn" data-mv="1" aria-label="أسفل">${ICON.down}</button>
       <button type="button" class="cbtn danger" data-rm aria-label="حذف">${ICON.x}</button></li>`;
   }
   const SPEC_SUGGEST = ['اللون', 'المادة', 'الأبعاد', 'الوزن', 'التوصيل', 'البطارية', 'التوافق', 'الضمان', 'بلد المنشأ', 'محتويات العلبة'];
   function renderChips() {
-    const used = new Set([...$('peSpecs').querySelectorAll('li input:first-child')].map(i => i.value.trim()));
+    const used = new Set([...$('peSpecs').querySelectorAll('li input:first-of-type')].map(i => i.value.trim()));
     $('peSpecChips').innerHTML = SPEC_SUGGEST.filter(s => !used.has(s)).map(s => `<button type="button" class="chip" data-spec="${esc(s)}">+ ${esc(s)}</button>`).join('');
   }
   $('peAddHl').addEventListener('click', () => { $('peHighlights').insertAdjacentHTML('beforeend', hlRow()); $('peHighlights').lastElementChild.querySelector('input').focus(); markDirty(); });
@@ -447,6 +480,9 @@
     }
   }));
   $('peSpecs').addEventListener('input', renderChips);
+  // الأيقونة التلقائية تتبع اسم الخاصية، وزر الأيقونة يفتح القائمة
+  $('peSpecs').addEventListener('input', e => { const li = e.target.closest('li'); if (li && !li.dataset.icon && e.target === li.querySelector('input')) spIcon(li); });
+  $('peSpecs').addEventListener('click', e => { const b = e.target.closest('[data-spic]'); if (b && ST) iconPicker(b.closest('li')); });
 
   // ===== الصور =====
   let images = [];
@@ -621,7 +657,7 @@
     $('peNameEn').value = p?.name_en || '';
     $('peShort').value = p?.short_description || '';
     $('peHighlights').innerHTML = (p?.highlights?.length ? p.highlights : ['']).map(hlRow).join('');
-    $('peSpecs').innerHTML = (p?.specs || []).map(s => specRow(s.k, s.v)).join('');
+    $('peSpecs').innerHTML = (p?.specs || []).map(s => specRow(s.k, s.v, s.icon)).join('');
     renderChips();
     if (sourceMode) $('peHtml').click();
     setHtml(p?.description || '');
@@ -741,7 +777,7 @@
       short_description: $('peShort').value.trim(),
       description: getHtml(),
       highlights: [...$('peHighlights').querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean),
-      specs: [...$('peSpecs').children].map(li => { const [k, v] = li.querySelectorAll('input'); return { k: k.value.trim(), v: v.value.trim() }; }).filter(s => s.k && s.v),
+      specs: [...$('peSpecs').children].map(li => { const [k, v] = li.querySelectorAll('input'); return { k: k.value.trim(), v: v.value.trim(), ...(ST ? { icon: li.dataset.icon || '' } : {}) }; }).filter(s => s.k && s.v),   // بدون spec-table.js لا يُرسل icon فتبقى المحفوظة
       images: images.map(i => ({ media_id: i.media_id || null, url: i.url, alt: i.alt || null })),
       category_ids: [...selectedCats],
       category_id: primaryCat,

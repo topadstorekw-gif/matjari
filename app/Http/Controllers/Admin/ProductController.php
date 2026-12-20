@@ -141,7 +141,7 @@ class ProductController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
-        $data = $this->validated($request, $id);
+        $data = $this->keepSpecIcons($this->validated($request, $id), $id);
         DB::transaction(function () use ($id, $data) {
             DB::table('products')->where('id', $id)->update($this->productRow($data));
             $this->saveRelations($id, $data, false);
@@ -333,6 +333,7 @@ class ProductController extends Controller
             'specs' => ['nullable', 'array', 'max:60'],
             'specs.*.k' => ['nullable', 'string', 'max:80'],
             'specs.*.v' => ['nullable', 'string', 'max:300'],
+            'specs.*.icon' => ['nullable', 'string', 'max:20'],
             'super' => ['nullable', 'array'],   // «المنتج الخارق» (SuperProduct::clean)
             'spec_design' => ['nullable', 'array'],   // تبويب المواصفات في تصميم «عصري» (SpecDesign::clean)
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
@@ -405,6 +406,46 @@ class ProductController extends Controller
         return $data;
     }
 
+    /** صف مواصفة بدون الحقل icon (تطبيق الإدارة) يبقى بأيقونته المحفوظة لنفس اسم الخاصية — لا تنمسح أيقونات المواصفات عند الحفظ من التطبيق */
+    private function keepSpecIcons(array $d, int $id): array
+    {
+        if (! isset($d['specs']) || ! is_array($d['specs'])) {
+            return $d;
+        }
+        $old = null;   // [[k, v, icon], ...] — كل أيقونة محفوظة تُستخدم مرة واحدة: نفس الاسم والقيمة أولاً ثم نفس الاسم
+        foreach ($d['specs'] as $i => $s) {
+            if (! is_array($s) || array_key_exists('icon', $s)) {
+                continue;
+            }
+            $old ??= collect(json_decode((string) DB::table('products')->where('id', $id)->value('specs'), true) ?: [])
+                ->filter(fn ($r) => is_array($r) && ! empty($r['icon']))
+                ->map(fn ($r) => [trim((string) ($r['k'] ?? '')), trim((string) ($r['v'] ?? '')), $r['icon']])->values()->all();
+            $k = trim((string) ($s['k'] ?? ''));
+            $v = trim((string) ($s['v'] ?? ''));
+            $hit = null;
+            foreach ($old as $n => $o) {
+                if ($o[0] === $k && $o[1] === $v) {
+                    $hit = $n;
+                    break;
+                }
+            }
+            if ($hit === null) {
+                foreach ($old as $n => $o) {
+                    if ($o[0] === $k) {
+                        $hit = $n;
+                        break;
+                    }
+                }
+            }
+            if ($hit !== null) {
+                $d['specs'][$i]['icon'] = $old[$hit][2];
+                unset($old[$hit]);
+            }
+        }
+
+        return $d;
+    }
+
     private function productRow(array $d): array
     {
         $cats = array_values(array_unique(array_map('intval', $d['category_ids'] ?? [])));
@@ -419,7 +460,7 @@ class ProductController extends Controller
             'description_ar' => $this->html->clean($d['description'] ?? null),
             'highlights' => json_encode($clean($d['highlights'] ?? []), JSON_UNESCAPED_UNICODE),
             'specs' => json_encode(array_values(array_filter(array_map(
-                fn ($s) => ['k' => trim((string) ($s['k'] ?? '')), 'v' => trim((string) ($s['v'] ?? ''))], $d['specs'] ?? []
+                fn ($s) => \App\Services\SpecIcons::row((array) $s), $d['specs'] ?? []
             ), fn ($s) => $s['k'] !== '' && $s['v'] !== '')), JSON_UNESCAPED_UNICODE),
             'meta_title' => trim((string) ($d['meta_title'] ?? '')) ?: null,
             'meta_description' => trim((string) ($d['meta_description'] ?? '')) ?: null,

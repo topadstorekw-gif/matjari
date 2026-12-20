@@ -113,6 +113,9 @@ main.pp-modern, .ppm-bar {
   --ppm-feat: #191b1f; --ppm-div: #3a3c45; --ppm-tabs: #15171a; --ppm-tline: #2a2c32; --ppm-tbar: #1c1e22; --ppm-tabon: #2a2c32;
   --ppm-picbg: #d5d9de; --ppm-rv: #15171a; --ppm-rvl: #2c2e35; --ppm-track: #2c2e35; --ppm-star0: #4a4d55; --ppm-ring: #d9ad2c;
   --ppm-h1: #e2e5e9; --ppm-h2: #dcdfe4; --ppm-h3: #d0d4db; --ppm-ray: rgba(255,255,255,.7); --ppm-ray2: rgba(255,255,255,.55); --ppm-mini: #f4f5f7;
-  --ppm-fc: #191b1f; --ppm-stbg: #15171a; --ppm-stl: #2c2e35; --ppm-stbr: #d5d9de; --ppm-sideimg: #d5d9de;
+  --ppm-fc: #191b1f; --ppm-sideimg: #d5d9de;
   --ppm-barbg: #15171a; --ppm-sh: rgba(0,0,0,.35);
 }
+
+/* جدول المواصفات (js/spec-table.js): خانة الشعار فاتحة حتى تبين الشعارات الداكنة */
+.pst-w { --pst-bg: #15171a; --pst-ln: #2c2e35; --pst-br: #d5d9de; --pst-ink: #eceef1; }
