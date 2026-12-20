@@ -18,7 +18,7 @@ class ProductPageStyleTest extends TestCase
         $this->actingAs(Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
         $id = DB::table('products')->insertGetId(['slug' => 'pp-1', 'name_ar' => 'منتج', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('product_variants')->insert(['product_id' => $id, 'sku' => 'PP1', 'price' => 5, 'stock_qty' => 3, 'created_at' => now(), 'updated_at' => now()]);
-        $this->assertCount(6, Site::PRODUCT_STYLES);
+        $this->assertCount(7, Site::PRODUCT_STYLES);
         $this->getJson('/api/admin/appearance')->assertOk()->assertJsonPath('appearance.product_style', 'classic');
         $this->assertStringContainsString('<main class="cart-page product-page">', $this->get('/p/pp-1')->getContent());
 

@@ -650,6 +650,7 @@
     $('pePreNote').value = p?.preorder_note || '';
     $('pePreNoteWrap').hidden = !isOn('pePreorder');
     window.SuperEditor?.set(p?.super);   // «المنتج الخارق» (js/dashboard-super.js)
+    window.SpecDesignEditor?.set(p?.spec_design);   // «تصميم المواصفات» للتصميم العصري (js/dashboard-specdesign.js)
     $('peView').hidden = !p;
     if (p) $('peView').href = `/p/${encodeURIComponent(p.slug)}`;
     $('peDup').hidden = !p || !canEdit;
@@ -760,7 +761,8 @@
       preorder: isOn('pePreorder'),
       preorder_note: $('pePreNote').value.trim(),
       ...posPayload(num),
-      ...(window.SuperEditor ? { super: SuperEditor.get() } : {})
+      ...(window.SuperEditor ? { super: SuperEditor.get() } : {}),
+      ...(window.SpecDesignEditor ? { spec_design: SpecDesignEditor.get() } : {})
     };
   }
   function fieldError(name, text) {

@@ -23,7 +23,7 @@ class Site
     }
 
     /** تصميم صفحة المنتج (لوحة التحكم ← واجهة المتجر): classic = الأصلي، والكلاس pp-<style> على main.product-page من الخادم */
-    public const PRODUCT_STYLES = ['classic', 'clean', 'wide', 'card', 'dark', 'center'];
+    public const PRODUCT_STYLES = ['classic', 'clean', 'wide', 'card', 'dark', 'center', 'modern'];
 
     public static function productStyle(): string
     {

@@ -35,6 +35,7 @@
       return `<li><span>${n} ${n === 1 ? 'نجمة' : n === 2 ? 'نجمتان' : 'نجوم'}</span><i aria-hidden="true"><b style="width:${pct}%"></b></i><span dir="ltr">${pct}%</span></li>`;
     }).join('');
     $('rvDist').setAttribute('aria-label', 'توزيع التقييمات');
+    document.dispatchEvent(new CustomEvent('reviews:summary', { detail: s }));   // تصميم «عصري» (product-modern.js)
   }
 
   // ===== حالة العميل: يستطيع التقييم؟ =====
@@ -95,6 +96,7 @@
       drawMe();
       const html = r.reviews.map(item).join('');
       if (append) $('rvList').insertAdjacentHTML('beforeend', html); else $('rvList').innerHTML = html;
+      if (!append) document.dispatchEvent(new CustomEvent('reviews:list', { detail: r.reviews }));
       $('rvEmpty').hidden = r.total > 0;
       $('rvBar').hidden = r.total < 2;
       $('rvListTitle').textContent = sort === 'new' ? 'أحدث التقييمات' : sort === 'top' ? 'الأعلى تقييماً' : 'الأقل تقييماً';

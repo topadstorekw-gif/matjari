@@ -334,6 +334,7 @@ class ProductController extends Controller
             'specs.*.k' => ['nullable', 'string', 'max:80'],
             'specs.*.v' => ['nullable', 'string', 'max:300'],
             'super' => ['nullable', 'array'],   // «المنتج الخارق» (SuperProduct::clean)
+            'spec_design' => ['nullable', 'array'],   // تبويب المواصفات في تصميم «عصري» (SpecDesign::clean)
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
             'sku' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
@@ -429,6 +430,8 @@ class ProductController extends Controller
             'updated_at' => now(),
         ] + (array_key_exists('super', $d) && \App\Services\SuperProduct::enabled()
             ? ['super_content' => ($sp = \App\Services\SuperProduct::clean($d['super'])) && $sp['blocks'] ? json_encode($sp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null]
+            : []) + (array_key_exists('spec_design', $d) && \App\Services\SpecDesign::enabled()
+            ? ['spec_design' => ($sd = \App\Services\SpecDesign::clean($d['spec_design'])) ? json_encode($sd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null]
             : []) + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1, 'track_serial' => 1]))
           + (array_key_exists('warranty_months', $d) ? ['warranty_months' => $d['warranty_months'] ?: null] : []) + (\App\Services\Catalog::hasPreorder() ? [
             // الحجز المسبق: يُطلب المنتج وهو نافد ويُشحن عند توفره
@@ -564,6 +567,7 @@ class ProductController extends Controller
             'highlights' => json_decode($p->highlights ?? '[]', true) ?: [],
             'specs' => json_decode($p->specs ?? '[]', true) ?: [],
             'super' => \App\Services\SuperProduct::enabled() ? \App\Services\SuperProduct::decode($p->super_content ?? null) : null,
+            'spec_design' => \App\Services\SpecDesign::enabled() ? \App\Services\SpecDesign::decode($p->spec_design ?? null) : null,
             'meta_title' => $p->meta_title, 'meta_description' => $p->meta_description,
             'price' => $v ? (float) ($sale ? $v->compare_at_price : $v->price) : 0,
             'sale_price' => $sale ? (float) $v->price : null,

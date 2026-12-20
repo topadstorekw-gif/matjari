@@ -489,7 +489,7 @@
   window.DevPick = { pick: devPick, devices: dv => [...dv.querySelectorAll('input:checked')].map(x => x.value), on: (...a) => onDevs(...a) };   // يستخدمه dashboard-pages.js (شكل الفوتر)
   const onDevs = devices => devices && devices.length < 3 ? ' (على: ' + DEVS.filter(([d]) => devices.includes(d)).map(([, t]) => t).join(' و') + ')' : '';
   // تصميم صفحة المنتج (Site::PRODUCT_STYLES) — PUT admin/appearance {product_style}، صور المعاينة images/pp/<style>.webp
-  const PP_STYLES = [['classic', 'الحالي'], ['clean', 'نظيف بدون صناديق'], ['wide', 'صورة كبيرة'], ['card', 'بطاقة واحدة'], ['dark', 'داكن'], ['center', 'بالوسط']];
+  const PP_STYLES = [['classic', 'الحالي'], ['clean', 'نظيف بدون صناديق'], ['wide', 'صورة كبيرة'], ['card', 'بطاقة واحدة'], ['dark', 'داكن'], ['center', 'بالوسط'], ['modern', 'عصري']];
   $('ppdStyles').innerHTML = PP_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="ppdstyle" value="${v}"><img src="images/pp/${v}.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span><span class="dv-tags" aria-hidden="true"></span></label>`).join('');
   const ppdSay = (t, type) => { $('ppdMsg').textContent = t || ''; $('ppdMsg').className = 'save-msg ' + (type || ''); };
   const ppd = devPick('ppd', $('ppdStyles'), $('ppdSave'), ppdSay, PP_STYLES);

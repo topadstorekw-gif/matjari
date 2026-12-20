@@ -474,6 +474,26 @@
                 <button type="button" class="link pe-add" id="peAddSpec">+ إضافة مواصفة</button>
               </div>
 
+              <!-- تصميم المواصفات لتصميم صفحة المنتج «عصري» (js/dashboard-specdesign.js ← spec_design) -->
+              <div class="card sde" id="sdeCard">
+                <div class="pe-card-head"><div><h3>تصميم المواصفات <small class="sde-tag">لتصميم صفحة المنتج «عصري»</small></h3><p class="s">اختياري: بطاقة كبيرة فوق جدول المواصفات (مثل: 80W + GaN Charger). بدونها يظهر الجدول بجانب صورة المنتج.</p></div></div>
+                <div class="sde-grid">
+                  <label class="sde-f"><span>العنوان الكبير</span><input class="fi" id="sdeTitle" maxlength="40" placeholder="مثال: 80W"></label>
+                  <label class="sde-f"><span>السطر تحته</span><input class="fi" id="sdeSub" maxlength="60" placeholder="مثال: GaN Charger"></label>
+                </div>
+                <div class="sde-img" data-sde-img="image"><span>صورة البطاقة <small>(فارغة = أول صورة للمنتج)</small></span><div class="sde-pic"></div></div>
+                <h4 class="sde-h">3 مربعات صغيرة داخل البطاقة</h4>
+                <div class="sde-rows" id="sdeChips"></div>
+                <h4 class="sde-h">بطاقتان تحت البطاقة الكبيرة</h4>
+                <div class="sde-rows" id="sdeCards"></div>
+                <h4 class="sde-h">بجانب جدول المواصفات</h4>
+                <div class="sde-img" data-sde-img="side"><span>صورة صغيرة</span><div class="sde-pic"></div></div>
+                <div class="sde-grid">
+                  <label class="sde-f"><span>العنوان</span><input class="fi" id="sdeSideT" maxlength="40" placeholder="مثال: تقنية GaN"></label>
+                  <label class="sde-f"><span>النص</span><input class="fi" id="sdeSideX" maxlength="140" placeholder="مثال: أداء أعلى، حجم أصغر، وكفاءة أفضل"></label>
+                </div>
+              </div>
+
               <div class="card">
                 <h3>محركات البحث (SEO)</h3>
                 <p class="s">كيف يظهر المنتج في نتائج Google</p>
@@ -3144,6 +3164,7 @@
 <script src="js/editor-tools.js"></script>
 <script src="js/super-product.js"></script>
 <script src="js/dashboard-super.js"></script>
+<script src="js/dashboard-specdesign.js"></script>
 <script src="js/dashboard-products.js"></script>
 <script src="js/dashboard-pos.js"></script>
 <script src="js/dashboard-custinfo.js"></script>

@@ -194,6 +194,10 @@ class Seo
         $ps = Site::productStyle();
         if ($ps !== 'classic') {
             $html = str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-'.$ps.'">', $html);
+            // «عصري»: ترتيب العناصر والإضافات في js/product-modern.js (بعد سكربتات الصفحة)
+            if ($ps === 'modern' && str_contains($html, 'pp-modern')) {
+                $html = str_replace('<script src="js/product-questions.js"></script>', '<script src="js/product-questions.js"></script>'."\n".'<script src="js/product-modern.js"></script>', $html);
+            }
         }
 
         // اسم المتجر وشعاره من الخادم — حتى لا تظهر كلمة «متجري» لحظة قبل تحميل js/main.js (أول زيارة)

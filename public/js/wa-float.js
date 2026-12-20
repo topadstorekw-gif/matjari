@@ -1,10 +1,10 @@
-/* زر واتساب العائم (Seo::waFloat): يقفل الفقاعة لنفس الجلسة، وعلى الجوال يضبط المكان فوق الشريط السفلي (.nbar) وشريط السلة (.cart-sticky) أياً كان شكلهما */
+/* زر واتساب العائم (Seo::waFloat): يقفل الفقاعة لنفس الجلسة، وعلى الجوال يضبط المكان فوق الشريط السفلي (.nbar) وشريط السلة (.cart-sticky) وزر السلة الثابت في تصميم «عصري» (.ppm-bar) أياً كان شكلهما */
 (function () {
   var box = document.getElementById('waFloat');
   if (!box) return;
   var x = box.querySelector('.wf-x');
   if (x) x.addEventListener('click', function () { box.classList.add('wf-nob'); try { sessionStorage.setItem('wf-x', '1'); } catch (e) {} });
-  var bars = function () { return document.querySelectorAll('.nbar, .cart-sticky'); };
+  var bars = function () { return document.querySelectorAll('.nbar, .cart-sticky, .ppm-bar'); };
   var place = function () {
     var y = 0;
     bars().forEach(function (b) {

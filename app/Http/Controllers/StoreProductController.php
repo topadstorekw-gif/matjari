@@ -41,6 +41,7 @@ class StoreProductController extends Controller
             'highlights' => json_decode($p->highlights ?? '[]', true) ?: [],
             'specs' => json_decode($p->specs ?? '[]', true) ?: [],
             'super' => \App\Services\SuperProduct::enabled() ? \App\Services\SuperProduct::forStore($p->super_content ?? null) : null,
+            'spec_design' => \App\Services\SpecDesign::enabled() ? \App\Services\SpecDesign::decode($p->spec_design ?? null) : null,
             'meta_title' => $p->meta_title, 'meta_description' => $p->meta_description,
             'price' => $v ? (float) $v->price : 0,
             'old' => $v && $v->compare_at_price !== null ? (float) $v->compare_at_price : null,

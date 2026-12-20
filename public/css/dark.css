@@ -913,3 +913,15 @@ main.product-page .pd-main { background: #d5d9de; }
 /* بطاقات الأقسام — شكل «بطاقات عريضة» (ctl) */
 .acr.ctl-on { --ctl-bg: #24272d; --ctl-p1: #2b2f36; --ctl-p2: #353941; --ctl-bd: #33363d; --ctl-ink: #f5f6f8; --ctl-sub: #b4b8bf; --ctl-sh: 0 6px 16px rgba(0,0,0,.4); --ctl-shh: 0 10px 24px rgba(0,0,0,.5); --ctl-mix: normal; }
 .ctl-img img { border-radius: 1.6cqw; filter: drop-shadow(0 1.6cqw 2cqw rgba(0,0,0,.5)); }
+/* تصميم صفحة المنتج «عصري» (.pp-modern + زر السلة الثابت .ppm-bar): ألوان المتغيرات؛ مربعات الصور رمادي فاتح (TILE) والصور multiply، وبطاقة «تصميم المواصفات» فاتحة */
+main.pp-modern, .ppm-bar {
+  --ppm-bg: #0d0f12; --ppm-ink: #f1f2f4; --ppm-ink2: #d6d8dd; --ppm-sub: #b3b6bd; --ppm-mute: #9a9da5;
+  --ppm-soft: #24262c; --ppm-tile: #d5d9de; --ppm-gal: #d5d9de; --ppm-cnt: rgba(20,21,24,.82); --ppm-vid: rgba(20,21,24,.6);
+  --ppm-in: #6fd07a; --ppm-in-bg: #15301c; --ppm-low: #f2a64e; --ppm-low-bg: #3a2812; --ppm-out: #ff8b7b; --ppm-out-bg: #3b1713;
+  --ppm-qty: #1a1c20; --ppm-qline: #34363d; --ppm-now: #2a2c33; --ppm-nowf: #fff;
+  --ppm-feat: #191b1f; --ppm-div: #3a3c45; --ppm-tabs: #15171a; --ppm-tline: #2a2c32; --ppm-tbar: #1c1e22; --ppm-tabon: #2a2c32;
+  --ppm-picbg: #d5d9de; --ppm-rv: #15171a; --ppm-rvl: #2c2e35; --ppm-track: #2c2e35; --ppm-star0: #4a4d55; --ppm-ring: #d9ad2c;
+  --ppm-h1: #e2e5e9; --ppm-h2: #dcdfe4; --ppm-h3: #d0d4db; --ppm-ray: rgba(255,255,255,.7); --ppm-ray2: rgba(255,255,255,.55); --ppm-mini: #f4f5f7;
+  --ppm-fc: #191b1f; --ppm-thd: #050506; --ppm-tbd: #15171a; --ppm-tbl1: #2a2c32; --ppm-tbl2: #2c2e35; --ppm-sideimg: #d5d9de;
+  --ppm-barbg: #15171a; --ppm-sh: rgba(0,0,0,.35);
+}
