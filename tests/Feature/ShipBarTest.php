@@ -24,6 +24,7 @@ class ShipBarTest extends TestCase
             $this->assertStringContainsString('توصيل سريع وآمن لجميع الطلبات', $html, $url);
         }
         $this->assertStringNotContainsString('id="shipBar"', $this->get('/links')->getContent());
+        $this->getJson('/api/settings/public')->assertJsonPath('app.ship_bar', true);
 
         $this->actingAs(Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
         $this->getJson('/api/admin/appearance')->assertOk()->assertJsonPath('appearance.ship_bar', true);
@@ -32,6 +33,7 @@ class ShipBarTest extends TestCase
             ->assertJsonPath('message', 'تم إيقاف شريط الشحن: لا يظهر في المتجر.');
         $this->assertStringNotContainsString('id="shipBar"', $this->get('/')->getContent());
         $this->assertStringNotContainsString('ship-bar.js', $this->get('/cart')->getContent());
+        $this->getJson('/api/settings/public')->assertJsonPath('app.ship_bar', false);
 
         // مفتاح آخر يبقيه مطفياً
         $this->putJson('/api/admin/appearance', ['old_price' => false])->assertOk()->assertJsonPath('appearance.ship_bar', false);

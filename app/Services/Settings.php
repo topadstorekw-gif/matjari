@@ -463,6 +463,8 @@ class Settings
             'bar_style' => max(0, min(3, (int) ($a['bar_style'] ?? 0))),
             'card_gallery' => (bool) ($a['card_gallery'] ?? true),
             'suggest_style' => max(0, min(3, (int) ($a['suggest_style'] ?? 0))),
+            // شريط الشحن أعلى الرئيسية في التطبيق (من 1.0.2) — نفس مفتاح المتجر appearance.ship_bar
+            'ship_bar' => ShipBar::enabled(),
             'android_url' => (string) ($f['android_url'] ?? ''), 'ios_url' => (string) ($f['ios_url'] ?? ''),
         ];
     }
