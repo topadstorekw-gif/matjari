@@ -2796,6 +2796,21 @@ html:not(.site-fail) .site-footer:has(#ftMid:empty) { display: none; }
 .ft-contact { margin: 0; font-size: 14px; color: #d5dbe1; }
 .ft-contact a { color: #febd69; }
 .site-footer [hidden] { display: none !important; }
+/* «حمّل تطبيق المتجر» داخل .footer-mid (main.js ftApps) — أزرار سوداء بشكل شارات المتاجر الرسمية في كل الأشكال */
+.ft-apps { display: flex; flex-direction: column; align-items: inherit; gap: 8px; margin-top: 4px; }
+.ft-apps-t { font-size: 14px; font-weight: 700; color: inherit; }
+.ft-apps-b { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ft-app { --fta-bg: #000; --fta-fg: #fff; --fta-sm: #c9ced3; --fta-bd: #a6a6a6; display: inline-flex; align-items: center; gap: 9px; min-width: 164px; height: 48px; padding: 0 14px 0 12px; border: 1px solid var(--fta-bd); border-radius: 10px; background: var(--fta-bg); color: var(--fta-fg); text-align: left; text-decoration: none; transition: transform .15s, border-color .15s; }
+.ft-app:hover { transform: translateY(-1px); border-color: var(--fta-fg); text-decoration: none; }
+.ft-app svg { width: 26px; height: 26px; flex: none; }
+.ft-app .ft-app-ap { fill: var(--fta-fg); }
+.ft-app span { display: flex; flex-direction: column; line-height: 1.15; }
+.ft-app small { font-size: 10.5px; color: var(--fta-sm); font-weight: 400; }
+.ft-app strong { font-size: 16px; font-weight: 700; color: var(--fta-fg); letter-spacing: -.01em; }
+.fs-minimal .ft-apps, .fs-split .ft-apps { flex-basis: 100%; }
+.fs-split .ft-apps { align-items: flex-start; }
+.fs-split .ft-apps-b { justify-content: flex-start; }
+@media (max-width: 380px) { .ft-app { min-width: 0; flex: 1 1 0; padding: 0 10px; gap: 7px; } .ft-app strong { font-size: 14.5px; } }
 
 /* ===== أشكال الفوتر (لوحة التحكم ← الصفحات والفوتر؛ الكلاس fs-<style> يضيفه الخادم على footer.site-footer) ===== */
 /* على الجوال لكل شكل طريقة عرض مختلفة (القسم «طرق العرض على الجوال» آخر الأشكال):

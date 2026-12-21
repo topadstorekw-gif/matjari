@@ -77,6 +77,7 @@
     $('ftCopyIn').value = f.copyright || ''; $('ftAbout').value = f.about || '';
     document.querySelectorAll('#ftForm [data-ft]').forEach(b => setT(b, !!f[b.dataset.ft]));
     document.querySelectorAll('#ftForm [data-social]').forEach(i => { i.value = f[i.dataset.social] || ''; });
+    document.querySelectorAll('#ftForm [data-app]').forEach(i => { i.value = f[i.dataset.app] || ''; });
   }
   async function load() {
     try {
@@ -127,7 +128,8 @@
       color: $('ftColor').value.toLowerCase(), icons: ftIcons,
       col1_title: $('ftC1').value, col2_title: $('ftC2').value, quick_title: $('ftCQ').value, copyright: $('ftCopyIn').value, about: $('ftAbout').value,
       ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-ft]')].map(b => [b.dataset.ft, isOn(b)])),
-      ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-social]')].map(i => [i.dataset.social, i.value.trim()]))
+      ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-social]')].map(i => [i.dataset.social, i.value.trim()])),
+      ...Object.fromEntries([...document.querySelectorAll('#ftForm [data-app]')].map(i => [i.dataset.app, i.value.trim()]))
     };
     if (body.devices && !body.devices.length) { msg($('ftMsg'), 'اختر جهازاً واحداً على الأقل (ديسكتوب أو تابلت أو هاتف).', 'err'); return; }
     const b = $('ftSave'); b.disabled = true;

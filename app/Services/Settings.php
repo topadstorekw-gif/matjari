@@ -97,6 +97,8 @@ class Settings
             'show_track' => true,           // «تتبع طلبك» (/track) أول رابط في عمود «دعنا نساعدك»
             'about' => '',                  // نبذة قصيرة تحت الشعار
             'show_payments' => true,
+            'show_apps' => true,            // «حمّل تطبيق المتجر»: أزرار App Store / Google Play (تظهر فقط إذا يوجد رابط)
+            'ios_url' => '', 'android_url' => '',   // فارغ = روابط صفحة Bio
             'copyright' => '',              // فارغ = «© السنة اسم المتجر. جميع الحقوق محفوظة.»
             'style' => 'classic',           // شكل الفوتر Site::FOOTER_STYLES
             'color' => '#f2f3f5',           // لون خلفية الشكل 7 «قائمة بأسهم» (orange) — النص يتغير تلقائياً حسب اللون

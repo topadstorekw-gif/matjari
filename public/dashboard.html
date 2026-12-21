@@ -1937,6 +1937,14 @@
               <div><b id="lblFtP">شعارات طرق الدفع</b><p>تظهر طرق الدفع المفعّلة فقط (من بوابات الدفع).</p></div>
               <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblFtP" data-ft="show_payments"></button>
             </div>
+            <div class="sw-row">
+              <div><b id="lblFtA">أزرار «حمّل تطبيق المتجر»</b><p>زر App Store وزر Google Play في الفوتر. الخانة الفارغة تأخذ رابط صفحة Bio، والزر بدون رابط لا يظهر.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblFtA" data-ft="show_apps"></button>
+            </div>
+            <div class="form-grid">
+              <div class="fld"><label for="ftIos">رابط App Store (آيفون)</label><input class="fi ltr" id="ftIos" data-app="ios_url" maxlength="300" placeholder="https://apps.apple.com/..."><small class="ferr" data-err="ios_url"></small></div>
+              <div class="fld"><label for="ftAndroid">رابط Google Play (أندرويد)</label><input class="fi ltr" id="ftAndroid" data-app="android_url" maxlength="300" placeholder="https://play.google.com/store/apps/..."><small class="ferr" data-err="android_url"></small></div>
+            </div>
             <h4 class="pay-sub">أيقونات الفوتر</h4>
             <p class="s">اضغط على المربع جنب أي عنوان أو رابط واختر له أيقونة، أو «بدون أيقونة». تظهر الروابط الموجودة الآن في الفوتر، والتغيير يُحفظ مع «حفظ الفوتر».</p>
             <div class="fti-list" id="ftIcoList"></div>

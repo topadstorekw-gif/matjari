@@ -257,6 +257,29 @@ class Site
         return self::SOCIAL[$type][1].ltrim($v, '@/');
     }
 
+    /** «حمّل تطبيق المتجر» في الفوتر: رابط الفوتر وإلا رابط صفحة Bio؛ null إذا مطفي أو لا يوجد رابط */
+    public static function footerApps(array $f, Settings $s): ?array
+    {
+        if (empty($f['show_apps'] ?? true)) {
+            return null;
+        }
+        $bio = $s->get('bio');
+        $url = function (string $k) use ($f, $bio) {
+            foreach ([$f[$k] ?? '', $bio[$k] ?? ''] as $v) {
+                $v = trim((string) $v);
+                if ($v !== '' && preg_match('#^https://[^\s<>"]+$#i', $v)) {
+                    return $v;
+                }
+            }
+
+            return null;
+        };
+        $ios = $url('ios_url');
+        $android = $url('android_url');
+
+        return $ios || $android ? ['title' => 'حمّل تطبيق المتجر', 'ios' => $ios, 'android' => $android] : null;
+    }
+
     public static function data(): array
     {
         return Cache::remember(self::CACHE_KEY, 300, function () {
@@ -323,6 +346,7 @@ class Site
                     'payments' => ! empty($f['show_payments']) ? array_column($s->paymentMethods(), 'code') : [],
                     'about' => $f['about'] ?? '',
                     'copyright' => $f['copyright'] ?: '',
+                    'apps' => self::footerApps($f, $s),
                 ],
             ];
         });
