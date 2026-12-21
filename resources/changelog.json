@@ -12,7 +12,7 @@
           "الخانة الفارغة تأخذ الرابط من صفحة Bio، والزر بدون رابط لا يظهر."
         ],
         "migration": false,
-        "commit": ""
+        "commit": "100c893"
       },
       {
         "id": "storefront-speed",
