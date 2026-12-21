@@ -17,7 +17,7 @@
           "زر «أضف للسلة» بقي كما هو بدون تغيير."
         ],
         "migration": false,
-        "commit": ""
+        "commit": "448d793"
       },
       {
         "id": "product-spec-table",
