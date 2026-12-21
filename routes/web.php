@@ -70,6 +70,12 @@ Route::get('item/{id}', function (int $id) {
 })->whereNumber('id');
 Route::get('sitemap.xml', [StoreProductController::class, 'sitemap']);
 Route::get('robots.txt', [StoreProductController::class, 'robots']);
+// روابط المنتجات والأقسام والعلامات تفتح في تطبيق الآيفون إذا كان مثبتاً (Universal Links، من التطبيق 1.0.3):
+// أبل تقرأ هذا الملف من الدومين. المعرّف = Team ID + Bundle ID، وباقي الروابط (السلة، الدفع، الطلب...) تبقى في المتصفح
+Route::get('.well-known/apple-app-site-association', fn () => response()->json(['applinks' => ['details' => [[
+    'appIDs' => ['9FXY974VSP.com.topadstore.topad'],
+    'components' => [['/' => '/p/*'], ['/' => '/c/*'], ['/' => '/b/*']],
+]]]], 200, ['Cache-Control' => 'public, max-age=3600'], JSON_UNESCAPED_SLASHES));
 Route::get('feeds/google.xml', [StoreProductController::class, 'googleFeed'])->middleware('throttle:60,1,feed');
 
 // روابط البريد: تفعيل الحساب واستعادة كلمة المرور (روابط موقّعة)
