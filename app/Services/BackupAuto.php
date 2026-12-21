@@ -50,10 +50,39 @@ class BackupAuto
         return ! $last || $last->lessThan($this->slot($now));
     }
 
-    /** يُستدعى بعد كل طلب (بعد إرسال الرد): فحص سريع من الكاش، والتشغيل فقط إذا حان الموعد */
+    /** آخر تشغيل لأمر backup:auto من cron (كل ساعة) */
+    public const HEARTBEAT = 'backup_auto.cron';
+
+    /** يسجّله backup:auto في كل تشغيل: يوجد cron */
+    public static function heartbeat(): void
+    {
+        Cache::put(self::HEARTBEAT, time(), 3 * 3600);
+    }
+
+    /** هل شغّل cron الأمر خلال آخر ساعتين؟ */
+    public static function cronAlive(): bool
+    {
+        return (int) Cache::get(self::HEARTBEAT, 0) > time() - 2 * 3600;
+    }
+
+    /** يُستدعى بعد كل طلب (بعد إرسال الرد): فحص سريع من الكاش، والتشغيل فقط إذا حان الموعد ولم يوجد cron */
     public static function tick(): void
     {
         if (app()->runningUnitTests() || app()->runningInConsole()) {
+            return;
+        }
+        self::check();
+    }
+
+    /** جسم tick (منفصل للاختبار) */
+    public static function check(): void
+    {
+        // cron يشغّل النسخ كل ساعة: لا نشغّله داخل طلب زائر
+        try {
+            if (self::cronAlive()) {
+                return;
+            }
+        } catch (Throwable) {
             return;
         }
         $next = Cache::get('backup_auto.next_check');

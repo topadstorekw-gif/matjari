@@ -14,6 +14,7 @@
     $('cgTitle').textContent = brand ? 'العلامة التجارية غير موجودة' : 'القسم غير موجود';
     $('cgCount').textContent = '';
     document.querySelector('.sp-layout').hidden = true;
+    $('cgGrid').innerHTML = '';   // بطاقات التحميل من القالب (الفوتر يظهر بعدها)
     document.querySelector('.sp-tools').hidden = true;
     $('cgCrumbs').innerHTML = '<a href="/">الرئيسية</a><span aria-hidden="true">‹</span><span>غير موجود</span>';
     const box = $('cgEmpty');
@@ -23,6 +24,9 @@
     $('cgEmptyText').textContent = brand ? 'ربما تغيّر رابطها. تصفّح كل العلامات التجارية.' : 'ربما تغيّر رابطه. تصفّح الأقسام من نافذة الأقسام.';
     if (brand) document.querySelector('.sp-suggest').innerHTML = '<a href="/">الصفحة الرئيسية</a><a href="/brands">كل العلامات التجارية</a>';
   }
+
+  // الخادم يرسم نفس المحتوى أول مرة (StoreCategoryController::prerender) ← لا نعيد إنشاء الصور إذا لم يتغيّر شيء
+  const put = (el, html) => { html = html.replace(/>\s+</g, '><').trim(); if (el.innerHTML !== html) el.innerHTML = html; };
 
   function head() {
     const c = data.category;
@@ -35,16 +39,17 @@
     $('cgDesc').textContent = (flat && c.description) || '';
     document.querySelector('.cg-head').classList.toggle('cg-brand', brand);
     document.querySelector('.cg-head').classList.toggle('cg-deals', deals);
-    if (c.image) { $('cgImg').hidden = false; $('cgImg').innerHTML = `<img src="${esc(c.image)}" alt="${esc(c.alt)}">`; }
-    if (deals) { $('cgImg').hidden = false; $('cgImg').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="m9 15 6-6M9.5 9.5h.01M14.5 14.5h.01"/></svg>'; }
+    // الصورة تُعرض صغيرة ← النسخة الصغيرة image_thumb إن وجدت
+    if (c.image) { $('cgImg').hidden = false; put($('cgImg'), `<img src="${esc(c.image_thumb || c.image)}" alt="${esc(c.alt)}">`); }
+    if (deals) { $('cgImg').hidden = false; put($('cgImg'), '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="m9 15 6-6M9.5 9.5h.01M14.5 14.5h.01"/></svg>'); }
     // الأقسام الفرعية بصورها
     $('cgSubs').hidden = flat || !data.children.length;
-    $('cgSubs').innerHTML = data.children.map(s => `
+    put($('cgSubs'), data.children.map(s => `
       <a href="/c/${encodeURIComponent(s.slug)}" class="cg-sub">
-        <span class="cg-sub-img">${s.image ? `<img src="${esc(s.image)}" alt="${esc(s.alt)}" loading="lazy">` : `<b>${esc(s.name.trim().charAt(0))}</b>`}</span>
+        <span class="cg-sub-img">${s.image ? `<img src="${esc(s.image_thumb || s.image)}" alt="${esc(s.alt)}" loading="lazy">` : `<b>${esc(s.name.trim().charAt(0))}</b>`}</span>
         <span class="cg-sub-name">${esc(s.name)}</span>
         <small>${word(s.count)}</small>
-      </a>`).join('');
+      </a>`).join(''));
     // فلاتر: الأقسام الفرعية والعلامات الموجودة في المنتجات
     $('cgSubLegend').textContent = flat || data.kind === 'collection' ? 'القسم' : 'القسم الفرعي';
     $('cgSubGroup').hidden = !data.children.some(s => s.count);

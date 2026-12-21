@@ -23,3 +23,14 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [L]
 
+# مدة حفظ الملفات الثابتة في متصفح الزائر (Apache: mod_headers. ملاحظة: OpenLiteSpeed قد يتجاهل هذا القسم،
+# وبديله في aaPanel: الموقع ← Expires / Cache-Control للأنواع application/javascript و text/css وصور uploads)
+# js و css: 12 ساعة فقط (بعض الملفات تُحمَّل بدون ?v=)، الصور والخطوط: 7 أيام (المصغّرات قد تُصلَح بنفس الاسم)
+<IfModule mod_headers.c>
+    <FilesMatch "\.(js|css)$">
+        Header set Cache-Control "public, max-age=43200"
+    </FilesMatch>
+    <FilesMatch "\.(webp|png|jpe?g|gif|svg|ico|avif|woff2?|ttf|otf)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>

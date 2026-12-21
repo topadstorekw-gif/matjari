@@ -112,7 +112,7 @@ class HomeSectionController extends Controller
             foreach ($card['category_ids'] ?? [] as $id) {
                 if ($c = $cats[$id] ?? null) {
                     // sub = الجملة تحت اسم القسم (شكل «بطاقات عريضة» tiles فقط)
-                    $items[] = ['id' => $c->id, 'name' => $c->name_ar, 'image' => $c->image_url, 'alt' => $c->alt ?: $c->name_ar,
+                    $items[] = ['id' => $c->id, 'name' => $c->name_ar, 'image' => $c->image_url, 'thumb' => \App\Services\Catalog::thumb($c->image_url), 'alt' => $c->alt ?: $c->name_ar,
                         'link' => '/c/'.rawurlencode($c->slug), 'sub' => (string) ($card['subs'][$id] ?? '')];
                 }
             }

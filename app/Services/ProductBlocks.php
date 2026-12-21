@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,16 +65,47 @@ class ProductBlocks
             ->orderByRaw('v.stock_qty = 0')->orderByDesc('p.created_at')->orderByDesc('p.id');
     }
 
+    /** عدد المنتجات المحفوظة في ترتيب الأكثر مبيعاً (يكفي لأي استبعاد؛ وإلا نرجع للاستعلام المباشر) */
+    public const RANK_SIZE = 300;
+
+    public const RANK_CACHE = 'product-blocks.best-rank';
+
+    /** ذاكرة الطلب الحالي (تُمسح بعد كل طلب في AppServiceProvider) */
+    private static array $memo = [];
+
+    public static function flushMemo(): void
+    {
+        self::$memo = [];
+    }
+
     /** الأكثر مبيعاً: مجموع الكميات في الطلبات غير الملغاة (آخر 180 يوم)، ثم الأحدث لإكمال العدد */
     public static function bestSellers(int $limit, array $exclude = []): array
     {
-        $ids = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
-            ->join('products as p', 'p.id', '=', 'i.product_id')->where('p.is_visible', true)
-            ->whereNotIn('o.status', OrderStock::INACTIVE)->where('o.created_at', '>=', now()->subDays(180))
-            ->whereNotIn('i.product_id', $exclude ?: [0])
-            ->groupBy('i.product_id')->orderByDesc(DB::raw('SUM(i.qty)'))->limit($limit)->pluck('i.product_id')->all();
+        $key = $limit.':'.implode(',', $exclude);
+        if (isset(self::$memo['best'][$key])) {
+            return self::$memo['best'][$key];
+        }
+        // الترتيب (معرّفات فقط) محفوظ 5 دقائق، والظهور والاستبعاد يُفحصان مباشرة
+        $rank = self::$memo['rank'] ??= Cache::remember(self::RANK_CACHE, 300, fn () => self::rankQuery()->limit(self::RANK_SIZE)->pluck('i.product_id')->map(fn ($id) => (int) $id)->all());
+        $skip = array_flip(array_map('intval', $exclude));
+        $rest = array_values(array_filter($rank, fn ($id) => ! isset($skip[$id])));
+        $visible = $rest ? array_flip(array_map('intval', DB::table('products')->whereIn('id', $rest)->where('is_visible', true)->pluck('id')->all())) : [];
+        $ids = array_slice(array_values(array_filter($rest, fn ($id) => isset($visible[$id]))), 0, $limit);
+        if (count($ids) < $limit && count($rank) >= self::RANK_SIZE) {
+            // الترتيب المحفوظ لا يكفي بعد الاستبعاد: الاستعلام الكامل
+            $ids = self::rankQuery()->where('p.is_visible', true)->whereNotIn('i.product_id', $exclude ?: [0])->limit($limit)->pluck('i.product_id')->all();
+        }
 
-        return self::fill($ids, $limit, $exclude);
+        return self::$memo['best'][$key] = self::fill($ids, $limit, $exclude);
+    }
+
+    /** ترتيب المنتجات حسب الكميات المباعة (آخر 180 يوم، بدون الطلبات الملغاة) */
+    private static function rankQuery(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
+            ->join('products as p', 'p.id', '=', 'i.product_id')
+            ->whereNotIn('o.status', OrderStock::INACTIVE)->where('o.created_at', '>=', now()->subDays(180))
+            ->groupBy('i.product_id')->orderByDesc(DB::raw('SUM(i.qty)'))->orderBy('i.product_id');
     }
 
     /** يشترون أيضاً: منتجات طُلبت مع هذا المنتج في نفس الطلبات، ثم من نفس القسم، ثم الأكثر مبيعاً */

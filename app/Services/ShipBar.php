@@ -51,6 +51,6 @@ class ShipBar
         ];
 
         return '<div class="snb-wrap" id="shipBar" role="region" aria-label="الشحن والتوصيل"><div class="snb-rot">'.implode('', $bars).'</div></div>'
-            .'<script src="/js/ship-bar.js" defer></script>';
+            .'<script src="/js/ship-bar.js?v='.(@filemtime(public_path('js/ship-bar.js')) ?: 1).'" defer></script>';   // ?v= حتى لا يبقى الملف القديم في كاش المتصفح بعد التحديث
     }
 }

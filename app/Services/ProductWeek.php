@@ -31,23 +31,40 @@ class ProductWeek
         return array_slice($ids, 0, self::MAX);
     }
 
-    /** المنتجات الظاهرة فقط بنفس الترتيب */
+    /** المنتجات الظاهرة فقط بنفس الترتيب (استعلامان لكل المنتجات معاً بدل استعلامين لكل منتج) */
     public static function products(array $ids): array
     {
-        return array_values(array_filter(array_map(fn ($id) => self::product($id), $ids)));
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (! $ids) {
+            return [];
+        }
+        $rows = DB::table('products as p')
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->whereIn('p.id', array_unique($ids))->where('p.is_visible', true)
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', Catalog::preorderCol(), 'v.price', 'v.compare_at_price', 'v.stock_qty'])->keyBy('id');
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        // أول صورة لكل منتج (نفس الترتيب: sort_order ثم id)
+        $imgs = DB::table('product_images')->whereIn('product_id', $rows->keys()->all())->orderBy('sort_order')->orderBy('id')
+            ->get(['product_id', 'url', 'alt_ar'])->groupBy('product_id');
+        $out = [];
+        foreach ($ids as $id) {
+            if ($p = $rows[$id] ?? null) {
+                $out[] = self::row($p, ($imgs[$id] ?? collect())->first());
+            }
+        }
+
+        return $out;
     }
 
     public static function product(int $id): ?array
     {
-        $p = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
-            ->where('p.id', $id)->where('p.is_visible', true)
-            ->first(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', Catalog::preorderCol(), 'v.price', 'v.compare_at_price', 'v.stock_qty']);
-        if (! $p) {
-            return null;
-        }
-        $img = DB::table('product_images')->where('product_id', $id)->orderBy('sort_order')->orderBy('id')->first(['url', 'alt_ar']);
+        return self::products([$id])[0] ?? null;
+    }
 
+    private static function row(object $p, ?object $img): array
+    {
         return [
             'id' => $p->id, 'slug' => $p->slug, 'name' => $p->name_ar, 'name_en' => $p->name_en,
             'price' => (float) $p->price, 'old' => $p->compare_at_price !== null && (float) $p->compare_at_price > (float) $p->price ? (float) $p->compare_at_price : null,
@@ -85,10 +102,14 @@ class ProductWeek
 
         // كل المختارة بالترتيب؛ المخفي في المتجر يظهر بعلامة hidden (لا يظهر في التطبيق)
         $list = [];
-        foreach (self::ids($c) as $id) {
-            if ($p = self::product($id)) {
+        $ids = self::ids($c);
+        $shown = collect(self::products($ids))->keyBy('id');
+        $rest = array_diff($ids, $shown->keys()->all());
+        $hidden = $rest ? DB::table('products')->whereIn('id', $rest)->get(['id', 'name_ar'])->keyBy('id') : collect();
+        foreach ($ids as $id) {
+            if ($p = $shown[$id] ?? null) {
                 $list[] = $p;
-            } elseif ($row = DB::table('products')->where('id', $id)->first(['id', 'name_ar'])) {
+            } elseif ($row = $hidden[$id] ?? null) {
                 $list[] = ['id' => $row->id, 'name' => $row->name_ar, 'price' => null, 'old' => null, 'image' => null, 'hidden' => true];
             }
         }

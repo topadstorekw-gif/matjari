@@ -42,6 +42,8 @@ class CategoryController extends Controller
                     'name' => $r->name_ar,
                     'name_en' => $r->name_en,
                     'image' => $r->image_url,
+                    // الصورة المصغّرة (400px) لبطاقات نافذة الأقسام، وإلا الأصلية
+                    'image_thumb' => \App\Services\Catalog::thumb($r->image_url) ?? $r->image_url,
                     'alt' => ($r->alt ?? null) ?: $r->name_ar,
                     'title' => $r->title ?? null,
                     'children' => $build($r->id),

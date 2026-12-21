@@ -39,7 +39,8 @@ class BrandController extends Controller
     {
         $counts = DB::table('products')->where('is_visible', true)->whereNotNull('brand_id')->groupBy('brand_id')->pluck(DB::raw('COUNT(*)'), 'brand_id');
 
-        return array_map(fn ($b) => $b + ['count' => (int) ($counts[$b['id']] ?? 0)], self::publicList());
+        // logo_thumb: الشعار المصغّر (400px) للمربعات الصغيرة، وإلا الأصلي
+        return array_map(fn ($b) => $b + ['count' => (int) ($counts[$b['id']] ?? 0), 'logo_thumb' => \App\Services\Catalog::thumb($b['logo']) ?? $b['logo']], self::publicList());
     }
 
     /** GET /api/admin/brands */

@@ -192,6 +192,8 @@
       <div>
         <h1 id="spTitle">نتائج البحث</h1>
         <p class="sp-count" id="spCount"></p>
+        <!-- أول رسم: عنوان البحث و«جارٍ البحث…» قبل تحميل السكربتات (نفس نصوص js/search-page.js) حتى لا يتغيّر ارتفاع الرأس بعدها -->
+        <script>(function(){var q=(new URLSearchParams(location.search).get('q')||'').trim();if(!q)return;var t=document.getElementById('spTitle');t.innerHTML='نتائج البحث عن <span class="sp-q"></span>';t.lastChild.textContent='«'+q.replace(/[<>&"]/g,'')+'»';document.getElementById('spCount').textContent='جارٍ البحث…';})();</script>
       </div>
       <div class="sp-tools">
         <button type="button" class="sp-filter-btn" id="spFilterBtn" aria-expanded="false" aria-controls="spFilters">
@@ -246,7 +248,8 @@
       <!-- النتائج -->
       <section class="sp-results" aria-live="polite">
         <div class="sp-cats" id="spCats" hidden></div>
-        <div class="prow-grid sp-grid" id="spGrid"></div>
+        <!-- بطاقات التحميل من البداية (نفس js/search-page.js) حتى لا يقفز الفوتر عند وصول النتائج -->
+        <div class="prow-grid sp-grid" id="spGrid"><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article><article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article></div>
 
         <div class="cbox sp-empty" id="spEmpty" hidden>
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8.5 11h5"/></svg>

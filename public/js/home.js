@@ -13,7 +13,9 @@
 
   // 1) تحميل: صفّان رماديان بدون أي منتج تجريبي
   const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
-  if (!root.hasAttribute('data-empty')) root.innerHTML = skelRow() + skelRow();   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
+  // window.__HOME__ = بيانات /api/home داخل الصفحة من الخادم (بدون انتظار طلب ثانٍ)، وإلا نجلبها كالسابق
+  const inline = window.__HOME__ && typeof window.__HOME__ === 'object' ? window.__HOME__ : null;
+  if (!root.hasAttribute('data-empty') && !inline) root.innerHTML = skelRow() + skelRow();   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
   root.setAttribute('aria-busy', 'true');
 
   // شكل البطاقات من لوحة التحكم (classic = التصميم الأصلي)
@@ -21,14 +23,14 @@
   const cardsHtml = (cards, style) => cards.map(c => `
       <div class="ac${STYLES.includes(style) ? ' st-' + style : ''}">
         <h3>${esc(c.title)}</h3>
-        <div class="ag">${c.items.map(it => `
-          <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy">` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
+        <div class="ag">${c.items.map((it, j) => `
+          <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(style === 'feature' && !j ? it.image : (it.thumb || it.image))}" alt="${esc(it.alt)}" loading="lazy">` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
         </div>
         <a href="${esc(c.link)}" class="lk">عرض المزيد</a>
       </div>`).join('');
   // «بطاقات عريضة» (tiles): كل أقسام البلوك بطاقات أفقية (الاسم + الجملة + سهم + صورة كبيرة) بدون عنوان البطاقة و«عرض المزيد»
   const tilesHtml = cards => cards.flatMap(c => c.items).map(it => `
-      <a class="ctl-t" href="${esc(it.link)}"><span class="ctl-img">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy">` : ''}</span><span class="ctl-h"><b>${esc(it.name)}</b></span>${it.sub ? `<span class="ctl-s">${esc(it.sub)}</span>` : ''}<span class="ctl-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a>`).join('');
+      <a class="ctl-t" href="${esc(it.link)}"><span class="ctl-img">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy">` : ''}</span><span class="ctl-h"><b>${esc(it.name)}</b></span>${it.sub ? `<span class="ctl-s">${esc(it.sub)}</span>` : ''}<span class="ctl-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a>`).join('');
 
   // بوكس العروض: خلفية ملوّنة من لوحة التحكم + بطاقات بيضاء (الخصم «عرض لمدة محدودة» والسعر القديم مشطوب)
   const dealsFg = hex => {
@@ -39,7 +41,7 @@
     const url = '/p/' + encodeURIComponent(p.slug);
     const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
     return `<a class="dl-card" href="${url}">
-        <span class="dl-img"><img src="${esc(p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"></span>
+        <span class="dl-img"><img src="${esc(p.thumb || p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"></span>
         <span class="dl-name">${esc(p.name)}</span>
         ${off > 0 ? `<span class="dl-tags"><b class="dl-off">خصم ${off}%</b><em>عرض لمدة محدودة</em></span>` : ''}
         <span class="dl-prices">${Catalog.priceHtml(p.price)}${p.old ? `<s>${Catalog.fmt(p.old)} د.ك</s>` : ''}</span>
@@ -77,7 +79,7 @@
   }
 
   // 2) ترتيب الصفحة وأقسامها من لوحة التحكم
-  Api.get('home').then(r => {
+  (inline ? Promise.resolve(inline) : Api.get('home')).then(r => {
     hero(r.hero);
     if (!Array.isArray(r.sections)) { fail(); return; }
     Object.values(blocks).forEach(el => el?.remove());
@@ -133,9 +135,9 @@
       }
       // view = طريقة العرض الحقيقية (layout يبقى carousel/grid لتطبيق الجوال)؛ تقليب الصور داخل البطاقة فقط في «منتج مميز + شبكة»
       const view = s.view || s.layout, noGal = Catalog.VIEWS.includes(view) && view !== 'featured';
-      // البطاقات الكبيرة تأخذ الصورة الأصلية، والباقي النسخة الصغيرة thumb (أسرع على الجوال)
+      // البطاقات الكبيرة تأخذ الصورة الأصلية، والباقي النسخة الصغيرة thumb (أسرع على الجوال)؛ صورة السلة تبقى الصغيرة (cartImg)
       const big = i => view === 'spot' || (view === 'featured' && i === 0) || (view === 'bento' && i % 6 === 0);
-      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, (view === 'featured' ? s.products.slice(0, 7) : s.products).map((p, i) => Catalog.dbCard({ ...p, ...(noGal ? { images: null } : {}), ...(big(i) ? { thumb: null, images_thumb: null } : {}) })).join(''), s.link, s.style));
+      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, (view === 'featured' ? s.products.slice(0, 7) : s.products).map((p, i) => Catalog.dbCard({ ...p, ...(noGal ? { images: null } : {}), ...(big(i) ? { thumb: null, images_thumb: null, cartImg: p.thumb || p.images_thumb?.[0] } : {}) })).join(''), s.link, s.style));
     });
     // بطاقات الأقسام تتداخل مع البنر في التصميم: فقط البلوك الذي يأتي مباشرة بعد البنر
     frag.querySelectorAll('[data-block="categories"]').forEach(el => {

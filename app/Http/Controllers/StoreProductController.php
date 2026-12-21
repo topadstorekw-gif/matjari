@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Settings;
+use App\Services\Site;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -73,7 +74,7 @@ class StoreProductController extends Controller
         if (! $d) {
             $head = '<base href="/"><meta name="robots" content="noindex"><title>المنتج غير موجود | '.e($this->storeName()).'</title>';
 
-            return response($this->inject($html, $head, '<script>window.__PRODUCT__=null;</script>'), 404)->header('Content-Type', 'text/html; charset=UTF-8');
+            return response($this->inject(self::noSuper($html), $head, '<script>window.__PRODUCT__=null;</script>'), 404)->header('Content-Type', 'text/html; charset=UTF-8');
         }
 
         $store = $this->storeName();
@@ -188,8 +189,284 @@ class StoreProductController extends Controller
             $html = preg_replace_callback('#<button type="button" class="pd-now" id="pdNow">.*?</button>#su', fn () => '<button type="button" class="pd-now" id="pdNow">احجز واطلب الآن</button>', $html, 1);
         }
 
+        // المحتوى مرسوم من الخادم بنفس ما يكتبه product-page.js (أول رسم = الشكل النهائي، بدون قفز «أضف للسلة»)
+        $html = $this->prerender($html, $d);
+        if (! $d['super']) {
+            $html = self::noSuper($html);
+        }
+
         return response($this->inject($html, $head, '<script>window.__PRODUCT__='.$json($d).';</script>'))
             ->header('Content-Type', 'text/html; charset=UTF-8');
+    }
+
+    /** ملفات «المنتج الخارق» فقط للمنتج اللي فيه محتوى خارق (super-product.css يوقف رسم الصفحة) */
+    private static function noSuper(string $html): string
+    {
+        $html = preg_replace_callback('#\s*<link rel="stylesheet" href="css/super-product\.css(\?v=[^"]*)?">#', fn () => '', $html, 1);
+
+        return preg_replace_callback('#\s*<script src="js/super-product\.js(\?v=[^"]*)?"></script>#', fn () => '', $html, 1);
+    }
+
+    /** نفس esc() في product-page.js (& < > " فقط) */
+    private static function esc($s): string
+    {
+        return strtr((string) $s, ['&' => '&amp;', '<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
+    }
+
+    /** encodeURIComponent في الجافاسكربت */
+    private static function uri(string $s): string
+    {
+        return strtr(rawurlencode($s), ['%21' => '!', '%2A' => '*', '%27' => "'", '%28' => '(', '%29' => ')']);
+    }
+
+    private static function kwd($n): string
+    {
+        return number_format((float) $n, 3, '.', '').' د.ك';
+    }
+
+    /** أرقام عربية مثل toLocaleString('ar-KW') */
+    private static function arNum(string $s): string
+    {
+        return strtr($s, ['0' => '٠', '1' => '١', '2' => '٢', '3' => '٣', '4' => '٤', '5' => '٥', '6' => '٦', '7' => '٧', '8' => '٨', '9' => '٩', '.' => '٫', ',' => '٬']);
+    }
+
+    /** مدة الضمان (نفس wrLabel في product-page.js) */
+    private static function wrLabel(int $m): string
+    {
+        if ($m % 12 === 0) {
+            $y = intdiv($m, 12);
+
+            return $y === 1 ? 'سنة كاملة' : ($y === 2 ? 'سنتين' : ($y <= 10 ? "$y سنوات" : "$y سنة"));
+        }
+
+        return $m === 1 ? 'شهر واحد' : ($m === 2 ? 'شهرين' : ($m <= 10 ? "$m أشهر" : "$m شهر"));
+    }
+
+    /** أيقونات «عصري» (نفس P و svg() في product-modern.js) */
+    private static function msvg(string $k, string $cls = ''): string
+    {
+        $p = [
+            'head' => '<path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/>',
+            'truck' => '<path d="M-6.5 8.5h6M-5 12h4.5M-6.5 15.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>',
+            'shield' => '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+            'file' => '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/>',
+            'gear' => '<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
+            'star' => '<path d="M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7L12 17.8l-6.2 3.3 1.2-7L1.9 9.2l7-1z"/>',
+            'chevR' => '<path d="M9 18l6-6-6-6"/>',
+            'chevL' => '<path d="M15 18l-6-6 6-6"/>',
+            'minus' => '<path d="M5 12h14"/>',
+            'plus' => '<path d="M12 5v14M5 12h14"/>',
+        ];
+
+        return '<svg class="ppm-i'.($cls ? ' '.$cls : '').'" viewBox="'.($k === 'truck' ? '-7 0 31 24' : '0 0 24 24').'" aria-hidden="true">'.$p[$k].'</svg>';
+    }
+
+    /**
+     * يرسم محتوى المنتج في HTML بنفس markup و نصوص product-page.js و product-reviews.js (وترتيب product-modern.js لشكل «عصري»)،
+     * فالمتصفح يرسم الشكل النهائي من أول لحظة والجافاسكربت لا يغيّر شيئاً (يكتب فقط إذا اختلف).
+     */
+    private function prerender(string $html, array $d): string
+    {
+        $esc = fn ($s) => self::esc($s);
+        $put = function (string $re, string $to) use (&$html) {
+            $html = preg_replace_callback($re, fn () => $to, $html, 1);
+        };
+        $name = (string) $d['name'];
+
+        // المسار
+        $crumbs = implode('', array_map(fn ($c) => '<a href="/c/'.self::uri((string) $c['slug']).'">'.$esc($c['name']).'</a><span aria-hidden="true">‹</span>', $d['categories']));
+        $put('#<nav class="crumbs" aria-label="مسار الصفحة" id="pdCrumbs">.*?</nav>#su',
+            '<nav class="crumbs" aria-label="مسار الصفحة" id="pdCrumbs"><a href="/">الرئيسية</a><span aria-hidden="true">‹</span>'.$crumbs.'<b class="crumb-cur">'.$esc($name).'</b></nav>');
+
+        // الاسم، العلامة التجارية، رمز المنتج
+        $put('#<h1 class="pd-title" id="pdTitle"></h1>#u', '<h1 class="pd-title" id="pdTitle">'.$esc($name).'</h1>');
+        $b = $d['brand'];
+        $put('#<a class="pd-brand" id="pdBrand" href="\#"></a>#u', $b
+            ? '<a class="pd-brand" id="pdBrand" href="'.$esc(! empty($b['slug']) ? '/b/'.self::uri((string) $b['slug']) : '/search?q='.self::uri((string) $b['name'])).'">'
+                .(! empty($b['logo']) ? '<img src="'.$esc($b['logo']).'" alt="" loading="lazy">' : '').$esc($b['name']).'</a>'
+            : '<a class="pd-brand" id="pdBrand" href="#" hidden></a>');
+        $sku = (string) ($d['sku'] ?? '') !== '' ? (string) $d['sku'] : '—';
+        $put('#<span id="pdSku" dir="ltr"></span>#u', '<span id="pdSku" dir="ltr">'.$esc($sku).'</span>');
+        if ($sku !== '—') {
+            $html = preg_replace_callback('#(<button type="button" class="pd-sku-copy" id="pdSkuCopy"[^>]*?) hidden>#u', fn ($m) => $m[1].'>', $html, 1);
+        }
+
+        // التقييم بجانب الاسم (product-reviews.js headerRating)
+        if ($d['rating']) {
+            $avg = (float) $d['rating']['average'];
+            $cnt = (int) $d['rating']['count'];
+            $num = fn ($v) => self::arNum(number_format((float) $v, 1, '.', ''));
+            $pct = fn ($v) => json_encode(max(0, min(5, $v)) / 5 * 100);
+            $stars = fn ($v, $label) => '<span class="rv-stars-in" style="--p:'.preg_replace('/\.0$/', '', $pct($v)).'%"'.($label ? ' role="img" aria-label="'.$num($v).' من 5 نجوم"' : ' aria-hidden="true"').'></span>';
+            $word = $cnt === 1 ? 'تقييم واحد' : ($cnt === 2 ? 'تقييمان' : ($cnt >= 3 && $cnt <= 10 ? "$cnt تقييمات" : self::arNum(number_format($cnt)).' تقييم'));
+            $put('#<a class="pd-rate" id="pdRate" href="\#reviews" hidden></a>#u', '<a class="pd-rate" id="pdRate" href="#reviews">'.($cnt
+                ? '<span class="rv-stars">'.$stars($avg, true).'</span><b>'.$num($avg).'</b><span class="pd-rate-n">('.$word.')</span>'
+                : '<span class="rv-stars">'.$stars(0, false).'</span><span class="pd-rate-n">لا توجد تقييمات بعد</span>').'</a>');
+        }
+
+        // السعر والخصم
+        $price = (float) $d['price'];
+        $old = $d['old'];
+        $off = $old ? (int) floor((1 - $price / $old) * 100 + 0.5) : 0;
+        $put('#<b class="pd-price" id="pdPrice"></b>#u', '<b class="pd-price" id="pdPrice">'.self::kwd($price).'</b>');
+        if ($off) {
+            $put('#<s class="pd-old" id="pdOld" hidden></s>#u', '<s class="pd-old" id="pdOld">'.self::kwd($old).'</s>');
+            $put('#<em class="pd-off" id="pdOff" hidden></em>#u', '<em class="pd-off" id="pdOff">خصم <bdi dir="ltr">'.$off.'%</bdi></em>');
+        }
+
+        // التوفر (drawStock في product-page.js، والحد من الإعدادات مثل main.js)
+        $f = $this->settings->get('features');
+        $stock = (int) $d['stock'];
+        $pre = $stock === 0 && $d['preorder'];
+        $low = $stock > 0 && $stock <= max(1, min(20, (int) ($f['low_stock_max'] ?? 5))) && (bool) ($f['low_stock'] ?? true);
+        $st = '● '.($stock === 0 ? ($pre ? 'متاح للحجز المسبق'.(($d['preorder_note'] ?? '') !== '' && $d['preorder_note'] !== null ? ' — '.$d['preorder_note'] : '') : 'غير متوفر حالياً')
+            : ($low ? ($stock === 1 ? 'آخر قطعة متبقية' : "متبقي $stock قطع فقط") : 'متوفر في المخزون'));
+        $stc = $stock === 0 ? ($pre ? 'low' : 'out') : ($low ? 'low' : 'in');
+
+        // الضمان، الوصف القصير، المزايا
+        if ($d['warranty_months']) {
+            $put('#<p class="pd-warranty" id="pdWarranty" hidden></p>#u', '<p class="pd-warranty" id="pdWarranty"><span class="pd-w-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.3v5.9c0 4.8 3.2 8.9 7.5 10.3 4.3-1.4 7.5-5.5 7.5-10.3V5.3L12 2.5Z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></svg></span>'
+                ."\n      ".'<span class="pd-w-tx"><b>ضمان '.self::wrLabel((int) $d['warranty_months']).'</b><small>كفالة من المتجر تبدأ من يوم الشراء</small></span><span class="pd-w-ok">مضمون</span></p>');
+        }
+        $short = (string) ($d['short_description'] ?? '');
+        $put('#<p class="pd-short" id="pdShort"></p>#u', '<p class="pd-short" id="pdShort"'.($short === '' ? ' hidden' : '').'>'.$esc($short).'</p>');
+        $str = fn ($h) => is_bool($h) ? ($h ? 'true' : 'false') : (is_scalar($h) ? (string) $h : ($h === null ? 'null' : ''));
+        $put('#<ul class="pd-features" id="pdHighlights"></ul>#u', '<ul class="pd-features" id="pdHighlights">'.implode('', array_map(fn ($h) => '<li>'.$esc($str($h)).'</li>', $d['highlights'])).'</ul>');
+        if (! $d['specs']) {
+            $put('#<button type="button" role="tab" aria-selected="false" data-tab="specs">#u', '<button type="button" role="tab" aria-selected="false" data-tab="specs" hidden>');
+        }
+
+        // الكمية (setQty(1) في product-page.js)
+        $maxQty = $pre ? 5 : max(1, min($stock ?: 1, 10));
+        $html = str_replace(['<button type="button" id="pdMinus" aria-label', '<button type="button" id="pdPlus" aria-label'],
+            ['<button type="button" id="pdMinus" disabled aria-label', '<button type="button" id="pdPlus"'.($maxQty <= 1 ? ' disabled' : '').' aria-label'], $html);
+        // «أعلمني عند التوفر» ظاهر من البداية إذا مفعّل (showNotify)
+        if ($stock === 0 && ! $pre && ($f['back_in_stock'] ?? true)) {
+            $html = str_replace('<form class="pd-notify" id="pdNotify" hidden novalidate>', '<form class="pd-notify" id="pdNotify" novalidate>', $html);
+        }
+
+        // الصور: المصغّرات (lazy: لا تزاحم ملف CSS قبل أول رسم)، العدّاد، الأسهم
+        $noImg = 'data:image/svg+xml,'.self::uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f3f4f4"/><path d="M30 66l14-18 10 12 8-9 12 15z" fill="#d5d9d9"/><circle cx="62" cy="38" r="6" fill="#d5d9d9"/></svg>');
+        $imgs = $d['images'] ? array_column($d['images'], 'url') : [$noImg];
+        $tn = $d['images'] ? array_map(fn ($i) => $i['thumb'] ?: $i['url'], $d['images']) : $imgs;
+        $single = count($imgs) < 2;
+        if (! $d['images']) {
+            $put('#<img id="pdImg" alt="">#u', '<img id="pdImg" src="'.$esc($noImg).'" alt="'.$esc($name).'">');
+        } else {
+            $alt = ($d['images'][0]['alt'] ?? '') ?: $name;
+            $html = preg_replace_callback('#<img id="pdImg" src="([^"]*)" alt="[^"]*"#u', fn ($m) => '<img id="pdImg" src="'.$m[1].'" alt="'.$esc($alt).'"', $html, 1);
+        }
+        $thumbs = implode('', array_map(fn ($i) => '<button type="button" role="tab" class="pd-thumb'.($i ? '' : ' on').'" aria-selected="'.($i ? 'false' : 'true').'" aria-label="الصورة '.($i + 1).'" data-i="'.$i.'"><img src="'.$esc($tn[$i] ?: $imgs[$i]).'" alt="" loading="lazy"></button>', array_keys($imgs)));
+        $put('#<div class="pd-thumbs" id="pdThumbs" role="tablist" aria-label="صور المنتج"></div>#u', '<div class="pd-thumbs" id="pdThumbs" role="tablist" aria-label="صور المنتج">'.$thumbs.'</div>');
+        $put('#<span class="pd-count" id="pdCount"></span>#u', '<span class="pd-count" id="pdCount"'.($single ? ' hidden' : '').'>1 / '.count($imgs).'</span>');
+        if ($single) {
+            $html = str_replace(['id="pdPrev" aria-label', 'id="pdNext" aria-label'], ['id="pdPrev" hidden aria-label', 'id="pdNext" hidden aria-label'], $html);
+        }
+
+        if (Site::productStyle() === 'modern') {
+            $html = $this->modernLayout($html, $d, $st, $stc, $single);
+            // كلاس التصميم وسكربته هنا أيضاً (لا يعتمد ترتيب «عصري» على نجاح Seo::finish؛ الاثنان لا يتكرران)
+            if (str_contains($html, 'ppm-hd')) {
+                $html = \App\Services\Seo::modernScript(str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-modern">', $html));
+            }
+        }
+
+        // الشكل العادي (أو «عصري» إذا تغيّر القالب)
+        return preg_replace_callback('#<p class="pd-stock" id="pdStock"></p>#u', fn () => '<p class="pd-stock '.$stc.'" id="pdStock" data-st="'.$esc($st).'">'.$esc($st).'</p>', $html, 1);
+    }
+
+    /**
+     * «عصري»: نفس ترتيب product-modern.js من الخادم (الاسم + شارة التوفر، السعر + الكمية، الزران، المزايا، العلامة/الرمز/الضمان)
+     * — product-modern.js يرى الترتيب جاهزاً فيضيف الأحداث فقط.
+     */
+    private function modernLayout(string $html, array $d, string $st, string $stc, bool $single): string
+    {
+        $esc = fn ($s) => self::esc($s);
+        // مربع الصورة بنسبة الصورة الأولى (ratio() في product-modern.js) حتى لا يتغير ارتفاعه بعد تحميلها
+        $first = $d['images'][0]['url'] ?? '';
+        if ($first !== '' && ! preg_match('#^(https?:)?//#i', $first) && is_file($file = public_path(ltrim($first, '/'))) && ($sz = @getimagesize($file)) && $sz[0] > 0 && $sz[1] > 0) {
+            $r = $sz[0] / $sz[1];
+            $ar = max(1, min(2.2, $r));
+            $wide = $r >= 1.25 && abs($r - $ar) / $ar < 0.12;
+            $html = str_replace('<div class="pd-main" id="pdMain">', '<div class="pd-main'.($wide ? ' ppm-wide' : '').'" id="pdMain" style="--ppm-ar:'.round($ar, 6).'">', $html);
+        }
+        // المصغّرات بين سهمين
+        $html = preg_replace_callback('#<div class="pd-thumbs" id="pdThumbs".*?</div>#su', fn ($m) => '<div class="ppm-th'.($single ? ' ppm-one' : '').'">'
+            .'<button type="button" class="ppm-arw" aria-label="الصورة السابقة">'.self::msvg('chevR').'</button>'.$m[0]
+            .'<button type="button" class="ppm-arw" aria-label="الصورة التالية">'.self::msvg('chevL').'</button></div>', $html, 1);
+
+        // شارة التوفر (pill() في product-modern.js)
+        $c = $stc === 'out' ? 'out' : ($stc === 'low' ? ((int) $d['stock'] === 0 ? 'pre' : 'low') : 'in');
+        $t = trim(mb_substr($st, 1));
+        $label = $c === 'in' ? 'متوفر' : ($c === 'out' ? 'غير متوفر' : ($c === 'pre' ? 'حجز مسبق' : $t));
+        $ic = $c === 'in' ? '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.4l3.2 3.1L17 8.8" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'
+            : ($c === 'out' ? '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m8 8 8 8M16 8l-8 8" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.6" stroke-linecap="round"/>'
+                : '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 6.5V12l3.5 2" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.4" stroke-linecap="round"/>');
+        $stock = '<p class="pd-stock '.$stc.'" id="pdStock" data-st="'.$esc($st).'" title="'.$esc($t).'" data-k="'.$c.'"><svg viewBox="0 0 24 24" aria-hidden="true">'.$ic.'</svg><span>'.$esc($label).'</span></p>';
+        // السعر: الرقم و«د.ك» (priceFix) — نفس النص حتى لا يعيد product-page.js كتابته
+        $html = preg_replace_callback('#<b class="pd-price" id="pdPrice">([\d.]+) (.*?)</b>#u', fn ($m) => '<b class="pd-price" id="pdPrice"><b>'.$m[1].'</b> <small>'.$m[2].'</small></b>', $html, 1);
+        $html = str_replace(['<button type="button" id="pdMinus" disabled aria-label="تقليل الكمية">−</button>', '<button type="button" id="pdPlus" aria-label="زيادة الكمية">+</button>', '<button type="button" id="pdPlus" disabled aria-label="زيادة الكمية">+</button>'],
+            ['<button type="button" id="pdMinus" disabled aria-label="تقليل الكمية">'.self::msvg('minus').'</button>', '<button type="button" id="pdPlus" aria-label="زيادة الكمية">'.self::msvg('plus').'</button>', '<button type="button" id="pdPlus" disabled aria-label="زيادة الكمية">'.self::msvg('plus').'</button>'], $html);
+
+        if (! preg_match('#(<div class="pd-info">)(.*?)(</div>\s*</article>)#su', $html, $info)) {
+            return $html;
+        }
+        $in = $info[2];
+        $part = fn (string $re) => preg_match($re, $in, $m) ? $m[0] : '';
+        $title = $part('#<h1 class="pd-title" id="pdTitle">.*?</h1>#su');
+        $short = $part('#<p class="pd-short" id="pdShort"[^>]*>.*?</p>#su');
+        $badge = $part('#<span class="pd-tag" id="pdBadge"[^>]*>.*?</span>#su');
+        $brand = $part('#<a class="pd-brand" id="pdBrand"[^>]*>.*?</a>#su');
+        $rate = $part('#<a class="pd-rate" id="pdRate"[^>]*>.*?</a>#su');
+        $sku = $part('#<p class="pd-sku">.*?</p>#su');
+        $priceRow = $part('#<div class="pd-price-row">.*?</div>#su');
+        $warranty = $part('#<p class="pd-warranty" id="pdWarranty"[^>]*>.*?</p>#su');
+        $hl = $part('#<ul class="pd-features" id="pdHighlights">.*?</ul>#su');
+        $ver = $part('#<div class="pd-versions" id="pdVersionsBox"[^>]*>.*?</div>\s*</div>#su');
+        $label = $part('#<span class="pd-label">الكمية</span>#u');
+        $qty = $part('#<div class="pd-qty".*?</div>#su');
+        $add = $part('#<button type="button" class="pd-add" id="pdAdd"[^>]*>.*?</button>#su');
+        $now = $part('#<button type="button" class="pd-now" id="pdNow"[^>]*>.*?</button>#su');
+        $notify = $part('#<form class="pd-notify" id="pdNotify".*?</form>#su');
+        $msg = $part('#<p class="pd-msg" id="pdMsg"[^>]*>.*?</p>#su');
+        if ($title === '' || $priceRow === '' || $qty === '' || $add === '' || $now === '' || $label === '' || ! str_contains($in, '<p class="pd-stock" id="pdStock"></p>')) {
+            return $html;   // القالب تغيّر: product-modern.js يرتّب كالسابق
+        }
+        $feat = '<div class="ppm-feat"><div>'.self::msvg('head').'<span>دعم فني<br>ومساعدة</span></div><i></i>'
+            .'<div>'.self::msvg('truck', 'ppm-truck').'<span>توصيل سريع<br>لكل الكويت</span></div><i></i>'
+            .'<div>'.self::msvg('shield').'<span>دفع آمن<br>ومضمون</span></div></div>';
+        $n = "\n        ";
+        $new = $n.'<div class="ppm-hd"><div class="ppm-ht">'.$title.$short.'</div>'.$stock.'</div>'
+            .$n.$ver
+            .$n.'<div class="ppm-buy">'.$priceRow.$qty.'</div>'
+            .$n.'<div class="ppm-btns">'.$now.$add.'</div>'
+            .$n.$badge.$n.$rate
+            .$n.str_replace('<span class="pd-label">', '<span class="pd-label" hidden>', $label)
+            .$n.'<div class="pd-buy-row"></div>'
+            .($notify !== '' ? $n.$notify : '').$n.$msg
+            .$n.$feat
+            .$n.'<div class="ppm-more">'.$brand.$warranty.$sku.$hl.'</div>'."\n      ";
+        $html = str_replace($info[0], $info[1].$new.$info[3], $html);
+
+        // التبويبات: أيقونات + «تقييمات العملاء» + المواصفات مفتوحة إذا لها تصميم/جدول
+        $hasRev = (bool) $d['rating'] && str_contains($html, 'id="reviews"');
+        $rv = '';
+        if ($hasRev) {
+            $s = $d['rating'];
+            $rv = '<button type="button" role="tab" aria-selected="false" data-tab="reviews">'.self::msvg('star', 'ppm-fill ppm-st').'تقييمات العملاء'
+                .($s['count'] ? ' <em>('.number_format((float) $s['average'], 1, '.', '').' '.self::msvg('star', 'ppm-fill ppm-st2').')</em>' : '').'</button>';
+        }
+        $specs = array_filter($d['specs'], fn ($s) => $s && (($s['k'] ?? '') || ($s['v'] ?? '')));
+        $sp = $d['spec_design'] || $specs;
+        $html = preg_replace_callback('#<section class="pd-card">(\s*)<div class="pd-tabs" role="tablist">(\s*)<button type="button" role="tab" class="on" aria-selected="true" data-tab="desc">الوصف</button>(\s*)<button type="button" role="tab" aria-selected="false" data-tab="specs"( hidden)?>المواصفات</button>#u',
+            fn ($m) => '<section class="pd-card ppm-card">'.$m[1].'<div class="pd-tabs ppm-n'.($hasRev ? 3 : 2).'" role="tablist">'.$m[2]
+                .'<button type="button" role="tab"'.($sp ? ' class="" aria-selected="false"' : ' class="on" aria-selected="true"').' data-tab="desc">'.self::msvg('file').'الوصف</button>'.$m[3]
+                .'<button type="button" role="tab"'.($sp ? ' class="on" aria-selected="true"' : ' aria-selected="false"').' data-tab="specs"'.($sp ? '' : ($m[4] ?? '')).'>'.self::msvg('gear', 'ppm-fill').'المواصفات</button>'.$rv, $html, 1);
+        if ($sp) {
+            $html = str_replace(['<div class="pd-panel" data-panel="desc">', '<div class="pd-panel" data-panel="specs" hidden>'], ['<div class="pd-panel" data-panel="desc" hidden>', '<div class="pd-panel" data-panel="specs">'], $html);
+        }
+
+        return $html;
     }
 
     /** GET /api/products/{id}/blocks — صفوف أسفل صفحة المنتج (من لوحة التحكم ← واجهة المتجر ← صفحة المنتج) */

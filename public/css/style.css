@@ -2747,6 +2747,11 @@ body.site-closed { overflow: hidden; }
 .pc-skel .pc-body i { height: 12px; margin: 10px 0 0; }
 .pc-skel .pc-body i.s { width: 50%; height: 16px; }
 @keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* نافذة الأقسام المقفلة: بطاقات التحميل فيها بدون حركة (لا إعادة رسم مستمرة ولا استهلاك للبطارية) */
+body:not(.drawer-open) .drawer .skel-box { animation: none; }
+/* صفحات القوائم (القسم/العروض/البحث/العلامات): الفوتر وما بعد الشبكة يظهران بعد رسم المنتجات، وفي كل الصفحات الفوتر يظهر بعد ما يكتمل محتواه من js/main.js — لا يظهر بنص الشاشة ثم ينزل أو يكبر */
+body:has(#cgGrid > .pc-skel, #spGrid > .pc-skel) .site-footer, .sp-layout:has(#cgGrid > .pc-skel, #spGrid > .pc-skel) ~ *, body:has(#bpGrid > .skel-box) .site-footer,
+html:not(.site-fail) .site-footer:has(#ftMid:empty) { display: none; }
 .skel-title { width: 180px; height: 22px; margin-bottom: 12px; }
 .ac-skel .ag span { display: block; aspect-ratio: 1; }
 .cat-skel { pointer-events: none; }
@@ -4925,3 +4930,7 @@ main.pp-modern .pst-w { --pst-ink: var(--ppm-ink); --pst-y: var(--ppm-y); }
 .pd-specs .pst-w { max-width: 860px; }
 @media (min-width: 1100px) { .pd-specs .pst-w { --pu: 1.1px; } }
 @media (min-width: 700px) { .pst-g:not(.pst-g1) { grid-template-columns: minmax(0, 1fr) min(36%, calc(300 * var(--pu))); } }
+
+/* ===== صفحة المنتج (سرعة التحميل): كانت في super-product.css وهو صار يُحمَّل فقط للمنتج الخارق — نفس السلوك لكل المنتجات ===== */
+main.product-page { overflow-x: clip; }
+/* ===== نهاية: صفحة المنتج (سرعة التحميل) ===== */

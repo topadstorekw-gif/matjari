@@ -18,7 +18,8 @@ const Catalog = (function () {
   // بطاقة منتج من قاعدة البيانات
   function dbCard(p) {
     const id = 'db-' + p.id;
-    byId[id] = { id, canonical: id, name: p.name, img: p.image || NO_IMG, price: p.price, old: p.old, stock: p.stock, preorder: p.stock === 0 && !!p.preorder };
+    // صورة السلة/السلة الجانبية/الدفع تُعرض صغيرة ← النسخة الصغيرة thumb إن وجدت
+    byId[id] = { id, canonical: id, name: p.name, img: p.cartImg || p.thumb || p.images_thumb?.[0] || p.image || NO_IMG, price: p.price, old: p.old, stock: p.stock, preorder: p.stock === 0 && !!p.preorder };
     const url = '/p/' + encodeURIComponent(p.slug);
     const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
     // تقليب صور المنتج داخل البطاقة (نفس مفتاح التطبيق في لوحة التحكم ← التطبيق: تحكم وإحصاءات ← data-cg على <html> من الخادم)
@@ -26,7 +27,7 @@ const Catalog = (function () {
     const alt = escH(p.alt || p.name);
     const media = gal
       ? `<a href="${url}" class="pc-img pc-gal at-start">
-        <span class="pcg-track">${gal.map((u, i) => `<img src="${escH(p.images_thumb?.[i] || u)}" alt="${alt}" loading="lazy" draggable="false">`).join('')}</span>
+        <span class="pcg-track">${gal.map((u, i) => `<img ${i ? 'data-src' : 'src'}="${escH(p.images_thumb?.[i] || u)}" alt="${alt}" loading="lazy" draggable="false">`).join('')}</span>
         <span class="pcg-dots" aria-hidden="true">${gal.map((u, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
         <span class="pcg-nav prev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
         <span class="pcg-nav next" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></span>
@@ -140,10 +141,17 @@ const Catalog = (function () {
     box.classList.toggle('at-start', i === 0);
     box.classList.toggle('at-end', i === n - 1);
   }
-  document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('pcg-track')) galSync(t); }, true);
+  // الصور المخفية (data-src) تُحمَّل عند أول تفاعل مع البطاقة فقط (مرور/لمس/تركيز/سحب/أسهم) — قبل بدء السحب حتى لا تظهر شريحة فارغة
+  function galLoad(box) {
+    box.querySelectorAll('img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+  }
+  const galWake = e => { const b = e.target.closest && e.target.closest('.pc-gal'); if (b) galLoad(b); };
+  ['pointerover', 'pointerdown', 'touchstart', 'focusin'].forEach(t => document.addEventListener(t, galWake, { capture: true, passive: true }));
+  document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('pcg-track')) { galLoad(t.parentElement); galSync(t); } }, true);
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.pcg-nav'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
+    galLoad(b.parentElement);
     const track = b.parentElement.querySelector('.pcg-track');
     // الصفحات عربية: الصورة التالية على اليسار
     track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });

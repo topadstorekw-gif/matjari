@@ -12,16 +12,22 @@
     return;
   }
   const gallery = x.images.length ? x.images.map(i => i.url) : [Catalog.IMG.placeholder];
-  const p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: gallery[0], badge: null };
-  const d = { desc: x.short_description || '', highlights: x.highlights, gallery, thumbs: x.images.length ? x.images.map(i => i.thumb || i.url) : gallery, sku: x.sku || '—' };
+  const tn = x.images.length ? x.images.map(i => i.thumb || i.url) : gallery;
+  // صورة السلة = المصغّرة (تظهر صغيرة في السلة وإتمام الطلب)، والمعرض والشريط الثابت بالأصلية
+  const p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: tn[0], badge: null };
+  const d = { desc: x.short_description || '', highlights: x.highlights, gallery, thumbs: tn, sku: x.sku || '—' };
   const brand = x.brand ? { name: x.brand.name, logo: x.brand.logo, slug: x.brand.slug } : null;
   const specs = x.specs.map(s => [s.k, s.v]);
   const alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
   const crumbs = x.categories.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
   const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
+  // الخادم يرسم نفس المحتوى (StoreProductController::prerender): نكتب فقط إذا اختلف حتى لا تتحرك الصفحة
+  const tpl = document.createElement('template');
+  const setHtml = (el, h) => { tpl.innerHTML = h; if (el.innerHTML !== tpl.innerHTML) el.innerHTML = h; };
+  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 
   // ===== المسار =====
-  $('pdCrumbs').innerHTML = `<a href="/">الرئيسية</a><span aria-hidden="true">‹</span>${crumbs}<b class="crumb-cur">${esc(p.name)}</b>`;
+  setHtml($('pdCrumbs'), `<a href="/">الرئيسية</a><span aria-hidden="true">‹</span>${crumbs}<b class="crumb-cur">${esc(p.name)}</b>`);
 
   // ===== المعلومات =====
   if (p.badge) {
@@ -29,13 +35,14 @@
     $('pdBadge').textContent = p.badge;
     $('pdBadge').classList.toggle('best', p.badge === 'الأكثر مبيعاً');
   }
-  $('pdTitle').textContent = p.name;
+  setText($('pdTitle'), p.name);
   $('pdBrand').hidden = !brand;
   if (brand) {
-    $('pdBrand').href = brand.slug ? `/b/${encodeURIComponent(brand.slug)}` : `/search?q=${encodeURIComponent(brand.name)}`;
-    $('pdBrand').innerHTML = `${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : ''}${esc(brand.name)}`;
+    const bh = brand.slug ? `/b/${encodeURIComponent(brand.slug)}` : `/search?q=${encodeURIComponent(brand.name)}`;
+    if ($('pdBrand').getAttribute('href') !== bh) $('pdBrand').href = bh;
+    setHtml($('pdBrand'), `${brand.logo ? `<img src="${esc(brand.logo)}" alt="" loading="lazy">` : ''}${esc(brand.name)}`);
   }
-  $('pdSku').textContent = d.sku;
+  setText($('pdSku'), d.sku);
   // زر نسخ رمز المنتج («تم النسخ ✓» لثانيتين)
   const skuBtn = $('pdSkuCopy');
   if (skuBtn) {
@@ -48,10 +55,10 @@
       clearTimeout(skuBtn._t); skuBtn._t = setTimeout(() => { skuBtn.classList.remove('ok'); skuBtn.querySelector('.pd-sku-ok').hidden = true; }, 2000);
     };
   }
-  $('pdPrice').textContent = kwd(p.price);
+  setText($('pdPrice'), kwd(p.price));
   if (off) {
-    $('pdOld').hidden = false; $('pdOld').textContent = kwd(p.old);
-    $('pdOff').hidden = false; $('pdOff').innerHTML = `خصم <bdi dir="ltr">${off}%</bdi>`;
+    $('pdOld').hidden = false; setText($('pdOld'), kwd(p.old));
+    $('pdOff').hidden = false; setHtml($('pdOff'), `خصم <bdi dir="ltr">${off}%</bdi>`);
   }
   // مدة الضمان بصيغة واضحة: سنة كاملة، سنتين، 6 أشهر…
   function wrLabel(m) {
@@ -62,23 +69,29 @@
   // الحجز المسبق: المنتج النافد يُطلب الآن ويُشحن عند توفره
   const pre = p.stock === 0 && !!x.preorder;
   // «آخر قطعة / متبقي 3 قطع» يمكن إيقافه من لوحة التحكم ← الإعدادات
-  function drawStock() {
+  // الخادم يرسمه بالإعدادات الحقيقية (data-st): أول مرة لا نعيده بإعدادات آخر زيارة، وبعد store:status نكتب فقط إذا تغيّر
+  const stEl = $('pdStock');
+  function drawStock(e) {
+    if (!e && stEl.dataset.st) return;
     const low = p.stock > 0 && p.stock <= (window.LOW_MAX || 5) && !document.documentElement.classList.contains('no-low-stock');
     const stockText = p.stock === 0 ? (pre ? 'متاح للحجز المسبق' + (x.preorder_note ? ' — ' + x.preorder_note : '') : 'غير متوفر حالياً') : low ? (p.stock === 1 ? 'آخر قطعة متبقية' : `متبقي ${p.stock} قطع فقط`) : 'متوفر في المخزون';
-    $('pdStock').textContent = `● ${stockText}`;
-    $('pdStock').className = `pd-stock ${p.stock === 0 ? (pre ? 'low' : 'out') : low ? 'low' : 'in'}`;
+    const cls = `pd-stock ${p.stock === 0 ? (pre ? 'low' : 'out') : low ? 'low' : 'in'}`;
+    if (stEl.dataset.st === `● ${stockText}` && stEl.className === cls) return;
+    stEl.dataset.st = `● ${stockText}`;
+    stEl.textContent = `● ${stockText}`;
+    stEl.className = cls;
   }
   drawStock();
-  document.addEventListener('store:status', drawStock);
+  document.addEventListener('store:status', () => drawStock(true));
   // مدة الضمان (من «مدة الضمان» في تحرير المنتج)
   if (x && x.warranty_months) {
     $('pdWarranty').hidden = false;
-    $('pdWarranty').innerHTML = `<span class="pd-w-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.3v5.9c0 4.8 3.2 8.9 7.5 10.3 4.3-1.4 7.5-5.5 7.5-10.3V5.3L12 2.5Z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></svg></span>
-      <span class="pd-w-tx"><b>ضمان ${wrLabel(x.warranty_months)}</b><small>كفالة من المتجر تبدأ من يوم الشراء</small></span><span class="pd-w-ok">مضمون</span>`;
+    setHtml($('pdWarranty'), `<span class="pd-w-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.3v5.9c0 4.8 3.2 8.9 7.5 10.3 4.3-1.4 7.5-5.5 7.5-10.3V5.3L12 2.5Z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></svg></span>
+      <span class="pd-w-tx"><b>ضمان ${wrLabel(x.warranty_months)}</b><small>كفالة من المتجر تبدأ من يوم الشراء</small></span><span class="pd-w-ok">مضمون</span>`);
   }
-  $('pdShort').textContent = d.desc;
+  setText($('pdShort'), d.desc);
   $('pdShort').hidden = !d.desc;
-  $('pdHighlights').innerHTML = d.highlights.map(h => `<li>${esc(h)}</li>`).join('');
+  setHtml($('pdHighlights'), d.highlights.map(h => `<li>${esc(h)}</li>`).join(''));
   // وصف المحرر: HTML نظّفه الخادم قبل الحفظ
   if (x && x.description) { $('pdDesc').innerHTML = x.description; $('pdDesc').classList.add('pd-rich'); } else $('pdDesc').textContent = d.desc || 'لا يوجد وصف لهذا المنتج.';
   // جدول المواصفات (js/spec-table.js — نفس الشكل في كل تصاميم الصفحة، والأيقونة من specs[].icon أو تلقائية)
@@ -90,7 +103,7 @@
   let qty = 1;
   function setQty(n) {
     qty = Math.max(1, Math.min(n, maxQty));
-    $('pdQty').textContent = qty;
+    setText($('pdQty'), String(qty));
     $('pdMinus').disabled = qty <= 1;
     $('pdPlus').disabled = qty >= maxQty;
   }
@@ -100,11 +113,11 @@
 
   const addBtn = $('pdAdd'), nowBtn = $('pdNow');
   if (pre) {
-    addBtn.textContent = 'احجز الآن';
-    nowBtn.textContent = 'احجز واطلب الآن';
+    setText(addBtn, 'احجز الآن');
+    setText(nowBtn, 'احجز واطلب الآن');
   } else if (p.stock === 0) {
     [addBtn, nowBtn, $('pdPlus'), $('pdMinus')].forEach(b => { b.disabled = true; });
-    addBtn.textContent = 'غير متوفر';
+    setText(addBtn, 'غير متوفر');
   }
   const addAll = () => { for (let i = 0; i < qty; i++) Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old, ...(pre ? { preorder: true } : {}) }); };
   const addLabel = addBtn.innerHTML;
@@ -129,17 +142,17 @@
   const imgs = d.gallery;
   const img = $('pdImg');
   let cur = 0;
-  $('pdThumbs').innerHTML = imgs.map((src, i) =>
-    `<button type="button" role="tab" class="pd-thumb${i ? '' : ' on'}" aria-selected="${!i}" aria-label="الصورة ${i + 1}" data-i="${i}"><img src="${d.thumbs[i] || src}" alt=""></button>`).join('');
+  setHtml($('pdThumbs'), imgs.map((src, i) =>
+    `<button type="button" role="tab" class="pd-thumb${i ? '' : ' on'}" aria-selected="${!i}" aria-label="الصورة ${i + 1}" data-i="${i}"><img src="${d.thumbs[i] || src}" alt="" loading="lazy"></button>`).join(''));
   function show(i, dir) {
     cur = (i + imgs.length) % imgs.length;
-    img.src = imgs[cur];
-    img.alt = alts[cur] || p.name;
+    if (img.src !== new URL(imgs[cur], document.baseURI).href) img.src = imgs[cur];   // نفس الصورة من الخادم = لا نعيد تحميلها
+    if (img.alt !== (alts[cur] || p.name)) img.alt = alts[cur] || p.name;
     if (dir) {
       img.style.setProperty('--dx', `${dir > 0 ? -26 : 26}px`);
       img.classList.remove('slide'); void img.offsetWidth; img.classList.add('slide');
     }
-    $('pdCount').textContent = `${cur + 1} / ${imgs.length}`;
+    setText($('pdCount'), `${cur + 1} / ${imgs.length}`);
     document.querySelectorAll('.pd-thumb').forEach((t, j) => { t.classList.toggle('on', j === cur); t.setAttribute('aria-selected', j === cur); });
     // المصغّرة المختارة تبان دائماً لو الشريط ينسحب (بدون تحريك الصفحة نفسها)
     const box = $('pdThumbs'), on = box.children[cur];
@@ -208,7 +221,7 @@
     <div class="lb-stage"><img alt="" draggable="false"></div>
     <button type="button" class="lb-btn lb-nav lb-prev" aria-label="الصورة السابقة"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     <button type="button" class="lb-btn lb-nav lb-next" aria-label="الصورة التالية"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-    <div class="lb-thumbs">${imgs.map((src, i) => `<button type="button" data-i="${i}" aria-label="الصورة ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>`;
+    <div class="lb-thumbs">${imgs.map((src, i) => `<button type="button" data-i="${i}" aria-label="الصورة ${i + 1}"><img src="${d.thumbs[i] || src}" alt=""></button>`).join('')}</div>`;
   document.body.appendChild(lb);
   const stage = lb.querySelector('.lb-stage'), lbImg = stage.querySelector('img');
   const MAX = 4;

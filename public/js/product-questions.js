@@ -41,6 +41,13 @@
     } catch (err) { m.textContent = err.fields?.question ? [].concat(err.fields.question)[0] : err.message; m.className = 'pq-msg bad'; }
     finally { btn.disabled = false; }
   });
-  document.addEventListener('customer:ready', () => { page = 1; load(); });
+  // طلب واحد عند فتح الصفحة (بنفس جلسة الدخول)، ويُعاد فقط إذا تغيّرت حالة الدخول بعدها (دخول/خروج) لأن «أسئلتي» تتبعها
+  let logged;
+  document.addEventListener('customer:login', () => { logged = true; page = 1; load(); });
+  document.addEventListener('customer:ready', e => {
+    const now = !!e.detail;
+    if (logged !== undefined && now !== logged) { page = 1; load(); }
+    logged = now;
+  });
   load();
 })();

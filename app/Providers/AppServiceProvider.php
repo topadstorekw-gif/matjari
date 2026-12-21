@@ -20,11 +20,17 @@ class AppServiceProvider extends ServiceProvider
         $flush = function () {
             \App\Services\Settings::flushMemo();
             \App\Support\Has::flush();
+            \App\Services\ProductBlocks::flushMemo();
         };
         $flush();
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, $flush);
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationEnded::class, $flush);
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationsEnded::class, $flush);
+        // بعد الـ migrations: تُمسح أيضاً نتائج فحص الجداول المحفوظة بين الطلبات (Has)
+        $migrated = function () use ($flush) {
+            $flush();
+            \App\Support\Has::forget();
+        };
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationEnded::class, $migrated);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationsEnded::class, $migrated);
 
         // النسخ الاحتياطي التلقائي: فحص سريع بعد إرسال الرد، ويعمل فقط إذا حان موعده (للسيرفر بدون cron)
         $this->app->terminating(fn () => \App\Services\BackupAuto::tick());

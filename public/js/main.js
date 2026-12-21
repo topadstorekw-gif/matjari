@@ -44,7 +44,7 @@ document.addEventListener('keydown', e => {
   let roots = [], stack = [];
   const urlOf = c => `/c/${encodeURIComponent(c.slug)}`;   // صفحة القسم
   function card(c) {
-    const img = c.image ? `<img src="${esc(c.image)}" alt="${esc(c.alt || c.name)}"${c.title ? ` title="${esc(c.title)}"` : ''} loading="lazy">` : `<b class="cat-ph">${esc(c.name.trim().charAt(0))}</b>`;
+    const img = c.image ? `<img src="${esc(c.image_thumb || c.image)}" alt="${esc(c.alt || c.name)}"${c.title ? ` title="${esc(c.title)}"` : ''} loading="lazy">` : `<b class="cat-ph">${esc(c.name.trim().charAt(0))}</b>`;
     const n = c.children.length;
     const inner = `<span class="cat-img">${img}</span><span class="cat-name">${esc(c.name)}${n ? `<small>${n === 1 ? 'قسم واحد' : n === 2 ? 'قسمان' : `${n} أقسام`}</small>` : ''}</span>`;
     return n
@@ -171,7 +171,7 @@ document.getElementById('year') && (document.getElementById('year').textContent 
   }
 
   if (typeof Api === 'undefined') return;
-  Api.get('site').then(d => { header(d.store); footer(d); window.StoreSite = d; document.dispatchEvent(new CustomEvent('site:ready', { detail: d })); }).catch(() => {});
+  Api.get('site').then(d => { header(d.store); footer(d); window.StoreSite = d; document.dispatchEvent(new CustomEvent('site:ready', { detail: d })); }).catch(() => { document.documentElement.classList.add('site-fail'); });   // site-fail: يظهر الفوتر بدون محتواه (style.css)
 })();
 
 // البحث المنسدل
@@ -830,7 +830,7 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {
     if (!r.brands || !r.brands.length) { section?.remove(); return; }
     grid.innerHTML = r.brands.slice(0, 8).map(b => `
       <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : '/search?q=' + encodeURIComponent(b.name)}" class="brand-tile">
-        <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
+        <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
       </a>`).join('');
   }).catch(() => section?.remove());

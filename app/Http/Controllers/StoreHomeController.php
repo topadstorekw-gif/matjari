@@ -56,9 +56,12 @@ class StoreHomeController extends Controller
             '<script type="application/ld+json">'.Seo::json($org).'</script>',
             '<script type="application/ld+json">'.Seo::json($site).'</script>',
         ]));
-        $tpl = $this->homeBlocks(Seo::template('index'));
+        // بيانات /api/home مرة واحدة للطلب: الأجزاء من الخادم + نسخة داخل الصفحة لـ home.js (بدون طلب ثانٍ)
+        $api = self::apiData();
+        $tpl = $this->homeBlocks(Seo::template('index'), $api['sections'] ?? null);
+        $tpl = $this->inlineHome($tpl, $api);
         // «منتج الأسبوع» تحت السلايدر (نفس اختيار لوحة التحكم ← التطبيق)
-        $week = \App\Services\ProductWeek::html();
+        $week = $api['product_week'] ? \App\Services\ProductWeek::html($api['product_week']) : '';
         if ($slides || $week) {
             $tpl = str_replace('<main class="home">', '<main class="home">'."\n  ".($slides ? $slider->html($slides) : '').$week, $tpl);
         }
@@ -74,15 +77,14 @@ class StoreHomeController extends Controller
      * أجزاء الرئيسية من الخادم حسب «واجهة المتجر»: الجزء الموقّف لا يظهر أبداً (كان هيكل التحميل الرمادي يظهر لحظة ثم يختفي بعد js/home.js).
      * البنر الرئيسي يُرسم بمحتواه مباشرة، وبطاقات الأقسام/العلامات/صفوف المنتجات تُحذف إذا لا يوجد لها قسم مفعّل.
      */
-    private function homeBlocks(string $tpl): string
+    private function homeBlocks(string $tpl, ?array $sections): string
     {
-        $sections = \App\Http\Controllers\Admin\HomeSectionController::publicData()['sections'] ?? null;
         if (! is_array($sections)) {
             return $tpl;   // قبل تحديث قاعدة البيانات: التصميم كما هو
         }
         $types = array_column($sections, 'type');
         $h = $this->settings->get('hero');
-        $heroOn = in_array('hero', $types, true) && ($h['enabled'] ?? true) !== false && (trim((string) ($h['title'] ?? '')) !== '' || trim((string) ($h['text'] ?? '')) !== '');
+        $heroOn = self::heroOn($types, $h);
         $replace = function (string $re, string $with) use (&$tpl) {
             $tpl = preg_replace_callback($re, fn () => $with, $tpl, 1);
         };
@@ -119,6 +121,41 @@ class StoreHomeController extends Controller
         }
 
         return $tpl;
+    }
+
+    /** GET /api/home — نفس الرد لتطبيق الجوال و home.js (الأقسام بالترتيب ومنتجاتها + البنر + السلايدر + منتج الأسبوع) */
+    public static function apiData(): array
+    {
+        return \App\Http\Controllers\Admin\HomeSectionController::publicData() + ['hero' => app(Settings::class)->get('hero'), 'slider' => app(\App\Services\HomeSlider::class)->publicData(),
+            'product_week' => \App\Services\ProductWeek::publicData()];
+    }
+
+    /** البنر يظهر: قسمه مفعّل + غير موقّف + فيه عنوان أو نص */
+    private static function heroOn(array $types, $h): bool
+    {
+        return in_array('hero', $types, true) && is_array($h) && ($h['enabled'] ?? true) !== false && (trim((string) ($h['title'] ?? '')) !== '' || trim((string) ($h['text'] ?? '')) !== '');
+    }
+
+    /**
+     * window.__HOME__ = نفس رد /api/home داخل الصفحة قبل سكربتات آخر الصفحة (home.js يستخدمه بدل طلب ثانٍ).
+     * البنر الموقّف يُرسل {enabled: false} فقط (نصوصه لا تظهر في الصفحة؛ home.js يتعامل معه بنفس الطريقة).
+     */
+    private function inlineHome(string $tpl, array $api): string
+    {
+        if (is_array($api['sections'] ?? null) && ! self::heroOn(array_column($api['sections'], 'type'), $api['hero'] ?? null)) {
+            $api['hero'] = ['enabled' => false];
+        }
+        $json = json_encode($api, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+        if ($json === false) {
+            return $tpl;   // home.js يجلب /api/home كالسابق
+        }
+        $tag = '<script>window.__HOME__='.$json.';</script>';
+        $out = preg_replace_callback('#<script src="[^"]*js/api\.js[^"]*"></script>#', fn ($m) => $tag."\n".$m[0], $tpl, 1, $n);
+        if (! $n) {
+            $out = preg_replace_callback('#</body>#', fn ($m) => $tag."\n".$m[0], $tpl, 1);
+        }
+
+        return $out ?? $tpl;
     }
 
     /** GET /brands */

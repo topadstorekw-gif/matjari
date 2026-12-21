@@ -9,6 +9,12 @@ use Symfony\Component\HttpFoundation\Response;
 /** رؤوس حماية أساسية لكل الردود */
 class SecurityHeaders
 {
+    /** مسارات تُحفظ في متصفح الزائر 60 ثانية (تُطلب في كل صفحة) — api.js يعيد جلبها بعد أي حفظ في لوحة التحكم */
+    public const BROWSER_CACHE = ['api/site', 'api/categories', 'api/brands'];
+
+    /** رأس الحفظ لهذه المسارات (private: لا يحفظها Cloudflare أو أي كاش مشترك) */
+    public const BROWSER_CACHE_HEADER = 'private, max-age=60';
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -24,7 +30,9 @@ class SecurityHeaders
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }
 
-        if ($request->is('api/*')) {
+        // ردود الـ API لا تُحفظ، عدا البيانات العامة لكل الصفحات: تبقى بالرأس الذي وضعه مسارها (private, max-age=60 في متصفح الزائر فقط)
+        if ($request->is('api/*') && ! ($request->isMethodCacheable() && in_array($request->path(), self::BROWSER_CACHE, true)
+            && $response->getStatusCode() === 200 && $response->headers->hasCacheControlDirective('max-age'))) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }
 

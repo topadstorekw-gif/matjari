@@ -270,6 +270,8 @@
     <div><small>الإجمالي</small><b id="stickyTotal"></b></div>
     <a href="/checkout" class="btn-yellow" id="stickyCheckout">التوجه إلى الدفع</a>
   </div>
+  <!-- أول رسم: السلة الفارغة تظهر «سلة المشتريات فارغة» قبل تحميل السكربتات (نفس render() في js/cart-page.js) حتى لا ينزل الملخص فجأة -->
+  <script>(function(){var n=0;try{var d=JSON.parse(localStorage.getItem('matjari-cart-v2'));n=d&&typeof d==='object'?Object.keys(d).length:0;}catch(e){}if(n)return;document.getElementById('cartEmpty').hidden=false;document.querySelector('.cart-cols').hidden=true;document.getElementById('clearCart').hidden=true;document.getElementById('cartSticky').hidden=true;})();</script>
 </main>
 
 <!-- ================= الفوتر ================= -->

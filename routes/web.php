@@ -24,6 +24,7 @@ use App\Http\Controllers\StoreProductController;
 use App\Http\Controllers\StoreReviewController;
 use App\Http\Controllers\StoreSearchController;
 use App\Http\Controllers\TrackController;
+use App\Http\Middleware\SecurityHeaders;
 use App\Services\AdminGate;
 use App\Services\Settings;
 use App\Services\Site;
@@ -162,13 +163,12 @@ Route::prefix('api')->group(function () {
     });
 
     // شجرة أقسام المتجر الظاهرة (نافذة الأقسام في كل الصفحات)
-    Route::get('categories', fn () => ['categories' => AdminCategories::publicTree()]);
+    Route::get('categories', fn () => response()->json(['categories' => AdminCategories::publicTree()])->header('Cache-Control', SecurityHeaders::BROWSER_CACHE_HEADER));
 
     // الصفحة الرئيسية للمتجر: الأقسام بالترتيب ومنتجاتها
-    Route::get('home', fn () => AdminHome::publicData() + ['hero' => app(Settings::class)->get('hero'), 'slider' => app(\App\Services\HomeSlider::class)->publicData(),
-        'product_week' => \App\Services\ProductWeek::publicData()]);
+    Route::get('home', fn () => StoreHomeController::apiData());
     // اسم المتجر وشعاره والفوتر لكل الصفحات
-    Route::get('site', fn () => response()->json(Site::data())->header('Cache-Control', 'public, max-age=60'));
+    Route::get('site', fn () => response()->json(Site::data())->header('Cache-Control', SecurityHeaders::BROWSER_CACHE_HEADER));
 
     // البحث في المنتجات (البحث المباشر وصفحة النتائج)
     Route::get('search', [StoreSearchController::class, 'search'])->middleware('throttle:120,1,search');
@@ -208,7 +208,7 @@ Route::prefix('api')->group(function () {
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');
 
     // العلامات التجارية الظاهرة (الصفحة الرئيسية وصفحة كل الشركات)
-    Route::get('brands', fn () => ['brands' => AdminBrands::publicListWithCounts()]);
+    Route::get('brands', fn () => response()->json(['brands' => AdminBrands::publicListWithCounts()])->header('Cache-Control', SecurityHeaders::BROWSER_CACHE_HEADER));
 
     // ===== لوحة التحكم (تتطلب دخول المدير) =====
     // AdminIdleLock: اللوحة المقفلة بعد عدم الاستخدام ترجع 423 حتى يُدخل رمز PIN (الويب فقط، لا تطبيق الآيفون)

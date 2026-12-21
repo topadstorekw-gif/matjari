@@ -14,6 +14,9 @@ use Illuminate\Support\Str;
  */
 class StoreCategoryController extends Controller
 {
+    /** عدد البطاقات في أول عرض — نفس PAGE في js/category-page.js */
+    public const PAGE = 24;
+
     public function __construct(private Settings $settings) {}
 
     public static function data(string $slug): ?array
@@ -72,12 +75,12 @@ class StoreCategoryController extends Controller
         })->all();
 
         $children = collect($kids[$cat->id] ?? [])->map(fn ($c) => [
-            'id' => $c->id, 'name' => $c->name_ar, 'slug' => $c->slug, 'image' => $c->image_url, 'alt' => $c->alt ?: $c->name_ar,
+            'id' => $c->id, 'name' => $c->name_ar, 'slug' => $c->slug, 'image' => $c->image_url, 'image_thumb' => \App\Services\Catalog::thumb($c->image_url) ?? $c->image_url, 'alt' => $c->alt ?: $c->name_ar,
             'count' => count(array_filter($products, fn ($p) => in_array($c->id, $p['subs'], true))),
         ])->values()->all();
 
         return [
-            'category' => ['id' => $cat->id, 'name' => $cat->name_ar, 'name_en' => $cat->name_en, 'slug' => $cat->slug, 'image' => $cat->image_url, 'alt' => $cat->alt ?: $cat->name_ar,
+            'category' => ['id' => $cat->id, 'name' => $cat->name_ar, 'name_en' => $cat->name_en, 'slug' => $cat->slug, 'image' => $cat->image_url, 'image_thumb' => \App\Services\Catalog::thumb($cat->image_url) ?? $cat->image_url, 'alt' => $cat->alt ?: $cat->name_ar,
                 'about' => $cat->description ?? null, 'meta_title' => $cat->meta_title ?? null, 'meta_description' => $cat->meta_description ?? null],
             'trail' => $trail,
             'children' => $children,
@@ -143,8 +146,99 @@ class StoreCategoryController extends Controller
             $html = str_replace('<!--CATEGORY_ABOUT-->', '<section class="cbox cg-about" aria-labelledby="cgAboutT"><h2 id="cgAboutT">عن '.e($c['name']).'</h2>'.$paras.'</section>', $html);
         }
 
-        return response($this->inject($html, $head, '<script>window.__CATEGORY__='.$json($d).';</script>'))
+        return response($this->inject(self::prerender($html, $d), $head, '<script>window.__CATEGORY__='.$json($d).';</script>'))
             ->header('Content-Type', 'text/html; charset=UTF-8');
+    }
+
+    /** صيغة عدد المنتجات بالعربي — نفس word() في js/category-page.js */
+    private static function word(int $n): string
+    {
+        return $n === 0 ? 'لا توجد منتجات' : Admin\CategoryController::count($n, 'منتج واحد', 'منتجان', 'منتجات', 'منتجاً');
+    }
+
+    /**
+     * أول رسم لصفحة القسم/العروض/العلامة من الخادم بنفس ما يرسمه js/category-page.js (head + render بدون فلاتر):
+     * المسار والعنوان والصورة والعدد والأقسام الفرعية والفلاتر، وبطاقات تحميل بعدد المنتجات الظاهرة، أو صندوق «لا توجد منتجات»
+     * — حتى لا يتغيّر ارتفاع الصفحة (ولا يقفز الفوتر) عند تشغيل السكربت. الجافاسكربت يعيد رسم نفس المحتوى.
+     */
+    public static function prerender(string $html, array $d): string
+    {
+        $c = $d['category'];
+        $kind = $d['kind'] ?? 'category';
+        $brand = $kind === 'brand';
+        $deals = $kind === 'deals';
+        $flat = $brand || $deals;
+        $products = $d['products'] ?? [];
+        $children = $d['children'] ?? [];
+        $total = count($products);
+        // محتوى العنصر صاحب id (العناصر المقصودة بلا عناصر متداخلة من نفس النوع)
+        $inner = fn (string $h, string $id, string $content) => preg_replace_callback('#(<([a-z0-9]+)\b[^>]*\bid="'.$id.'"[^>]*>)(.*?)(</\2>)#s', fn ($m) => $m[1].$content.$m[4], $h, 1);
+        // إظهار/إخفاء أول وسم يطابق $open
+        $hide = fn (string $h, string $open, bool $hidden) => preg_replace_callback('#<[a-z0-9]+\b[^>]*'.$open.'[^>]*>#', function ($m) use ($hidden) {
+            $t = preg_replace('#\s+hidden(?=[\s>])#', '', $m[0]);
+
+            return $hidden ? substr($t, 0, -1).' hidden>' : $t;
+        }, $h, 1);
+
+        $crumbs = '<a href="/">الرئيسية</a>'.implode('', array_map(fn ($t) => '<span aria-hidden="true">‹</span><a href="'.e(! empty($t['url']) ? $t['url'] : '/c/'.rawurlencode($t['slug'])).'">'.e($t['name']).'</a>', $d['trail'] ?? []))
+            .'<span aria-hidden="true">‹</span><span aria-current="page">'.e($c['name']).'</span>';
+        $html = $inner($html, 'cgCrumbs', $crumbs);
+        $html = $inner($html, 'cgTitle', e($brand && ! empty($c['name_en']) && $c['name_en'] !== $c['name'] ? $c['name'].' '.$c['name_en'] : $c['name']));
+        $desc = $flat ? (string) ($c['description'] ?? '') : '';
+        $html = $hide($inner($html, 'cgDesc', e($desc)), 'id="cgDesc"', $desc === '');
+        if ($brand || $deals) {
+            $html = preg_replace_callback('#<div class="sp-head cbox cg-head">#', fn () => '<div class="sp-head cbox cg-head'.($brand ? ' cg-brand' : '').($deals ? ' cg-deals' : '').'">', $html, 1);
+        }
+        $img = $deals ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="m9 15 6-6M9.5 9.5h.01M14.5 14.5h.01"/></svg>'
+            : (! empty($c['image']) ? '<img src="'.e(($c['image_thumb'] ?? null) ?: $c['image']).'" alt="'.e($c['alt'] ?? '').'">' : '');
+        if ($img !== '') {
+            $html = $hide($inner($html, 'cgImg', $img), 'id="cgImg"', false);
+        }
+        // الأقسام الفرعية بصورها
+        $html = $hide($inner($html, 'cgSubs', implode('', array_map(fn ($s) => '<a href="/c/'.rawurlencode((string) $s['slug']).'" class="cg-sub"><span class="cg-sub-img">'
+            .(! empty($s['image']) ? '<img src="'.e(($s['image_thumb'] ?? null) ?: $s['image']).'" alt="'.e($s['alt'] ?? '').'" loading="lazy">' : '<b>'.e(mb_substr(trim((string) $s['name']), 0, 1)).'</b>')
+            .'</span><span class="cg-sub-name">'.e($s['name']).'</span><small>'.self::word((int) $s['count']).'</small></a>', $children))), 'id="cgSubs"', $flat || ! $children);
+        // الفلاتر
+        $html = $inner($html, 'cgSubLegend', $flat || $kind === 'collection' ? 'القسم' : 'القسم الفرعي');
+        $withCount = array_values(array_filter($children, fn ($s) => $s['count']));
+        $html = $hide($html, 'id="cgSubGroup"', ! $withCount);
+        $html = $inner($html, 'cgSubFilter', implode('', array_map(fn ($s) => '<label class="spf-check"><input type="checkbox" value="'.e($s['id']).'"> '.e($s['name']).' <span class="spf-n">('.$s['count'].')</span></label>', $withCount)));
+        $brands = [];
+        foreach ($products as $p) {
+            if (! empty($p['brand_id'])) {
+                $brands[$p['brand_id']] ??= ['name' => $p['brand'] ?? '', 'n' => 0];
+                $brands[$p['brand_id']]['n']++;
+            }
+        }
+        ksort($brands);   // نفس ترتيب Object.entries للأرقام
+        $html = $hide($html, 'id="cgBrandGroup"', $brand || ! $brands);
+        $html = $inner($html, 'cgBrands', implode('', array_map(fn ($id, $b) => '<label class="spf-check"><input type="checkbox" value="'.e($id).'"> '.e($b['name']).' <span class="spf-n">('.$b['n'].')</span></label>', array_keys($brands), $brands)));
+        if ($deals) {
+            $html = preg_replace_callback('#<option value="discount">#', fn () => '<option value="discount" selected>', $html, 1);
+        }
+        // العدد والشبكة
+        $html = $inner($html, 'cgCount', self::word($total));
+        $html = $hide($html, 'id="spClear"', true);
+        $skel = str_repeat('<article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article>', min($total, self::PAGE));
+        $html = preg_replace_callback('#<!--CG_SKEL-->.*?<!--/CG_SKEL-->#s', fn () => $skel, $html, 1);
+        $html = $hide($html, 'id="cgGrid"', ! $total);
+        if ($total > self::PAGE) {
+            $html = $hide($inner($html, 'cgMore', 'عرض المزيد ('.($total - self::PAGE).')'), 'id="cgMore"', false);
+        }
+        $html = $hide($html, 'class="sp-filters cbox" id="spFilters"', ! $total);
+        $html = $hide($html, 'class="sp-tools"', ! $total);
+        if (! $total) {
+            $html = $hide($html, 'id="cgEmpty"', false);
+            if ($deals || $brand) {
+                $html = $inner($html, 'cgEmptyTitle', $deals ? 'لا توجد عروض حالياً' : e('لا توجد منتجات '.$c['name'].' حالياً'));
+                $html = $inner($html, 'cgEmptyText', $deals ? 'العروض الجديدة تظهر هنا تلقائياً أول ما يتوفر خصم على أي منتج. تابعنا!' : 'تصفّح علامات تجارية أخرى، أو عُد لاحقاً.');
+                if ($brand) {
+                    $html = preg_replace_callback('#(<div class="sp-suggest">).*?(</div>)#s', fn ($m) => $m[1].'<a href="/">الصفحة الرئيسية</a><a href="/brands">كل العلامات التجارية</a>'.$m[2], $html, 1);
+                }
+            }
+        }
+
+        return $html;
     }
 
     private function inject(string $html, string $head, string $data): string

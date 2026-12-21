@@ -38,10 +38,11 @@
   // ===== البحث في قاعدة البيانات (منتجات المتجر فقط) =====
   let token = 0;
   // منتج من الخادم (للعرض وزر «أضف»)
+  // الصورة صغيرة (56px في القائمة وفي السلة) ← النسخة الصغيرة thumb إن وجدت
   const fromDb = p => {
-    const id = 'db-' + p.id;
-    Catalog.byId[id] = { id, canonical: id, name: p.name, img: p.image || Catalog.IMG.placeholder, price: p.price, old: p.old, stock: p.stock };
-    return { id, name: p.name, img: p.image || Catalog.IMG.placeholder, url: '/p/' + encodeURIComponent(p.slug), stock: p.stock, price: p.price, old: p.old, sectionLabel: p.category || '' };
+    const id = 'db-' + p.id, img = p.thumb || p.images_thumb?.[0] || p.image || Catalog.IMG.placeholder;
+    Catalog.byId[id] = { id, canonical: id, name: p.name, img, price: p.price, old: p.old, stock: p.stock };
+    return { id, name: p.name, img, url: '/p/' + encodeURIComponent(p.slug), stock: p.stock, price: p.price, old: p.old, sectionLabel: p.category || '' };
   };
   async function lookup(q) {
     if (typeof Api === 'undefined') return { items: [], total: 0, error: true };
@@ -105,7 +106,7 @@
   input.setAttribute('aria-controls', 'searchResults');
   input.addEventListener('input', () => {
     clearTimeout(timer);
-    timer = setTimeout(() => search(input.value), 120);
+    timer = setTimeout(() => search(input.value), 250);   // طلب واحد بعد توقف الكتابة
   });
   input.addEventListener('keydown', e => {
     if (box.hidden) return;

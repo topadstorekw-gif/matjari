@@ -294,6 +294,34 @@ class Activity
                 // تُعاد المحاولة لاحقاً
             }
         }
+        // للسيرفر بدون cron: حذف الكاش المنتهي مرة واحدة في اليوم (cache:prune-expired كل ساعة مع cron)
+        if (config('cache.default') === 'database' && Cache::add('cache:prune-expired', 1, 86400)) {
+            try {
+                self::pruneCache();
+            } catch (\Throwable) {
+                // تُعاد المحاولة غداً
+            }
+        }
+    }
+
+    /** يحذف صفوف الكاش المنتهية من جدول cache (عدّادات المحاولات throttle وغيرها) على دفعات — فقط إذا كان الكاش في قاعدة البيانات */
+    public static function pruneCache(int $batches = 20): int
+    {
+        if (config('cache.default') !== 'database') {
+            return 0;
+        }
+        $store = (array) config('cache.stores.database');
+        $table = DB::connection($store['connection'] ?? null)->table($store['table'] ?? 'cache');
+        $n = 0;
+        for ($i = 0; $i < $batches; $i++) {
+            $d = (clone $table)->where('expiration', '<', time())->limit(5000)->delete();
+            $n += $d;
+            if ($d < 5000) {
+                break;
+            }
+        }
+
+        return $n;
     }
 
     public static function label(string $type): string

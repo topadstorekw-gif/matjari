@@ -74,41 +74,46 @@
     mainBox.parentNode.appendChild(v);
   }
 
+  // الترتيب نفسه قد يأتي جاهزاً من الخادم (StoreProductController::modernLayout) — نضيف الأحداث فقط
   const thumbs = $('pdThumbs');
-  const th = el('div', 'ppm-th');
-  thumbs.parentNode.insertBefore(th, thumbs);
-  const arw = (k, label, target) => {
-    const b = el('button', 'ppm-arw', svg(k));
-    b.type = 'button'; b.setAttribute('aria-label', label);
+  const ready = thumbs.parentNode.classList.contains('ppm-th');
+  const th = ready ? thumbs.parentNode : el('div', 'ppm-th');
+  if (!ready) thumbs.parentNode.insertBefore(th, thumbs);
+  const arw = (k, label, target, b) => {
+    if (!b) { b = el('button', 'ppm-arw', svg(k)); b.type = 'button'; b.setAttribute('aria-label', label); }
     b.addEventListener('click', () => $(target).click());
     return b;
   };
   // بالعربي: «السابقة» يمين و«التالية» يسار
-  th.append(arw('chevR', 'الصورة السابقة', 'pdPrev'), thumbs, arw('chevL', 'الصورة التالية', 'pdNext'));
+  if (ready) { const [a1, a2] = th.querySelectorAll(':scope > .ppm-arw'); arw('', '', 'pdPrev', a1); arw('', '', 'pdNext', a2); }
+  else th.append(arw('chevR', 'الصورة السابقة', 'pdPrev'), thumbs, arw('chevL', 'الصورة التالية', 'pdNext'));
   if ((x.images || []).length < 2) th.classList.add('ppm-one');
 
   // ===== المعلومات: الاسم والوصف القصير + شارة التوفر، السعر + الكمية، الزران، شريط المزايا =====
-  const hd = el('div', 'ppm-hd'), ht = el('div', 'ppm-ht');
-  ht.append($('pdTitle'), $('pdShort'));
-  hd.append(ht, $('pdStock'));
-  const buy = el('div', 'ppm-buy');
-  buy.append(document.querySelector('.pd-price-row'), document.querySelector('.pd-qty'));
-  const btns = el('div', 'ppm-btns');
-  btns.append(nowBtn, addBtn);
-  const feat = el('div', 'ppm-feat', `<div>${svg('head')}<span>دعم فني<br>ومساعدة</span></div><i></i>`
-    + `<div>${svg('truck', 'ppm-truck')}<span>توصيل سريع<br>لكل الكويت</span></div><i></i>`
-    + `<div>${svg('shield')}<span>دفع آمن<br>ومضمون</span></div>`);
-  const more = el('div', 'ppm-more');
-  ['pdBrand', 'pdWarranty'].forEach(id => $(id) && more.appendChild($(id)));
-  const sku = info.querySelector('.pd-sku'); if (sku) more.appendChild(sku);
-  more.appendChild($('pdHighlights'));
-  info.prepend(hd);
-  const ver = $('pdVersionsBox');
-  hd.after(...[ver, buy, btns].filter(Boolean));
-  const after = $('pdMsg') || btns;
-  after.after(feat, more);
-  info.querySelectorAll(':scope > .pd-label').forEach(l => { l.hidden = true; });
-  $('pdMinus').innerHTML = svg('minus'); $('pdPlus').innerHTML = svg('plus');
+  if (!info.querySelector(':scope > .ppm-hd')) {
+    const hd = el('div', 'ppm-hd'), ht = el('div', 'ppm-ht');
+    ht.append($('pdTitle'), $('pdShort'));
+    hd.append(ht, $('pdStock'));
+    const buy = el('div', 'ppm-buy');
+    buy.append(document.querySelector('.pd-price-row'), document.querySelector('.pd-qty'));
+    const btns = el('div', 'ppm-btns');
+    btns.append(nowBtn, addBtn);
+    const feat = el('div', 'ppm-feat', `<div>${svg('head')}<span>دعم فني<br>ومساعدة</span></div><i></i>`
+      + `<div>${svg('truck', 'ppm-truck')}<span>توصيل سريع<br>لكل الكويت</span></div><i></i>`
+      + `<div>${svg('shield')}<span>دفع آمن<br>ومضمون</span></div>`);
+    const more = el('div', 'ppm-more');
+    ['pdBrand', 'pdWarranty'].forEach(id => $(id) && more.appendChild($(id)));
+    const sku = info.querySelector('.pd-sku'); if (sku) more.appendChild(sku);
+    more.appendChild($('pdHighlights'));
+    info.prepend(hd);
+    const ver = $('pdVersionsBox');
+    hd.after(...[ver, buy, btns].filter(Boolean));
+    const after = $('pdMsg') || btns;
+    after.after(feat, more);
+    info.querySelectorAll(':scope > .pd-label').forEach(l => { l.hidden = true; });
+  }
+  if (!$('pdMinus').querySelector('svg')) $('pdMinus').innerHTML = svg('minus');
+  if (!$('pdPlus').querySelector('svg')) $('pdPlus').innerHTML = svg('plus');
 
   // شارة التوفر (product-page.js يكتب «● النص» ويعيده عند store:status)
   const stock = $('pdStock');
@@ -141,15 +146,17 @@
   const tabs = document.querySelector('.pd-tabs');
   tabs.closest('.pd-card').classList.add('ppm-card');
   const tDesc = tabs.querySelector('[data-tab="desc"]'), tSpecs = tabs.querySelector('[data-tab="specs"]');
-  tDesc.insertAdjacentHTML('afterbegin', svg('file'));
-  tSpecs.insertAdjacentHTML('afterbegin', svg('gear', 'ppm-fill'));
+  if (!tDesc.querySelector('svg')) tDesc.insertAdjacentHTML('afterbegin', svg('file'));
+  if (!tSpecs.querySelector('svg')) tSpecs.insertAdjacentHTML('afterbegin', svg('gear', 'ppm-fill'));
   const num = n => Number(n || 0).toFixed(1);   // أرقام إنجليزية مثل التصميم (4.8)
-  let tRev = null;
+  let tRev = tabs.querySelector('[data-tab="reviews"]');
   const rvLabel = s => `${svg('star', 'ppm-fill ppm-st')}تقييمات العملاء${s && s.count ? ` <em>(${num(s.average)} ${svg('star', 'ppm-fill ppm-st2')})</em>` : ''}`;
   if (x.rating && $('reviews')) {
-    tRev = el('button', '', rvLabel(x.rating));
-    tRev.type = 'button'; tRev.setAttribute('role', 'tab'); tRev.setAttribute('aria-selected', 'false'); tRev.dataset.tab = 'reviews';
-    tabs.appendChild(tRev);
+    if (!tRev) {
+      tRev = el('button', '', rvLabel(x.rating));
+      tRev.type = 'button'; tRev.setAttribute('role', 'tab'); tRev.setAttribute('aria-selected', 'false'); tRev.dataset.tab = 'reviews';
+      tabs.appendChild(tRev);
+    }
     // لا يغيّر اللوحة: يفتح قسم التقييمات وينزل له (قبل مستمع product-page.js)
     tabs.addEventListener('click', e => {
       if (!e.target.closest('[data-tab="reviews"]')) return;
@@ -215,7 +222,7 @@
       if (!s) return;
       $('rvAvg').textContent = s.count ? num(s.average) : '';
       $('rvTotal').textContent = s.count ? word(s.count) : 'لا توجد تقييمات بعد';
-      if (tRev) tRev.innerHTML = rvLabel(s);
+      if (tRev) { const t = document.createElement('template'); t.innerHTML = rvLabel(s); if (tRev.innerHTML !== t.innerHTML) tRev.innerHTML = t.innerHTML; }   // نفس المحتوى من الخادم = لا نعيد كتابته
     };
     summary(x.rating);
     document.addEventListener('reviews:summary', e => summary(e.detail));

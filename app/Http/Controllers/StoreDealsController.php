@@ -105,6 +105,7 @@ class StoreDealsController extends Controller
             ]]).'</script>',
             '<script type="application/ld+json">'.$json($list).'</script>',
         ]);
+        $html = StoreCategoryController::prerender($html, $d);   // أول رسم من الخادم (بدون قفزة عند تشغيل السكربت)
         $html = preg_replace('#<title>.*?</title>#s', '', $html, 1);
         $html = preg_replace_callback('#<meta charset="UTF-8">#', fn () => "<meta charset=\"UTF-8\">\n".$head, $html, 1);
         $html = preg_replace_callback('#<script src="js/#', fn () => '<script>window.__CATEGORY__='.$json($d).";</script>\n<script src=\"js/", $html, 1);

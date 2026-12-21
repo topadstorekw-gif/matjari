@@ -9,7 +9,7 @@
   if (input) input.value = q;
   document.title = q ? `${q} | نتائج البحث | متجري` : 'نتائج البحث | متجري';   // «متجري» يُستبدل باسم المتجر في js/main.js
 
-  let all = [], isDb = false;
+  let all = [], isDb = false, loading = false;
   const state = { sections: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'relevance' };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const label = id => id;
@@ -114,6 +114,7 @@
       $('spCount').textContent = 'جارٍ البحث…';
       $('spGrid').hidden = false;
       $('spGrid').innerHTML = Catalog.skeleton(8);
+      loading = true;
       try {
         const r = await Api.get('search?q=' + encodeURIComponent(q) + '&limit=200');
         isDb = true;
@@ -123,11 +124,13 @@
         $('spCats').hidden = !cats.length;
         $('spCats').innerHTML = cats.length ? '<span>تصفّح القسم:</span>' + cats.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)} ›</a>`).join('') : '';
       } catch (e) { all = []; }
+      loading = false;
     }
     drawSections();
     render();
     if (q && !isDb) { $('spEmptyTitle').textContent = 'تعذّر البحث الآن'; $('spEmptyText').textContent = 'تحقق من الاتصال ثم حدّث الصفحة.'; }
   }
   start();
-  document.addEventListener('categories:ready', () => { if (!all.length) render(); });
+  // أثناء البحث لا نرسم «لم نجد نتائج» قبل وصول النتائج (كانت تظهر لحظة ثم تختفي وتقفز الصفحة)
+  document.addEventListener('categories:ready', () => { if (!all.length && !loading) render(); });
 })();
