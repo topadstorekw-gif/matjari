@@ -167,6 +167,7 @@ class BioController extends Controller
             'ios_url' => $t($d['ios_url'] ?? ''), 'android_url' => $t($d['android_url'] ?? ''),
             'footer_text' => $t($d['footer_text'] ?? ''), 'footer_text_en' => $t($d['footer_text_en'] ?? ''),
         ]);
+        \App\Services\Site::flush();   // روابط التطبيق في الفوتر تأخذ روابط Bio إذا روابط الفوتر فارغة
 
         // سجل العمليات
         DB::table('audit_log')->insert([

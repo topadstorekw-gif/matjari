@@ -156,6 +156,9 @@ class PageController extends Controller
         $rules = [
             'col1_title' => ['nullable', 'string', 'max:40'], 'col2_title' => ['nullable', 'string', 'max:40'], 'quick_title' => ['nullable', 'string', 'max:40'],
             'show_quick' => ['required', 'boolean'], 'show_track' => ['sometimes', 'boolean'], 'show_payments' => ['required', 'boolean'],
+            'show_apps' => ['sometimes', 'boolean'],
+            'ios_url' => ['sometimes', 'nullable', 'string', 'max:300', 'regex:#^https://[^\s<>"]+$#i'],
+            'android_url' => ['sometimes', 'nullable', 'string', 'max:300', 'regex:#^https://[^\s<>"]+$#i'],
             'about' => ['nullable', 'string', 'max:300'], 'copyright' => ['nullable', 'string', 'max:150'],
             'style' => ['sometimes', Rule::in(Site::FOOTER_STYLES)],
             'color' => ['sometimes', 'regex:/^#[0-9a-fA-F]{6}$/'],
@@ -165,7 +168,13 @@ class PageController extends Controller
         foreach (array_keys(Site::SOCIAL) as $k) {
             $rules[$k] = ['nullable', 'string', 'max:200'];
         }
-        $d = $request->validate($rules, ['about.max' => 'النبذة طويلة (300 حرف كحد أقصى).', 'style.in' => 'شكل الفوتر غير معروف.', 'color.regex' => 'اللون غير صحيح.', 'icons.*.in' => 'أيقونة غير معروفة.']);
+        $d = $request->validate($rules, ['about.max' => 'النبذة طويلة (300 حرف كحد أقصى).', 'style.in' => 'شكل الفوتر غير معروف.', 'color.regex' => 'اللون غير صحيح.', 'icons.*.in' => 'أيقونة غير معروفة.',
+            'ios_url.regex' => 'الصق رابط التطبيق من App Store كاملاً (يبدأ بـ https://).', 'android_url.regex' => 'الصق رابط التطبيق من Google Play كاملاً (يبدأ بـ https://).']);
+        foreach (['ios_url', 'android_url'] as $k) {   // اختياريان: بدونهما (تطبيق الإدارة) يبقى المحفوظ
+            if (array_key_exists($k, $d)) {
+                $d[$k] = trim((string) $d[$k]);
+            }
+        }
         if (isset($d['color'])) {
             $d['color'] = strtolower($d['color']);
         }

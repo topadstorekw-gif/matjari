@@ -139,6 +139,17 @@ document.getElementById('year') && (document.getElementById('year').textContent 
     try { localStorage.setItem('mj-store', JSON.stringify({ name: st.name, logo: st.logo })); } catch (e) { /* */ }
   }
 
+  // «حمّل تطبيق المتجر» (footer.apps من /api/site): أزرار App Store / Google Play — الزر بدون رابط لا يظهر
+  const FT_APP = {
+    ios: ['حمّله من', 'App Store', '<svg viewBox="0 0 24 24" class="ft-app-ap" aria-hidden="true"><path d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C3.96 18.38 2.93 15.57 2.93 12.92c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.37 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.96 4.45z"/></svg>'],
+    android: ['متوفر على', 'Google Play', '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00d7fe" d="M3.6 2.4 13 12l-9.4 9.6c-.4-.2-.6-.7-.6-1.2V3.6c0-.5.2-1 .6-1.2z"/><path fill="#32a071" d="M3.6 2.4c.4-.2.9-.2 1.4.1L16.4 9 13 12z"/><path fill="#ea4335" d="M13 12l3.4 3L5 21.5c-.5.3-1 .3-1.4.1z"/><path fill="#fbbc04" d="M16.4 9l3.7 2.1c.7.4.7 1.4 0 1.8L16.4 15 13 12z"/></svg>'],
+  };
+  function ftApps(a) {
+    if (!a || !(a.ios || a.android)) return '';
+    const btn = k => a[k] ? `<a class="ft-app ft-app-${k}" href="${esc(a[k])}" target="_blank" rel="noopener" dir="ltr" aria-label="${esc(FT_APP[k][0] + ' ' + FT_APP[k][1])}">${FT_APP[k][2]}<span><small>${FT_APP[k][0]}</small><strong>${FT_APP[k][1]}</strong></span></a>` : '';
+    return `<div class="ft-apps"><b class="ft-apps-t">${esc(a.title || 'حمّل تطبيق المتجر')}</b><div class="ft-apps-b">${btn('ios')}${btn('android')}</div></div>`;
+  }
+
   function footer(d) {
     const f = d.footer, st = d.store;
     if (!$('siteFooter')) return;
@@ -151,7 +162,7 @@ document.getElementById('year') && (document.getElementById('year').textContent 
     $('ftCols').style.setProperty('--cols', Math.max(1, f.columns.length));
     $('ftMid').innerHTML = `<a href="/" class="logo${st.logo ? ' has-logo' : ''}">${st.logo ? `<img class="logo-img" src="${esc(st.logo)}" alt="">` : ''}<span class="logo-text">${esc(st.name)}</span>${st.logo ? '' : '<span class="logo-dot"></span>'}</a>` +
       (f.about ? `<p class="ft-about">${esc(f.about)}</p>` : '') +
-      ((st.phone || st.email) ? `<p class="ft-contact">${st.phone ? `<a href="tel:+${esc(st.phone.replace(/\D/g, '').replace(/^0+/, ''))}" dir="ltr">${esc(st.phone)}</a>` : ''}${st.phone && st.email ? ' · ' : ''}${st.email ? `<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>` : ''}</p>` : '');
+      ((st.phone || st.email) ? `<p class="ft-contact">${st.phone ? `<a href="tel:+${esc(st.phone.replace(/\D/g, '').replace(/^0+/, ''))}" dir="ltr">${esc(st.phone)}</a>` : ''}${st.phone && st.email ? ' · ' : ''}${st.email ? `<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>` : ''}</p>` : '') + ftApps(f.apps);
     $('ftSocial').innerHTML = f.social.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${esc(s.label)}" title="${esc(s.label)}"><svg viewBox="0 0 24 24">${ICONS[s.type] || ''}</svg></a>`).join('');
     $('ftSocial').hidden = !f.social.length;
     $('ftLegal').innerHTML = f.legal.map(l => `<li><a href="${esc(l.url)}">${esc(l.label)}</a></li>`).join('');
