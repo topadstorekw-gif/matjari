@@ -195,6 +195,7 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('brands', [AdminBrands::class, 'store']);
     Route::post('brands/bulk', [AdminBrands::class, 'bulk']);
     Route::put('brands/home', [AdminBrands::class, 'home']);
+    Route::put('brands/home-style', [AdminBrands::class, 'setHomeStyle']);
     Route::post('brands/{id}', [AdminBrands::class, 'update'])->whereNumber('id');
     Route::patch('brands/{id}/active', [AdminBrands::class, 'toggle'])->whereNumber('id');
     Route::post('brands/{id}/move', [AdminBrands::class, 'move'])->whereNumber('id');

@@ -119,3 +119,10 @@ main.pp-modern, .ppm-bar {
 
 /* جدول المواصفات (js/spec-table.js): خانة الشعار فاتحة حتى تبين الشعارات الداكنة */
 .pst-w { --pst-bg: #15171a; --pst-ln: #2c2e35; --pst-br: #d5d9de; --pst-ink: #eceef1; }
+
+/* أشكال قسم العلامات (.brs-*): درجات أقوى قليلاً من لون العلامة، والشعار على أبيض */
+.brs {
+  --brs-card: #20262e; --brs-soft: #20262e; --brs-ink: #f1f2f4; --brs-sub: #b4b8bf; --brs-line: #333c47; --brs-ring: rgba(255,255,255,.14);
+  --brs-pill: #f1f2f4; --brs-pillt: #14171b; --brs-sh: none; --brs-shl: 0 5px 12px rgba(0,0,0,.3); --brs-shh: 0 10px 22px rgba(0,0,0,.45);
+  --brs-a1: .16; --brs-a2: .26; --brs-a3: .32; --brs-b1: .26; --brs-b2: .12; --brs-b3: .3; --brs-w1: .11; --brs-w2: .3; --brs-w3: .28;
+}

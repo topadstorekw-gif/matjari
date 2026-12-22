@@ -841,12 +841,64 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {
     // المحددة من لوحة التحكم ← واجهة المتجر ← العلامات التجارية (b.home)، والرد المخزّن القديم بدونها: أول 8
     const all = r.brands || [], shown = all.some(b => 'home' in b) ? all.filter(b => b.home) : all.slice(0, 8);
     if (!shown.length) { section?.remove(); return; }
+    const style = (grid.closest('.brands').className.match(/\bbrs-(posters|mosaic|wide)\b/) || [])[1];   // من الخادم (واجهة المتجر ← العلامات التجارية)
+    if (style) return drawStyle(style, shown);
     grid.innerHTML = shown.map(b => `
       <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : '/search?q=' + encodeURIComponent(b.name)}" class="brand-tile">
         <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
       </a>`).join('');
   }).catch(() => section?.remove());
+
+  // ===== الأشكال الثلاثة: بطاقات بالسحب، فسيفساء، بطاقات عريضة (نفس أشكال تطبيق الجوال) =====
+  // لون العلامة مهدّأ «r, g, b»: الفاقع يخف، والأسود والرمادي يصيران رمادياً مزرقاً
+  function tone(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return '138, 148, 166';
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d < .12) return '138, 148, 166';
+    const h = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    const l = Math.min(.53, Math.max(.41, (max + min) / 2)), s = Math.min(.74, d / (1 - Math.abs(max + min - 1)));
+    const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return `${f(0)}, ${f(8)}, ${f(4)}`;
+  }
+  const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>';
+  const name = b => b.name_ar || b.name;
+  const count = b => b.count > 0 ? `<small class="brs-n">${b.count} ${b.count === 1 || b.count > 10 ? 'منتج' : 'منتجات'}</small>` : '';
+  // extra: ما بعد الاسم والعدد، cls: نوع البطاقة
+  const card = (b, cls, extra = '', sub = count(b)) => `<a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : '/search?q=' + encodeURIComponent(b.name)}" class="brs-c ${cls}" style="--c: ${tone(b.color)}">
+    <span class="brs-l">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b dir="ltr">${esc(b.name)}</b>`}</span>
+    <span class="brs-t"><b dir="auto">${esc(name(b))}</b>${sub}${extra}</span></a>`;
+
+  function drawStyle(style, list) {
+    const box = document.createElement('div');
+    box.className = 'brs-box';
+    grid.replaceWith(box);
+    if (style === 'wide') { box.innerHTML = list.map(b => card(b, 'brs-w')).join(''); return; }
+    if (style === 'posters') {
+      // بدون منتجات: الاسم الإنجليزي مكان العدد إذا كان مختلفاً
+      const latin = b => count(b) || (b.name && b.name !== name(b) ? `<small class="brs-n" dir="auto">${esc(b.name)}</small>` : '');
+      box.innerHTML = `<div class="prow-scroll"><button type="button" class="prow-arrow prev" aria-label="السابق" hidden><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <div class="prow-track">${list.map(b => card(b, 'brs-p', `<i class="brs-go">${GO}</i>`, latin(b))).join('')}</div>
+        <button type="button" class="prow-arrow next" aria-label="التالي" hidden><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`;
+      if (typeof Catalog !== 'undefined') Catalog.arrows(box);
+      return;
+    }
+    // فسيفساء: الأولى كبيرة وبجانبها بطاقتان (الشاشة العريضة: أربع في عمودين)، والباقي موزّع بالتساوي على الصفوف بدون فراغ
+    const mid = matchMedia('(min-width: 700px)'), big = matchMedia('(min-width: 1100px)');
+    const draw = () => {
+      const top = Math.min(list.length, mid.matches ? 5 : 3), side = list.slice(1, top), rest = list.slice(top), cols = [];
+      for (let i = 0; i < side.length; i += 2) cols.push(side.slice(i, i + 2));
+      const n = Math.ceil(rest.length / (big.matches ? 8 : mid.matches ? 7 : 3)), rows = [];
+      for (let r = 0, i = 0; r < n; r++) { const k = Math.floor(rest.length / n) + (r < rest.length % n ? 1 : 0); rows.push(rest.slice(i, i += k)); }
+      const shop = `<i class="brs-shop">تسوّق الآن${GO}</i>`;
+      box.innerHTML = `<div class="brs-top${side.length ? '' : ' one'}">${card(list[0], 'brs-f', shop)}${cols.map(c => `<div class="brs-col">${c.map(b => card(b, c.length === 1 ? 'brs-s solo' : 'brs-s')).join('')}</div>`).join('')}</div>`
+        + rows.map(r => `<div class="brs-row" style="--k: ${r.length}">${r.map(b => card(b, 'brs-m' + (r.length < (mid.matches ? 5 : 2) ? ' flat' : ''))).join('')}</div>`).join('');
+    };
+    draw();
+    [mid, big].forEach(q => q.addEventListener?.('change', draw));
+  }
 })();
 
 

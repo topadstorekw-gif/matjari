@@ -14,6 +14,9 @@ class BrandController extends Controller
 {
     public const CACHE_KEY = 'brands.public';
 
+    /** شكل قسم العلامات في الرئيسية (الموقع والتطبيق): الحالي + بطاقات بالسحب + فسيفساء + بطاقات عريضة */
+    public const HOME_STYLES = ['classic', 'posters', 'mosaic', 'wide'];
+
     /** GET /api/brands — العلامات الظاهرة في المتجر */
     public static function publicList(): array
     {
@@ -75,6 +78,25 @@ class BrandController extends Controller
         return $this->index();
     }
 
+    /** شكل قسم العلامات المختار (settings home_brands_style — صف مستقل عن home_brands حتى لا يمسح حفظ أحدهما الآخر) */
+    public static function homeStyle(): string
+    {
+        $style = app(\App\Services\Settings::class)->get('home_brands_style')['style'] ?? null;
+
+        return in_array($style, self::HOME_STYLES, true) ? $style : 'classic';
+    }
+
+    /** PUT /api/admin/brands/home-style {style} — نفس الشكل للموقع والتطبيق (/api/home ‏sections[].style) */
+    public function setHomeStyle(Request $request): JsonResponse
+    {
+        $style = $request->validate(['style' => ['required', 'string', \Illuminate\Validation\Rule::in(self::HOME_STYLES)]])['style'];
+        app(\App\Services\Settings::class)->set('home_brands_style', ['style' => $style]);
+        Cache::forget(HomeSectionController::CACHE_KEY);
+        $this->log($request, 'brand.home', null, ['style' => $style]);
+
+        return response()->json(['home_style' => $style]);
+    }
+
     /** GET /api/admin/brands */
     public function index(): JsonResponse
     {
@@ -83,7 +105,7 @@ class BrandController extends Controller
         $home = self::homeIds($rows->where('is_active', true)->pluck('id')->all());
         $list = $rows->map(fn ($b) => $this->present($b, (int) ($counts[$b->id] ?? 0)) + ['home' => in_array((int) $b->id, $home, true)]);
 
-        return response()->json(['brands' => $list]);
+        return response()->json(['brands' => $list, 'home_style' => self::homeStyle()]);
     }
 
     /** POST /api/admin/brands */

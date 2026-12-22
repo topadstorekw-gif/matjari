@@ -61,7 +61,7 @@ class HomeSectionController extends Controller
                     continue;
                 }
                 if ($s->type !== 'products') {
-                    $out[] = ['type' => $s->type, 'title' => $s->title];
+                    $out[] = ['type' => $s->type, 'title' => $s->title] + ($s->type === 'brands' ? ['style' => BrandController::homeStyle()] : []);
                     continue;
                 }
                 $cats = array_values(array_filter(self::catIds($s), fn ($id) => isset($active[$id])));

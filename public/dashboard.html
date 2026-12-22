@@ -1453,12 +1453,13 @@
       </dialog>
 
       <!-- نافذة تحديد العلامات التجارية في الرئيسية وترتيبها — js/dashboard-brands.js -->
-      <dialog class="dlg dlg-sm" id="hbDlg" aria-labelledby="hbDlgTitle">
+      <dialog class="dlg dlg-hb" id="hbDlg" aria-labelledby="hbDlgTitle">
         <div class="dlg-head">
           <h3 id="hbDlgTitle">العلامات التجارية في الرئيسية</h3>
           <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="dlg-body">
+          <fieldset class="ps-pick hb-styles"><legend>شكل القسم في المتجر والتطبيق</legend><div class="ps-grid" id="hbStyles" role="radiogroup" aria-label="شكل قسم العلامات التجارية"></div></fieldset>
           <p class="s">اضغط على العلامة لتظهر في الصفحة الرئيسية للمتجر والتطبيق، ورتّبها بالأسهم. يُحفظ مباشرة.</p>
           <p class="cat-sum" id="hbSum" aria-live="polite"></p>
           <ol class="hb-list" id="hbList"></ol>

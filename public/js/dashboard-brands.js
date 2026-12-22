@@ -306,13 +306,37 @@
       hbMsg(err.message, 'err');
     } finally { hbSaving = false; }
   }
+  // شكل القسم: نفسه في رئيسية المتجر ورئيسية التطبيق، ويُحفظ أول ما يُضغط
+  const HB_STYLES = [['classic', 'الشكل الأصلي'], ['posters', '1. بطاقات بالسحب'], ['mosaic', '2. فسيفساء'], ['wide', '3. بطاقات عريضة']];
+  let hbStyle = 'classic', hbStyleSaving = false, hbStyleReady = false, hbStyleSeq = 0;   // Ready: وصل الشكل المحفوظ، Seq: عدد مرات الحفظ
+  $('hbStyles').innerHTML = HB_STYLES.map(([v, t]) => `<label class="psx"><input type="radio" name="hbstyle" value="${v}"><img src="images/br/${v}.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>${t}</span></label>`).join('');
+  const hbStyleDraw = () => $('hbStyles').querySelectorAll('input').forEach(x => { x.checked = x.value === hbStyle; x.disabled = !canEdit || !hbStyleReady; });
+  hbStyleDraw();   // مقفلة حتى يصل الشكل المحفوظ
+  $('hbStyles').addEventListener('change', async () => {
+    if (hbStyleSaving) return;   // الحفظ الجاري يعيد الإرسال بآخر اختيار
+    hbStyleSaving = true;
+    hbStyleSeq++;
+    hbMsg('جارٍ الحفظ…');
+    const picked = () => $('hbStyles').querySelector('input:checked')?.value || hbStyle;
+    try {
+      while (picked() !== hbStyle) hbStyle = (await Api.put('admin/brands/home-style', { style: picked() })).home_style;
+      hbMsg('✓ تغيّر الشكل في المتجر والتطبيق', 'ok');
+    } catch (err) { hbStyleDraw(); hbMsg(err.message, 'err'); }
+    finally { hbStyleSaving = false; hbStyleSeq++; }
+  });
   document.addEventListener('home:brands', async () => {
     hbList.innerHTML = '';
     $('hbSum').textContent = '';
     hbMsg('جارٍ تحميل العلامات…');
     if (!hbDlg.open) hbDlg.showModal();
     try {
-      if (!hbSaving) { brands = (await Api.get('admin/brands')).brands; loaded = true; render(); hbSet(); }
+      if (!hbSaving) {
+        const seq = hbStyleSeq, r = await Api.get('admin/brands');
+        brands = r.brands; loaded = true; render(); hbSet();
+        if (!hbStyleSaving && seq === hbStyleSeq) hbStyle = r.home_style || 'classic';   // تغيّر أثناء التحميل: الأحدث يبقى
+        hbStyleReady = true;
+      }
+      if (!hbStyleSaving) hbStyleDraw();
       hbMsg('');
       hbDraw();
     } catch (err) { hbMsg(err.message, 'err'); }

@@ -64,4 +64,41 @@ class HomeBrandsTest extends TestCase
         $this->putJson('/api/admin/brands/home', ['ids' => [$id[1]]])->assertForbidden();
         $this->assertSame([], $home());
     }
+
+    /** شكل قسم العلامات: اختيار واحد يغيّر الموقع (كلاس من الخادم) والتطبيق (/api/home) */
+    public function test_home_brands_style(): void
+    {
+        DB::table('home_sections')->delete();
+        DB::table('home_sections')->insert(['type' => 'brands', 'title' => 'العلامات', 'is_active' => true, 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('brands')->insertGetId(['slug' => 'z1', 'name' => 'Z1', 'name_ar' => 'ز1', 'is_active' => true, 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $app = fn () => collect($this->getJson('/api/home')->assertOk()->json('sections'))->firstWhere('type', 'brands')['style'];
+
+        // قبل الاختيار: الشكل الحالي بدون أي تغيير
+        $this->assertSame('classic', $app());
+        $this->get('/')->assertOk()->assertSee('<section class="prow brands" ', false);
+        $this->putJson('/api/admin/brands/home-style', ['style' => 'wide'])->assertUnauthorized();
+
+        $this->actingAs($this->admin(), 'admin');
+        $this->getJson('/api/admin/brands')->assertJsonPath('home_style', 'classic');
+        $this->putJson('/api/admin/brands/home', ['ids' => [$id]])->assertOk();
+        foreach (['posters', 'mosaic', 'wide'] as $style) {
+            $this->putJson('/api/admin/brands/home-style', ['style' => $style])->assertOk()->assertJsonPath('home_style', $style);
+            $this->assertSame($style, $app());
+            $this->get('/')->assertOk()->assertSee('<section class="prow brands brs brs-'.$style.'" ', false);
+        }
+
+        // الشكل والتحديد لا يمسح أحدهما الآخر
+        $this->assertSame(['z1'], collect($this->getJson('/api/brands')->json('brands'))->where('home', true)->pluck('slug')->values()->all());
+        $this->putJson('/api/admin/brands/home', ['ids' => []])->assertOk()->assertJsonPath('home_style', 'wide');
+        $this->assertSame('wide', $app());
+
+        $this->putJson('/api/admin/brands/home-style', ['style' => 'x'])->assertStatus(422);
+        $this->putJson('/api/admin/brands/home-style', [])->assertStatus(422);
+        $this->putJson('/api/admin/brands/home-style', ['style' => 'classic'])->assertOk();
+        $this->get('/')->assertSee('<section class="prow brands" ', false);
+
+        $this->actingAs($this->admin('staff'), 'admin');
+        $this->putJson('/api/admin/brands/home-style', ['style' => 'mosaic'])->assertForbidden();
+        $this->assertSame('classic', $app());
+    }
 }
