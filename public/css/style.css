@@ -4416,7 +4416,9 @@ body.drawer-open .drawer.dr-chips { transform: none; }
   scroll-snap-type: x mandatory; scrollbar-width: none; background: inherit; border-radius: inherit;
 }
 .pcg-track::-webkit-scrollbar { display: none; }
-.pcg-track img { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
+/* كل صورة داخل شريحة بخلفية البطاقة نفسها: سفاري لا يدمج (multiply) الصورة مع خلفية خارج منطقة السحب فتظهر خلفيتها بيضاء */
+.pcg-s { position: relative; display: block; flex: 0 0 100%; min-width: 0; height: 100%; background: inherit; isolation: isolate; scroll-snap-align: center; scroll-snap-stop: always; }
+.pcg-s img { display: block; }
 .pcg-dots { position: absolute; inset-inline: 0; bottom: 6px; z-index: 1; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
 .pcg-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(15,17,17,.25); transition: width .2s, background .2s; }
 .pcg-dots i.on { width: 14px; background: #febd69; }
