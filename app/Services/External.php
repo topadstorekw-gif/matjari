@@ -46,6 +46,20 @@ class External
         return (int) $wanted > 0 ? self::STOCK : 0;
     }
 
+    /** متوفر أو متوقف لكل خيارات المنتج الخارجي (المقاسات والألوان) معاً — لا يفعل شيئاً لمنتج عادي */
+    public static function setAvailable(int $productId, $wanted): void
+    {
+        if (self::is($productId)) {
+            DB::table('product_variants')->where('product_id', $productId)->update(['stock_qty' => self::qty($wanted), 'updated_at' => now()]);
+        }
+    }
+
+    /** أسماء المنتجات الخارجية من قائمة — لرفضها في المشتريات */
+    public static function names(array $productIds): array
+    {
+        return self::enabled() ? DB::table('products')->whereIn('id', $productIds)->where('is_external', true)->pluck('name_ar')->all() : [];
+    }
+
     /** عمود المنتج لقوائم select (صفر قبل الـ migration) */
     public static function col(string $alias = 'p')
     {

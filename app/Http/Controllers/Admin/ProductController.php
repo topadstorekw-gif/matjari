@@ -193,7 +193,7 @@ class ProductController extends Controller
         }
         $skuUp = ! empty($d['sku']) ? ['sku' => $d['sku']] : [];
         $sale = isset($d['sale_price']);
-        DB::transaction(function () use ($vid, $d, $sale, $skuUp) {
+        DB::transaction(function () use ($id, $ext, $vid, $d, $sale, $skuUp) {
             $before = DB::table('product_variants')->where('id', $vid)->lockForUpdate()->first();
             DB::table('product_variants')->where('id', $vid)->update([
                 'price' => $sale ? $d['sale_price'] : $d['price'],
@@ -201,6 +201,7 @@ class ProductController extends Controller
                 'updated_at' => now(),
             ] + self::stockWrite($before, $d) + $skuUp + array_intersect_key($d, ['cost' => 1]));
             \App\Services\Systempos\Inventory::compareVariant($before, (int) $vid, 'dashboard', 'dashboard');
+            $ext && External::setAvailable($id, $d['stock_qty']);   // كل المقاسات والألوان
         });
         DB::table('products')->where('id', $id)->update(['updated_at' => now()]);
         \App\Services\StockAlerts::later([$id]);
@@ -564,9 +565,7 @@ class ProductController extends Controller
             ]);
             \App\Services\Systempos\Inventory::compareVariant(null, (int) $vid, 'dashboard', 'dashboard');
         }
-        if (External::is($id)) {   // كل خيارات المنتج الخارجي بنفس حالة التوفر
-            DB::table('product_variants')->where('product_id', $id)->update(['stock_qty' => External::qty($d['stock_qty'])]);
-        }
+        External::setAvailable($id, $d['stock_qty']);   // كل خيارات المنتج الخارجي بنفس حالة التوفر
 
         // الأقسام
         DB::table('category_product')->where('product_id', $id)->delete();

@@ -199,6 +199,7 @@ class ProductController extends Base
                 throw ValidationException::withMessages(['qty' => "لا يمكن أن يصبح المخزون سالباً (المتوفر {$v->stock_qty})."]);
             }
             Inventory::setQty((int) $v->id, (int) $target, 'manual', null, null, $d['note']);
+            External::setAvailable($id, $target);
         });
         $this->flushStore();
 

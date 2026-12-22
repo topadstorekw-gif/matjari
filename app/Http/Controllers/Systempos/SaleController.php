@@ -257,7 +257,7 @@ class SaleController extends Base
                 $sum['profit'] = round((float) $r->net - $cost - (float) $r->dcost, 3);
             }
         }
-        $rows = External::joinSales($q)->orderByDesc('s.id')->forPage($page, 40)->get([DB::raw(External::saleAmount().' as ext'), 's.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
+        $rows = External::joinSales($q)->orderByDesc('s.id')->forPage($page, 40)->get([DB::raw(External::saleAmount().' as ext'), DB::raw(External::saleCounts().' as counted'), 's.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
             's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin', ...(\App\Support\Has::column('pos_sales', 'delivery_cost') ? ['s.delivery_cost'] : [])]);
         $ids = $rows->pluck('id');
         $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty', 'serials'])->groupBy('sale_id');
@@ -271,6 +271,7 @@ class SaleController extends Base
         $costs = $sees ? self::costQuery()->addSelect('i.sale_id')->whereIn('i.sale_id', $ids)->groupBy('i.sale_id')->pluck('c', 'sale_id') : collect();
         return response()->json(['sales' => $rows->map(fn ($s) => ['id' => $s->id, 'number' => $s->number, 'status' => $s->status, 'kind' => $s->kind,
             'kind_label' => Sales::KINDS[$s->kind] ?? $s->kind, 'total' => (float) $s->total, 'paid' => (float) $s->paid, 'refunded' => (float) $s->refunded,
+            'net' => round($s->total - $s->refunded - (float) $s->ext, 3), 'counted' => (int) $s->counted,   // لمجاميع الصفحة: بدون المنتجات الخارجية
             'due' => $s->status === 'completed' ? round(max(0, $s->total - $s->refunded - $s->paid), 3) : 0, 'customer' => $s->customer_name ?: ($s->customer_phone ? '+'.$s->customer_phone : null),
             'phone' => $s->customer_phone, 'at' => $s->completed_at ?: $s->created_at, 'who' => $s->cashier ?: $s->admin,
             'items' => ($items[$s->id] ?? collect())->take(3)->map(fn ($i) => $i->name)->values(),

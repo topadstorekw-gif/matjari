@@ -83,7 +83,7 @@
         <div class="kpi ${m.due > 0 ? 'bad' : 'good'}"><span>مستحق على العملاء</span><b>${money(m.due)}</b><small>د.ك · غير مدفوع</small></div>`;
       $('[data-sum]', v).classList.toggle('n5', 'profit' in m);
     }
-    const net = x => x.status === 'completed' ? x.total - x.refunded : 0;
+    const net = x => x.status === 'completed' ? (x.net ?? x.total - x.refunded) : 0;   // بدون المنتجات الخارجية
     function selBar() {
       const bar = $('[data-selbar]', v);
       $('[data-all]', v).checked = allSel;
@@ -135,7 +135,7 @@
           dayBox._n = 0; dayBox._t = 0;
         }
         $('.inv-list', dayBox).insertAdjacentHTML('beforeend', card(x));
-        if (x.status === 'completed') { dayBox._n++; dayBox._t += x.total - x.refunded; }
+        if (x.status === 'completed') { dayBox._n += x.counted ?? 1; dayBox._t += net(x); }
         $('[data-dt]', dayBox).textContent = `${int(dayBox._n)} فاتورة · ${money(dayBox._t)} د.ك`;
       }
     }

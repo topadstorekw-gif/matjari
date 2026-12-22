@@ -157,9 +157,10 @@ class StockController extends Base
         $p = DB::table('products')->find($id, ['id', 'name_ar']) ?? abort(404, 'المنتج غير موجود.');
         $vs = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->get();
         $mainId = $vs->first()->id ?? null;
+        $ext = \App\Services\External::is($id);
 
         return [
-            'product' => ['id' => (int) $p->id, 'name' => $p->name_ar],
+            'product' => ['id' => (int) $p->id, 'name' => $p->name_ar, 'is_external' => $ext],
             'sizes' => $vs->pluck('option1')->filter(fn ($x) => $x !== null)->unique()->values(),
             'colors' => $vs->pluck('option2')->filter(fn ($x) => $x !== null)->unique()->values(),
             'variants' => $vs->map(fn ($v) => [
@@ -167,7 +168,7 @@ class StockController extends Base
                 'price' => (float) $v->price, 'stock' => (int) $v->stock_qty,
                 'is_active' => (bool) $v->is_active, 'is_main' => $v->id === $mainId,
             ])->values(),
-            'total' => (int) $vs->sum('stock_qty'),
+            'total' => $ext ? 0 : (int) $vs->sum('stock_qty'),
         ];
     }
 }

@@ -273,6 +273,85 @@ class ExternalProductTest extends TestCase
             'items' => [['product_id' => $this->ext, 'variant_id' => $this->extV, 'name' => 'منتج خارجي', 'price' => 5, 'qty' => 2]]];
     }
 
+    public function test_switch_applies_to_every_size(): void
+    {
+        $this->postJson(self::POS."/products/{$this->ext}/grid", ['sizes' => ['S', 'M'], 'colors' => []])->assertOk()
+            ->assertJsonPath('grid.total', 0)->assertJsonPath('grid.product.is_external', true);
+        $all = fn () => DB::table('product_variants')->where('product_id', $this->ext)->pluck('stock_qty')->map(fn ($x) => (int) $x)->unique()->values()->all();
+        $this->assertSame([External::STOCK], $all());
+        $this->patchJson("/api/admin/products/{$this->ext}/quick", ['price' => 5, 'stock_qty' => 0])->assertOk();
+        $this->assertSame([0], $all());
+        $this->postJson(self::POS."/products/{$this->ext}/stock", ['mode' => 'set', 'qty' => 5, 'note' => 'x'])->assertOk();
+        $this->assertSame([External::STOCK], $all());
+        $this->assertSame(0, DB::table('pos_stock_movements')->where('product_id', $this->ext)->count());
+    }
+
+    public function test_deleted_external_product_stays_external_on_order_edit(): void
+    {
+        $this->order([[$this->own, 1, 10], [$this->ext, 1, 5]], 17)->assertCreated();
+        $id = DB::table('orders')->value('id');
+        $this->assertEquals(12, $this->getJson('/api/admin/overview')->json('sales'));
+        $this->deleteJson("/api/admin/products/{$this->ext}")->assertOk();
+        $items = $this->getJson("/api/admin/orders/$id")->assertOk()->json('order.edit_items');
+        $body = ['items' => array_map(fn ($i) => array_intersect_key($i, ['product_id' => 1, 'variant_id' => 1, 'name' => 1, 'price' => 1, 'qty' => 1]), $items), 'shipping_fee' => 2] + $this->adminOrder();
+        $this->postJson("/api/admin/orders/$id", $body)->assertOk();
+        $this->assertEquals(17, DB::table('orders')->value('total'));
+        $this->assertEquals(12, $this->getJson('/api/admin/overview')->json('sales'));
+        // منتج يدوي جديد يبقى من مبيعات المتجر
+        $body['items'][] = ['product_id' => null, 'variant_id' => null, 'name' => 'خدمة تغليف', 'price' => 1, 'qty' => 1];
+        $this->postJson("/api/admin/orders/$id", $body)->assertOk();
+        $this->assertEquals(13, $this->getJson('/api/admin/overview')->json('sales'));
+    }
+
+    /** إلغاء أو مرتجع والمنتج خارجي ثم رجوعه عادياً بكمية جديدة: حذف الفاتورة لا يزيد الكمية مرة ثانية */
+    public function test_delete_after_conversion_does_not_touch_new_stock(): void
+    {
+        $void = $this->sell([[$this->ownV, 2]], 20);
+        $ret = $this->sell([[$this->ownV, 2]], 20);
+        $normal = $this->sell([[$this->ownV, 1]], 10);
+        $dmg = $this->sell([[$this->ownV, 1]], 10);
+        $this->postJson(self::POS."/sales/{$dmg['id']}/return", ['method' => 'cash', 'items' => [['item_id' => $dmg['items'][0]['id'], 'qty' => 1, 'damaged' => true]]])->assertOk();
+        $buy = $this->postJson(self::POS.'/purchases', ['receive' => true, 'items' => [['product_id' => $this->own, 'qty' => 5, 'unit_cost' => 6]]])->assertSuccessful()->json('purchase.id');
+        $draft = $this->postJson(self::POS.'/purchases', ['items' => [['product_id' => $this->own, 'qty' => 5, 'unit_cost' => 6]]])->assertSuccessful()->json('purchase.id');
+        if (DB::table('pos_purchases')->where('id', $buy)->value('status') !== 'received') {
+            $this->postJson(self::POS."/purchases/$buy/receive")->assertOk();
+        }
+        $this->assertSame(19, $this->stock($this->own));
+        $this->save(['name_ar' => 'سماعة', 'price' => 10, 'is_external' => true, 'external_on' => true], $this->own);
+        $this->postJson(self::POS."/purchases/$draft/receive")->assertStatus(422);
+        $this->postJson(self::POS."/sales/{$void['id']}/void", ['reason' => 'خطأ بالفاتورة'])->assertOk();
+        $this->postJson(self::POS."/sales/{$ret['id']}/return", ['method' => 'cash', 'items' => [['item_id' => $ret['items'][0]['id'], 'qty' => 1]]])->assertOk();
+        $this->postJson(self::POS."/purchases/$buy/cancel")->assertOk();
+        $this->save(['name_ar' => 'سماعة', 'price' => 10, 'is_external' => false, 'stock_qty' => 20], $this->own);
+        $this->deleteJson(self::POS."/sales/{$void['id']}")->assertOk();
+        $this->assertSame(20, $this->stock($this->own));
+        $this->deleteJson(self::POS."/sales/{$ret['id']}")->assertOk();
+        $this->assertSame(21, $this->stock($this->own));   // القطعة التي لم ترجع فقط
+        $this->deleteJson(self::POS."/sales/{$normal['id']}")->assertOk();
+        $this->deleteJson(self::POS."/sales/{$dmg['id']}")->assertOk();
+        $this->assertSame(23, $this->stock($this->own));   // مثل السابق: الفاتورة كأنها لم تكن
+        $this->postJson(self::POS."/purchases/$buy/purge")->assertOk();
+        $this->assertSame(23, $this->stock($this->own));
+    }
+
+    public function test_external_only_delivery_agrees_everywhere_and_hidden_discount_is_listed(): void
+    {
+        $del = ['cod' => true, 'customer' => ['phone' => '51234567', 'name' => 'سالم'], 'delivery' => ['enabled' => true, 'fee' => 2, 'cost' => 3]];
+        $this->sell([[$this->extV, 1]], 7, $del);
+        $this->order([[$this->ext, 1, 5]], 7)->assertCreated();
+        $this->assertReportsAgree(4, -2);
+        $c = $this->getJson(self::POS.'/reports/control')->assertOk()->json('cashiers.0');
+        $this->assertEquals([0, 2, -1], [$c['count'], $c['total'], $c['profit']]);
+        $row = $this->getJson(self::POS.'/sales')->json('sales.0');
+        $this->assertEquals([7, 2, 0], [$row['total'], $row['net'], $row['counted']]);
+        // سماعة 10 بيعت بـ8 ومعها خارجي بأكثر من سعره: الخصم على بضاعة المتجر يظهر في تقرير الرقابة
+        $this->postJson(self::POS.'/sales', ['discount_reason' => 'عميل', 'payments' => [['method' => 'cash', 'amount' => 16]],
+            'items' => [['variant_id' => $this->ownV, 'qty' => 1, 'price' => 8], ['variant_id' => $this->extV, 'qty' => 1, 'price' => 8]]])->assertCreated();
+        $d = $this->getJson(self::POS.'/reports/control')->json('discounts');
+        $this->assertCount(1, $d);
+        $this->assertEquals([8, 10, 2], [$d[0]['total'], $d[0]['list_total'], $d[0]['off']]);
+    }
+
     public function test_not_in_purchases_and_works_before_migration(): void
     {
         $this->postJson(self::POS.'/purchases', ['items' => [['product_id' => $this->ext, 'qty' => 5, 'unit_cost' => 2]]])->assertStatus(422);

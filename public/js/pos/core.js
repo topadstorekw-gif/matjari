@@ -784,6 +784,7 @@
       calc();
     };
     const addItem = (prod, focus = true) => {
+      if (prod.is_external) { toast('منتج خارجي — لا يدخل المشتريات: ' + (prod.name || prod.name_ar), 'err'); return ''; }
       const pid = prod.product_id || prod.id, vid = prod.variant_id || null;
       const ex = st.items.find(i => String(i.product_id) === String(pid) && (!vid || !i.variant_id || String(i.variant_id) === String(vid)));
       if (ex) ex.qty = num(ex.qty) + 1;
@@ -804,7 +805,7 @@
       if (my !== seq || !alive()) return;
       found = d.products;
       res.hidden = false;
-      res.innerHTML = found.length ? found.map((x, k) => `<button type="button" class="po-hit" data-h="${k}">${thumb(x.image, x.name)}<span class="tx"><b>${esc(x.name)}</b><small>${x.barcode ? `<span dir="ltr">${esc(x.barcode)}</span>` : ''}<span>المخزون ${int(x.stock ?? 0)}</span>${x.cost != null ? `<span>آخر تكلفة ${money(x.cost)}</span>` : ''}</small></span><span class="po-plus">${I.plus}</span></button>`).join('') : `<p class="muted small" style="padding:10px">لا توجد نتائج لـ «${esc(t)}»</p>`;
+      res.innerHTML = found.length ? found.map((x, k) => `<button type="button" class="po-hit" data-h="${k}">${thumb(x.image, x.name)}<span class="tx"><b>${esc(x.name)}</b><small>${x.barcode ? `<span dir="ltr">${esc(x.barcode)}</span>` : ''}<span>${x.is_external ? 'منتج خارجي' : 'المخزون ' + int(x.stock ?? 0)}</span>${x.cost != null ? `<span>آخر تكلفة ${money(x.cost)}</span>` : ''}</small></span><span class="po-plus">${I.plus}</span></button>`).join('') : `<p class="muted small" style="padding:10px">لا توجد نتائج لـ «${esc(t)}»</p>`;
       $$('[data-h]', res).forEach(b => b.onclick = () => { addItem(found[+b.dataset.h]); q.value = ''; res.hidden = true; });
     }, 250);
     q.oninput = () => search();

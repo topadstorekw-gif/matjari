@@ -216,8 +216,19 @@ class Reports
                 SUM(i.qty * COALESCE(i.unit_cost, v.cost, 0) + COALESCE(COALESCE(o.delivery_cost, 0) * i.line_total / NULLIF(o.subtotal - o.xg, 0), 0)) as cost, SUM(i.line_total) as list_value,
                 SUM(CASE WHEN i.unit_cost IS NULL AND v.cost IS NULL THEN 1 ELSE 0 END) as no_cost")
             ->groupBy('i.product_id', 'i.variant_id');
+        $pos->unionAll($on);
+        if (External::enabled()) {
+            // فاتورة بتوصيل بدون بضاعة مدفوعة للمتجر (كلها خارجية): التوصيل يبقى محسوباً في سطر مستقل حتى يطابق صفحة الأرباح
+            [$pFee, $pCost] = self::posDelivery();
+            [$xl, $ol] = [External::saleLines(), External::orderLines()];
+            $cols = "NULL as product_id, NULL as variant_id, 'توصيل' as name";
+            $pos->unionAll($this->posSales($from, $to)->whereRaw("{$xl} > 0 AND s.subtotal - {$xl} = 0 AND ({$pFee} > 0 OR {$pCost} > 0)")
+                ->selectRaw("{$cols}, 'pos' as src, 0 as qty, {$pFee} as revenue, {$pCost} as cost, 0 as list_value, 0 as no_cost"))
+                ->unionAll($this->onlineOrders($from, $to)->whereNotNull('o.delivery_cost')->whereRaw("{$ol} > 0 AND o.subtotal - {$ol} = 0")
+                    ->selectRaw("{$cols}, 'online' as src, 0 as qty, o.shipping_fee as revenue, o.delivery_cost as cost, 0 as list_value, 0 as no_cost"));
+        }
 
-        return $pos->unionAll($on);
+        return $pos;
     }
 
     /** ربح كل منتج / قسم / علامة (113، 114) */
@@ -247,7 +258,7 @@ class Reports
             $m = $rev > 0 ? round($profit / $rev * 100, 1) : null;
 
             return [
-                'id' => $r->id, 'name' => $by === 'source' ? ($r->name === 'pos' ? 'المحل' : 'الموقع والتطبيق') : $r->name,
+                'id' => $by === 'source' || $r->id === null ? $r->id : (int) $r->id, 'name' => $by === 'source' ? ($r->name === 'pos' ? 'المحل' : 'الموقع والتطبيق') : $r->name,
                 'qty' => (int) $r->qty, 'revenue' => round($rev, 3), 'cost' => round((float) $r->cost, 3), 'profit' => round($profit, 3),
                 'margin' => $m, 'color' => $this->color($m), 'share' => $total > 0 ? round($rev / $total * 100, 1) : 0, 'no_cost' => (int) $r->no_cost,
             ] + ($by === 'product' ? ['image' => $imgs[$r->id] ?? null] : []);
@@ -471,16 +482,17 @@ class Reports
         [, $pCost] = self::posDelivery();
         [$a, $b] = self::utc($from, $to);
         $who = 'COALESCE(u.name, ad.name, \'—\')';
-        // المنتجات الخارجية لا تدخل: تُطرح حصتها من مبلغ الفاتورة وخصمها ومرتجعها، والفاتورة التي كلها خارجية لا تُعدّ
+        // المنتجات الخارجية لا تدخل: تُطرح حصتها من مبلغ الفاتورة وخصمها ومرتجعها، والفاتورة التي كلها خارجية لا تُعدّ (توصيلها فقط يبقى للكاشير)
         [$xNet, $xGross, $xOwn, $xLines] = [External::saleAmount(), External::saleGross(), External::saleCounts(), External::saleLines()];
-        $base = fn () => External::joinSales(DB::table('pos_sales as s'))->whereRaw("{$xOwn} = 1")->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as ad', 'ad.id', '=', 's.admin_id');
-        $done = $base()->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
-        $cashiers = (clone $done)->groupBy('s.pos_user_id', 's.admin_id')
-            ->selectRaw("s.pos_user_id, s.admin_id, MAX({$who}) as name, COUNT(*) as n, SUM(s.total - {$xGross}) as total,
+        $base = fn () => External::joinSales(DB::table('pos_sales as s'))->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as ad', 'ad.id', '=', 's.admin_id');
+        $all = $base()->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
+        $done = (clone $all)->whereRaw("{$xOwn} = 1");
+        $cashiers = (clone $all)->groupBy('s.pos_user_id', 's.admin_id')
+            ->selectRaw("s.pos_user_id, s.admin_id, MAX({$who}) as name, SUM({$xOwn}) as n, SUM(s.total - {$xGross}) as total,
                 SUM(s.discount * COALESCE(1 - {$xLines} / NULLIF(s.subtotal, 0), 1)) as discount, SUM(s.refunded - ({$xGross} - {$xNet})) as refunded,
-                SUM(s.total - s.refunded - {$xNet} - s.cost_total - {$pCost}) as profit, SUM(CASE WHEN s.discount > 0 THEN 1 ELSE 0 END) as discounted")
-            ->orderByDesc('total')->get();
-        $voidQ = $base()->leftJoin('admins as vb', 'vb.id', '=', 's.voided_by')->where('s.status', 'void')->where('s.voided_at', '>=', $a)->where('s.voided_at', '<', $b);
+                SUM(s.total - s.refunded - {$xNet} - s.cost_total - {$pCost}) as profit, SUM(CASE WHEN s.discount > 0 AND {$xOwn} = 1 THEN 1 ELSE 0 END) as discounted")
+            ->orderByDesc('total')->get()->filter(fn ($c) => $c->n > 0 || abs((float) $c->total) > 0.0005 || abs((float) $c->profit) > 0.0005)->values();
+        $voidQ = $base()->whereRaw("{$xOwn} = 1")->leftJoin('admins as vb', 'vb.id', '=', 's.voided_by')->where('s.status', 'void')->where('s.voided_at', '>=', $a)->where('s.voided_at', '<', $b);
         $voidBy = (clone $voidQ)->groupBy('s.pos_user_id', 's.admin_id')->selectRaw("s.pos_user_id, s.admin_id, COUNT(*) as n, SUM(s.total - {$xGross}) as t")->get();
         $voids = (clone $voidQ)->orderByDesc('s.voided_at')->limit(200)
             ->get(['s.id', 's.number', DB::raw("ROUND(s.total - {$xGross}, 3) as total"), 's.void_reason', 's.voided_at', 's.customer_name', DB::raw("{$who} as cashier"), 'vb.name as voided_by']);
@@ -493,7 +505,7 @@ class Reports
                 'details' => json_decode((string) $r->details, true) ?: [], 'at' => $r->created_at, 'ref_id' => $r->ref_id, 'cashier' => $r->cashier]);
         $below = [];
         $disc = [];
-        foreach ((clone $done)->where(fn ($w) => $w->where('s.discount', '>', 0)->orWhere('s.meta', 'like', '%"below_cost":[{%')->orWhereRaw('s.total < CAST(JSON_UNQUOTE(JSON_EXTRACT(s.meta, \'$.list_total\')) AS DECIMAL(12,3)) - 0.0005'))
+        foreach ((clone $done)->where(fn ($w) => $w->where('s.discount', '>', 0)->orWhere('s.meta', 'like', '%"below_cost":[{%')->orWhereRaw("s.total - {$xGross} < CAST(JSON_UNQUOTE(JSON_EXTRACT(s.meta, '$.list_total')) AS DECIMAL(12,3)) - ".External::saleList().' - 0.0005'))
             ->orderByDesc('s.completed_at')->limit(500)
             ->get(['s.id', 's.number', 's.total', DB::raw("{$xGross} as ext"), DB::raw(External::saleList().' as ext_list'), 's.discount', 's.discount_reason', 's.cost_total', 's.meta', 's.completed_at', DB::raw("{$who} as cashier")]) as $r) {
             $m = json_decode((string) $r->meta, true) ?: [];

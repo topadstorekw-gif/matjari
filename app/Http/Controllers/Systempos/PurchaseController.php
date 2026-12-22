@@ -303,7 +303,8 @@ class PurchaseController extends Base
             foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
                 $net = (int) $m->net;
                 $v = $m->variant_id ? DB::table('product_variants')->where('id', $m->variant_id)->lockForUpdate()->first() : null;
-                if (! $v || $net === 0 || External::is((int) $v->product_id)) {
+                // الملغاة رجعت كميتها عند الإلغاء (أو خرجت عند التحويل إلى منتج خارجي)
+                if (! $v || $net === 0 || $p->status === 'cancelled' || External::is((int) $v->product_id)) {
                     continue;
                 }
                 $left = max(0, (int) $v->stock_qty - $net);
@@ -357,6 +358,7 @@ class PurchaseController extends Base
         if (! in_array($p->status, ['draft', 'ordered'], true)) {
             throw ValidationException::withMessages(['purchase' => 'الفاتورة '.($p->status === 'received' ? 'مستلمة' : 'ملغاة').' مسبقاً.']);
         }
+        self::noExternal(DB::table('pos_purchase_items')->where('purchase_id', $id)->pluck('product_id')->filter()->all());   // تحوّل إلى خارجي بعد حفظ المسودة
         $this->saveLineExtras($id, $request);
         $items = DB::table('pos_purchase_items')->where('purchase_id', $id)->get();
         if ($items->isEmpty()) {
@@ -433,6 +435,14 @@ class PurchaseController extends Base
         }
     }
 
+    /** المنتج الخارجي ليس من بضاعة المتجر: لا يدخل المشتريات ولا المخزون */
+    private static function noExternal(array $productIds): void
+    {
+        if ($names = External::names($productIds)) {
+            throw ValidationException::withMessages(['items' => 'منتج خارجي لا يدخل المشتريات والمخزون: '.implode('، ', $names)]);
+        }
+    }
+
     private function validated(Request $request): array
     {
         $d = $request->validate([
@@ -470,10 +480,7 @@ class PurchaseController extends Base
             }
         }
         unset($it);
-        // المنتج الخارجي ليس من بضاعة المتجر: لا يدخل المشتريات ولا المخزون
-        if (External::enabled() && ($names = DB::table('products')->whereIn('id', array_column($d['items'], 'product_id'))->where('is_external', true)->pluck('name_ar')->all())) {
-            throw ValidationException::withMessages(['items' => 'منتج خارجي لا يدخل المشتريات والمخزون: '.implode('، ', $names)]);
-        }
+        self::noExternal(array_column($d['items'], 'product_id'));
         $sub = 0;
         foreach ($d['items'] as $it) {
             $sub += $it['qty'] * $it['unit_cost'];
@@ -566,7 +573,7 @@ class PurchaseController extends Base
         $items = DB::table('pos_purchase_items as i')
             ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->leftJoin('products as pr', 'pr.id', '=', 'i.product_id')
             ->where('i.purchase_id', $id)->orderBy('i.id')
-            ->get(['i.*', 'v.barcode', 'v.sku', 'v.price', 'v.stock_qty', 'pr.track_serial',
+            ->get(['i.*', 'v.barcode', 'v.sku', 'v.price', 'v.stock_qty', 'pr.track_serial', External::col('pr'),
                 DB::raw('(SELECT im.url FROM product_images im WHERE im.product_id = i.product_id ORDER BY im.sort_order, im.id LIMIT 1) as image')]);
         $sup = $p->supplier_id ? DB::table('pos_suppliers')->find($p->supplier_id, ['phone']) : null;
         // حالة كل IMEI/سيريال من هذه الفاتورة: مباع ← فاتورة البيع
@@ -588,7 +595,7 @@ class PurchaseController extends Base
                 'id' => (int) $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name, 'image' => $i->image,
                 'barcode' => $i->barcode, 'sku' => $i->sku, 'qty' => (int) $i->qty, 'unit_cost' => self::money($i->unit_cost),
                 'landed_cost' => self::money($i->landed_cost), 'line_total' => self::money($i->line_total),
-                'price' => $i->price !== null ? (float) $i->price : null, 'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null,
+                'price' => $i->price !== null ? (float) $i->price : null, 'stock' => $i->stock_qty !== null && ! $i->is_external ? (int) $i->stock_qty : null,
                 'expiry_date' => $i->expiry_date, 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'track_serial' => (bool) $i->track_serial,
                 // مباع في المحل ← {id, number}، أو في طلب أونلاين ← {order: true, id, number}
                 'serial_sales' => (object) collect(json_decode($i->serials ?? '[]', true) ?: [])->mapWithKeys(fn ($x) => [$x => ($r = $snState[$i->product_id.'|'.$x] ?? null) && $r->status === 'sold'

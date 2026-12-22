@@ -136,9 +136,9 @@ class OrderController extends Controller
     {
         $o = DB::table('orders')->find($id) ?? abort(404, 'الطلب غير موجود.');
         $data = $this->orders->present($o);
-        $items = DB::table('order_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
+        $items = DB::table('order_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->leftJoin('products as p', 'p.id', '=', 'v.product_id')
             ->where('i.order_id', $id)->orderBy('i.id')
-            ->get(['i.id', 'i.product_id', 'i.variant_id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'v.stock_qty', External::col('i')]);
+            ->get([External::enabled() ? 'p.is_external as ext_now' : DB::raw('0 as ext_now'), 'i.id', 'i.product_id', 'i.variant_id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'v.stock_qty', External::col('i')]);
         $history = DB::table('order_status_history as h')->leftJoin('admins as a', 'a.id', '=', 'h.admin_id')->where('h.order_id', $id)
             ->orderBy('h.created_at')->orderBy('h.id')->get(['h.from_status', 'h.to_status', 'h.note', 'h.created_at', 'a.name as admin']);
         $emails = DB::table('audit_log')->where('entity', 'order')->where('entity_id', $id)->whereIn('action', ['order.email', 'order.whatsapp', 'order.push'])
@@ -155,7 +155,7 @@ class OrderController extends Controller
             'view_url' => url($this->orders->viewUrl($o)),
             'edit_items' => $items->map(fn ($i) => ['id' => $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name_ar, 'variant' => $i->variant_ar,
                 'sku' => $i->sku, 'image' => $i->image_url, 'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total,
-                'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null, 'external' => (bool) $i->is_external]),
+                'stock' => $i->stock_qty !== null && ! $i->ext_now ? (int) $i->stock_qty : null, 'external' => (bool) $i->is_external]),
             'timeline' => $history->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'to_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,
                 'note' => $h->note, 'admin' => $h->admin, 'at' => $h->created_at]),
             'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at, 'channel' => substr($e->action, 6)]),
@@ -581,6 +581,8 @@ class OrderController extends Controller
                 $hasPre = \App\Support\Has::column('order_items', 'preorder');
                 $hasCost = \App\Support\Has::column('order_items', 'unit_cost');
                 $hasExt = External::enabled();
+                // منتجات خارجية حُذفت من المتجر وبقيت في الطلب: تبقى خارجية عند تعديله (بدون خيار، تُعرف بالاسم)
+                $goneExt = $id && $hasExt ? DB::table('order_items')->where('order_id', $id)->whereNull('variant_id')->where('is_external', true)->pluck('name_ar')->all() : [];
                 $items = [];
                 foreach ($d['items'] as $i) {
                     $v = ! empty($i['variant_id']) ? ($variants[(int) $i['variant_id']] ?? null) : null;
@@ -588,7 +590,11 @@ class OrderController extends Controller
                     $price = round((float) $i['price'], 3);
                     // منتج خارجي: المنتج الجديد يأخذ حالته الآن، والمحفوظ في الطلب يبقى كما كان وقت الطلب
                     $ext = $prev && $hasExt ? (bool) $prev->is_external : (bool) ($v->is_external ?? false);
-                    if ($ext && ! $prev && (int) $v->stock_qty <= 0 && OrderStock::holds($id ? $old->status : $d['status'])) {
+                    if (! $v && ($k = array_search(trim($i['name']), $goneExt, true)) !== false) {
+                        $ext = true;
+                        unset($goneExt[$k]);
+                    }
+                    if ($v && $ext && ! $prev && (int) $v->stock_qty <= 0 && OrderStock::holds($id ? $old->status : $d['status'])) {
                         throw new StockException('غير متوفر للبيع: '.$v->name_ar);
                     }
                     $items[] = [

@@ -708,6 +708,7 @@
   // ===== منتج خارجي: للبيع فقط، بدون كمية وتكلفة =====
   const isExt = () => extReady && isOn('peExternal');
   function fillExt(p) {
+    if (p && 'is_external' in p) extReady = true;
     $('peExtRow').hidden = !extReady;
     tg('peExternal', !!p?.is_external);
     tg('peExtOn', p?.is_external ? p.stock_qty > 0 : true);
@@ -721,7 +722,7 @@
     $('pePreNoteWrap').hidden = on || !isOn('pePreorder');
     if ($('pePos').hidden) return;
     $('peCostWrap').hidden = on || (state ? !state.sees_cost : !['owner', 'manager'].includes(window.AdminMe?.role));
-    $('peAdj').hidden = on;
+    $('peAdj').hidden = on || !!state?.is_external;   // بعد حفظه منتجاً عادياً
   }
   $('peExternal').addEventListener('click', async () => {
     if (!canEdit) return;

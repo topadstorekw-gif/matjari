@@ -166,6 +166,7 @@ class AppController extends Controller
                 $upd['low_stock_threshold'] = $d['low_stock_threshold'];
             }
             DB::table('product_variants')->where('id', $v->id)->update($upd);
+            External::setAvailable($id, $upd['stock_qty']);
             DB::table('products')->where('id', $id)->update(['updated_at' => now()]);
             \App\Services\Systempos\Inventory::log((int) $v->id, (int) $upd['stock_qty'] - (int) $v->stock_qty, 'app');
 
@@ -182,7 +183,8 @@ class AppController extends Controller
             'ip' => $request->ip(), 'created_at' => now(),
         ]);
 
-        return response()->json(['stock' => $after, 'before' => $before, 'message' => "تم تحديث مخزون «{$name}»: {$before} ← {$after}."]);
+        return response()->json(['stock' => $after, 'before' => $before, 'message' => External::is($id) ? "«{$name}» منتج خارجي: ".($after > 0 ? 'متوفر للبيع.' : 'متوقف عن البيع.')
+            : "تم تحديث مخزون «{$name}»: {$before} ← {$after}."]);
     }
 
     /** PUT /api/mobile/store-status {site_enabled, site_message?, purchase_enabled, purchase_message?} — فتح وإغلاق المتجر ووضع الصيانة */

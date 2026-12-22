@@ -73,8 +73,8 @@ class OrderNotifier
             return 'إعدادات البريد (SMTP) غير مضبوطة في الإعدادات.';
         }
         // تفاصيل إضافية للتاجر: المخزون المتبقي لكل منتج، وحساب العميل وطلباته السابقة
-        $stock = DB::table('order_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->where('i.order_id', $o->id)->orderBy('i.id')
-            ->get(['i.sku', 'v.stock_qty', 'v.low_stock_threshold', External::col('i')])->map(fn ($r) => ['stock' => $r->stock_qty !== null && ! $r->is_external ? (int) $r->stock_qty : null, 'low' => (int) ($r->low_stock_threshold ?? 5)])->all();
+        $stock = DB::table('order_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')->leftJoin('products as p', 'p.id', '=', 'v.product_id')->where('i.order_id', $o->id)->orderBy('i.id')
+            ->get(['i.sku', 'v.stock_qty', 'v.low_stock_threshold', External::col('p')])->map(fn ($r) => ['stock' => $r->stock_qty !== null && ! $r->is_external ? (int) $r->stock_qty : null, 'low' => (int) ($r->low_stock_threshold ?? 5)])->all();
         $account = $o->customer_id ? DB::table('customers')->find($o->customer_id, ['id', 'full_name', 'email', 'created_at']) : null;
         $prev = DB::table('orders')->where('id', '!=', $o->id)->where(fn ($q) => $q->where('customer_phone', $o->customer_phone)
             ->when($o->customer_email, fn ($w) => $w->orWhere('customer_email', $o->customer_email))
