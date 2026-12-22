@@ -76,12 +76,12 @@
   function addProduct(p, qty, serial, fromScan) {
     qty = qty || T.pendingQty || 1;
     T.pendingQty = null;
+    if (p.is_external && p.stock <= 0) { toast(`غير متوفر للبيع: ${p.name}`, 'err'); return; }   // منتج خارجي متوقف
     const t = tab();
     snapshot();
     const ex = t.lines.find(l => l.variant_id === p.variant_id && !l.note && (l.unit == null || l.unit === ''));
     const have = (ex ? ex.qty : 0) + qty;
-    if (p.is_external) { if (p.stock <= 0) toast(`غير متوفر للبيع: ${p.name}`, 'err'); }
-    else if (!p.is_service && p.stock < have) toast(`الكمية في المخزون ${int(p.stock)} فقط: ${p.name}`, 'err');
+    if (!p.is_external && !p.is_service && p.stock < have) toast(`الكمية في المخزون ${int(p.stock)} فقط: ${p.name}`, 'err');
     if (ex && serial && (ex.serials || []).includes(serial)) { toast('هذا الرقم التسلسلي في الفاتورة: ' + serial, 'err'); return; }
     if (ex) { ex.qty += qty; ex.stock = p.stock; t.lines.splice(t.lines.indexOf(ex), 1); t.lines.unshift(ex); }
     else t.lines.unshift({ key: uid(), variant_id: p.variant_id, product_id: p.product_id, name: p.name, variant: p.variant, price: p.price, unit: null, qty, discount: 0, note: '', image: p.image, stock: p.stock, is_service: p.is_service, is_external: !!p.is_external, min_price: p.min_price ?? null, barcode: p.barcode,
