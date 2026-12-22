@@ -38,19 +38,20 @@ class Reports
         return "DATE(DATE_ADD({$col}, INTERVAL 3 HOUR))";
     }
 
-    /** فواتير المحل المكتملة في الفترة */
+    /** فواتير المحل المكتملة في الفترة — بدون الفواتير التي كلها منتجات خارجية (لا تدخل أبداً، حتى توصيلها) */
     public function posSales(string $from, string $to)
     {
         [$a, $b] = self::utc($from, $to);
 
-        return External::joinSales(DB::table('pos_sales as s'))->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
+        return External::joinSales(DB::table('pos_sales as s'))->whereRaw(External::saleCounts().' = 1')
+            ->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
     }
 
-    /** الطلبات الأونلاين التي تدخل الأرباح في الفترة */
+    /** الطلبات الأونلاين التي تدخل الأرباح في الفترة — بدون الطلبات التي كلها منتجات خارجية */
     public function onlineOrders(string $from, string $to)
     {
         [$a, $b] = self::utc($from, $to);
-        $q = External::joinOrders(DB::table('orders as o'))->where('o.created_at', '>=', $a)->where('o.created_at', '<', $b);
+        $q = External::joinOrders(DB::table('orders as o'))->whereRaw(External::orderCounts().' = 1')->where('o.created_at', '>=', $a)->where('o.created_at', '<', $b);
 
         return $this->cfg['online_profit'] === 'completed' ? $q->where('o.status', 'completed') : $q->whereNotIn('o.status', ['cancelled', 'refunded']);
     }
@@ -218,7 +219,7 @@ class Reports
             ->groupBy('i.product_id', 'i.variant_id');
         $pos->unionAll($on);
         if (External::enabled()) {
-            // فاتورة بتوصيل بدون بضاعة مدفوعة للمتجر (كلها خارجية): التوصيل يبقى محسوباً في سطر مستقل حتى يطابق صفحة الأرباح
+            // فاتورة بضاعة المتجر فيها مجانية (0) ومعها منتج خارجي: التوصيل يبقى محسوباً في سطر مستقل حتى يطابق صفحة الأرباح
             [$pFee, $pCost] = self::posDelivery();
             [$xl, $ol] = [External::saleLines(), External::orderLines()];
             $cols = "NULL as product_id, NULL as variant_id, 'توصيل' as name";
@@ -322,15 +323,15 @@ class Reports
     /** ربح كل فاتورة (115): فواتير المحل + الطلبات الأونلاين */
     public function invoices(string $from, string $to, string $source = 'all', int $page = 1, int $per = 50): array
     {
-        [$pFee, $pCost] = self::posDelivery();
-        // المنتج الخارجي لا يدخل: يُطرح من مبيعات الفاتورة، والفاتورة التي كلها خارجية لا تظهر إلا إذا فيها توصيل محسوب
+        [, $pCost] = self::posDelivery();
+        // المنتج الخارجي لا يدخل: يُطرح من مبيعات الفاتورة، والفاتورة التي كلها خارجية لا تظهر
         $own = External::ownLine('i');
-        $pos = DB::table('pos_sale_items as i')->joinSub((clone $this->posSales($from, $to))->whereRaw('('.External::saleCounts()." = 1 OR {$pFee} > 0 OR {$pCost} > 0)")->select('s.*', DB::raw(External::saleAmount().' as xn')), 's', 's.id', '=', 'i.sale_id')
+        $pos = DB::table('pos_sale_items as i')->joinSub((clone $this->posSales($from, $to))->select('s.*', DB::raw(External::saleAmount().' as xn')), 's', 's.id', '=', 'i.sale_id')
             ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
             ->groupBy('s.id', 's.number', 's.completed_at', 's.total', 's.refunded', 's.customer_name', 's.customer_phone')
             ->selectRaw("'pos' as src, s.id, s.number, s.completed_at as at, s.total - s.refunded - MAX(s.xn) as revenue,
                 SUM(CASE WHEN {$own} THEN (i.qty - i.returned_qty) * COALESCE(i.unit_cost, v.cost, 0) ELSE 0 END) + MAX({$pCost}) as cost, COALESCE(s.customer_name, s.customer_phone) as customer");
-        $on = DB::table('order_items as i')->joinSub((clone $this->onlineOrders($from, $to))->whereRaw('('.External::orderCounts().' = 1 OR o.delivery_cost IS NOT NULL)')->select('o.*', DB::raw(External::orderAmount().' as xn')), 'o', 'o.id', '=', 'i.order_id')
+        $on = DB::table('order_items as i')->joinSub((clone $this->onlineOrders($from, $to))->select('o.*', DB::raw(External::orderAmount().' as xn')), 'o', 'o.id', '=', 'i.order_id')
             ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
             ->groupBy('o.id', 'o.order_number', 'o.created_at', 'o.subtotal', 'o.discount', 'o.customer_name', 'o.shipping_fee', 'o.delivery_cost')
             ->selectRaw("'online' as src, o.id, o.order_number as number, o.created_at as at,
@@ -402,7 +403,9 @@ class Reports
         [$xNet, $xGross, $xOwn, $xLines] = [External::saleAmount(), External::saleGross(), External::saleCounts(), External::saleLines()];
         $s = (clone $sales)->selectRaw("COALESCE(SUM({$xOwn}),0) as n, COALESCE(SUM(s.total - {$xGross}),0) as total,
             COALESCE(SUM(s.discount * COALESCE(1 - {$xLines} / NULLIF(s.subtotal, 0), 1)),0) as discount, COALESCE(SUM(s.rounding),0) as rounding,
-            COALESCE(SUM(s.refunded - ({$xGross} - {$xNet})),0) as refunded, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid,0)),0) as credit")->first();
+            COALESCE(SUM(s.refunded - ({$xGross} - {$xNet})),0) as refunded")->first();
+        $credit = (float) DB::table('pos_sales')->where('status', 'completed')->where('completed_at', '>=', $a)->where('completed_at', '<', $b)
+            ->selectRaw('COALESCE(SUM(GREATEST(total - refunded - paid,0)),0) as c')->value('c');
         $items = (int) External::own(DB::table('pos_sale_items as i'), 'i')->whereIn('i.sale_id', (clone $sales)->select('s.id'))->sum('i.qty');
         $pay = DB::table('pos_sale_payments')->where('created_at', '>=', $a)->where('created_at', '<', $b)
             ->groupBy('method', 'kind')->selectRaw('method, kind, SUM(amount) as amount, SUM(fee) as fee, COUNT(*) as n')->get();
@@ -427,7 +430,7 @@ class Reports
         return [
             'date' => $date,
             'sales' => ['count' => (int) $s->n, 'total' => round((float) $s->total, 3), 'items' => $items, 'discount' => round((float) $s->discount, 3),
-                'rounding' => round((float) $s->rounding, 3), 'refunded' => round((float) $s->refunded, 3), 'credit' => round((float) $s->credit, 3),
+                'rounding' => round((float) $s->rounding, 3), 'refunded' => round((float) $s->refunded, 3), 'credit' => round($credit, 3),
                 'average' => $s->n ? round((float) $s->total / $s->n, 3) : 0],
             'methods' => array_values(array_map(fn ($m) => array_map(fn ($v) => is_float($v) ? round($v, 3) : $v, $m), $methods)),
             'cash_sales' => round((float) ($methods['cash']['amount'] ?? 0), 3),
@@ -451,7 +454,7 @@ class Reports
             ->selectRaw('HOUR(DATE_ADD(s.completed_at, INTERVAL 3 HOUR)) as h, SUM(s.total - s.refunded - '.External::saleAmount().') as t')->groupBy('h')->get() as $r) {
             $hours[(int) $r->h] += (float) $r->t;
         }
-        foreach (External::joinOrders(DB::table('orders as o'))->whereNotIn('o.status', ['cancelled', 'refunded'])->where('o.created_at', '>=', $a)->where('o.created_at', '<', $b)
+        foreach (External::joinOrders(DB::table('orders as o'))->whereRaw(External::orderCounts().' = 1')->whereNotIn('o.status', ['cancelled', 'refunded'])->where('o.created_at', '>=', $a)->where('o.created_at', '<', $b)
             ->selectRaw('HOUR(DATE_ADD(o.created_at, INTERVAL 3 HOUR)) as h, SUM(o.subtotal - o.discount - '.External::orderAmount().') as t')->groupBy('h')->get() as $r) {
             $hours[(int) $r->h] += (float) $r->t;
         }
@@ -482,17 +485,16 @@ class Reports
         [, $pCost] = self::posDelivery();
         [$a, $b] = self::utc($from, $to);
         $who = 'COALESCE(u.name, ad.name, \'—\')';
-        // المنتجات الخارجية لا تدخل: تُطرح حصتها من مبلغ الفاتورة وخصمها ومرتجعها، والفاتورة التي كلها خارجية لا تُعدّ (توصيلها فقط يبقى للكاشير)
+        // المنتجات الخارجية لا تدخل: تُطرح حصتها من مبلغ الفاتورة وخصمها ومرتجعها، والفاتورة التي كلها خارجية لا تُعدّ
         [$xNet, $xGross, $xOwn, $xLines] = [External::saleAmount(), External::saleGross(), External::saleCounts(), External::saleLines()];
-        $base = fn () => External::joinSales(DB::table('pos_sales as s'))->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as ad', 'ad.id', '=', 's.admin_id');
-        $all = $base()->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
-        $done = (clone $all)->whereRaw("{$xOwn} = 1");
-        $cashiers = (clone $all)->groupBy('s.pos_user_id', 's.admin_id')
-            ->selectRaw("s.pos_user_id, s.admin_id, MAX({$who}) as name, SUM({$xOwn}) as n, SUM(s.total - {$xGross}) as total,
+        $base = fn () => External::joinSales(DB::table('pos_sales as s'))->whereRaw("{$xOwn} = 1")->leftJoin('pos_users as u', 'u.id', '=', 's.pos_user_id')->leftJoin('admins as ad', 'ad.id', '=', 's.admin_id');
+        $done = $base()->where('s.status', 'completed')->where('s.completed_at', '>=', $a)->where('s.completed_at', '<', $b);
+        $cashiers = (clone $done)->groupBy('s.pos_user_id', 's.admin_id')
+            ->selectRaw("s.pos_user_id, s.admin_id, MAX({$who}) as name, COUNT(*) as n, SUM(s.total - {$xGross}) as total,
                 SUM(s.discount * COALESCE(1 - {$xLines} / NULLIF(s.subtotal, 0), 1)) as discount, SUM(s.refunded - ({$xGross} - {$xNet})) as refunded,
-                SUM(s.total - s.refunded - {$xNet} - s.cost_total - {$pCost}) as profit, SUM(CASE WHEN s.discount > 0 AND {$xOwn} = 1 THEN 1 ELSE 0 END) as discounted")
-            ->orderByDesc('total')->get()->filter(fn ($c) => $c->n > 0 || abs((float) $c->total) > 0.0005 || abs((float) $c->profit) > 0.0005)->values();
-        $voidQ = $base()->whereRaw("{$xOwn} = 1")->leftJoin('admins as vb', 'vb.id', '=', 's.voided_by')->where('s.status', 'void')->where('s.voided_at', '>=', $a)->where('s.voided_at', '<', $b);
+                SUM(s.total - s.refunded - {$xNet} - s.cost_total - {$pCost}) as profit, SUM(CASE WHEN s.discount > 0 THEN 1 ELSE 0 END) as discounted")
+            ->orderByDesc('total')->get();
+        $voidQ = $base()->leftJoin('admins as vb', 'vb.id', '=', 's.voided_by')->where('s.status', 'void')->where('s.voided_at', '>=', $a)->where('s.voided_at', '<', $b);
         $voidBy = (clone $voidQ)->groupBy('s.pos_user_id', 's.admin_id')->selectRaw("s.pos_user_id, s.admin_id, COUNT(*) as n, SUM(s.total - {$xGross}) as t")->get();
         $voids = (clone $voidQ)->orderByDesc('s.voided_at')->limit(200)
             ->get(['s.id', 's.number', DB::raw("ROUND(s.total - {$xGross}, 3) as total"), 's.void_reason', 's.voided_at', 's.customer_name', DB::raw("{$who} as cashier"), 'vb.name as voided_by']);

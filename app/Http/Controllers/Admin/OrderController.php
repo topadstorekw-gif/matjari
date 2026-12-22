@@ -160,8 +160,8 @@ class OrderController extends Controller
                 'note' => $h->note, 'admin' => $h->admin, 'at' => $h->created_at]),
             'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at, 'channel' => substr($e->action, 6)]),
             'carriers' => \App\Services\Shipment::options(),
-            // أجرة التوصيل على المتجر (المالك والمدير فقط) — لا تظهر للعميل
-            'delivery_cost' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) && property_exists($o, 'delivery_cost')
+            // أجرة التوصيل على المتجر (المالك والمدير فقط) — لا تظهر للعميل، ولا في طلب كله منتجات خارجية (لا يدخل الحساب)
+            'delivery_cost' => in_array(auth('admin')->user()?->role, ['owner', 'manager'], true) && property_exists($o, 'delivery_cost') && ! ($items->isNotEmpty() && $items->every(fn ($i) => (bool) $i->is_external))
                 ? ['value' => $o->delivery_cost !== null ? (float) $o->delivery_cost : null, 'fee' => (float) $o->shipping_fee,
                     'net' => $o->delivery_cost !== null ? round((float) $o->shipping_fee - (float) $o->delivery_cost, 3) : null,
                     'default' => \App\Services\DeliveryCost::forOrder((string) $o->shipping_country, ! empty((json_decode((string) $o->shipping_address, true) ?: [])['pickup']))]

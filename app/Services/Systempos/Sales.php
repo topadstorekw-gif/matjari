@@ -781,12 +781,13 @@ class Sales
         ];
         if ($seesCost) {
             $own = $items->filter(fn ($i) => empty($i->is_external));   // المنتجات الخارجية لا تدخل الأرباح
+            $all = $items->isNotEmpty() && $own->isEmpty();   // كلها منتجات خارجية: لا ربح ولا خسارة، حتى التوصيل
             $cost = $own->sum(fn ($i) => ($i->qty - $i->returned_qty) * (float) ($i->unit_cost ?? 0));
             $out['cost'] = round($cost, 3);
             // الربح = المبيعات (مع رسوم التوصيل) − تكلفة القطع − أجرة المندوب
-            $out['delivery_cost'] = isset($s->delivery_cost) ? (float) $s->delivery_cost : null;
+            $out['delivery_cost'] = isset($s->delivery_cost) && ! $all ? (float) $s->delivery_cost : null;
             $ext = (float) External::joinSales(DB::table('pos_sales as s'))->where('s.id', $id)->selectRaw(External::saleAmount('s').' as x')->value('x');
-            $out['profit'] = round((float) $s->total - (float) $s->refunded - $ext - $cost - (float) ($s->delivery_cost ?? 0), 3);
+            $out['profit'] = $all ? 0.0 : round((float) $s->total - (float) $s->refunded - $ext - $cost - (float) ($s->delivery_cost ?? 0), 3);
         }
         return $out;
     }

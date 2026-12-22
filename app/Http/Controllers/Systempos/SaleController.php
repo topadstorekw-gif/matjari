@@ -245,7 +245,7 @@ class SaleController extends Base
         // ملخص الفترة (أول صفحة فقط): المبيعات المكتملة بعد المرتجع، العدد، الآجل غير المحصّل
         $sum = null;
         if ($page === 1) {
-            $dc = \App\Support\Has::column('pos_sales', 'delivery_cost') ? 'COALESCE(SUM(s.delivery_cost),0)' : '0';
+            $dc = \App\Support\Has::column('pos_sales', 'delivery_cost') ? 'COALESCE(SUM(s.delivery_cost * '.External::saleCounts().'),0)' : '0';
             // المبيعات والربح بدون المنتجات الخارجية، والآجل كامل
             $r = External::joinSales(clone $q)->where('s.status', 'completed')->selectRaw('COALESCE(SUM('.External::saleCounts().'),0) as n, COALESCE(SUM(s.total - s.refunded - '.External::saleAmount().'),0) as net, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid, 0)),0) as due, '.$dc.' as dcost')->first();
             $voids = (clone $q)->where('s.status', 'void')->count();
@@ -279,7 +279,7 @@ class SaleController extends Base
             'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values(),
             'cod' => isset($cods[$s->id]),
             'hits' => $hits($s->id),
-            ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) $s->ext - (float) ($costs[$s->id] ?? 0) - (float) ($s->delivery_cost ?? 0), 3) : 0] : [])),
+            ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) $s->ext - (float) ($costs[$s->id] ?? 0) - (float) ($s->delivery_cost ?? 0) * (int) $s->counted, 3) : 0] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40)), 'summary' => $sum]);
     }
 

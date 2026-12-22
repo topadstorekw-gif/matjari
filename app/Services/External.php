@@ -123,10 +123,13 @@ class External
         return self::enabled() ? 'COALESCE(xo.g, 0)' : '0';
     }
 
-    /** ما دفعه العميل عن المنتجات الخارجية في الطلب (بعد حصتها من الخصم، بدون التوصيل) */
+    /**
+     * ما يُطرح من إجمالي الطلب: المنتجات الخارجية بعد حصتها من الخصم. التوصيل يبقى محسوباً مع بضاعة المتجر،
+     * والطلب الذي كله منتجات خارجية يُطرح كاملاً مع توصيله (لا يدخل أي تقرير).
+     */
     public static function orderAmount(string $o = 'o'): string
     {
-        return self::enabled() ? "COALESCE(xo.g * ({$o}.subtotal - {$o}.discount) / NULLIF({$o}.subtotal, 0), 0)" : '0';
+        return self::enabled() ? "(CASE WHEN xo.allx = 1 THEN {$o}.total ELSE COALESCE(xo.g * ({$o}.subtotal - {$o}.discount) / NULLIF({$o}.subtotal, 0), 0) END)" : '0';
     }
 
     /** 1 إذا كان في الطلب بضاعة من المتجر، و0 إذا كان كله منتجات خارجية */
@@ -161,7 +164,7 @@ class External
         return self::enabled() ? 'COALESCE(xs.l, 0)' : '0';
     }
 
-    /** حصة المنتجات الخارجية من إجمالي الفاتورة وقت البيع (بدون التوصيل) */
+    /** حصة المنتجات الخارجية من إجمالي الفاتورة وقت البيع (بدون التوصيل)، والفاتورة التي كلها خارجية: كل المبلغ مع توصيلها */
     public static function saleGross(string $s = 's'): string
     {
         return self::saleShare($s, 'g');
@@ -185,6 +188,8 @@ class External
         }
         $fee = Has::column('pos_sales', 'delivery_fee') ? "COALESCE({$s}.delivery_fee, 0)" : '0';
 
-        return "COALESCE(xs.{$col} * ({$s}.total - {$fee}) / NULLIF({$s}.subtotal, 0), 0)";
+        $all = $col === 'n' ? "{$s}.total - {$s}.refunded" : "{$s}.total";
+
+        return "(CASE WHEN xs.allx = 1 THEN {$all} ELSE COALESCE(xs.{$col} * ({$s}.total - {$fee}) / NULLIF({$s}.subtotal, 0), 0) END)";
     }
 }

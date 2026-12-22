@@ -163,11 +163,35 @@ class ExternalProductTest extends TestCase
         $this->assertEquals([0, 0, 0], [$p['revenue'], $p['net_profit'], $p['orders']]);
         $this->assertSame([], $this->getJson(self::POS.'/reports/invoices')->json('invoices'));
         $this->assertEquals([0, 0], array_values(array_intersect_key($this->getJson('/api/admin/overview')->json(), ['sales' => 1, 'orders' => 1])));
-        // التوصيل يبقى محسوباً حتى لو الطلب كله خارجي
+        // طلب كله خارجي: لا يدخل منه شيء، حتى التوصيل وأجرة المندوب
         $this->order([[$this->ext, 1, 5]], 7)->assertCreated();
         $p = $this->profit();
-        $this->assertEquals([2, -1, 0], [$p['revenue'], $p['net_profit'], $p['orders']]);
-        $this->assertCount(1, $this->getJson(self::POS.'/reports/invoices')->json('invoices'));
+        $this->assertEquals([0, 0, 0, 0, 0], [$p['revenue'], $p['net_profit'], $p['orders'], $p['delivery']['net'], $p['delivery']['count']]);
+        $this->assertSame([], $this->getJson(self::POS.'/reports/invoices')->json('invoices'));
+        $this->assertEquals(0, $this->getJson('/api/admin/overview')->json('sales'));
+        $o = $this->getJson('/api/admin/orders/'.DB::table('orders')->value('id'))->assertOk()->json('order');
+        $this->assertEquals(7, $o['total']);
+        $this->assertNull($o['delivery_cost']);
+    }
+
+    /** مثال صاحب المتجر: منتج 10 (تكلفته 7) + خارجي 5 + توصيل 2، والمندوب 3 ← العميل 17، المبيعات 12، الصافي 2 */
+    public function test_owner_example_mixed_with_delivery(): void
+    {
+        DB::table('product_variants')->where('id', $this->ownV)->update(['cost' => 7]);
+        $this->order([[$this->own, 1, 10], [$this->ext, 1, 5]], 17)->assertCreated();
+        $this->assertReportsAgree(12, 2);
+        $this->assertEquals(2, $this->profit()['net_profit']);
+        $del = ['cod' => true, 'customer' => ['phone' => '51234567', 'name' => 'سالم'], 'delivery' => ['enabled' => true, 'fee' => 2, 'cost' => 3]];
+        $s = $this->sell([[$this->ownV, 1], [$this->extV, 1]], 17, $del);
+        $this->assertEquals([17, 2, 3], [$s['total'], $s['profit'], $s['delivery_cost']]);
+        $this->assertReportsAgree(24, 4);
+        // هدية من المتجر (0) مع منتج خارجي: التوصيل يبقى محسوباً، وسطره مستقل عن المنتجات المحذوفة
+        $this->postJson(self::POS.'/sales', $del + ['override' => true, 'discount_reason' => 'هدية', 'payments' => [['method' => 'cash', 'amount' => 7]],
+            'items' => [['variant_id' => $this->ownV, 'qty' => 1, 'price' => 0], ['variant_id' => $this->extV, 'qty' => 1]]])->assertCreated();
+        $this->assertReportsAgree(26, -4);   // 4 + 2 − 3 − 7
+        $this->deleteJson("/api/admin/products/{$this->own}")->assertOk();
+        $rows = collect($this->getJson(self::POS.'/reports/breakdown?by=product')->json('rows'))->pluck('revenue', 'name');
+        $this->assertEquals(['سماعة' => 24, 'توصيل' => 2], $rows->all());
     }
 
     public function test_discount_is_shared_and_returns_only_touch_own_goods(): void
@@ -340,23 +364,32 @@ class ExternalProductTest extends TestCase
         $this->assertSame(23, $this->stock($this->own));
     }
 
-    public function test_external_only_delivery_agrees_everywhere_and_hidden_discount_is_listed(): void
+    public function test_external_only_with_delivery_is_nowhere_and_hidden_discount_is_listed(): void
     {
         $del = ['cod' => true, 'customer' => ['phone' => '51234567', 'name' => 'سالم'], 'delivery' => ['enabled' => true, 'fee' => 2, 'cost' => 3]];
-        $this->sell([[$this->extV, 1]], 7, $del);
+        $s = $this->sell([[$this->extV, 1]], 7, $del);
+        $this->assertEquals([7, 0, null], [$s['total'], $s['profit'], $s['delivery_cost']]);
         $this->order([[$this->ext, 1, 5]], 7)->assertCreated();
-        $this->assertReportsAgree(4, -2);
-        $c = $this->getJson(self::POS.'/reports/control')->assertOk()->json('cashiers.0');
-        $this->assertEquals([0, 2, -1], [$c['count'], $c['total'], $c['profit']]);
-        $row = $this->getJson(self::POS.'/sales')->json('sales.0');
-        $this->assertEquals([7, 2, 0], [$row['total'], $row['net'], $row['counted']]);
-        // سطر التوصيل مستقل عن المنتجات المحذوفة
-        $this->order([[$this->own, 1, 10]], 12)->assertCreated();
-        $this->deleteJson("/api/admin/products/{$this->own}")->assertOk();
-        $rows = collect($this->getJson(self::POS.'/reports/breakdown?by=product')->json('rows'))->pluck('revenue', 'name');
-        $this->assertEquals(['سماعة' => 12, 'توصيل' => 4], $rows->all());
-        $this->own = $this->save(['name_ar' => 'سماعة', 'price' => 10, 'cost' => 6, 'stock_qty' => 20]);
-        $this->ownV = $this->vid($this->own);
+        // والدفع بالكي نت: عمولته لا تُخصم أيضاً
+        $this->sell([[$this->extV, 1]], 5, ['payments' => [['method' => 'knet', 'amount' => 5]]]);
+        $credit = $this->sell([[$this->extV, 1]], 0, ['payments' => [['method' => 'credit']], 'customer' => ['phone' => '51234567', 'name' => 'سالم']]);
+        $this->assertReportsAgree(0, 0);
+        $this->assertEquals([0, 0], [$this->profit()['net_profit'], $this->profit()['fees']]);
+        $this->assertSame([], $this->getJson(self::POS.'/reports/control')->assertOk()->json('cashiers'));
+        $l = $this->getJson(self::POS.'/sales')->json();
+        $row = collect($l['sales'])->firstWhere('id', $s['id']);
+        $this->assertEquals([7, 0, 0, 0], [$row['total'], $row['net'], $row['counted'], $row['profit']]);
+        $this->assertEquals([0, 0, 0], [$l['summary']['total'], $l['summary']['profit'], $l['summary']['delivery_cost']]);
+        // الآجل يبقى ديناً على العميل (5)
+        $day = (new \App\Services\Systempos\Reports)->day(now('Asia/Kuwait')->toDateString());
+        $this->assertEquals([0, 0], [$day['sales']['total'], $day['sales']['count']]);
+        $this->assertGreaterThanOrEqual(5, $day['sales']['credit']);
+        // مرتجعه وإلغاؤه لا يظهران
+        $this->postJson(self::POS."/sales/{$s['id']}/return", ['method' => 'cash', 'items' => [['item_id' => $s['items'][0]['id'], 'qty' => 1]]])->assertOk();
+        $this->assertReportsAgree(0, 0);
+        $this->postJson(self::POS."/sales/{$credit['id']}/void", ['reason' => 'خطأ بالفاتورة'])->assertOk();
+        $this->assertReportsAgree(0, 0);
+        $this->assertSame([], $this->getJson(self::POS.'/reports/control')->json('voids'));
         // سماعة 10 بيعت بـ8 ومعها خارجي بأكثر من سعره: الخصم على بضاعة المتجر يظهر في تقرير الرقابة
         $this->postJson(self::POS.'/sales', ['discount_reason' => 'عميل', 'payments' => [['method' => 'cash', 'amount' => 16]],
             'items' => [['variant_id' => $this->ownV, 'qty' => 1, 'price' => 8], ['variant_id' => $this->extV, 'qty' => 1, 'price' => 8]]])->assertCreated();
