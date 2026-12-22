@@ -268,6 +268,78 @@
     } finally { btn.disabled = false; }
   });
 
+  // ===== واجهة المتجر ← العلامات التجارية: تحديد ما يظهر في الرئيسية وترتيبه (يُحفظ مباشرة) =====
+  const hbDlg = $('hbDlg'), hbList = $('hbList');
+  let hb = [], hbSaving = false, hbDirty = false;   // hb: المحددة أولاً بترتيبها ثم الباقي
+  const hbMsg = (t, type) => { const m = $('hbMsg'); m.textContent = t; m.className = 'save-msg ' + (type || ''); };
+  const hbSet = () => { hb = [...brands.filter(b => b.home), ...brands.filter(b => !b.home)]; };
+  function hbDraw() {
+    const n = hb.filter(b => b.home).length;
+    $('hbSum').textContent = n ? `${word(n)} من ${hb.length} تظهر في الرئيسية` : 'ما حددت أي علامة: قسم العلامات لا يظهر في الرئيسية';
+    hbList.innerHTML = hb.map((b, i) => `<li data-id="${b.id}" class="hb-row${b.home ? ' on' : ''}">
+      <label class="hb-pick"><input type="checkbox" data-hb="pick"${b.home ? ' checked' : ''}>
+        <span class="hb-n">${b.home ? i + 1 : ''}</span>
+        <span class="thumb brthumb hb-logo" style="--c:${esc(b.color || 'transparent')}">${b.logo ? `<img src="${esc(b.logo)}" alt="" loading="lazy">` : ICON.img}</span>
+        <span class="hb-name"><b>${esc(b.name_ar || b.name)}</b><small>${esc(b.name)} · ${b.products} ${b.products === 1 ? 'منتج' : 'منتجات'}${b.is_active ? '' : ' · <em>مخفية، لا تظهر حتى تشغّلها من صفحة العلامات</em>'}</small></span>
+      </label>
+      ${b.home ? `<button type="button" class="cbtn" data-hb="up" aria-label="رفع ${esc(b.name_ar)}" title="رفع"${i === 0 ? ' disabled' : ''}>${ICON.up}</button>
+      <button type="button" class="cbtn" data-hb="down" aria-label="تنزيل ${esc(b.name_ar)}" title="تنزيل"${i === n - 1 ? ' disabled' : ''}>${ICON.down}</button>` : ''}
+    </li>`).join('') || '<li class="cat-none">لا توجد علامات بعد. أضفها من صفحة العلامات التجارية.</li>';
+  }
+  async function hbSave() {
+    hbDirty = true;
+    if (hbSaving) return;   // الحفظ الجاري يعيد الإرسال بآخر حالة
+    hbSaving = true;
+    hbMsg('جارٍ الحفظ…');
+    try {
+      while (hbDirty) {
+        hbDirty = false;
+        brands = (await Api.put('admin/brands/home', { ids: hb.filter(b => b.home).map(b => b.id) })).brands;
+      }
+      loaded = true;
+      render();
+      hbMsg('✓ تم الحفظ', 'ok');
+    } catch (err) {
+      hbDirty = false;
+      await load(true);
+      hbSet(); hbDraw();
+      hbMsg(err.message, 'err');
+    } finally { hbSaving = false; }
+  }
+  document.addEventListener('home:brands', async () => {
+    hbList.innerHTML = '';
+    $('hbSum').textContent = '';
+    hbMsg('جارٍ تحميل العلامات…');
+    if (!hbDlg.open) hbDlg.showModal();
+    try {
+      if (!hbSaving) { brands = (await Api.get('admin/brands')).brands; loaded = true; render(); hbSet(); }
+      hbMsg('');
+      hbDraw();
+    } catch (err) { hbMsg(err.message, 'err'); }
+  });
+  hbDlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => hbDlg.close()));
+  hbList.addEventListener('change', e => {
+    if (e.target.dataset.hb !== 'pick') return;
+    const id = Number(e.target.closest('li').dataset.id), b = hb.find(x => x.id === id);
+    hb = hb.filter(x => x !== b);
+    hb.splice(hb.filter(x => x.home).length, 0, b);   // آخر المحددة، أو أول غير المحددة
+    b.home = e.target.checked;
+    hbDraw();
+    hbList.querySelector(`li[data-id="${id}"] input`)?.focus();
+    hbSave();
+  });
+  hbList.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-hb]');
+    if (!btn || btn.disabled) return;
+    const id = Number(btn.closest('li').dataset.id), i = hb.findIndex(x => x.id === id), j = btn.dataset.hb === 'up' ? i - 1 : i + 1;
+    if (!hb[j]?.home) return;
+    [hb[i], hb[j]] = [hb[j], hb[i]];
+    hbDraw();
+    const li = hbList.querySelector(`li[data-id="${id}"]`);
+    (li.querySelector(`[data-hb="${btn.dataset.hb}"]:not(:disabled)`) || li.querySelector('button:not(:disabled)'))?.focus();
+    hbSave();
+  });
+
   // ===== الصلاحيات والتحميل =====
   function applyRole(admin) {
     canEdit = admin.role !== 'staff';

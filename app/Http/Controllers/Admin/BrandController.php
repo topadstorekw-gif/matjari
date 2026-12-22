@@ -39,16 +39,49 @@ class BrandController extends Controller
     {
         $counts = DB::table('products')->where('is_visible', true)->whereNotNull('brand_id')->groupBy('brand_id')->pluck(DB::raw('COUNT(*)'), 'brand_id');
 
-        // logo_thumb: الشعار المصغّر (400px) للمربعات الصغيرة، وإلا الأصلي
-        return array_map(fn ($b) => $b + ['count' => (int) ($counts[$b['id']] ?? 0), 'logo_thumb' => \App\Services\Catalog::thumb($b['logo']) ?? $b['logo']], self::publicList());
+        $list = self::publicList();
+        $home = self::homeIds(array_column($list, 'id'));
+
+        // logo_thumb: الشعار المصغّر (400px) للمربعات الصغيرة، وإلا الأصلي — home: تظهر في الصفحة الرئيسية (الموقع والتطبيق)
+        return array_map(fn ($b) => $b + ['home' => in_array($b['id'], $home, true), 'count' => (int) ($counts[$b['id']] ?? 0), 'logo_thumb' => \App\Services\Catalog::thumb($b['logo']) ?? $b['logo']], $list);
+    }
+
+    /**
+     * العلامات المحددة للصفحة الرئيسية (لوحة التحكم ← واجهة المتجر ← العلامات التجارية). الترتيب من sort_order نفسه.
+     * قبل أول تحديد: أول 8 ظاهرة كما كانت.
+     */
+    private static function homeIds(array $visibleIds): array
+    {
+        $saved = app(\App\Services\Settings::class)->get('home_brands')['ids'] ?? null;
+
+        return is_array($saved) ? array_map('intval', $saved) : array_slice(array_map('intval', $visibleIds), 0, 8);
+    }
+
+    /** PUT /api/admin/brands/home {ids: [العلامات المحددة بترتيبها]} — المحددة أولاً بالترتيب ثم الباقي كما هو */
+    public function home(Request $request): JsonResponse
+    {
+        $ids = $request->validate(['ids' => ['present', 'array', 'max:1000'], 'ids.*' => ['integer', 'distinct']])['ids'];
+        $ids = array_map('intval', array_values($ids));
+        DB::transaction(function () use (&$ids) {
+            $all = DB::table('brands')->orderBy('sort_order')->orderBy('id')->lockForUpdate()->pluck('id')->map(fn ($v) => (int) $v)->all();
+            $ids = array_values(array_intersect($ids, $all));
+            foreach (array_merge($ids, array_values(array_diff($all, $ids))) as $order => $bid) {
+                DB::table('brands')->where('id', $bid)->update(['sort_order' => $order]);
+            }
+            app(\App\Services\Settings::class)->set('home_brands', ['ids' => $ids]);
+        });
+        $this->log($request, 'brand.home', null, ['ids' => $ids]);
+
+        return $this->index();
     }
 
     /** GET /api/admin/brands */
     public function index(): JsonResponse
     {
         $counts = DB::table('products')->whereNotNull('brand_id')->groupBy('brand_id')->pluck(DB::raw('COUNT(*)'), 'brand_id');
-        $list = $this->query()->orderBy('b.sort_order')->orderBy('b.id')->get()
-            ->map(fn ($b) => $this->present($b, (int) ($counts[$b->id] ?? 0)));
+        $rows = $this->query()->orderBy('b.sort_order')->orderBy('b.id')->get();
+        $home = self::homeIds($rows->where('is_active', true)->pluck('id')->all());
+        $list = $rows->map(fn ($b) => $this->present($b, (int) ($counts[$b->id] ?? 0)) + ['home' => in_array((int) $b->id, $home, true)]);
 
         return response()->json(['brands' => $list]);
     }

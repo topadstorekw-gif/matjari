@@ -640,6 +640,17 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .br-en { font-weight: 500; color: var(--mut); font-size: 13px; margin-inline-start: 4px; }
 .brlist li.off > .crow .cname b, .brlist li.off > .crow .cthumb { opacity: .5; }
 .brlist li.flash > .crow { animation: flash 1.6s ease-out; }
+/* نافذة تحديد العلامات في الرئيسية */
+.hb-list { list-style: none; display: grid; gap: 6px; }
+.hb-row { display: flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding-inline-end: 6px; }
+.hb-row.on { background: var(--bbg); }
+.hb-row:not(.on) .hb-logo { opacity: .55; }
+.hb-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px; cursor: pointer; }
+.hb-pick input { width: 20px; height: 20px; flex: none; accent-color: #e77600; cursor: pointer; }
+.hb-n { width: 18px; flex: none; text-align: center; font-weight: 700; color: var(--mut); }
+.hb-logo { width: 44px; height: 44px; flex: none; }
+.hb-name { min-width: 0; display: flex; flex-direction: column; }
+.hb-name small { color: var(--mut); overflow-wrap: anywhere; }
 .color-row { display: flex; gap: 8px; align-items: center; }
 .color-row input[type=color] { width: 46px; height: 42px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer; flex: none; }
 .color-row .fi { flex: 1; min-width: 0; }

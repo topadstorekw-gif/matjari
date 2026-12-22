@@ -1452,6 +1452,23 @@
         </form>
       </dialog>
 
+      <!-- نافذة تحديد العلامات التجارية في الرئيسية وترتيبها — js/dashboard-brands.js -->
+      <dialog class="dlg dlg-sm" id="hbDlg" aria-labelledby="hbDlgTitle">
+        <div class="dlg-head">
+          <h3 id="hbDlgTitle">العلامات التجارية في الرئيسية</h3>
+          <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="dlg-body">
+          <p class="s">اضغط على العلامة لتظهر في الصفحة الرئيسية للمتجر والتطبيق، ورتّبها بالأسهم. يُحفظ مباشرة.</p>
+          <p class="cat-sum" id="hbSum" aria-live="polite"></p>
+          <ol class="hb-list" id="hbList"></ol>
+        </div>
+        <div class="dlg-foot">
+          <span class="save-msg" id="hbMsg" role="status"></span>
+          <button type="button" class="btn" data-close>تم</button>
+        </div>
+      </dialog>
+
       <!-- نافذة بطاقات الأقسام -->
       <dialog class="dlg dlg-md" id="ccDlg" aria-labelledby="ccDlgTitle">
         <form id="ccForm" novalidate>

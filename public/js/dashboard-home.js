@@ -8,7 +8,7 @@
   const TYPE = {
     hero: ['البنر الرئيسي', 'الصورة الكبيرة أعلى الصفحة'],
     categories: ['بطاقات الأقسام', 'بطاقات تحت البنر، في كل بطاقة عنوان وأقسام بصورها'],
-    brands: ['العلامات التجارية', 'شعارات الشركات ورابط «عرض كل الشركات»'],
+    brands: ['العلامات التجارية', 'حدد العلامات التي تظهر ورتّبها من زر التعديل'],
     deals: ['بوكس العروض', 'المنتجات المخفّضة تلقائياً بخلفية ملوّنة']
   };
   const ICON = {
@@ -72,6 +72,7 @@
           <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
             : deals ? `<button type="button" class="cbtn" data-act="deals" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
           <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
+            : s.type === 'brands' ? `<button type="button" class="cbtn" data-act="brands" aria-label="تحديد العلامات التجارية وترتيبها" title="تحديد العلامات وترتيبها">${ICON.edit}</button>`
             : s.type === 'categories' ? `<button type="button" class="cbtn" data-act="cards" aria-label="تعديل بطاقات ${esc(name)}" title="تعديل البطاقات">${ICON.edit}</button>${s.deletable ? `<button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>` : '<span class="hs-fixed hs-fixed-1" title="البلوك الأساسي: يمكن إخفاؤه فقط"></span>'}`
             : '<span class="hs-fixed" title="قسم أساسي: يمكن إخفاؤه فقط"></span>'}` : ''}
         </div>
@@ -87,6 +88,7 @@
     if (act === 'edit') return openForm(s);
     if (act === 'cards') return openCards(s);
     if (act === 'deals') return openDeals(s);
+    if (act === 'brands') return document.dispatchEvent(new CustomEvent('home:brands'));   // dashboard-brands.js
     b.disabled = true;
     try {
       if (act === 'active') {

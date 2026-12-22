@@ -838,8 +838,10 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const section = grid.closest('.rows-wrap');
   Api.get('brands').then(r => {
-    if (!r.brands || !r.brands.length) { section?.remove(); return; }
-    grid.innerHTML = r.brands.slice(0, 8).map(b => `
+    // المحددة من لوحة التحكم ← واجهة المتجر ← العلامات التجارية (b.home)، والرد المخزّن القديم بدونها: أول 8
+    const all = r.brands || [], shown = all.some(b => 'home' in b) ? all.filter(b => b.home) : all.slice(0, 8);
+    if (!shown.length) { section?.remove(); return; }
+    grid.innerHTML = shown.map(b => `
       <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : '/search?q=' + encodeURIComponent(b.name)}" class="brand-tile">
         <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
