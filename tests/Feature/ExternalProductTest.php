@@ -199,6 +199,46 @@ class ExternalProductTest extends TestCase
         $this->assertEquals([1, 1, 11], [$s['orders'], $s['discount'], $s['sales']]);
     }
 
+    /** المنتج الخارجي لا يحمل شيئاً من التوصيل: مرتجعه بسعره فقط، والتوصيل كله على بضاعة المتجر */
+    public function test_returned_external_carries_no_delivery(): void
+    {
+        DB::table('product_variants')->where('id', $this->ownV)->update(['cost' => 7]);
+        $sale = fn (array $over = [], float $pay = 17) => $this->sell([[$this->ownV, 1], [$this->extV, 1]], $pay,
+            $over + ['cod' => true, 'customer' => ['phone' => '51234567', 'name' => 'سالم'], 'delivery' => ['enabled' => true, 'fee' => 2, 'cost' => 3]]);
+        $ret = function (array $s, bool $ext) {
+            $i = collect($s['items'])->firstWhere('is_external', $ext);
+            $before = (float) DB::table('pos_sales')->where('id', $s['id'])->value('refunded');
+            $this->postJson(self::POS."/sales/{$s['id']}/return", ['method' => 'cash', 'items' => [['item_id' => $i['id'], 'qty' => 1]]])->assertOk();
+
+            return round((float) DB::table('pos_sales')->where('id', $s['id'])->value('refunded') - $before, 3);
+        };
+        $net = fn () => [($p = $this->profit())['revenue'], round($p['gross_profit'] + $p['delivery']['net'], 3)];
+        // مثال صاحب المتجر: يرجع 5 فقط، والمبيعات تبقى 12 والصافي 2
+        $s = $sale();
+        $this->assertEquals(5, $ret($s, true));
+        $this->assertReportsAgree(12, 2);
+        $this->assertEquals([12, 0, 2], [($c = $this->getJson(self::POS.'/reports/control')->json('cashiers.0'))['total'], $c['refunded'], $c['profit']]);
+        // مع خصم 1.5 على الفاتورة (10%): الخارجي 4.5، والمتجر 9 + 2 − 7 − 3 = 1
+        $d = $sale(['discount' => 1.5, 'discount_reason' => 'عميل', 'override' => true], 15.5);
+        $this->assertEquals(4.5, $ret($d, true));
+        $this->assertReportsAgree(23, 3);
+        $this->assertEquals(11, $ret($d, false));
+        // ثم رجّع بضاعة المتجر: الباقي كامل، مثل فاتورة بدون منتج خارجي (تبقى أجرة المندوب)
+        $this->assertEquals(12, $ret($s, false));
+        $this->assertEquals([0, -6], $net());
+        // العكس: بضاعة المتجر أولاً، والخارجي باقٍ عند العميل
+        $s = $sale();
+        $this->assertEquals(12, $ret($s, false));
+        $this->assertEquals([0, -9], $net());
+        $this->assertEquals(5, $ret($s, true));
+        $this->assertEquals([0, -9], $net());
+        // فاتورة بدون منتج خارجي: مثل ما كانت (التوصيل بالنسبة على كل الأصناف)
+        $b = $this->vid($this->save(['name_ar' => 'كفر', 'price' => 5, 'cost' => 1, 'stock_qty' => 9]));
+        $s = $this->sell([[$this->ownV, 1], [$b, 1]], 17, ['cod' => true, 'customer' => ['phone' => '51234567', 'name' => 'سالم'], 'delivery' => ['enabled' => true, 'fee' => 2, 'cost' => 3]]);
+        $this->postJson(self::POS."/sales/{$s['id']}/return", ['method' => 'cash', 'items' => [['item_id' => $s['items'][1]['id'], 'qty' => 1]]])->assertOk();
+        $this->assertEquals(5.667, (float) DB::table('pos_sales')->where('id', $s['id'])->value('refunded'));
+    }
+
     /** مثال صاحب المتجر: منتج 10 (تكلفته 7) + خارجي 5 + توصيل 2، والمندوب 3 ← العميل 17، المبيعات 12، الصافي 2 */
     public function test_owner_example_mixed_with_delivery(): void
     {

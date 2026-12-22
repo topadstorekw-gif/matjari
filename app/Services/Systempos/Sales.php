@@ -672,7 +672,14 @@ class Sales
             in_array($method, ['cash', 'knet', 'card', 'bank', 'link'], true) || abort(422, 'طريقة إرجاع المبلغ غير صحيحة.');
             $rows = DB::table('pos_sale_items')->where('sale_id', $id)->get()->keyBy('id');
             $sumLines = (float) $rows->sum('line_total');
-            $f = $sumLines > 0 ? (float) $s->total / $sumLines : 1.0;   // خصم الفاتورة والتقريب بالنسبة
+            $f = $fx = $sumLines > 0 ? (float) $s->total / $sumLines : 1.0;   // خصم الفاتورة والتقريب بالنسبة
+            // المنتج الخارجي لا يحمل شيئاً من التوصيل إذا معه بضاعة من المتجر: التوصيل كله على بضاعة المتجر
+            $fee = (float) ($s->delivery_fee ?? 0);
+            $sumOwn = (float) $rows->filter(fn ($r) => empty($r->is_external))->sum('line_total');
+            if ($fee > 0 && $sumOwn > 0 && $sumOwn < $sumLines) {
+                $fx = ((float) $s->total - $fee) / $sumLines;
+                $f = $fx + $fee / $sumOwn;
+            }
             $back = $dmg = $used = [];
             $amount = 0.0;
             $loss = 0.0;
@@ -685,7 +692,7 @@ class Sales
                 }
                 $used[$row->id] = ($used[$row->id] ?? 0) + $q;
                 $used[$row->id] <= $row->qty - $row->returned_qty || throw ValidationException::withMessages(["items.$k" => 'الكمية أكبر من المتبقي: '.$row->name]);
-                $amount += round((float) $row->line_total / max(1, $row->qty) * $q * $f, 3);
+                $amount += round((float) $row->line_total / max(1, $row->qty) * $q * (empty($row->is_external) ? $f : $fx), 3);
                 $line = ['variant_id' => $row->variant_id, 'qty' => $q, 'is_service' => $row->is_service, 'is_external' => $row->is_external ?? false, 'name' => $row->name, 'unit_cost' => $row->unit_cost];
                 $back[] = $line;
                 if (! empty($it['damaged']) && $row->variant_id && ! $row->is_service && empty($row->is_external)) {

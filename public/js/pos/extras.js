@@ -121,8 +121,12 @@
       <div class="f2">${fl('إرجاع المبلغ', '<select name="method"><option value="cash">كاش</option><option value="knet">كي نت</option><option value="card">بطاقة</option><option value="bank">تحويل بنكي</option><option value="link">رابط دفع</option></select>', s.due > 0 ? 'يُخصم أولاً من الآجل المستحق' : '')}${fl('السبب', '<input name="reason" maxlength="300">')}</div>
       <div class="pay-total"><span>المبلغ المرتجع تقريباً</span><b data-rt>0.000</b><small>د.ك</small></div></form>`, foot: '<button class="btn d" data-ok>تأكيد المرتجع</button>' });
     const f = $('form', sh.el);
-    const factor = s.items.reduce((a, i) => a + i.line_total, 0) ? s.total / s.items.reduce((a, i) => a + i.line_total, 0) : 1;
-    const calc = () => { $('[data-rt]', f).textContent = money(items.reduce((a, i) => a + (+f['q_' + i.id].value || 0) * i.line_total / i.qty * factor, 0)); };
+    // نفس حساب الخادم (Sales::returnItems): التوصيل على بضاعة المتجر فقط، والمنتج الخارجي بدون توصيل
+    const sum = l => l.reduce((a, i) => a + i.line_total, 0);
+    const all = sum(s.items), own = sum(s.items.filter(i => !i.is_external)), fee = +s.delivery_fee || 0;
+    let factor = all ? s.total / all : 1, extF = factor;
+    if (fee > 0 && own > 0 && own < all) { extF = (s.total - fee) / all; factor = extF + fee / own; }
+    const calc = () => { $('[data-rt]', f).textContent = money(items.reduce((a, i) => a + (+f['q_' + i.id].value || 0) * i.line_total / i.qty * (i.is_external ? extF : factor), 0)); };
     $$('[data-m],[data-p]', f).forEach(b => b.onclick = () => { const id = b.dataset.m || b.dataset.p; const el = f['q_' + id]; el.value = Math.max(0, Math.min(+el.max, (+el.value || 0) + (b.dataset.p ? 1 : -1))); calc(); });
     $$('input[type=number]', f).forEach(el => el.oninput = calc);
     $('[data-ok]', sh.el).onclick = e => busy(e.target, async () => {
