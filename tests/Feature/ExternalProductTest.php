@@ -297,6 +297,12 @@ class ExternalProductTest extends TestCase
         $this->postJson("/api/admin/orders/$id", $body)->assertOk();
         $this->assertEquals(17, DB::table('orders')->value('total'));
         $this->assertEquals(12, $this->getJson('/api/admin/overview')->json('sales'));
+        // تغيير اسم السطر لا يغيّر حالته (يُعرف برقمه)
+        $items = $this->getJson("/api/admin/orders/$id")->json('order.edit_items');
+        $body['items'] = array_map(fn ($i) => array_intersect_key($i, ['id' => 1, 'product_id' => 1, 'variant_id' => 1, 'price' => 1, 'qty' => 1]) + ['name' => $i['variant_id'] ? $i['name'] : 'اسم آخر'], $items);
+        $this->postJson("/api/admin/orders/$id", $body)->assertOk();
+        $this->assertEquals(12, $this->getJson('/api/admin/overview')->json('sales'));
+        $body['items'] = array_map(fn ($i) => array_diff_key($i, ['id' => 1]), $body['items']);
         // منتج يدوي جديد يبقى من مبيعات المتجر
         $body['items'][] = ['product_id' => null, 'variant_id' => null, 'name' => 'خدمة تغليف', 'price' => 1, 'qty' => 1];
         $this->postJson("/api/admin/orders/$id", $body)->assertOk();
@@ -344,6 +350,13 @@ class ExternalProductTest extends TestCase
         $this->assertEquals([0, 2, -1], [$c['count'], $c['total'], $c['profit']]);
         $row = $this->getJson(self::POS.'/sales')->json('sales.0');
         $this->assertEquals([7, 2, 0], [$row['total'], $row['net'], $row['counted']]);
+        // سطر التوصيل مستقل عن المنتجات المحذوفة
+        $this->order([[$this->own, 1, 10]], 12)->assertCreated();
+        $this->deleteJson("/api/admin/products/{$this->own}")->assertOk();
+        $rows = collect($this->getJson(self::POS.'/reports/breakdown?by=product')->json('rows'))->pluck('revenue', 'name');
+        $this->assertEquals(['سماعة' => 12, 'توصيل' => 4], $rows->all());
+        $this->own = $this->save(['name_ar' => 'سماعة', 'price' => 10, 'cost' => 6, 'stock_qty' => 20]);
+        $this->ownV = $this->vid($this->own);
         // سماعة 10 بيعت بـ8 ومعها خارجي بأكثر من سعره: الخصم على بضاعة المتجر يظهر في تقرير الرقابة
         $this->postJson(self::POS.'/sales', ['discount_reason' => 'عميل', 'payments' => [['method' => 'cash', 'amount' => 16]],
             'items' => [['variant_id' => $this->ownV, 'qty' => 1, 'price' => 8], ['variant_id' => $this->extV, 'qty' => 1, 'price' => 8]]])->assertCreated();

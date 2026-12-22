@@ -505,7 +505,7 @@
       country: $('oeCountry').value, governorate: $('oeGov').value.trim() || null, city: $('oeCity').value.trim() || null,
       area: $('oeArea').value.trim(), block: $('oeBlock').value.trim() || null, street: $('oeStreet').value.trim() || null,
       avenue: $('oeAvenue').value.trim() || null, building: $('oeBuilding').value.trim() || null,
-      items: edit.items.map(i => ({ product_id: i.product_id || null, variant_id: i.variant_id || null, name: String(i.name || '').trim() || 'منتج', price: num(i.price), qty: parseInt(i.qty, 10) || 1 })),
+      items: edit.items.map(i => ({ id: edit.id ? i.id || null : null, product_id: i.product_id || null, variant_id: i.variant_id || null, name: String(i.name || '').trim() || 'منتج', price: num(i.price), qty: parseInt(i.qty, 10) || 1 })),
       shipping_fee: num($('oeFee').value), discount: num($('oeDisc').value),
       delivery_label: $('oeDelLabel').value.trim() || null, delivery_eta: $('oeDelEta').value.trim(),
       payment_status: $('oePay').value, status: edit.id ? null : $('oeStatus').value,

@@ -513,6 +513,7 @@ class OrderController extends Controller
             'avenue' => ['nullable', 'string', 'max:40'],
             'building' => ['nullable', 'string', 'max:40'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.id' => ['nullable', 'integer'],
             'items.*.product_id' => ['nullable', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],
             'items.*.name' => ['required', 'string', 'max:255'],
@@ -581,8 +582,8 @@ class OrderController extends Controller
                 $hasPre = \App\Support\Has::column('order_items', 'preorder');
                 $hasCost = \App\Support\Has::column('order_items', 'unit_cost');
                 $hasExt = External::enabled();
-                // منتجات خارجية حُذفت من المتجر وبقيت في الطلب: تبقى خارجية عند تعديله (بدون خيار، تُعرف بالاسم)
-                $goneExt = $id && $hasExt ? DB::table('order_items')->where('order_id', $id)->whereNull('variant_id')->where('is_external', true)->pluck('name_ar')->all() : [];
+                // منتجات خارجية حُذفت من المتجر وبقيت في الطلب: تبقى خارجية عند تعديله (بدون خيار، تُعرف برقم السطر، وبالاسم إذا لم يُرسل)
+                $goneExt = $id && $hasExt ? DB::table('order_items')->where('order_id', $id)->whereNull('variant_id')->where('is_external', true)->pluck('name_ar', 'id')->all() : [];
                 $items = [];
                 foreach ($d['items'] as $i) {
                     $v = ! empty($i['variant_id']) ? ($variants[(int) $i['variant_id']] ?? null) : null;
@@ -590,7 +591,9 @@ class OrderController extends Controller
                     $price = round((float) $i['price'], 3);
                     // منتج خارجي: المنتج الجديد يأخذ حالته الآن، والمحفوظ في الطلب يبقى كما كان وقت الطلب
                     $ext = $prev && $hasExt ? (bool) $prev->is_external : (bool) ($v->is_external ?? false);
-                    if (! $v && ($k = array_search(trim($i['name']), $goneExt, true)) !== false) {
+                    if (! $v && ! empty($i['id'])) {
+                        $ext = isset($goneExt[(int) $i['id']]);
+                    } elseif (! $v && ($k = array_search(trim($i['name']), $goneExt, true)) !== false) {
                         $ext = true;
                         unset($goneExt[$k]);
                     }

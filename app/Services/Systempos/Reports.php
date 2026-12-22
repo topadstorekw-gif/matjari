@@ -206,7 +206,7 @@ class Reports
                     + COALESCE(COALESCE(s.delivery_fee, 0) * i.line_total / NULLIF(s.subtotal - s.xg, 0), 0)) as revenue,
                 SUM((i.qty - i.returned_qty) * COALESCE(i.unit_cost, v.cost, 0) + COALESCE(COALESCE(s.delivery_cost, 0) * i.line_total / NULLIF(s.subtotal - s.xg, 0), 0)) as cost,
                 SUM((i.qty - i.returned_qty) * i.list_price) as list_value,
-                SUM(CASE WHEN i.unit_cost IS NULL AND v.cost IS NULL AND i.is_service = 0 THEN 1 ELSE 0 END) as no_cost")
+                SUM(CASE WHEN i.unit_cost IS NULL AND v.cost IS NULL AND i.is_service = 0 THEN 1 ELSE 0 END) as no_cost, 0 as is_delivery")
             ->groupBy('i.product_id', 'i.variant_id');
         $on = External::own(DB::table('order_items as i'), 'i')->joinSub((clone $this->onlineOrders($from, $to))->select('o.id', 'o.subtotal', 'o.discount', 'o.shipping_fee', 'o.delivery_cost', DB::raw(External::orderLines().' as xg')), 'o', 'o.id', '=', 'i.order_id')
             ->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
@@ -214,7 +214,7 @@ class Reports
                 SUM(i.line_total * (CASE WHEN o.subtotal > 0 THEN (o.subtotal - o.discount) / o.subtotal ELSE 1 END)
                     + COALESCE(CASE WHEN o.delivery_cost IS NOT NULL THEN o.shipping_fee ELSE 0 END * i.line_total / NULLIF(o.subtotal - o.xg, 0), 0)) as revenue,
                 SUM(i.qty * COALESCE(i.unit_cost, v.cost, 0) + COALESCE(COALESCE(o.delivery_cost, 0) * i.line_total / NULLIF(o.subtotal - o.xg, 0), 0)) as cost, SUM(i.line_total) as list_value,
-                SUM(CASE WHEN i.unit_cost IS NULL AND v.cost IS NULL THEN 1 ELSE 0 END) as no_cost")
+                SUM(CASE WHEN i.unit_cost IS NULL AND v.cost IS NULL THEN 1 ELSE 0 END) as no_cost, 0 as is_delivery")
             ->groupBy('i.product_id', 'i.variant_id');
         $pos->unionAll($on);
         if (External::enabled()) {
@@ -223,9 +223,9 @@ class Reports
             [$xl, $ol] = [External::saleLines(), External::orderLines()];
             $cols = "NULL as product_id, NULL as variant_id, 'توصيل' as name";
             $pos->unionAll($this->posSales($from, $to)->whereRaw("{$xl} > 0 AND s.subtotal - {$xl} = 0 AND ({$pFee} > 0 OR {$pCost} > 0)")
-                ->selectRaw("{$cols}, 'pos' as src, 0 as qty, {$pFee} as revenue, {$pCost} as cost, 0 as list_value, 0 as no_cost"))
+                ->selectRaw("{$cols}, 'pos' as src, 0 as qty, {$pFee} as revenue, {$pCost} as cost, 0 as list_value, 0 as no_cost, 1 as is_delivery"))
                 ->unionAll($this->onlineOrders($from, $to)->whereNotNull('o.delivery_cost')->whereRaw("{$ol} > 0 AND o.subtotal - {$ol} = 0")
-                    ->selectRaw("{$cols}, 'online' as src, 0 as qty, o.shipping_fee as revenue, o.delivery_cost as cost, 0 as list_value, 0 as no_cost"));
+                    ->selectRaw("{$cols}, 'online' as src, 0 as qty, o.shipping_fee as revenue, o.delivery_cost as cost, 0 as list_value, 0 as no_cost, 1 as is_delivery"));
         }
 
         return $pos;
@@ -245,7 +245,7 @@ class Reports
         } elseif ($by === 'source') {
             $q->groupBy('l.src')->selectRaw('l.src as id, l.src as name');
         } else {
-            $q->groupBy('l.product_id')->selectRaw('l.product_id as id, COALESCE(MAX(p.name_ar), MAX(l.name)) as name');
+            $q->groupBy('l.product_id', 'l.is_delivery')->selectRaw('l.product_id as id, COALESCE(MAX(p.name_ar), MAX(l.name)) as name');
         }
         $rows = $q->selectRaw('SUM(l.qty) as qty, SUM(l.revenue) as revenue, SUM(l.cost) as cost, SUM(l.no_cost) as no_cost')->orderByDesc('revenue')->limit(500)->get();
         $total = (float) $rows->sum('revenue');
