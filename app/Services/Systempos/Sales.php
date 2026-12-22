@@ -675,10 +675,13 @@ class Sales
             $f = $fx = $sumLines > 0 ? (float) $s->total / $sumLines : 1.0;   // خصم الفاتورة والتقريب بالنسبة
             // المنتج الخارجي لا يحمل شيئاً من التوصيل إذا معه بضاعة من المتجر: التوصيل كله على بضاعة المتجر
             $fee = (float) ($s->delivery_fee ?? 0);
-            $sumOwn = (float) $rows->filter(fn ($r) => empty($r->is_external))->sum('line_total');
-            if ($fee > 0 && $sumOwn > 0 && $sumOwn < $sumLines) {
+            $own = $rows->filter(fn ($r) => empty($r->is_external));
+            $sumOwn = (float) $own->sum('line_total');
+            $gift = false;   // بضاعة المتجر كلها هدية (0): التوصيل يرجع مع آخر قطعة منها
+            if ($fee > 0 && $sumLines > 0 && $own->isNotEmpty() && $own->count() < $rows->count()) {
                 $fx = ((float) $s->total - $fee) / $sumLines;
-                $f = $fx + $fee / $sumOwn;
+                $gift = $sumOwn <= 0;
+                $f = $gift ? $fx : $fx + $fee / $sumOwn;
             }
             $back = $dmg = $used = [];
             $amount = 0.0;
@@ -703,6 +706,10 @@ class Sales
                 $names[] = $row->name.' × '.$q.(! empty($it['damaged']) ? ' (تالف)' : '');
             }
             $back || throw ValidationException::withMessages(['items' => 'اختر الأصناف المرتجعة.']);
+            $left = $own->sum(fn ($r) => $r->qty - $r->returned_qty);
+            if ($gift && $left > 0 && $left <= $own->sum(fn ($r) => $used[$r->id] ?? 0)) {
+                $amount += $fee;
+            }
             $amount = round(min($amount, (float) $s->total - (float) $s->refunded), 3);
             self::moveStock($back, 1, 'pos_return', $id, $s->number, $ctx['admin_id'] ?? null);
             if ($dmg) {

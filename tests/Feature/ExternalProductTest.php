@@ -232,6 +232,18 @@ class ExternalProductTest extends TestCase
         $this->assertEquals([0, -9], $net());
         $this->assertEquals(5, $ret($s, true));
         $this->assertEquals([0, -9], $net());
+        // هدية من المتجر (0) مع خارجي: الخارجي 5 فقط، والتوصيل يرجع مع الهدية
+        foreach ([[true, 5, false, 2], [false, 2, true, 5]] as [$a, $x, $b2, $y]) {
+            $was = $net();
+            $g = $this->postJson(self::POS.'/sales', ['cod' => true, 'customer' => ['phone' => '51234567', 'name' => 'سالم'], 'delivery' => ['enabled' => true, 'fee' => 2, 'cost' => 3],
+                'override' => true, 'discount_reason' => 'هدية', 'payments' => [['method' => 'cash', 'amount' => 7]],
+                'items' => [['variant_id' => $this->ownV, 'qty' => 1, 'price' => 0], ['variant_id' => $this->extV, 'qty' => 1]]])->assertCreated()->json('sale');
+            $this->assertEquals([$was[0] + 2, $was[1] - 8], $net());
+            $this->assertEquals($x, $ret($g, $a));
+            $this->assertEquals($a ? [$was[0] + 2, $was[1] - 8] : [$was[0], $was[1] - 3], $net());
+            $this->assertEquals($y, $ret($g, $b2));
+            $this->assertEquals([$was[0], $was[1] - 3], $net());
+        }
         // فاتورة بدون منتج خارجي: مثل ما كانت (التوصيل بالنسبة على كل الأصناف)
         $b = $this->vid($this->save(['name_ar' => 'كفر', 'price' => 5, 'cost' => 1, 'stock_qty' => 9]));
         $s = $this->sell([[$this->ownV, 1], [$b, 1]], 17, ['cod' => true, 'customer' => ['phone' => '51234567', 'name' => 'سالم'], 'delivery' => ['enabled' => true, 'fee' => 2, 'cost' => 3]]);
