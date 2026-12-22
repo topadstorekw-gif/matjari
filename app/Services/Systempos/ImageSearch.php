@@ -24,7 +24,7 @@ class ImageSearch
         $rows = DB::table('products as p')
             ->join('product_images as im', fn ($j) => $j->on('im.product_id', '=', 'p.id')->whereRaw('im.id = (select id from product_images where product_id = p.id order by sort_order, id limit 1)'))
             ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
-            ->limit(5000)->get(['p.id', 'p.name_ar', 'im.url', 'v.id as variant_id', 'v.price', 'v.stock_qty']);
+            ->limit(5000)->get(['p.id', 'p.name_ar', 'im.url', 'v.id as variant_id', 'v.price', 'v.stock_qty', \App\Services\External::col()]);
         $cache = Cache::get(self::KEY, []);
         $dirty = false;
         $deadline = microtime(true) + 12;   // أول مرة: لا تتجاوز 12 ثانية، والباقي في المرات التالية
@@ -45,7 +45,7 @@ class ImageSearch
             if (! $cache[$k]) {
                 continue;
             }
-            $out[] = ['product_id' => (int) $r->id, 'variant_id' => (int) $r->variant_id, 'name' => $r->name_ar, 'price' => (float) $r->price, 'stock' => (int) $r->stock_qty,
+            $out[] = ['product_id' => (int) $r->id, 'variant_id' => (int) $r->variant_id, 'name' => $r->name_ar, 'price' => (float) $r->price, 'stock' => (int) $r->stock_qty, 'is_external' => (bool) $r->is_external,
                 'image' => ltrim((string) $r->url, '/'), 'score' => self::score($q, $cache[$k])];
         }
         if ($dirty) {

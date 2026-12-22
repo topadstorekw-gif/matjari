@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\External;
 use App\Http\Controllers\Controller;
 use App\Services\HtmlSanitizer;
 use Illuminate\Http\JsonResponse;
@@ -53,8 +54,8 @@ class ProductController extends Controller
             ->when($request->filled('brand'), fn ($w) => $w->where('p.brand_id', $request->integer('brand')))
             ->when($request->query('status') === 'visible', fn ($w) => $w->where('p.is_visible', true))
             ->when($request->query('status') === 'hidden', fn ($w) => $w->where('p.is_visible', false))
-            ->when($request->query('stock') === 'out', fn ($w) => $w->where('v.stock_qty', 0))
-            ->when($request->query('stock') === 'low', fn ($w) => $w->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
+            ->when($request->query('stock') === 'out', fn ($w) => External::own($w, 'p')->where('v.stock_qty', 0))
+            ->when($request->query('stock') === 'low', fn ($w) => External::own($w, 'p')->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
             // «بدون وصف بحث»: لا وصف جوجل ولا وصف مختصر (نفس فحص صفحة SEO)
             ->when($request->query('seo') === 'no_desc', fn ($w) => self::noDesc($w, 'p'));
         // بدون أي بحث/فلتر: رأس المال يشمل كل شيء (حتى المخفي من اللوحة والأجهزة المستعملة) ليطابق «تقارير الشركة»
@@ -66,8 +67,8 @@ class ProductController extends Controller
             'pos_only' => $base->where('p.is_visible', false),
             'hidden_dash' => $base->where('p.in_dashboard', false),
             'service' => $base->where('p.is_service', true),
-            'no_cost' => $base->where('p.is_service', false)->whereNull('v.cost'),
-            'has_cost' => $base->where('p.is_service', false)->whereNotNull('v.cost')->where('v.cost', '>', 0),
+            'no_cost' => External::own($base, 'p')->where('p.is_service', false)->whereNull('v.cost'),
+            'has_cost' => External::own($base, 'p')->where('p.is_service', false)->whereNotNull('v.cost')->where('v.cost', '>', 0),
             'no_barcode' => $base->where(fn ($x) => $x->whereNull('v.barcode')->orWhere('v.barcode', '')),
             default => null,
         };
@@ -83,7 +84,7 @@ class ProductController extends Controller
             $src = $plain ? $everything : $base;
             $c = DB::table('product_variants as cv')->join('products as cp', 'cp.id', '=', 'cv.product_id')
                 ->whereIn('cv.product_id', (clone $src)->select('p.id'))->where('cv.stock_qty', '>', 0)
-                ->when($pos, fn ($w) => $w->where('cp.is_service', false))
+                ->when($pos, fn ($w) => External::own($w, 'cp')->where('cp.is_service', false))
                 ->selectRaw('COALESCE(SUM(CASE WHEN cv.cost > 0 THEN cv.stock_qty * cv.cost END),0) as value, COALESCE(SUM(cv.stock_qty),0) as units,
                     COUNT(CASE WHEN cv.cost IS NULL OR cv.cost <= 0 THEN 1 END) as missing'.($pos ? ', COALESCE(SUM(CASE WHEN cp.in_dashboard = 0 AND cv.cost > 0 THEN cv.stock_qty * cv.cost END),0) as hidden' : ', 0 as hidden'))->first();
             $capital = ['value' => round((float) $c->value, 3), 'units' => (int) $c->units, 'missing_cost' => (int) $c->missing,
@@ -92,7 +93,7 @@ class ProductController extends Controller
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.meta_description', 'p.short_description', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost', 'c.name_ar as category', 'b.name as brand',
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.meta_description', 'p.short_description', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost', 'c.name_ar as category', 'b.name as brand', External::col(),
                 ...($pos ? ['v.barcode', 'p.in_dashboard', 'p.is_service'] : [])]);
         $seesCost = $this->seesCost($request);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
@@ -106,9 +107,10 @@ class ProductController extends Controller
                 'is_visible' => (bool) $r->is_visible, 'is_featured' => (bool) $r->is_featured,
                 'image' => optional(($images[$r->id] ?? collect())->first())->url,
                 'no_desc' => trim((string) $r->meta_description) === '' && trim((string) $r->short_description) === '',
+                'is_external' => (bool) $r->is_external,
             ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])
               + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : [])),
-            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost,
+            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost, 'external' => External::enabled(),
             'capital' => $capital,
             // عدد المنتجات الظاهرة في المتجر بدون وصف بحث (للتنبيه أعلى القائمة)
             'no_desc' => self::noDesc(DB::table('products as p')->where('p.is_visible', true), 'p')->count(),
@@ -143,6 +145,7 @@ class ProductController extends Controller
         DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
         $data = $this->keepSpecIcons($this->validated($request, $id), $id);
         DB::transaction(function () use ($id, $data) {
+            array_key_exists('is_external', $data) && External::convert($id, (bool) $data['is_external']);
             DB::table('products')->where('id', $id)->update($this->productRow($data));
             $this->saveRelations($id, $data, false);
         });
@@ -165,6 +168,12 @@ class ProductController extends Controller
             }
         }
         $seesCost = $this->seesCost($request);
+        $ext = External::is($id);
+        if ($ext) {   // منتج خارجي: «متوفر» أو «متوقف» فقط، بدون تكلفة
+            $request->merge(['stock_qty' => External::qty($request->input('stock_qty')), 'stock_seen' => null]);
+            $request->request->remove('cost');
+            $request->json()->remove('cost');
+        }
         $d = $request->validate([
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
@@ -321,10 +330,12 @@ class ProductController extends Controller
             $request->merge(['barcode' => preg_replace('/\s+/', '', (string) $request->input('barcode')) ?: null]);
         }
         $seesCost = $this->seesCost($request);
+        $this->externalInput($request, $id, $pos);
 
         $data = $request->validate([
             'name_ar' => ['required', 'string', 'max:200'],
             'name_en' => ['nullable', 'string', 'max:200'],
+            'is_external' => ['sometimes', 'boolean'],
             'slug' => ['required', 'string', 'max:90', 'regex:/^[\p{L}\p{N}]+(-[\p{L}\p{N}]+)*$/u'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:200000'],
@@ -406,6 +417,32 @@ class ProductController extends Controller
         return $data;
     }
 
+    /**
+     * «منتج خارجي» (App\Services\External): بدون كمية وتكلفة، فقط «متوفر للبيع» (external_on).
+     * بدون الحقل is_external (تطبيق الإدارة) يبقى المنتج على حالته، والكمية المرسلة تعني متوفر أو متوقف.
+     */
+    private function externalInput(Request $request, ?int $id, bool $pos): void
+    {
+        $was = External::is($id);
+        if (! External::enabled()) {
+            $request->request->remove('is_external');
+            $request->json()->remove('is_external');
+
+            return;
+        }
+        if (! ($request->has('is_external') ? $request->boolean('is_external') : $was)) {
+            $was && $request->merge(['stock_seen' => null]);   // رجع منتجاً عادياً: كميته هي المكتوبة الآن
+            return;
+        }
+        if ($id && \App\Support\Has::column('products', 'is_used') && DB::table('products')->where('id', $id)->value('is_used')) {
+            throw ValidationException::withMessages(['is_external' => 'الجهاز المستعمل لا يكون منتجاً خارجياً.']);
+        }
+        $on = $request->has('external_on') ? $request->boolean('external_on') : (int) $request->input('stock_qty', 1) > 0;
+        $request->request->remove('cost');
+        $request->json()->remove('cost');
+        $request->merge(['is_external' => true, 'stock_qty' => $on ? External::STOCK : 0, 'stock_seen' => null, 'preorder' => false] + ($pos ? ['is_service' => false] : []));
+    }
+
     /** صف مواصفة بدون الحقل icon (تطبيق الإدارة) يبقى بأيقونته المحفوظة لنفس اسم الخاصية — لا تنمسح أيقونات المواصفات عند الحفظ من التطبيق */
     private function keepSpecIcons(array $d, int $id): array
     {
@@ -473,7 +510,7 @@ class ProductController extends Controller
             ? ['super_content' => ($sp = \App\Services\SuperProduct::clean($d['super'])) && $sp['blocks'] ? json_encode($sp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null]
             : []) + (array_key_exists('spec_design', $d) && \App\Services\SpecDesign::enabled()
             ? ['spec_design' => ($sd = \App\Services\SpecDesign::clean($d['spec_design'])) ? json_encode($sd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null]
-            : []) + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1, 'track_serial' => 1]))
+            : []) + array_map('boolval', array_intersect_key($d, ['in_dashboard' => 1, 'is_service' => 1, 'track_serial' => 1, 'is_external' => 1]))
           + (array_key_exists('warranty_months', $d) ? ['warranty_months' => $d['warranty_months'] ?: null] : []) + (\App\Services\Catalog::hasPreorder() ? [
             // الحجز المسبق: يُطلب المنتج وهو نافد ويُشحن عند توفره
             'preorder' => (bool) ($d['preorder'] ?? false),
@@ -527,6 +564,9 @@ class ProductController extends Controller
             ]);
             \App\Services\Systempos\Inventory::compareVariant(null, (int) $vid, 'dashboard', 'dashboard');
         }
+        if (External::is($id)) {   // كل خيارات المنتج الخارجي بنفس حالة التوفر
+            DB::table('product_variants')->where('product_id', $id)->update(['stock_qty' => External::qty($d['stock_qty'])]);
+        }
 
         // الأقسام
         DB::table('category_product')->where('product_id', $id)->delete();
@@ -568,6 +608,9 @@ class ProductController extends Controller
                 $hasName
                     ? DB::table('pos_stock_movements')->where('product_id', $pid)->update(['product_name' => mb_substr((string) $name, 0, 255)])
                     : DB::table('pos_stock_movements')->where('product_id', $pid)->whereNull('note')->update(['note' => mb_substr((string) $name, 0, 300)]);
+                if (External::is((int) $pid)) {
+                    continue;   // منتج خارجي: لا كمية له
+                }
                 foreach (DB::table('product_variants')->where('product_id', $pid)->where('stock_qty', '!=', 0)->get(['id', 'stock_qty', 'cost']) as $v) {
                     DB::table('pos_stock_movements')->insert(['product_id' => null, 'variant_id' => null, 'type' => 'deleted', 'qty_change' => -(int) $v->stock_qty, 'qty_after' => 0,
                         'unit_cost' => $v->cost, 'note' => mb_substr((string) $name, 0, 300), 'admin_id' => $admin, 'created_at' => now()]
@@ -622,7 +665,7 @@ class ProductController extends Controller
             'is_visible' => (bool) $p->is_visible, 'is_featured' => (bool) $p->is_featured,
             'preorder' => ! empty($p->preorder), 'preorder_note' => $p->preorder_note ?? null,
             'updated_at' => $p->updated_at,
-        ] + (\App\Services\Systempos\Inventory::ready() && $v ? [
+        ] + (External::enabled() ? ['is_external' => (bool) $p->is_external] : []) + (\App\Services\Systempos\Inventory::ready() && $v ? [
             'barcode' => $v->barcode,
             'cost' => $seesCost && $v->cost !== null ? (float) $v->cost : null, 'sees_cost' => $seesCost,
             'is_service' => (bool) $p->is_service, 'in_dashboard' => (bool) $p->in_dashboard,

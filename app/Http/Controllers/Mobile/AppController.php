@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Services\External;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Controller;
 use App\Services\Apns;
@@ -160,7 +161,7 @@ class AppController extends Controller
             if ($after < 0) {
                 throw ValidationException::withMessages(['qty' => "لا يمكن أن يصبح المخزون سالباً (المتوفر {$v->stock_qty})."]);
             }
-            $upd = ['stock_qty' => min($after, 1000000), 'updated_at' => now()];
+            $upd = ['stock_qty' => External::is($id) ? External::qty($after) : min($after, 1000000), 'updated_at' => now()];
             if (isset($d['low_stock_threshold'])) {
                 $upd['low_stock_threshold'] = $d['low_stock_threshold'];
             }
@@ -214,8 +215,8 @@ class AppController extends Controller
                 'new_orders' => DB::table('orders')->where('status', 'new')->count(),
                 'processing_orders' => DB::table('orders')->where('status', 'processing')->count(),
                 'pending_reviews' => Reviews::pendingCount(),
-                'low_stock' => DB::table('product_variants')->where('is_active', true)->where('stock_qty', '>', 0)->whereColumn('stock_qty', '<=', 'low_stock_threshold')->count(),
-                'out_of_stock' => DB::table('product_variants')->where('is_active', true)->where('stock_qty', 0)->count(),
+                'low_stock' => External::ownVariants(DB::table('product_variants'))->where('is_active', true)->where('stock_qty', '>', 0)->whereColumn('stock_qty', '<=', 'low_stock_threshold')->count(),
+                'out_of_stock' => External::ownVariants(DB::table('product_variants'))->where('is_active', true)->where('stock_qty', 0)->count(),
                 'products' => DB::table('products')->count(),
                 'customers' => DB::table('customers')->count(),
             ],
@@ -225,9 +226,10 @@ class AppController extends Controller
     private function today(): array
     {
         $from = now('Asia/Kuwait')->startOfDay()->utc();
-        $q = DB::table('orders')->where('created_at', '>=', $from)->whereNotIn('status', \App\Services\OrderStock::INACTIVE);
+        $r = External::joinOrders(DB::table('orders as o'))->where('o.created_at', '>=', $from)->whereNotIn('o.status', \App\Services\OrderStock::INACTIVE)
+            ->selectRaw('COALESCE(SUM('.External::orderCounts().'),0) as n, COALESCE(SUM(o.total - '.External::orderAmount().'),0) as t')->first();
 
-        return ['orders' => (clone $q)->count(), 'sales' => round((float) (clone $q)->sum('total'), 3)];
+        return ['orders' => (int) $r->n, 'sales' => round((float) $r->t, 3)];
     }
 
     private function apnsPublic(): array

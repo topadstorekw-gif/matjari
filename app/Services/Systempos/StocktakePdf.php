@@ -18,7 +18,7 @@ class StocktakePdf
     {
         $used = \App\Support\Has::column('products', 'is_used');
         $rows = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->where('v.stock_qty', '>', 0)->where('p.is_service', false)
+            ->where('v.stock_qty', '>', 0)->where('p.is_service', false)->whereRaw(\App\Services\External::ownLine('p'))
             ->when($used && $kind !== 'all', fn ($w) => $w->where('p.is_used', $kind === 'used'))
             ->when(! $used && $kind === 'used', fn ($w) => $w->whereRaw('1 = 0'))
             ->orderBy('p.name_ar')->orderBy('v.name_ar')->orderBy('v.id')->limit(5000)

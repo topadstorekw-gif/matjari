@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\OrderController as StoreOrders;
 use App\Services\OrderNotifier;
+use App\Services\External;
 use App\Services\OrderStock;
 use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
@@ -137,7 +138,7 @@ class OrderController extends Controller
         $data = $this->orders->present($o);
         $items = DB::table('order_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
             ->where('i.order_id', $id)->orderBy('i.id')
-            ->get(['i.id', 'i.product_id', 'i.variant_id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'v.stock_qty']);
+            ->get(['i.id', 'i.product_id', 'i.variant_id', 'i.name_ar', 'i.variant_ar', 'i.sku', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'v.stock_qty', External::col('i')]);
         $history = DB::table('order_status_history as h')->leftJoin('admins as a', 'a.id', '=', 'h.admin_id')->where('h.order_id', $id)
             ->orderBy('h.created_at')->orderBy('h.id')->get(['h.from_status', 'h.to_status', 'h.note', 'h.created_at', 'a.name as admin']);
         $emails = DB::table('audit_log')->where('entity', 'order')->where('entity_id', $id)->whereIn('action', ['order.email', 'order.whatsapp', 'order.push'])
@@ -154,7 +155,7 @@ class OrderController extends Controller
             'view_url' => url($this->orders->viewUrl($o)),
             'edit_items' => $items->map(fn ($i) => ['id' => $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name_ar, 'variant' => $i->variant_ar,
                 'sku' => $i->sku, 'image' => $i->image_url, 'price' => (float) $i->unit_price, 'qty' => (int) $i->qty, 'total' => (float) $i->line_total,
-                'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null]),
+                'stock' => $i->stock_qty !== null ? (int) $i->stock_qty : null, 'external' => (bool) $i->is_external]),
             'timeline' => $history->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'to_ar' => CustomerAccountController::STATUS[$h->to_status] ?? $h->to_status,
                 'note' => $h->note, 'admin' => $h->admin, 'at' => $h->created_at]),
             'emails' => $emails->map(fn ($e) => json_decode($e->details, true) + ['at' => $e->created_at, 'channel' => substr($e->action, 6)]),
@@ -481,12 +482,12 @@ class OrderController extends Controller
             ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', $like)->orWhere('p.name_en', 'like', $like)->orWhere('v.sku', 'like', $like)))
             ->orderByDesc('p.is_visible')->orderBy('p.name_ar')->limit(12)
-            ->get(['p.id', 'p.name_ar', 'p.is_visible', 'v.id as variant_id', 'v.sku', 'v.price', 'v.stock_qty', 'v.name_ar as variant']);
+            ->get(['p.id', 'p.name_ar', 'p.is_visible', 'v.id as variant_id', 'v.sku', 'v.price', 'v.stock_qty', 'v.name_ar as variant', External::col()]);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
         return response()->json(['products' => $rows->map(fn ($r) => [
             'product_id' => $r->id, 'variant_id' => $r->variant_id, 'name' => $r->name_ar, 'variant' => $r->variant, 'sku' => $r->sku,
-            'price' => (float) $r->price, 'stock' => (int) $r->stock_qty, 'visible' => (bool) $r->is_visible,
+            'price' => (float) $r->price, 'stock' => (int) $r->stock_qty, 'external' => (bool) $r->is_external, 'visible' => (bool) $r->is_visible,
             'image' => ($images[$r->id] ?? collect())->first()->url ?? null,
         ])]);
     }
@@ -574,23 +575,29 @@ class OrderController extends Controller
                 $vids = collect($d['items'])->pluck('variant_id')->filter()->unique();
                 $hasWr = \App\Support\Has::column('order_items', 'warranty_months') && \App\Support\Has::column('products', 'warranty_months');
                 $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->whereIn('v.id', $vids)
-                    ->get(array_merge(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar', 'v.cost'], $hasWr ? ['p.warranty_months'] : []))->keyBy('id');
+                    ->get(array_merge(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar', 'v.cost', 'v.stock_qty', External::col()], $hasWr ? ['p.warranty_months'] : []))->keyBy('id');
                 $images = DB::table('product_images')->whereIn('product_id', $variants->pluck('product_id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
                 $oldItems = $id ? DB::table('order_items')->where('order_id', $id)->get()->keyBy('variant_id') : collect();
                 $hasPre = \App\Support\Has::column('order_items', 'preorder');
                 $hasCost = \App\Support\Has::column('order_items', 'unit_cost');
+                $hasExt = External::enabled();
                 $items = [];
                 foreach ($d['items'] as $i) {
                     $v = ! empty($i['variant_id']) ? ($variants[(int) $i['variant_id']] ?? null) : null;
                     $prev = $v ? ($oldItems[$v->id] ?? null) : null;
                     $price = round((float) $i['price'], 3);
+                    // منتج خارجي: المنتج الجديد يأخذ حالته الآن، والمحفوظ في الطلب يبقى كما كان وقت الطلب
+                    $ext = $prev && $hasExt ? (bool) $prev->is_external : (bool) ($v->is_external ?? false);
+                    if ($ext && ! $prev && (int) $v->stock_qty <= 0 && OrderStock::holds($id ? $old->status : $d['status'])) {
+                        throw new StockException('غير متوفر للبيع: '.$v->name_ar);
+                    }
                     $items[] = [
                         'product_id' => $v->product_id ?? null, 'variant_id' => $v->id ?? null,
                         'name_ar' => $v ? $v->name_ar : trim($i['name']), 'variant_ar' => $v->variant ?? null,
                         'sku' => $v->sku ?? ($prev->sku ?? 'MANUAL'),
                         'image_url' => $v ? (($images[$v->product_id] ?? collect())->first()->url ?? ($prev->image_url ?? null)) : null,
                         'unit_price' => $price, 'qty' => (int) $i['qty'], 'line_total' => round($price * (int) $i['qty'], 3),
-                    ] + ($hasPre ? ['preorder' => ! empty($prev->preorder)] : [])   // منتج حجز مسبق يبقى كما هو (لا يُخصم من المخزون)
+                    ] + ($hasExt ? ['is_external' => $ext] : []) + ($hasPre ? ['preorder' => ! empty($prev->preorder)] : [])   // منتج حجز مسبق يبقى كما هو (لا يُخصم من المخزون)
                       // IMEI والضمان يبقيان مع المنتج عند تعديل الطلب؛ المنتج الجديد يأخذ مدة ضمانه الحالية
                       + ($hasWr ? ['serials' => $prev->serials ?? null, 'warranty_months' => $prev ? $prev->warranty_months : ((int) ($v->warranty_months ?? 0) ?: null)] : [])
                       // تكلفة القطعة وقت البيع تبقى عند تعديل الطلب (حتى لا يتغير ربح الطلب القديم في التقارير)؛

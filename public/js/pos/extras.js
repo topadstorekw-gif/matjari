@@ -37,7 +37,7 @@
         const fd = new FormData(); fd.append('image', f);
         const d = await Api.post('search/image', fd);
         out.innerHTML = d.products.length ? `<div class="sec-t">أقرب المنتجات للصورة</div><div class="list">${d.products.map(p => `<div class="li"><span class="th">${img(p)}</span>
-            <span class="tx"><b>${esc(p.name)}</b><small><span>تشابه ${int(p.score)}%</span><span>المخزون ${int(p.stock)}</span></small></span>
+            <span class="tx"><b>${esc(p.name)}</b><small><span>تشابه ${int(p.score)}%</span><span>${p.is_external ? (p.stock > 0 ? 'منتج خارجي' : 'غير متوفر') : 'المخزون ' + int(p.stock)}</span></small></span>
             <span class="end"><b>${money(p.price)}</b><span class="row" style="justify-content:flex-end;margin-top:6px;flex-wrap:nowrap">${P.addToSale ? `<button class="btn g sm" data-add="${p.variant_id}">للفاتورة</button>` : ''}<a class="btn o sm" href="#products/${p.product_id}" data-close>عرض</a></span></span></div>`).join('')}</div>
             <p class="hint">النتيجة حسب الشكل والألوان — صوّر المنتج قريباً وعلى خلفية فاتحة لنتيجة أدق.</p>`
           : emptyState('لم نجد منتجات بصور مشابهة.');
@@ -116,7 +116,7 @@
     if (!items.length) return toast('كل الأصناف مرتجعة.', 'err');
     const sh = sheet({ title: 'مرتجع — ' + s.number, body: `<form class="f"><p class="hint">اختر الكمية المرتجعة لكل صنف. «تالف» = لا يرجع للبيع ويُسجَّل خسارة في حركة المخزون.</p>
       <div class="list">${items.map(i => `<div class="li"><span class="tx"><b>${esc(i.name)}</b><small>${i.variant ? `<span>${esc(i.variant)}</span>` : ''}<span>${int(i.qty - i.returned_qty)} × ${money(i.line_total / i.qty)}</span></small>
-        ${i.variant_id && !i.is_service ? `<label class="chk"><input type="checkbox" name="dmg_${i.id}"> تالف</label>` : ''}</span>
+        ${i.variant_id && !i.is_service && !i.is_external ? `<label class="chk"><input type="checkbox" name="dmg_${i.id}"> تالف</label>` : ''}</span>
         <span class="end"><span class="stepper sm"><button type="button" data-m="${i.id}">−</button><input name="q_${i.id}" type="number" min="0" max="${i.qty - i.returned_qty}" value="0" inputmode="numeric" style="width:48px;text-align:center"><button type="button" data-p="${i.id}">+</button></span></span></div>`).join('')}</div>
       <div class="f2">${fl('إرجاع المبلغ', '<select name="method"><option value="cash">كاش</option><option value="knet">كي نت</option><option value="card">بطاقة</option><option value="bank">تحويل بنكي</option><option value="link">رابط دفع</option></select>', s.due > 0 ? 'يُخصم أولاً من الآجل المستحق' : '')}${fl('السبب', '<input name="reason" maxlength="300">')}</div>
       <div class="pay-total"><span>المبلغ المرتجع تقريباً</span><b data-rt>0.000</b><small>د.ك</small></div></form>`, foot: '<button class="btn d" data-ok>تأكيد المرتجع</button>' });

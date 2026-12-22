@@ -80,10 +80,11 @@
     snapshot();
     const ex = t.lines.find(l => l.variant_id === p.variant_id && !l.note && (l.unit == null || l.unit === ''));
     const have = (ex ? ex.qty : 0) + qty;
-    if (!p.is_service && p.stock < have) toast(`الكمية في المخزون ${int(p.stock)} فقط: ${p.name}`, 'err');
+    if (p.is_external) { if (p.stock <= 0) toast(`غير متوفر للبيع: ${p.name}`, 'err'); }
+    else if (!p.is_service && p.stock < have) toast(`الكمية في المخزون ${int(p.stock)} فقط: ${p.name}`, 'err');
     if (ex && serial && (ex.serials || []).includes(serial)) { toast('هذا الرقم التسلسلي في الفاتورة: ' + serial, 'err'); return; }
     if (ex) { ex.qty += qty; ex.stock = p.stock; t.lines.splice(t.lines.indexOf(ex), 1); t.lines.unshift(ex); }
-    else t.lines.unshift({ key: uid(), variant_id: p.variant_id, product_id: p.product_id, name: p.name, variant: p.variant, price: p.price, unit: null, qty, discount: 0, note: '', image: p.image, stock: p.stock, is_service: p.is_service, min_price: p.min_price ?? null, barcode: p.barcode,
+    else t.lines.unshift({ key: uid(), variant_id: p.variant_id, product_id: p.product_id, name: p.name, variant: p.variant, price: p.price, unit: null, qty, discount: 0, note: '', image: p.image, stock: p.stock, is_service: p.is_service, is_external: !!p.is_external, min_price: p.min_price ?? null, barcode: p.barcode,
       track_serial: !!p.track_serial, warranty_months: p.warranty_months || null, serials: [] });
     // جهاز مستعمل: أول سيريال متاح غير موجود في الفاتورة يُضاف تلقائياً
     if (!serial && p.used?.serials?.length && qty === 1) { const l0 = ex || t.lines[0]; serial = p.used.serials.find(x => !(l0.serials || []).includes(x)) || null; }
@@ -162,7 +163,7 @@
     const showImg = T.boot.settings.show_images;
     const cardHtml = p => `<button class="pcard ${!p.is_service && p.stock <= 0 ? 'out' : ''}" data-v="${p.variant_id}">
       ${showImg ? `<span class="pimg">${img(p)}</span>` : ''}<b>${esc(p.name)}${p.variant ? ` <small>${esc(p.variant)}</small>` : ''}${p.used?.ram ? ` <small dir="ltr">${esc(p.used.ram)}</small>` : ''}</b>
-      <span class="pp"><span>${money(p.price)}</span>${p.is_service ? '<small>خدمة</small>' : `<small class="${p.stock <= 0 ? 'neg' : p.stock <= p.low_stock ? 'warn-t' : ''}">${int(p.stock)}</small>`}</span></button>`;
+      <span class="pp"><span>${money(p.price)}</span>${p.is_external ? (p.stock > 0 ? '<small>متوفر</small>' : '<small class="neg">غير متوفر</small>') : p.is_service ? '<small>خدمة</small>' : `<small class="${p.stock <= 0 ? 'neg' : p.stock <= p.low_stock ? 'warn-t' : ''}">${int(p.stock)}</small>`}</span></button>`;
     function paint(list, empty) {
       products = list;
       grid.innerHTML = list.length ? list.map(cardHtml).join('') : emptyState(empty);
@@ -269,7 +270,7 @@
     }).join('') : `<div class="empty small">${I.cart}<div>الفاتورة فارغة — امسح باركود أو اختر منتجاً</div></div>`;
     $$('.ln', root).forEach(row => {
       const l = t.lines.find(x => x.key === row.dataset.k);
-      $('[data-plus]', row).onclick = () => { snapshot(); l.qty++; if (!l.is_service && l.stock < l.qty) toast(`المتوفر ${int(l.stock)} فقط`, 'err'); save(); renderCart(); };
+      $('[data-plus]', row).onclick = () => { snapshot(); l.qty++; if (!l.is_service && !l.is_external && l.stock < l.qty) toast(`المتوفر ${int(l.stock)} فقط`, 'err'); save(); renderCart(); };
       $('[data-minus]', row).onclick = () => { snapshot(); l.qty--; if (l.qty < 1) t.lines.splice(t.lines.indexOf(l), 1); save(); renderCart(); };
       $('[data-edit]', row).onclick = () => lineSheet(l);
     });
@@ -289,7 +290,7 @@
   // ===== تعديل سطر: الكمية، السعر، الخصم، ملاحظة =====
   function lineSheet(l) {
     const s = sheet({ title: l.name + (l.variant ? ' — ' + l.variant : ''), body: `<form class="f">
-      <div class="row"><span class="th lg">${img(l)}</span><div class="kv" style="flex:1"><div><span>سعر البيع</span><b>${money(l.price)}</b></div>${l.is_service ? '' : `<div><span>المخزون</span><b>${int(l.stock)}</b></div>`}${l.barcode ? `<div><span>الباركود</span><b dir="ltr">${esc(l.barcode)}</b></div>` : ''}</div></div>
+      <div class="row"><span class="th lg">${img(l)}</span><div class="kv" style="flex:1"><div><span>سعر البيع</span><b>${money(l.price)}</b></div>${l.is_service || l.is_external ? '' : `<div><span>المخزون</span><b>${int(l.stock)}</b></div>`}${l.barcode ? `<div><span>الباركود</span><b dir="ltr">${esc(l.barcode)}</b></div>` : ''}</div></div>
       ${fl('الكمية', `<div class="stepper"><button type="button" data-m>−</button><input name="qty" type="number" min="1" inputmode="numeric" value="${l.qty}"><button type="button" data-p>+</button></div>`)}
       <div class="f2">${fl('سعر القطعة', `<input name="unit" type="number" step="0.001" min="0" inputmode="decimal" value="${l.unit ?? ''}" placeholder="${money(l.price)}">`, 'تغيير السعر يحتاج سبب خصم')}
       ${fl('خصم على السطر (د.ك)', `<input name="discount" type="number" step="0.001" min="0" inputmode="decimal" value="${l.discount || ''}">`)}</div>
@@ -660,7 +661,7 @@
   P.addToSale = async variantId => { const r = await Api.get('sell/lookup?' + qs({ variant_id: variantId })); if (!r.product) return toast('المنتج غير متوفر', 'err'); if (root?.isConnected) addProduct(r.product); else { tab().lines.push({ key: uid(), ...r.product, unit: null, qty: 1, discount: 0, note: '' }); save(); go('sell'); } };
   P.repeatSale = sale => {
     const nt = { ...newTab(), customer: sale.customer?.phone ? { phone: sale.customer.phone, name: sale.customer.name || '' } : null,
-      lines: sale.items.filter(i => i.variant_id).map(i => ({ key: uid(), variant_id: i.variant_id, product_id: i.product_id, name: i.name, variant: i.variant, price: i.list_price, unit: null, qty: i.qty - i.returned_qty, discount: 0, note: '', image: i.image, stock: 99999, is_service: i.is_service })).filter(l => l.qty > 0) };
+      lines: sale.items.filter(i => i.variant_id).map(i => ({ key: uid(), variant_id: i.variant_id, product_id: i.product_id, name: i.name, variant: i.variant, price: i.list_price, unit: null, qty: i.qty - i.returned_qty, discount: 0, note: '', image: i.image, stock: 99999, is_service: i.is_service, is_external: i.is_external })).filter(l => l.qty > 0) };
     if (!tab().lines.length) T.tabs[T.active] = nt; else { T.tabs.push(nt); T.active = T.tabs.length - 1; }
     save(); go('sell');
   };
@@ -672,7 +673,7 @@
     const prev = S.onScan;
     const showP = p => {
       out.innerHTML = p ? `<div class="price-big"><span class="th lg">${img(p)}</span><b>${esc(p.name)}${p.variant ? ' — ' + esc(p.variant) : ''}</b><div class="pp-big">${money(p.price)} <small>د.ك</small></div>
-        ${p.compare_at && p.compare_at > p.price ? `<s class="muted">${money(p.compare_at)}</s>` : ''}<div class="muted">${p.is_service ? 'خدمة' : 'المخزون: ' + int(p.stock)}</div>
+        ${p.compare_at && p.compare_at > p.price ? `<s class="muted">${money(p.compare_at)}</s>` : ''}<div class="muted">${p.is_external ? (p.stock > 0 ? 'متوفر' : 'غير متوفر') : p.is_service ? 'خدمة' : 'المخزون: ' + int(p.stock)}</div>
         <button class="btn" data-addp>إضافة للفاتورة</button></div>` : emptyState('غير موجود.');
       $('[data-addp]', out)?.addEventListener('click', () => { addProduct(p); s.close(); });
     };

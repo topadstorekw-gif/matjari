@@ -273,6 +273,7 @@
   // ===== الرئيسية =====
   // ===== المنتجات =====
   function qtyPill(p) {
+    if (p.is_external) return p.stock > 0 ? '<span class="qty-pill svc">متوفر</span>' : '<span class="qty-pill out">غير متوفر</span>';
     if (p.is_service) return '<span class="qty-pill svc">خدمة</span>';
     return `<span class="qty-pill ${p.stock === 0 ? 'out' : p.stock <= p.low_stock ? 'low' : ''}">${int(p.stock)}</span>`;
   }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\External;
 use App\Http\Controllers\Controller;
 use App\Services\Settings;
 use Carbon\Carbon;
@@ -205,8 +206,8 @@ class AppManageController extends Controller
         $orders = ['app' => ['count' => 0, 'total' => 0.0], 'web' => ['count' => 0, 'total' => 0.0]];
         $hasSource = \App\Support\Has::column('orders', 'source');
         if ($hasSource) {
-            $rows = DB::table('orders')->where('created_at', '>=', $d30)->whereNotIn('status', ['cancelled', 'refunded'])
-                ->selectRaw("CASE WHEN source IN ('android','ios') THEN 'app' ELSE 'web' END s, COUNT(*) n, SUM(total) t")->groupBy('s')->get();
+            $rows = External::joinOrders(DB::table('orders as o'))->where('o.created_at', '>=', $d30)->whereNotIn('o.status', ['cancelled', 'refunded'])
+                ->selectRaw("CASE WHEN o.source IN ('android','ios') THEN 'app' ELSE 'web' END s, SUM(".External::orderCounts().') n, SUM(o.total - '.External::orderAmount().') t')->groupBy('s')->get();
             foreach ($rows as $r) {
                 $orders[$r->s] = ['count' => (int) $r->n, 'total' => round((float) $r->t, 3)];
             }
@@ -217,11 +218,11 @@ class AppManageController extends Controller
         if (\App\Support\Has::column('app_devices', 'cart_reminded_at')) {
             $cart['sent'] = DB::table('app_devices')->where('cart_reminded_at', '>=', $d30)->count();
             if ($hasSource) {
-                $rec = DB::table('orders as o')->join('app_devices as d', 'd.id', '=', 'o.app_device_id')
+                $rec = External::joinOrders(DB::table('orders as o'))->join('app_devices as d', 'd.id', '=', 'o.app_device_id')
                     ->where('o.created_at', '>=', $d30)->whereNotIn('o.status', ['cancelled', 'refunded'])
                     ->whereNotNull('d.cart_reminded_at')->whereColumn('o.created_at', '>=', 'd.cart_reminded_at')
                     ->whereRaw('o.created_at <= DATE_ADD(d.cart_reminded_at, INTERVAL 3 DAY)')
-                    ->selectRaw('COUNT(DISTINCT o.id) n, SUM(o.total) t')->first();
+                    ->selectRaw('COUNT(DISTINCT CASE WHEN '.External::orderCounts().' = 1 THEN o.id END) n, SUM(o.total - '.External::orderAmount().') t')->first();
                 $cart['recovered'] = (int) ($rec->n ?? 0);
                 $cart['recovered_total'] = round((float) ($rec->t ?? 0), 3);
             }

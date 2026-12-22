@@ -19,6 +19,7 @@
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   let canEdit = true, cats = [], brands = [], refsLoaded = false;
+  let extReady = false;   // «منتج خارجي» جاهز (بعد تحديث قاعدة البيانات، من استجابة القائمة)
   let posReady = null, listPromise = null, seesCost = false;   // نقطة البيع مفعّلة (من استجابة القائمة)
   let costSum = null, capAll = null;   // ملخص فلتر «فيها تكلفة»
 
@@ -56,7 +57,7 @@
       const r = await Api.get('admin/products?' + qs);
       if (token !== listToken) return;
       rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true; costSum = r.cost_summary || null; capAll = r.capital || null; noDesc = r.no_desc || 0;
-      setPos(!!r.pos); seesCost = !!r.sees_cost;
+      setPos(!!r.pos); seesCost = !!r.sees_cost; extReady = !!r.external;
       renderList();
       msg('');
     } catch (e) { msg(e.message, 'err'); }
@@ -71,19 +72,19 @@
 
   function renderList() {
     $('pRows').innerHTML = rows.map(p => {
-      const st = p.stock === 0 ? 'out' : p.stock <= p.low_stock ? 'low' : 'in';
+      const st = p.stock === 0 ? 'out' : p.stock <= p.low_stock && !p.is_external ? 'low' : 'in';
       return `<li data-id="${p.id}" class="${p.is_visible ? '' : 'off'}">
         <div class="crow prow-item${checked.has(p.id) ? ' sel' : ''}">
           ${canEdit ? `<label class="cchk"><input type="checkbox" data-chk="${p.id}"${checked.has(p.id) ? ' checked' : ''} aria-label="تحديد ${esc(p.name)}"></label>` : ''}
           <span class="thumb cthumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ICON.img}</span>
           <div class="cname">
             <button type="button" class="pname" data-act="edit">${esc(p.name)}</button>
-            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_service ? '<span class="ptag">خدمة</span>' : ''}${p.no_desc ? '<span class="ptag r" title="لا يوجد وصف بحث ولا وصف مختصر — يظهر ضعيفاً في جوجل">بدون وصف</span>' : ''}</small>
+            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_external ? '<span class="ptag b">منتج خارجي</span>' : p.is_service ? '<span class="ptag">خدمة</span>' : ''}${p.no_desc ? '<span class="ptag r" title="لا يوجد وصف بحث ولا وصف مختصر — يظهر ضعيفاً في جوجل">بدون وصف</span>' : ''}</small>
           </div>
           <div class="pnums">
             <div class="pprice"><small class="plbl">السعر</small><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}</div>
-            <div class="pqty"><small class="plbl">الكمية</small><span class="pstock ${st}">${p.is_service ? 'خدمة' : p.stock === 0 ? 'نفد' : p.stock}${st === 'low' && !p.is_service ? ' · منخفض' : ''}</span></div>
-            ${seesCost ? `<div class="pcap${p.is_service ? ' na' : p.cost > 0 ? '' : ' none'}"><small class="plbl">رأس المال</small>${p.is_service ? '<b>—</b>' : p.cost > 0
+            <div class="pqty"><small class="plbl">الكمية</small><span class="pstock ${st}">${p.is_external ? (p.stock ? 'متوفر' : 'غير متوفر') : p.is_service ? 'خدمة' : p.stock === 0 ? 'نفد' : p.stock}${st === 'low' && !p.is_service ? ' · منخفض' : ''}</span></div>
+            ${seesCost ? `<div class="pcap${p.is_service || p.is_external ? ' na' : p.cost > 0 ? '' : ' none'}"><small class="plbl">رأس المال</small>${p.is_service || p.is_external ? '<b>—</b>' : p.cost > 0
               ? `<b>${kwd(Math.max(0, p.stock) * p.cost)}</b><small>${Math.max(0, p.stock)} قطعة × ${Number(p.cost).toFixed(3)}</small>` : '<b>بدون تكلفة</b>'}</div>` : ''}
           </div>
           <div class="cact">
@@ -216,18 +217,18 @@
         <div class="qe-grid">
           <div class="fld"><label for="qePrice">سعر البيع (د.ك)</label><input class="fi ltr" id="qePrice" type="number" inputmode="decimal" min="0" step="0.001" value="${price ?? ''}" required><small class="hint">نفس السعر في المتجر والمحل</small></div>
           <div class="fld"><label for="qeSale">سعر الخصم <span class="opt">(اختياري)</span></label><input class="fi ltr" id="qeSale" type="number" inputmode="decimal" min="0" step="0.001" value="${salePrice}" placeholder="بدون خصم"></div>
-          ${seesCost ? `<div class="fld"><label for="qeCost">سعر التكلفة (د.ك)</label><input class="fi ltr" id="qeCost" type="number" inputmode="decimal" min="0" step="0.001" value="${p.cost ?? ''}" placeholder="0.000"></div>` : ''}
+          ${seesCost && !p.is_external ? `<div class="fld"><label for="qeCost">سعر التكلفة (د.ك)</label><input class="fi ltr" id="qeCost" type="number" inputmode="decimal" min="0" step="0.001" value="${p.cost ?? ''}" placeholder="0.000"></div>` : ''}
           <div class="fld"><label for="qeSku">رمز المنتج SKU</label><div class="qe-sku"><input class="fi ltr" id="qeSku" maxlength="60" autocomplete="off" spellcheck="false" value="${esc(p.sku || '')}" placeholder="مثال: IPH15-128-BLK"><button type="button" class="btn o qe-scan" data-scan aria-label="مسح باركود" title="مسح باركود بالكاميرا"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><span>مسح</span></button></div><small class="hint">أحرف إنجليزية وأرقام و . _ - فقط</small></div>
-          <div class="fld"><label for="qeQty">الكمية المتوفرة</label><div class="qe-qty"><button type="button" class="btn o" data-q="-1" aria-label="إنقاص">−</button><input class="fi ltr" id="qeQty" type="number" inputmode="numeric" min="0" step="1" value="${p.stock}"><button type="button" class="btn o" data-q="1" aria-label="زيادة">+</button></div></div>
+          ${p.is_external ? `<div class="sw-row"><div><b id="qeOnLbl">متوفر للبيع</b><p>منتج خارجي: يُباع بأي كمية ولا يدخل المخزون.</p></div><button type="button" class="tg${p.stock ? ' on' : ''}" role="switch" aria-checked="${!!p.stock}" aria-labelledby="qeOnLbl" id="qeOn"></button></div>` : `<div class="fld"><label for="qeQty">الكمية المتوفرة</label><div class="qe-qty"><button type="button" class="btn o" data-q="-1" aria-label="إنقاص">−</button><input class="fi ltr" id="qeQty" type="number" inputmode="numeric" min="0" step="1" value="${p.stock}"><button type="button" class="btn o" data-q="1" aria-label="زيادة">+</button></div></div>`}
         </div>
-        ${seesCost ? '<div class="qe-profit" id="qeProfit"></div>' : ''}
+        ${seesCost && !p.is_external ? '<div class="qe-profit" id="qeProfit"></div>' : ''}
       </div>
       <div class="dlg-foot"><span class="save-msg" id="qeMsg"></span><button type="button" class="btn o" data-full>التحرير الكامل</button><button type="submit" class="btn">حفظ</button></div>
     </form>`;
     const f = qDlg.querySelector('form'), v = id => qDlg.querySelector('#' + id);
     const n = id => { const el = v(id); return !el || el.value.trim() === '' ? null : Number(el.value); };
     const calc = () => {
-      if (!seesCost) return;
+      if (!seesCost || p.is_external) return;
       const sell = n('qeSale') ?? n('qePrice'), cost = n('qeCost'), box = v('qeProfit');
       if (sell == null || cost == null) { box.innerHTML = '<span>اكتب سعر البيع والتكلفة لمعرفة ربح القطعة</span>'; box.className = 'qe-profit'; return; }
       const pr = sell - cost, m = sell > 0 ? pr / sell * 100 : 0;
@@ -235,6 +236,7 @@
       box.innerHTML = `<span>ربح القطعة</span><b>${kwd(pr)}</b><small>${m.toFixed(1)}%</small>${n('qeQty') ? `<span class="qe-sep">قيمة المخزون بالتكلفة <b>${kwd(cost * n('qeQty'))}</b></span>` : ''}`;
     };
     f.addEventListener('input', calc);
+    if (p.is_external) v('qeOn').onclick = () => { const b = v('qeOn'), on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); };
     qDlg.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { v('qeQty').value = Math.max(0, (Number(v('qeQty').value) || 0) + Number(b.dataset.q)); calc(); });
     // مسح باركود SKU بالكاميرا (قارئ نقطة البيع، يُحمَّل عند أول ضغطة)
     qDlg.querySelector('[data-scan]').onclick = async e => {
@@ -258,9 +260,9 @@
       e.preventDefault();
       const m = v('qeMsg'), btn = f.querySelector('[type=submit]');
       // stock_seen = الكمية الظاهرة عند فتح النافذة: بدون تغيير لا يلمس الخادم المخزون، ومع تغيير يرفض إن تغيّر المخزون ببيع بعد الفتح
-      const body = { price: n('qePrice'), sale_price: n('qeSale'), stock_qty: n('qeQty'), stock_seen: p.stock, sku: v('qeSku').value.trim() };
+      const body = { price: n('qePrice'), sale_price: n('qeSale'), stock_qty: p.is_external ? Number(v('qeOn').classList.contains('on')) : n('qeQty'), stock_seen: p.stock, sku: v('qeSku').value.trim() };
       if (body.sku && !/^[A-Za-z0-9._-]+$/.test(body.sku)) { m.textContent = 'رمز SKU يقبل أحرفاً إنجليزية وأرقاماً و . _ - فقط.'; m.className = 'save-msg err'; return v('qeSku').focus(); }
-      if (seesCost) body.cost = n('qeCost');
+      if (seesCost && !p.is_external) body.cost = n('qeCost');
       if (body.price == null) { m.textContent = 'اكتب سعر البيع.'; m.className = 'save-msg err'; return v('qePrice').focus(); }
       if (body.stock_qty == null || body.stock_qty < 0 || !Number.isInteger(body.stock_qty)) { m.textContent = 'اكتب الكمية (رقم صحيح).'; m.className = 'save-msg err'; return v('qeQty').focus(); }
       if (body.sale_price != null && body.sale_price >= body.price) { m.textContent = 'سعر الخصم يجب أن يكون أقل من السعر.'; m.className = 'save-msg err'; return v('qeSale').focus(); }
@@ -675,6 +677,7 @@
     $('peSku').value = p?.sku || '';
     $('peWeight').value = p?.weight_kg ?? '';
     fillPos(p);
+    fillExt(p);
     $('peSlug').value = p?.slug || '';
     slugTouched = !!p;
     $('peSlug').placeholder = 'يُنشأ تلقائياً من الاسم';
@@ -701,6 +704,34 @@
   });
 
   $('pePreorder').addEventListener('click', () => setTimeout(() => { $('pePreNoteWrap').hidden = !isOn('pePreorder'); }));
+
+  // ===== منتج خارجي: للبيع فقط، بدون كمية وتكلفة =====
+  const isExt = () => extReady && isOn('peExternal');
+  function fillExt(p) {
+    $('peExtRow').hidden = !extReady;
+    tg('peExternal', !!p?.is_external);
+    tg('peExtOn', p?.is_external ? p.stock_qty > 0 : true);
+    if (p?.is_external) $('peStock').value = 0;   // الكمية الحقيقية تُكتب لو رجع منتجاً عادياً
+    syncExt();
+  }
+  function syncExt() {
+    const on = isExt();
+    $('peExtOnRow').hidden = !on;
+    ['peStockWrap', 'peLowWrap', 'pePreRow', 'peSvcRow'].forEach(id => { $(id).hidden = on; });
+    $('pePreNoteWrap').hidden = on || !isOn('pePreorder');
+    if ($('pePos').hidden) return;
+    $('peCostWrap').hidden = on || (state ? !state.sees_cost : !['owner', 'manager'].includes(window.AdminMe?.role));
+    $('peAdj').hidden = on;
+  }
+  $('peExternal').addEventListener('click', async () => {
+    if (!canEdit) return;
+    const on = !isOn('peExternal');
+    // تنبيه: المنتج عنده كمية حقيقية ستخرج من المخزون ورأس المال
+    if (on && state && !state.is_external && state.stock_qty > 0 &&
+      !await confirmBox('تحويله إلى منتج خارجي؟', `عنده ${state.stock_qty} قطعة في المخزون. بعد الحفظ تخرج من المخزون ورأس المال. مبيعاته القديمة تبقى في التقارير كما هي.`, 'تحويل')) return;
+    tg('peExternal', on); syncExt(); markDirty();
+  });
+  $('peExtOn').addEventListener('click', () => { if (!canEdit) return; tg('peExtOn', !isOn('peExtOn')); markDirty(); });
 
   // ===== نقطة البيع: الباركود وسعر المحل والتكلفة وسجل المخزون =====
   let posPreset = null;
@@ -797,6 +828,7 @@
       preorder: isOn('pePreorder'),
       preorder_note: $('pePreNote').value.trim(),
       ...posPayload(num),
+      ...(extReady ? { is_external: isExt(), external_on: isOn('peExtOn') } : {}),
       ...(window.SuperEditor ? { super: SuperEditor.get() } : {}),
       ...(window.SpecDesignEditor ? { spec_design: SpecDesignEditor.get() } : {})
     };
@@ -822,7 +854,7 @@
     const local = [];
     if (!data.name_ar) local.push(['name_ar', 'اكتب اسم المنتج.']);
     if (data.price === null) local.push(['price', 'اكتب سعر المنتج.']);
-    if (data.stock_qty === null) local.push(['stock_qty', 'اكتب الكمية المتوفرة.']);
+    if (data.stock_qty === null && !data.is_external) local.push(['stock_qty', 'اكتب الكمية المتوفرة.']);
     if (data.sale_price !== null && data.price !== null && data.sale_price >= data.price) local.push(['sale_price', 'سعر الخصم يجب أن يكون أقل من السعر الأصلي.']);
     if (local.length) {
       const first = local.map(([k, t]) => fieldError(k, t)).find(Boolean);

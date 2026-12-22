@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\CustomerAccountController;
+use App\Services\External;
 use App\Services\OrderStock;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -29,12 +30,14 @@ class OverviewController extends Controller
         $prevFrom = $from->subDays($days);           // بداية الفترة السابقة
         $utc = fn (CarbonImmutable $d) => $d->utc()->toDateTimeString();
 
-        $orders = DB::table('orders')->whereNotIn('status', OrderStock::INACTIVE)
-            ->where('created_at', '>=', $utc($prevFrom))->where('created_at', '<', $utc($until))->get(['id', 'total', 'created_at', 'shipping_country'])
+        // المنتجات الخارجية لا تدخل المبيعات ولا العدد (التوصيل يبقى كما هو)
+        $orders = External::joinOrders(DB::table('orders as o'))->whereNotIn('o.status', OrderStock::INACTIVE)
+            ->where('o.created_at', '>=', $utc($prevFrom))->where('o.created_at', '<', $utc($until))
+            ->get(['o.id', DB::raw('o.total - '.External::orderAmount().' as total'), DB::raw(External::orderCounts().' as own'), 'o.created_at', 'o.shipping_country'])
             ->each(fn ($o) => $o->src = 'online');
         // فواتير نقطة البيع المكتملة (بعد المرتجع) — المحل في الكويت
-        $pos = \App\Support\Has::table('pos_sales') ? DB::table('pos_sales')->where('status', 'completed')->where('completed_at', '>=', $utc($prevFrom))->where('completed_at', '<', $utc($until))
-            ->get(['id', DB::raw('total - refunded as total'), 'completed_at as created_at', DB::raw("'KW' as shipping_country")])->each(fn ($o) => $o->src = 'pos') : collect();
+        $pos = \App\Support\Has::table('pos_sales') ? External::joinSales(DB::table('pos_sales as s'))->where('s.status', 'completed')->where('s.completed_at', '>=', $utc($prevFrom))->where('s.completed_at', '<', $utc($until))
+            ->get(['s.id', DB::raw('s.total - s.refunded - '.External::saleAmount().' as total'), DB::raw(External::saleCounts().' as own'), 's.completed_at as created_at', DB::raw("'KW' as shipping_country")])->each(fn ($o) => $o->src = 'pos') : collect();
         $orders = $orders->concat($pos);
         $split = ['online' => 0.0, 'pos' => 0.0];
         $splitN = ['online' => 0, 'pos' => 0];
@@ -47,16 +50,16 @@ class OverviewController extends Controller
             $local = CarbonImmutable::parse($o->created_at, 'UTC')->setTimezone($tz)->startOfDay();
             if ($local->gte($from)) {
                 $cur[(int) $local->diffInDays($today)] += (float) $o->total;   // 0 = اليوم
-                $curOrders++;
+                $curOrders += (int) $o->own;
                 $split[$o->src] += (float) $o->total;
-                $splitN[$o->src]++;
+                $splitN[$o->src] += (int) $o->own;
                 $byCountry[$o->shipping_country] = ($byCountry[$o->shipping_country] ?? 0) + (float) $o->total;
             } else {
                 $i = (int) $local->diffInDays($from->subDay());
                 if ($i >= 0 && $i < $days) {
                     $prev[$i] += (float) $o->total;
                 }
-                $prevOrders++;
+                $prevOrders += (int) $o->own;
             }
         }
         $sum = array_sum($cur);
@@ -86,17 +89,17 @@ class OverviewController extends Controller
                 }))->sortByDesc('created_at')->take(6)->values();
         }
         // الأكثر مبيعاً: المتجر + المحل (بعد المرتجع)
-        $topQ = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
+        $topQ = External::own(DB::table('order_items as i'), 'i')->join('orders as o', 'o.id', '=', 'i.order_id')
             ->whereNotIn('o.status', OrderStock::INACTIVE)->where('o.created_at', '>=', $utc($from))->where('o.created_at', '<', $utc($until))
             ->select('i.name_ar', 'i.qty');
         if (\App\Support\Has::table('pos_sales')) {
-            $topQ->unionAll(DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')
+            $topQ->unionAll(External::own(DB::table('pos_sale_items as i'), 'i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')
                 ->where('s.status', 'completed')->where('s.completed_at', '>=', $utc($from))->where('s.completed_at', '<', $utc($until))
                 ->select('i.name as name_ar', DB::raw('i.qty - i.returned_qty as qty')));
         }
         $top = DB::query()->fromSub($topQ, 'x')->groupBy('x.name_ar')->orderByDesc(DB::raw('SUM(x.qty)'))->limit(5)
             ->get(['x.name_ar', DB::raw('SUM(x.qty) as qty')]);
-        $low = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
+        $low = External::own(DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id'), 'p')
             ->where('v.is_active', true)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold')
             ->orderBy('v.stock_qty')->limit(8)->get(['p.id', 'p.name_ar', 'v.stock_qty']);
 

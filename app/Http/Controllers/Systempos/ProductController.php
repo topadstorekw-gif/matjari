@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Systempos;
 
+use App\Services\External;
 use App\Http\Controllers\Admin\HomeSectionController;
 use App\Http\Controllers\Admin\ProductController as AdminProducts;
 use App\Services\Systempos\Inventory;
@@ -37,10 +38,10 @@ class ProductController extends Base
             'store' => $base->where('p.is_visible', true),
             'pos_only' => $base->where('p.is_visible', false),
             'hidden_dash' => $base->where('p.in_dashboard', false),
-            'low' => $base->where('p.is_service', false)->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'),
-            'out' => $base->where('p.is_service', false)->where('v.stock_qty', 0),
+            'low' => External::own($base, 'p')->where('p.is_service', false)->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'),
+            'out' => External::own($base, 'p')->where('p.is_service', false)->where('v.stock_qty', 0),
             'service' => $base->where('p.is_service', true),
-            'no_cost' => $base->where('p.is_service', false)->whereNull('v.cost'),
+            'no_cost' => External::own($base, 'p')->where('p.is_service', false)->whereNull('v.cost'),
             'no_barcode' => $base->where(fn ($x) => $x->whereNull('v.barcode')->orWhere('v.barcode', '')),
             default => null,
         };
@@ -50,7 +51,7 @@ class ProductController extends Base
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
             ->orderByDesc('p.updated_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
             ->get(['p.id', 'p.name_ar', 'p.is_visible', 'p.in_dashboard', 'p.is_service', 'v.id as variant_id', 'v.sku', 'v.barcode',
-                'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category']);
+                'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', External::col()]);
 
         return response()->json([
             'products' => $this->present($rows, $this->seesCost($request)),
@@ -66,7 +67,7 @@ class ProductController extends Base
             return response()->json(['product' => null]);
         }
         $cols = ['p.id', 'p.name_ar', 'p.is_visible', 'p.in_dashboard', 'p.is_service', 'v.id as variant_id', 'v.sku', 'v.barcode',
-            'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category'];
+            'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', External::col()];
         $row = $this->base()->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
             ->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->first($cols);
         $variant = null;
@@ -135,6 +136,10 @@ class ProductController extends Base
         DB::table('products')->where('id', $id)->exists() || abort(404, 'المنتج غير موجود.');
         $d = $this->validated($request, $id);
         $seesCost = $this->seesCost($request);
+        if (External::is($id)) {   // منتج خارجي: بدون تكلفة وليس خدمة
+            unset($d['cost']);
+            $d['is_service'] = false;
+        }
         DB::transaction(function () use ($id, $d, $seesCost) {
             DB::table('products')->where('id', $id)->update($this->productRow($d));
             $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->lockForUpdate()->first();
@@ -382,7 +387,7 @@ class ProductController extends Base
             'price' => (float) $r->price, 'compare_at_price' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
             'stock' => (int) $r->stock_qty, 'low_stock' => (int) $r->low_stock_threshold,
             'category' => $r->category ?? null,
-            'is_visible' => (bool) $r->is_visible, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service,
+            'is_visible' => (bool) $r->is_visible, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service, 'is_external' => (bool) $r->is_external,
             'image' => optional(($images[$r->id] ?? collect())->first())->url,
         ] + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : []))->values()->all();
     }
@@ -402,7 +407,7 @@ class ProductController extends Base
             'selling_price' => $v ? (float) $v->price : 0,
             'stock' => (int) ($v->stock_qty ?? 0), 'low_stock_threshold' => (int) ($v->low_stock_threshold ?? 5),
             'category_id' => $p->category_id, 'brand_id' => $p->brand_id,
-            'is_visible' => (bool) $p->is_visible, 'in_dashboard' => (bool) ($p->in_dashboard ?? true), 'is_service' => (bool) ($p->is_service ?? false),
+            'is_visible' => (bool) $p->is_visible, 'in_dashboard' => (bool) ($p->in_dashboard ?? true), 'is_service' => (bool) ($p->is_service ?? false), 'is_external' => (bool) ($p->is_external ?? false),
             'image' => $img->url ?? null, 'media_id' => $img->media_id ?? null,
             'store_url' => $p->is_visible ? '/p/'.rawurlencode($p->slug) : null,
             'updated_at' => $p->updated_at,

@@ -71,6 +71,7 @@ class StockController extends Base
         $made = DB::transaction(function () use ($id, $sizes, $colors) {
             $all = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->lockForUpdate()->get();
             $main = $all->first() ?? abort(404, 'المنتج غير موجود.');
+            $ext = \App\Services\External::is($id);   // منتج خارجي: كل خياراته بنفس حالة التوفر
             $made = 0;
             $n = $all->count();
             foreach ($sizes as $sz) {
@@ -94,7 +95,7 @@ class StockController extends Base
                     $vid = DB::table('product_variants')->insertGetId([
                         'product_id' => $id, 'sku' => $sku, 'name_ar' => $name, 'option1' => $sz, 'option2' => $co,
                         'price' => $main->price, 'compare_at_price' => $main->compare_at_price, 'cost' => $main->cost,
-                        'stock_qty' => 0, 'low_stock_threshold' => $main->low_stock_threshold, 'weight_grams' => $main->weight_grams,
+                        'stock_qty' => $ext ? $main->stock_qty : 0, 'low_stock_threshold' => $main->low_stock_threshold, 'weight_grams' => $main->weight_grams,
                         'is_active' => true, 'sort_order' => $n, 'created_at' => now(), 'updated_at' => now(),
                     ]);
                     $all->push((object) ['id' => $vid, 'option1' => $sz, 'option2' => $co]);

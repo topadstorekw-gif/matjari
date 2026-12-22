@@ -144,7 +144,8 @@ class OrderController extends Controller
                 }
                 $hasPre = \App\Support\Has::column('products', 'preorder');
                 $hasWr = \App\Support\Has::column('order_items', 'warranty_months') && \App\Support\Has::column('products', 'warranty_months');
-                $products = DB::table('products')->whereIn('id', $ids)->get(array_merge(['id', 'slug', 'name_ar', 'is_visible'], $hasPre ? ['preorder'] : [], $hasWr ? ['warranty_months'] : []))->keyBy('id');
+                $hasExt = \App\Services\External::enabled();
+                $products = DB::table('products')->whereIn('id', $ids)->get(array_merge(['id', 'slug', 'name_ar', 'is_visible'], $hasPre ? ['preorder'] : [], $hasWr ? ['warranty_months'] : [], $hasExt ? ['is_external'] : []))->keyBy('id');
                 // أول نسخة من كل منتج، مع قفلها حتى ينتهي الطلب (لا يشتري عميلان نفس القطعة الأخيرة)
                 $variants = DB::table('product_variants')->whereIn('product_id', $ids)->orderBy('id')->lockForUpdate()->get()
                     ->groupBy('product_id')->map(fn ($v) => $v->first());
@@ -167,9 +168,9 @@ class OrderController extends Controller
                     }
                     $stock = (int) $v->stock_qty;
                     // الحجز المسبق: المنتج النافد المفعّل له الحجز يُطلب بدون خصم من المخزون
-                    $pre = $stock <= 0 && ! empty($p->preorder);
+                    $pre = $stock <= 0 && ! empty($p->preorder) && empty($p->is_external);
                     if ($stock <= 0 && ! $pre) {
-                        $issues[] = ['id' => $l['id'], 'name' => $name, 'type' => 'out_of_stock', 'available' => 0, 'message' => 'نفدت الكمية من المخزون.'];
+                        $issues[] = ['id' => $l['id'], 'name' => $name, 'type' => 'out_of_stock', 'available' => 0, 'message' => ! empty($p->is_external) ? 'هذا المنتج غير متوفر حالياً.' : 'نفدت الكمية من المخزون.'];
 
                         continue;
                     }
@@ -186,6 +187,7 @@ class OrderController extends Controller
                     $items[] = ['product_id' => $pid, 'variant_id' => $v->id, 'name_ar' => $p->name_ar, 'variant_ar' => $v->name_ar, 'sku' => $v->sku,
                         'image_url' => $img->url ?? null, 'unit_price' => $price, 'qty' => $l['qty'], 'line_total' => round($price * $l['qty'], 3)]
                         + ($hasPre ? ['preorder' => $pre] : [])
+                        + ($hasExt ? ['is_external' => (bool) $p->is_external] : [])   // منتج خارجي وقت الطلب (لا يدخل التقارير)
                         + ($hasWr ? ['warranty_months' => (int) ($p->warranty_months ?? 0) ?: null] : []);   // مدة الضمان وقت الطلب
                     $subtotal += $price * $l['qty'];
                 }
@@ -282,7 +284,7 @@ class OrderController extends Controller
                 // خصم الكمية من المخزون (الطلب الملغي لا يحجز المخزون)
                 if ($status !== 'cancelled') {
                     foreach ($items as $i) {
-                        if (! empty($i['preorder'])) {
+                        if (! empty($i['preorder']) || ! empty($i['is_external'])) {
                             continue;
                         }
                         $ok = DB::table('product_variants')->where('id', $i['variant_id'])->where('stock_qty', '>=', $i['qty'])->decrement('stock_qty', $i['qty']);

@@ -170,7 +170,7 @@ class ReportController extends Base
         $rows = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->leftJoin('product_images as im', fn ($j) => $j->on('im.product_id', '=', 'p.id')
                 ->whereRaw('im.id = (select id from product_images where product_id = p.id order by sort_order, id limit 1)'))
-            ->where('v.stock_qty', '>', 0)->where('p.is_service', false)
+            ->where('v.stock_qty', '>', 0)->where('p.is_service', false)->whereRaw(\App\Services\External::ownLine('p'))
             ->orderByRaw('v.stock_qty * COALESCE(v.cost, 0) DESC')->orderBy('p.name_ar')->limit(5000)
             ->get(['p.id', 'p.name_ar', 'v.name_ar as variant', 'v.stock_qty', 'v.cost', 'im.url as image', ...($used ? ['p.is_used', 'p.used_ram'] : [])]);
         $items = $rows->map(fn ($r) => [

@@ -29,9 +29,9 @@ class SearchController extends Base
         $products = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->where(fn ($w) => $w->where('p.name_ar', 'like', $like)->orWhere('p.name_en', 'like', $like)->orWhere('v.sku', 'like', $like)->orWhere('v.barcode', $q)->orWhere('v.name_ar', 'like', $like))
             ->orderByRaw('v.barcode = ? DESC', [$q])->orderBy('p.name_ar')->limit(8)
-            ->get(['p.id', 'v.id as variant_id', 'p.name_ar', 'v.name_ar as variant', 'v.price', 'v.stock_qty', 'v.barcode', 'p.is_visible']);
+            ->get(['p.id', 'v.id as variant_id', 'p.name_ar', 'v.name_ar as variant', 'v.price', 'v.stock_qty', 'v.barcode', 'p.is_visible', \App\Services\External::col()]);
         $g[] = ['key' => 'products', 'label' => 'المنتجات', 'items' => $products->map(fn ($r) => ['title' => $r->name_ar.($r->variant ? ' — '.$r->variant : ''),
-            'sub' => 'المخزون '.$r->stock_qty.($r->barcode ? ' · '.$r->barcode : '').($r->is_visible ? '' : ' · للمحل فقط'), 'amount' => (float) $r->price, 'href' => '#products/'.$r->id])];
+            'sub' => ($r->is_external ? ($r->stock_qty > 0 ? 'منتج خارجي' : 'منتج خارجي · غير متوفر') : 'المخزون '.$r->stock_qty).($r->barcode ? ' · '.$r->barcode : '').($r->is_visible ? '' : ' · للمحل فقط'), 'amount' => (float) $r->price, 'href' => '#products/'.$r->id])];
 
         $sales = DB::table('pos_sales')->whereNotIn('status', ['held'])
             ->where(fn ($w) => $w->where('number', 'like', $like)->orWhere('customer_name', 'like', $like)->when($phone, fn ($x) => $x->orWhere('customer_phone', 'like', $phone)))

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Systempos;
 
+use App\Services\External;
 use App\Services\Systempos\Inventory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -202,6 +203,7 @@ class PurchaseController extends Base
                 }
                 $items = DB::table('pos_purchase_items')->where('purchase_id', $id)->whereNotNull('variant_id')->get();
                 $short = [];
+                $items = $items->reject(fn ($it) => External::variant((int) $it->variant_id));   // صار منتجاً خارجياً بعد الشراء: كميته خرجت من المخزون عند التحويل
                 foreach ($items as $it) {
                     $v = DB::table('product_variants')->where('id', $it->variant_id)->lockForUpdate()->first();
                     if (! $v || $v->stock_qty < $it->qty) {
@@ -301,7 +303,7 @@ class PurchaseController extends Base
             foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
                 $net = (int) $m->net;
                 $v = $m->variant_id ? DB::table('product_variants')->where('id', $m->variant_id)->lockForUpdate()->first() : null;
-                if (! $v || $net === 0) {
+                if (! $v || $net === 0 || External::is((int) $v->product_id)) {
                     continue;
                 }
                 $left = max(0, (int) $v->stock_qty - $net);
@@ -468,6 +470,10 @@ class PurchaseController extends Base
             }
         }
         unset($it);
+        // المنتج الخارجي ليس من بضاعة المتجر: لا يدخل المشتريات ولا المخزون
+        if (External::enabled() && ($names = DB::table('products')->whereIn('id', array_column($d['items'], 'product_id'))->where('is_external', true)->pluck('name_ar')->all())) {
+            throw ValidationException::withMessages(['items' => 'منتج خارجي لا يدخل المشتريات والمخزون: '.implode('، ', $names)]);
+        }
         $sub = 0;
         foreach ($d['items'] as $it) {
             $sub += $it['qty'] * $it['unit_cost'];

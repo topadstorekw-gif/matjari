@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Systempos;
 
+use App\Services\External;
 use App\Services\Systempos\PosConfig;
 use App\Services\Systempos\Sales;
 use App\Services\WhatsApp;
@@ -25,7 +26,7 @@ class SaleController extends Base
             ->where('s.completed_at', '>=', now()->subDays(30))->whereNotNull('i.variant_id')->groupBy('i.variant_id')
             ->orderByRaw('SUM(i.qty) DESC')->limit(16)->pluck('i.variant_id')->all();
         $ids = array_values(array_unique(array_merge($quick, $top)));
-        $rows = $ids ? Sales::variants()->whereIn('v.id', $ids)->get(Sales::VARIANT_COLS)->keyBy('variant_id') : collect();
+        $rows = $ids ? Sales::variants()->whereIn('v.id', $ids)->get(Sales::cols())->keyBy('variant_id') : collect();
         $best = collect($ids)->map(fn ($id) => $rows[$id] ?? null)->filter()->take(16)->map(fn ($r) => Sales::variantRow($r, $sees, $cfg))->values();
 
         return response()->json([
@@ -245,7 +246,8 @@ class SaleController extends Base
         $sum = null;
         if ($page === 1) {
             $dc = \App\Support\Has::column('pos_sales', 'delivery_cost') ? 'COALESCE(SUM(s.delivery_cost),0)' : '0';
-            $r = (clone $q)->where('s.status', 'completed')->selectRaw('COUNT(*) as n, COALESCE(SUM(s.total - s.refunded),0) as net, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid, 0)),0) as due, '.$dc.' as dcost')->first();
+            // المبيعات والربح بدون المنتجات الخارجية، والآجل كامل
+            $r = External::joinSales(clone $q)->where('s.status', 'completed')->selectRaw('COALESCE(SUM('.External::saleCounts().'),0) as n, COALESCE(SUM(s.total - s.refunded - '.External::saleAmount().'),0) as net, COALESCE(SUM(GREATEST(s.total - s.refunded - s.paid, 0)),0) as due, '.$dc.' as dcost')->first();
             $voids = (clone $q)->where('s.status', 'void')->count();
             $sum = ['count' => (int) $r->n, 'total' => round((float) $r->net, 3), 'average' => $r->n ? round($r->net / $r->n, 3) : 0, 'due' => round((float) $r->due, 3), 'voids' => $voids];
             if ($sees) {   // ربح كل الفواتير في الفلتر = صافي المبيعات (مع رسوم التوصيل) − تكلفة القطع − أجرة المندوب
@@ -255,7 +257,7 @@ class SaleController extends Base
                 $sum['profit'] = round((float) $r->net - $cost - (float) $r->dcost, 3);
             }
         }
-        $rows = $q->orderByDesc('s.id')->forPage($page, 40)->get(['s.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
+        $rows = External::joinSales($q)->orderByDesc('s.id')->forPage($page, 40)->get([DB::raw(External::saleAmount().' as ext'), 's.id', 's.number', 's.status', 's.kind', 's.total', 's.paid', 's.refunded', 's.customer_name', 's.customer_phone',
             's.completed_at', 's.created_at', 'u.name as cashier', 'a.name as admin', ...(\App\Support\Has::column('pos_sales', 'delivery_cost') ? ['s.delivery_cost'] : [])]);
         $ids = $rows->pluck('id');
         $items = DB::table('pos_sale_items')->whereIn('sale_id', $ids)->orderBy('id')->get(['sale_id', 'name', 'qty', 'serials'])->groupBy('sale_id');
@@ -276,14 +278,14 @@ class SaleController extends Base
             'methods' => ($methods[$s->id] ?? collect())->pluck('method')->values(),
             'cod' => isset($cods[$s->id]),
             'hits' => $hits($s->id),
-            ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) ($costs[$s->id] ?? 0) - (float) ($s->delivery_cost ?? 0), 3) : 0] : [])),
+            ] + ($sees ? ['cost' => round((float) ($costs[$s->id] ?? 0), 3), 'profit' => $s->status === 'completed' ? round($s->total - $s->refunded - (float) $s->ext - (float) ($costs[$s->id] ?? 0) - (float) ($s->delivery_cost ?? 0), 3) : 0] : [])),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / 40)), 'summary' => $sum]);
     }
 
     /** تكلفة القطع المباعة (بعد المرتجع) لفواتير المحل: SUM ‏c */
     private static function costQuery()
     {
-        return DB::table('pos_sale_items as i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
+        return External::own(DB::table('pos_sale_items as i'), 'i')->leftJoin('product_variants as v', 'v.id', '=', 'i.variant_id')
             ->selectRaw('COALESCE(SUM(COALESCE(i.unit_cost, v.cost, 0) * (i.qty - i.returned_qty)), 0) as c');
     }
 

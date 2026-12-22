@@ -63,6 +63,9 @@ class Inventory
     /** يسجّل حركة تمت فعلاً على المخزون (الكمية بعد الحركة تُقرأ من القاعدة) */
     public static function log(int $variantId, int $change, string $type, ?string $refType = null, ?int $refId = null, ?string $note = null, ?float $unitCost = null, ?int $adminId = null): void
     {
+        if (\App\Services\External::variant($variantId)) {
+            return;   // منتج خارجي: لا حركة مخزون له
+        }
         if ($change > 0 && $type !== 'preorder') {
             \App\Services\Preorders::later($variantId);   // كمية دخلت ← تُخصم للطلبات المحجوزة مسبقاً
         }
@@ -98,7 +101,7 @@ class Inventory
     public static function receive(int $variantId, int $qty, float $unitCost, string $type, ?string $refType, ?int $refId, ?string $note = null): void
     {
         $v = DB::table('product_variants')->where('id', $variantId)->lockForUpdate()->first(['id', 'product_id', 'stock_qty', 'cost']);
-        if (! $v || $qty <= 0) {
+        if (! $v || $qty <= 0 || \App\Services\External::is((int) $v->product_id)) {
             return;
         }
         $old = max(0, (int) $v->stock_qty);
@@ -124,6 +127,9 @@ class Inventory
             return 0;
         }
         $qty = max(0, min($qty, 1000000));
+        if (\App\Services\External::is((int) $v->product_id)) {
+            $qty = \App\Services\External::qty($qty);   // متوفر / متوقف فقط
+        }
         $diff = $qty - (int) $v->stock_qty;
         if ($diff !== 0) {
             DB::table('product_variants')->where('id', $variantId)->update(['stock_qty' => $qty, 'updated_at' => now()]);
@@ -187,16 +193,17 @@ class Inventory
         if (! self::ready() || ! \App\Support\Has::column('order_items', 'unit_cost')) {
             return;
         }
-        DB::statement('UPDATE order_items i JOIN product_variants v ON v.id = i.variant_id SET i.unit_cost = v.cost WHERE i.order_id = ? AND i.unit_cost IS NULL', [$orderId]);
+        DB::statement('UPDATE order_items i JOIN product_variants v ON v.id = i.variant_id SET i.unit_cost = v.cost WHERE i.order_id = ? AND i.unit_cost IS NULL AND '.\App\Services\External::ownLine('i'), [$orderId]);
     }
 
-    /** قيمة المخزون (ميزة 17): الكمية × متوسط التكلفة، بدون الخدمات */
+    /** قيمة المخزون (ميزة 17): الكمية × متوسط التكلفة، بدون الخدمات والمنتجات الخارجية */
     public static function value(): array
     {
         $q = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.stock_qty', '>', 0);
         if (\App\Support\Has::column('products', 'is_service')) {
             $q->where('p.is_service', false);
         }
+        \App\Services\External::own($q, 'p');
         $row = (clone $q)->selectRaw('COALESCE(SUM(v.stock_qty * COALESCE(v.cost,0)),0) as cost_value, COALESCE(SUM(v.stock_qty * v.price),0) as retail_value, COALESCE(SUM(v.stock_qty),0) as units, COUNT(*) as items')->first();
         $noCost = (clone $q)->whereNull('v.cost')->count();
 

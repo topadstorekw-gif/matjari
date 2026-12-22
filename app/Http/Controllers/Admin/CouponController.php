@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\External;
 use App\Http\Controllers\Controller;
 use App\Services\Coupons;
 use App\Services\Settings;
@@ -23,8 +24,8 @@ class CouponController extends Controller
     public function index(): JsonResponse
     {
         // الاستخدام الفعلي من الطلبات (بدون الملغاة): عدد الطلبات، مجموع الخصم، والمبيعات
-        $stats = DB::table('orders')->whereNotNull('coupon_id')->where('status', '!=', 'cancelled')->groupBy('coupon_id')
-            ->select('coupon_id', DB::raw('COUNT(*) as orders'), DB::raw('SUM(discount) as discount'), DB::raw('SUM(total) as sales'))
+        $stats = External::joinOrders(DB::table('orders as o'))->whereNotNull('o.coupon_id')->where('o.status', '!=', 'cancelled')->groupBy('o.coupon_id')
+            ->select('o.coupon_id', DB::raw('COUNT(*) as orders'), DB::raw('SUM(o.discount) as discount'), DB::raw('SUM(o.total - '.External::orderAmount().') as sales'))
             ->get()->keyBy('coupon_id');
         $list = DB::table('coupons')->orderByDesc('is_active')->orderByDesc('id')->get()
             ->map(fn ($c) => $this->present($c, $stats[$c->id] ?? null));

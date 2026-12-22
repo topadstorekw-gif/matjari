@@ -529,7 +529,7 @@
                 <h3>الحالة</h3>
                 <div class="sw-row"><div><b id="peVisLbl">ظاهر في المتجر</b><p>المنتج المخفي لا يظهر للعملاء ولا لمحركات البحث.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="peVisLbl" id="peVisible"></button></div>
                 <div class="sw-row"><div><b id="peFeatLbl">منتج مميز</b><p>لعرضه في أقسام مختارة بالصفحة الرئيسية.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peFeatLbl" id="peFeatured"></button></div>
-                <div class="sw-row"><div><b id="pePreLbl">الحجز المسبق</b><p>عند نفاد الكمية يبقى زر «احجز الآن» بدل «نفدت الكمية»، ويُشحن الطلب عند توفر المنتج.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="pePreLbl" id="pePreorder"></button></div>
+                <div class="sw-row" id="pePreRow"><div><b id="pePreLbl">الحجز المسبق</b><p>عند نفاد الكمية يبقى زر «احجز الآن» بدل «نفدت الكمية»، ويُشحن الطلب عند توفر المنتج.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="pePreLbl" id="pePreorder"></button></div>
                 <div class="fld" id="pePreNoteWrap" hidden><label for="pePreNote">ملاحظة الحجز (تظهر للعميل)</label><input class="fi" id="pePreNote" name="preorder_note" maxlength="150" placeholder="مثال: يصل خلال أسبوعين"></div>
               </div>
               <div class="card">
@@ -548,12 +548,14 @@
               </div>
               <div class="card">
                 <h3>المخزون والشحن</h3>
-                <div class="fld">
+                <div class="sw-row" id="peExtRow" hidden><div><b id="peExtLbl">منتج خارجي</b><p>للبيع فقط: يظهر في المتجر والتطبيق ونقطة البيع والفواتير، ولا يدخل رأس المال أو المبيعات أو الأرباح أو الجرد.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peExtLbl" id="peExternal"></button></div>
+                <div class="sw-row" id="peExtOnRow" hidden><div><b id="peExtOnLbl">متوفر للبيع</b><p>شغّال: يُباع بأي كمية ولا ينفد. مطفي: يبقى ظاهراً «غير متوفر» ولا يُباع.</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="peExtOnLbl" id="peExtOn"></button></div>
+                <div class="fld" id="peStockWrap">
                   <label for="peStock">الكمية المتوفرة</label>
                   <input class="fi ltr" id="peStock" name="stock_qty" type="number" inputmode="numeric" min="0" step="1" value="0">
                   <small class="ferr"></small>
                 </div>
-                <div class="fld">
+                <div class="fld" id="peLowWrap">
                   <label for="peLow">تنبيه عند انخفاض الكمية إلى</label>
                   <input class="fi ltr" id="peLow" name="low_stock_threshold" type="number" inputmode="numeric" min="0" step="1" value="5">
                   <small class="ferr"></small>
@@ -582,7 +584,7 @@
                   <small class="hint">تتحدّث تلقائياً بمتوسط التكلفة عند فواتير الشراء.</small>
                   <small class="ferr"></small>
                 </div>
-                <div class="sw-row"><div><b id="peSvcLbl">خدمة بدون مخزون</b><p>مثل التركيب أو الصيانة: تُباع بدون كمية.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peSvcLbl" id="peService"></button></div>
+                <div class="sw-row" id="peSvcRow"><div><b id="peSvcLbl">خدمة بدون مخزون</b><p>مثل التركيب أو الصيانة: تُباع بدون كمية.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peSvcLbl" id="peService"></button></div>
                 <div class="sw-row"><div><b id="peDashLbl">يظهر في قائمة المنتجات</b><p>أطفئه لمنتجات المحل الصغيرة حتى لا تزحم القائمة (تجدها بفلتر «مخفي من اللوحة»).</p></div><button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="peDashLbl" id="peInDash"></button></div>
                 <div class="sw-row"><div><b id="peSnLbl">يتطلب رقماً تسلسلياً (Serial/IMEI)</b><p>للجوالات والأجهزة: يُطلب رقم لكل قطعة عند البيع في المحل، وتعرف لاحقاً لمن بيعت.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="peSnLbl" id="peSerial"></button></div>
                 <div class="fld">

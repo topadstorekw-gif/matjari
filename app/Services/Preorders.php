@@ -33,7 +33,7 @@ class Preorders
     {
         DB::transaction(function () use ($variantId) {
             $v = DB::table('product_variants')->where('id', $variantId)->lockForUpdate()->first(['id', 'stock_qty', 'cost']);
-            if (! $v || (int) $v->stock_qty <= 0) {
+            if (! $v || (int) $v->stock_qty <= 0 || External::variant($variantId)) {
                 return;
             }
             $lines = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')

@@ -25,17 +25,18 @@ class OrderStock
     public static function ofOrder(int $orderId): array
     {
         $cols = \App\Support\Has::column('order_items', 'preorder') ? ['variant_id', 'qty', 'preorder'] : ['variant_id', 'qty'];
+        External::enabled() && $cols[] = 'is_external';
 
         return self::qtyByVariant(DB::table('order_items')->where('order_id', $orderId)->get($cols));
     }
 
-    /** الكمية لكل نسخة منتج في قائمة منتجات الطلب: [variant_id => qty] — منتجات الحجز المسبق لا تحجز مخزوناً */
+    /** الكمية لكل نسخة منتج في قائمة منتجات الطلب: [variant_id => qty] — منتجات الحجز المسبق والمنتجات الخارجية لا تحجز مخزوناً */
     public static function qtyByVariant(iterable $items): array
     {
         $out = [];
         foreach ($items as $i) {
             $i = (array) $i;
-            if (! empty($i['variant_id']) && empty($i['preorder'])) {
+            if (! empty($i['variant_id']) && empty($i['preorder']) && empty($i['is_external'])) {
                 $out[(int) $i['variant_id']] = ($out[(int) $i['variant_id']] ?? 0) + (int) $i['qty'];
             }
         }
@@ -57,11 +58,14 @@ class OrderStock
             return;
         }
         $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.product_id', 'v.stock_qty', 'v.low_stock_threshold', 'p.name_ar'])->keyBy('id');
+            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.product_id', 'v.stock_qty', 'v.low_stock_threshold', 'p.name_ar', External::col()])->keyBy('id');
         $short = [];
         $restocked = [];
         $low = [];
         foreach ($ids as $id) {
+            if (! empty($variants[$id]->is_external)) {
+                continue;   // صار منتجاً خارجياً بعد هذا الطلب: لا مخزون له
+            }
             $delta = ($after[$id] ?? 0) - ($before[$id] ?? 0);
             if ($delta > 0) {
                 $v = $variants[$id] ?? null;

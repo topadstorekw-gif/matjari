@@ -3,6 +3,7 @@
 namespace App\Services\Systempos;
 
 use App\Services\Apns;
+use App\Services\External;
 use App\Services\Settings;
 use App\Services\WhatsApp;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,11 @@ class Sales
             'is_visible' => (bool) $r->is_visible, 'image' => $r->image ? ltrim($r->image, '/') : null,
             'track_serial' => (bool) ($r->track_serial ?? false), 'warranty_months' => $r->warranty_months ?? null,
         ];
+        // منتج خارجي: بدون تكلفة، والكمية فقط «متوفر» أو «متوقف»
+        if (! empty($r->is_external)) {
+            $out['is_external'] = true;
+            $r->cost = null;
+        }
         $out['min_price'] = $r->cost !== null ? (float) $r->cost : null;   // للتحقق من البيع بخسارة في الواجهة
         if ($seesCost) {
             $out['cost'] = $r->cost !== null ? (float) $r->cost : null;
@@ -91,10 +97,16 @@ class Sales
         }
     }
 
+    /** VARIANT_COLS + علامة «منتج خارجي» */
+    public static function cols(): array
+    {
+        return [...self::VARIANT_COLS, External::col()];
+    }
+
     /** أعمدة شاشة البيع: VARIANT_COLS + بيانات الجهاز المستعمل (إن وُجدت الأعمدة) */
     public static function sellCols(): array
     {
-        return \App\Support\Has::column('products', 'is_used') ? [...self::VARIANT_COLS, 'p.is_used', 'p.used_ram', 'p.used_serials'] : self::VARIANT_COLS;
+        return \App\Support\Has::column('products', 'is_used') ? [...self::cols(), 'p.is_used', 'p.used_ram', 'p.used_serials'] : self::cols();
     }
 
     /**
@@ -162,7 +174,7 @@ class Sales
             throw ValidationException::withMessages(['items' => 'الفاتورة فارغة.']);
         }
         $ids = array_map(fn ($i) => (int) ($i['variant_id'] ?? 0), $items);
-        $vs = self::variants()->whereIn('v.id', $ids)->get(self::VARIANT_COLS)->keyBy('variant_id');
+        $vs = self::variants()->whereIn('v.id', $ids)->get(self::cols())->keyBy('variant_id');
         $lines = [];
         $need = [];
         $below = [];
@@ -183,11 +195,15 @@ class Sales
             if ($unit < $list || $ld > 0) {
                 $hasDiscount = true;
             }
-            $cost = $v->cost !== null ? (float) $v->cost : null;
+            $ext = (bool) $v->is_external;
+            if ($ext && $checkStock && (int) $v->stock_qty <= 0) {
+                throw ValidationException::withMessages(['items' => 'غير متوفر للبيع: '.$v->name_ar]);
+            }
+            $cost = $v->cost !== null && ! $ext ? (float) $v->cost : null;
             if ($cost !== null && ! $v->is_service && $lt / $qty + 0.0005 < $cost) {
                 $below[] = ['name' => $v->name_ar, 'price' => round($lt / $qty, 3), 'cost' => $cost];
             }
-            if (! $v->is_service) {
+            if (! $v->is_service && ! $ext) {
                 $need[$v->variant_id] = ($need[$v->variant_id] ?? 0) + $qty;
             }
             $lines[] = [
@@ -199,7 +215,7 @@ class Sales
                 'serials' => null,
                 '_stock' => (int) $v->stock_qty, '_serials' => array_values(array_filter(array_map(fn ($x) => trim((string) $x), (array) ($i['serials'] ?? [])), fn ($x) => $x !== '')),
                 '_track' => (bool) $v->track_serial,
-            ];
+            ] + (External::enabled() ? ['is_external' => $ext] : []);
         }
         if ($checkStock) {
             foreach ($need as $vid => $q) {
@@ -324,7 +340,7 @@ class Sales
     public static function moveStock(array $lines, int $sign, string $type, int $saleId, ?string $number, ?int $adminId): void
     {
         foreach ($lines as $l) {
-            if (! empty($l['is_service']) || ! $l['variant_id']) {
+            if (! empty($l['is_service']) || ! empty($l['is_external']) || ! $l['variant_id'] || External::variant((int) $l['variant_id'])) {
                 continue;
             }
             $q = (int) $l['qty'];
@@ -571,7 +587,7 @@ class Sales
             $s->status === 'completed' || abort(422, 'لا يمكن إلغاء هذه الفاتورة.');
             PosConfig::locked(self::kwDate($s->completed_at ?: $s->created_at)) && abort(422, 'هذه الفترة مقفلة (قفل الشهر).');
             $lines = DB::table('pos_sale_items')->where('sale_id', $id)->get()->map(fn ($l) => ['variant_id' => $l->variant_id, 'qty' => $l->qty - $l->returned_qty,
-                'is_service' => $l->is_service, 'name' => $l->name, 'unit_cost' => $l->unit_cost])->all();
+                'is_service' => $l->is_service, 'is_external' => $l->is_external ?? false, 'name' => $l->name, 'unit_cost' => $l->unit_cost])->all();
             if ($s->status === 'completed') {
                 self::moveStock($lines, 1, 'pos_void', $id, $s->number, $ctx['admin_id'] ?? null);
             }
@@ -615,7 +631,7 @@ class Sales
             $mv = DB::table('pos_stock_movements')->where('ref_type', 'sale')->where('ref_id', $id);
             foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
                 $net = (int) $m->net;
-                if ($m->variant_id && $net !== 0) {
+                if ($m->variant_id && $net !== 0 && ! External::variant((int) $m->variant_id)) {
                     DB::table('product_variants')->where('id', $m->variant_id)->increment('stock_qty', -$net);
                     if ($net < 0) {
                         \App\Services\Preorders::later((int) $m->variant_id);   // كمية رجعت ← الطلبات المحجوزة مسبقاً
@@ -667,9 +683,9 @@ class Sales
                 $used[$row->id] = ($used[$row->id] ?? 0) + $q;
                 $used[$row->id] <= $row->qty - $row->returned_qty || throw ValidationException::withMessages(["items.$k" => 'الكمية أكبر من المتبقي: '.$row->name]);
                 $amount += round((float) $row->line_total / max(1, $row->qty) * $q * $f, 3);
-                $line = ['variant_id' => $row->variant_id, 'qty' => $q, 'is_service' => $row->is_service, 'name' => $row->name, 'unit_cost' => $row->unit_cost];
+                $line = ['variant_id' => $row->variant_id, 'qty' => $q, 'is_service' => $row->is_service, 'is_external' => $row->is_external ?? false, 'name' => $row->name, 'unit_cost' => $row->unit_cost];
                 $back[] = $line;
-                if (! empty($it['damaged']) && $row->variant_id && ! $row->is_service) {
+                if (! empty($it['damaged']) && $row->variant_id && ! $row->is_service && empty($row->is_external)) {
                     $dmg[] = $line;
                     $loss += $q * (float) ($row->unit_cost ?? 0);
                 }
@@ -752,7 +768,7 @@ class Sales
             'items' => $items->map(fn ($i) => array_merge([
                 'id' => (int) $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name, 'variant' => $i->variant_name, 'sku' => $i->sku,
                 'barcode' => $i->barcode, 'qty' => (int) $i->qty, 'returned_qty' => (int) $i->returned_qty, 'list_price' => (float) $i->list_price,
-                'unit_price' => (float) $i->unit_price, 'discount' => (float) $i->discount, 'line_total' => (float) $i->line_total, 'is_service' => (bool) $i->is_service,
+                'unit_price' => (float) $i->unit_price, 'discount' => (float) $i->discount, 'line_total' => (float) $i->line_total, 'is_service' => (bool) $i->is_service, 'is_external' => (bool) ($i->is_external ?? false),
                 'note' => $i->note, 'image' => $i->image ? ltrim($i->image, '/') : null,
                 'serials' => json_decode($i->serials ?? '[]', true) ?: [], 'warranty_until' => $i->warranty_until ?? null,
                 'warranty_start' => ($i->warranty_until ?? null) ? $wStart->toDateString() : null, 'warranty_months' => $wMonths($i->warranty_until ?? null),
@@ -761,11 +777,13 @@ class Sales
                 'tendered' => $p->tendered !== null ? (float) $p->tendered : null, 'kind' => $p->kind, 'ref' => $p->ref, 'at' => $p->created_at, 'cashier' => $p->cashier])->all(),
         ];
         if ($seesCost) {
-            $cost = $items->sum(fn ($i) => ($i->qty - $i->returned_qty) * (float) ($i->unit_cost ?? 0));
+            $own = $items->filter(fn ($i) => empty($i->is_external));   // المنتجات الخارجية لا تدخل الأرباح
+            $cost = $own->sum(fn ($i) => ($i->qty - $i->returned_qty) * (float) ($i->unit_cost ?? 0));
             $out['cost'] = round($cost, 3);
             // الربح = المبيعات (مع رسوم التوصيل) − تكلفة القطع − أجرة المندوب
             $out['delivery_cost'] = isset($s->delivery_cost) ? (float) $s->delivery_cost : null;
-            $out['profit'] = round((float) $s->total - (float) $s->refunded - $cost - (float) ($s->delivery_cost ?? 0), 3);
+            $ext = (float) External::joinSales(DB::table('pos_sales as s'))->where('s.id', $id)->selectRaw(External::saleAmount('s').' as x')->value('x');
+            $out['profit'] = round((float) $s->total - (float) $s->refunded - $ext - $cost - (float) ($s->delivery_cost ?? 0), 3);
         }
         return $out;
     }
