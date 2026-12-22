@@ -126,6 +126,43 @@ class SystemposSellTest extends TestCase
         $this->getJson(self::API.'/reports/profit')->assertJsonPath('pos.count', 0);
     }
 
+    /** رصيد كشف الحساب = دين العميل، حتى بعد مرتجع استلم فلوسه */
+    public function test_statement_balance_matches_due_after_returns(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $v = $this->variant();
+        $sell = fn (int $qty, array $pays) => $this->postJson(self::API.'/sales', ['items' => [['variant_id' => $v, 'qty' => $qty]],
+            'customer' => ['phone' => '55123456', 'name' => 'أحمد'], 'payments' => $pays])->assertCreated()->json('sale');
+        $ret = fn (array $s, int $q) => $this->postJson(self::API."/sales/{$s['id']}/return", ['method' => 'cash', 'items' => [['item_id' => $s['items'][0]['id'], 'qty' => $q]]])->assertOk();
+        $check = function (float $due) use (&$cid) {
+            $d = $this->getJson(self::API."/customers/{$cid}/statement")->assertOk()->json();
+            $this->assertEquals([$due, $due], [$d['balance'], end($d['rows'])['balance']]);
+            $this->assertEquals($due, $this->getJson(self::API."/customers/{$cid}")->json('customer.due'));
+
+            return $d['rows'];
+        };
+        // دفع كاش ثم رجّع الكل واستلم فلوسه: الرصيد صفر
+        $a = $sell(2, [['method' => 'cash', 'amount' => 20]]);
+        $cid = $a['customer']['id'];
+        $ret($a, 2);
+        $rows = $check(0);
+        $this->assertEquals([20, 0], [end($rows)['debit'], end($rows)['credit']]);
+        $this->assertStringContainsString('إرجاع مبلغ', end($rows)['label']);
+        // آجل 20 من 30: مرتجع قطعة ينزل من الدين بدون فلوس، ثم مرتجع قطعتين: 10 من الدين و10 كاش
+        $b = $sell(3, [['method' => 'cash', 'amount' => 10], ['method' => 'credit']]);
+        $check(20);
+        $ret($b, 1);
+        $check(10);
+        $c = $sell(1, [['method' => 'credit']]);
+        $check(20);
+        $ret($b, 2);
+        $check(10);
+        $this->postJson(self::API."/customers/{$cid}/pay", ['method' => 'knet', 'amount' => 10])->assertOk();
+        $check(0);
+        $ret($c, 1);
+        $check(0);
+    }
+
     public function test_hold_resume_and_stock_check(): void
     {
         $this->actingAs($this->admin(), 'admin');

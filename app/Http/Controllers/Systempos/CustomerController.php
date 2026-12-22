@@ -154,8 +154,14 @@ class CustomerController extends Base
             }
         }
         foreach (DB::table('pos_sale_payments as p')->join('pos_sales as s', 's.id', '=', 'p.sale_id')->where('s.customer_id', $id)->where('s.status', 'completed')
-            ->whereNotIn('p.method', \App\Services\Systempos\Sales::DUE_METHODS)->where('p.amount', '>', 0)->get(['p.*', 's.number']) as $p) {
-            $rows[] = ['date' => $p->created_at, 'type' => $p->kind, 'label' => ($p->kind === 'debt' ? 'تحصيل آجل ' : 'دفع ').$p->number.' ('.(Sales::METHODS[$p->method] ?? $p->method).')',
+            ->whereNotIn('p.method', \App\Services\Systempos\Sales::DUE_METHODS)->where('p.amount', '!=', 0)->orderBy('p.id')->get(['p.*', 's.number']) as $p) {
+            $method = Sales::METHODS[$p->method] ?? $p->method;
+            if ((float) $p->amount < 0) {   // فلوس رجعت للعميل مع المرتجع: تقابل سطر «مرتجع» فلا ينقص بها دينه
+                $rows[] = ['date' => $p->created_at, 'type' => 'refund_paid', 'label' => 'إرجاع مبلغ '.$p->number.' ('.$method.')', 'sale_id' => $p->sale_id, 'debit' => -(float) $p->amount, 'credit' => 0.0];
+
+                continue;
+            }
+            $rows[] = ['date' => $p->created_at, 'type' => $p->kind, 'label' => ($p->kind === 'debt' ? 'تحصيل آجل ' : 'دفع ').$p->number.' ('.$method.')',
                 'sale_id' => $p->sale_id, 'debit' => 0.0, 'credit' => (float) $p->amount];
         }
         usort($rows, fn ($a, $b) => strcmp((string) $a['date'], (string) $b['date']));
