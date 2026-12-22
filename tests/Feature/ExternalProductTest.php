@@ -174,6 +174,20 @@ class ExternalProductTest extends TestCase
         $this->assertNull($o['delivery_cost']);
     }
 
+    /** شراء «خدمة» ثم إلغاء الفاتورة وحذفها نهائياً: الكمية ترجع كما كانت */
+    public function test_purging_a_cancelled_service_purchase_restores_quantity(): void
+    {
+        $id = $this->save(['name_ar' => 'صيانة', 'price' => 5, 'cost' => 1, 'stock_qty' => 35, 'is_service' => true]);
+        $v = $this->vid($id);
+        $sup = $this->postJson(self::POS.'/suppliers', ['name' => 'مورد'])->assertSuccessful()->json('supplier.id');
+        $buy = $this->postJson(self::POS.'/purchases', ['supplier_id' => $sup, 'receive' => true,
+            'items' => [['product_id' => $id, 'variant_id' => $v, 'qty' => 14, 'unit_cost' => 1]]])->assertCreated()->json('purchase.id');
+        $before = (int) DB::table('product_variants')->where('id', $v)->value('stock_qty');
+        $this->postJson(self::POS."/purchases/{$buy}/cancel")->assertOk();
+        $this->postJson(self::POS."/purchases/{$buy}/purge")->assertOk();
+        $this->assertSame([35, 35], [$before, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty')]);
+    }
+
     /** مثال صاحب المتجر: منتج 10 (تكلفته 7) + خارجي 5 + توصيل 2، والمندوب 3 ← العميل 17، المبيعات 12، الصافي 2 */
     public function test_owner_example_mixed_with_delivery(): void
     {

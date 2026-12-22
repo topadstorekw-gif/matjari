@@ -303,8 +303,8 @@ class PurchaseController extends Base
             foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
                 $net = (int) $m->net;
                 $v = $m->variant_id ? DB::table('product_variants')->where('id', $m->variant_id)->lockForUpdate()->first() : null;
-                // الملغاة رجعت كميتها عند الإلغاء (أو خرجت عند التحويل إلى منتج خارجي)
-                if (! $v || $net === 0 || $p->status === 'cancelled' || External::is((int) $v->product_id)) {
+                // ملغاة وصافيها موجب: أُلغيت والمنتج خارجي، وكميتها خرجت عند التحويل. (صافيها سالب = خدمة نقصت عند الإلغاء ← ترجع)
+                if (! $v || $net === 0 || ($p->status === 'cancelled' && $net > 0) || External::is((int) $v->product_id)) {
                     continue;
                 }
                 $left = max(0, (int) $v->stock_qty - $net);
