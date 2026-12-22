@@ -188,6 +188,17 @@ class ExternalProductTest extends TestCase
         $this->assertSame([35, 35], [$before, (int) DB::table('product_variants')->where('id', $v)->value('stock_qty')]);
     }
 
+    public function test_coupon_stats_ignore_external_goods(): void
+    {
+        $c = DB::table('coupons')->insertGetId(['code' => 'X1', 'type' => 'fixed', 'value' => 1, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->order([[$this->ext, 1, 5]], 7)->assertCreated();
+        $this->order([[$this->own, 1, 10], [$this->ext, 1, 5]], 17)->assertCreated();
+        DB::table('orders')->update(['coupon_id' => $c, 'discount' => 1.5, 'total' => DB::raw('total - 1.5')]);
+        // المختلط فقط: خصم 1 من 1.5، ومبيعات 9 + توصيل 2
+        $s = $this->getJson('/api/admin/coupons')->assertOk()->json('coupons.0.stats');
+        $this->assertEquals([1, 1, 11], [$s['orders'], $s['discount'], $s['sales']]);
+    }
+
     /** مثال صاحب المتجر: منتج 10 (تكلفته 7) + خارجي 5 + توصيل 2، والمندوب 3 ← العميل 17، المبيعات 12، الصافي 2 */
     public function test_owner_example_mixed_with_delivery(): void
     {
