@@ -167,3 +167,39 @@ const Catalog = (function () {
 
   return { sync, IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
 })();
+
+/* آيفون وآيباد: صف ينسحب يمين ويسار (overflow auto) يرسمه سفاري كطبقة مستقلة، ولا يبدأ رسمها إلا لحظة دخوله الشاشة،
+   فيظهر عنوان القسم وتحته فراغ عند النزول السريع. الحل: الصف خارج الشاشة وأثناء النزول جزء عادي من الصفحة (تُرسم مقدماً)،
+   ويصير قابلاً للسحب (rs-on) وهو ظاهر أول ما تبطئ الصفحة أو تقف. التصميم في style.css (html[data-rs]). باقي الأجهزة بدون تغيير */
+(() => {
+  if (!window.IntersectionObserver || !window.CSS || !CSS.supports('-webkit-touch-callout', 'none')) return;
+  const ROWS = '.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ctb-tabs, .pv-spot .pv-g, .pv-circles .pv-g, .pv-band .pv-g';
+  const known = new WeakSet(), shown = new Set();
+  let timer = 0, raf = 0, y0 = scrollY, t0 = 0;
+  const wake = () => shown.forEach(el => el.classList.add('rs-on'));
+  const calm = () => { clearTimeout(timer); timer = setTimeout(wake, 90); };
+  // آخر الانزلاق بطيء ويطول: لا ننتظر الوقوف التام حتى لا تضيع أول سحبة على الصف (السرعة px/ms كل 50ms)
+  const onScroll = () => {
+    calm();
+    const t = performance.now(), dt = t - t0;
+    if (dt < 50) return;
+    if (dt < 200 && Math.abs(scrollY - y0) / dt < .4) wake();
+    y0 = scrollY; t0 = t;
+  };
+  const io = new IntersectionObserver(list => {
+    list.forEach(({ target, isIntersecting }) => {
+      if (isIntersecting) shown.add(target);
+      else { shown.delete(target); target.classList.remove('rs-on'); }
+    });
+    calm();
+  });
+  const find = () => {
+    raf = 0;
+    document.querySelectorAll(ROWS).forEach(el => { if (!known.has(el)) { known.add(el); io.observe(el); } });
+  };
+  document.documentElement.setAttribute('data-rs', '');
+  addEventListener('scroll', onScroll, { passive: true });
+  // الأقسام تُضاف بعد فتح الصفحة
+  new MutationObserver(() => { raf = raf || requestAnimationFrame(find); }).observe(document.documentElement, { childList: true, subtree: true });
+  find();
+})();

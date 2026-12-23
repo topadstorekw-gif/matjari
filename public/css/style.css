@@ -5365,3 +5365,19 @@ main.product-page { overflow-x: clip; }
   .ctb-folder .ctb-tab { min-width: 96px; flex: 0 1 auto; justify-content: center; }   /* سطر واحد: الأسماء الطويلة تُختصر بدل سطر ثانٍ يفصل التبويب عن المنتجات */
 }
 @media (prefers-reduced-motion: reduce) { .ctb-photos .ctb-im { transition: none; } }
+
+/* ===== آيفون وآيباد فقط: نزول أسلس (products.js data-rs) ===== */
+/* الصف لا يكون منطقة سحب إلا وهو ظاهر والصفحة هادئة، فيُرسم مع الصفحة مقدماً بدل فراغ تحت العنوان */
+html[data-rs] :is(.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ctb-tabs, .pv-spot .pv-g, .pv-circles .pv-g, .pv-band .pv-g):not(.rs-on) { overflow: hidden; }
+/* مربع الصورة: طبقة لون شفافة فوق الصورة بدل دمج multiply (نفس اللون بالضبط، ورسمها أخف بكثير).
+   الأشكال ذات الخلفية المتدرجة أو الشفافة (tall, circle, shelf, circles, bento) تبقى على multiply. الليلي: --pi-t في dark-extra.css */
+@supports (-webkit-touch-callout: none) {
+  :root { --pi-b: #fff; --pi-t: rgba(0, 32, 32, .0314); --pi-w: transparent; }
+  .prow { --pi: var(--pi-t); }
+  .ps-clean, .ps-overlay { --pi: var(--pi-c, rgba(0, 21, 21, .047)); }
+  .ps-polaroid { --pi: var(--pi-c, rgba(0, 18, 18, .055)); }
+  .ps-dark, .ps-orange, .ps-line, .ps-pastel, .pv-spot, .pv-band, .pv-featured .pc:first-child { --pi: var(--pi-w); }
+  .pc:not(.pc-skel, :is(.ps-tall, .ps-circle, .ps-shelf, .pv-circles, .pv-bento) *) > .pc-img { background: var(--pi-b) !important; }
+  .pc:not(.pc-skel, :is(.ps-tall, .ps-circle, .ps-shelf, .pv-circles, .pv-bento) *) > .pc-img img { mix-blend-mode: normal; }
+  .pc:not(.pc-skel, :is(.ps-tall, .ps-circle, .ps-shelf, .pv-circles, .pv-bento) *) > .pc-img::after { content: ''; position: absolute; inset: 0; background: var(--pi, var(--pi-t)); pointer-events: none; }
+}
