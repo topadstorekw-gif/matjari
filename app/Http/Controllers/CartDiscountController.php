@@ -54,6 +54,8 @@ class CartDiscountController extends Controller
         $offer = null;
         if (! $coupon && ($best = Coupons::bestAuto($cart, $country, $who))) {
             $offer = Coupons::present($best['coupon'], $best['result']);
+        } elseif (! $coupon && ! empty($cart['bundle'])) {
+            $offer = \App\Services\Bundles::offer($cart['bundle']);   // السعر الخاص لكماليات «كمّل جهازك»
         }
 
         return response()->json(['codes_enabled' => $codes, 'subtotal' => $cart['subtotal'], 'coupon' => $coupon, 'error' => $error, 'offer' => $offer]);

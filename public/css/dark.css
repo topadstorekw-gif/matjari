@@ -934,3 +934,12 @@ main.pp-modern, .ppm-bar {
   --brs-pill: #f1f2f4; --brs-pillt: #14171b; --brs-sh: none; --brs-shl: 0 5px 12px rgba(0,0,0,.3); --brs-shh: 0 10px 22px rgba(0,0,0,.45);
   --brs-a1: .16; --brs-a2: .26; --brs-a3: .32; --brs-b1: .26; --brs-b2: .12; --brs-b3: .3; --brs-w1: .11; --brs-w2: .3; --brs-w3: .28;
 }
+
+/* «منتج الأسبوع» الأصفر (.pwh): البطاقة تبقى صفراء، والنقاط والأسهم فقط تتغير */
+.pwh { --pwh-dot: #3a4450; --pwh-dot-on: #eef0f2; }
+
+/* «كمّل جهازك» (.bnd): حد خفيف حول البطاقة الكحلية، وصفوف داكنة ومربع الصورة رمادي فاتح */
+.bnd { --bnd-bd: #2d3743; --bnd-card: #181c21; --bnd-text: #e6e8eb; --bnd-mut: #a3abb4; --bnd-line: #2d353f; --bnd-tile: #d5d9de; --bnd-sale: #ff7a8c; --bnd-pre: #f2a64e; }
+
+/* «أقسام بتبويبات» (.ctb): الزر المختار أصفر بنص كحلي (مثل التطبيق) */
+.ctb { --ctb-bg: #252c35; --ctb-bd: #333c47; --ctb-text: #e6e8eb; --ctb-on1: #ffe066; --ctb-on2: #ffc107; --ctb-onf: #131921; --ctb-line: #3a434f; --ctb-h: #20262e; }

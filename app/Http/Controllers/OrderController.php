@@ -203,6 +203,7 @@ class OrderController extends Controller
                 $coupon = null;
                 $discount = 0.0;
                 $freeShip = false;
+                $bundle = null;
                 $cart = \App\Services\Coupons::lines(array_values(array_map(fn ($l) => ['id' => $l['id'], 'qty' => $l['qty']], $lines)));
                 $who = ['customer_id' => $customer?->id, 'phone' => $d['phone'], 'email' => trim((string) ($d['email'] ?? '')) ?: ($customer->email ?? '')];
                 if (! empty($d['coupon'])) {
@@ -225,6 +226,9 @@ class OrderController extends Controller
                 if ($coupon) {
                     $discount = min($r['discount'], $subtotal);
                     $freeShip = $r['free_shipping'];
+                } elseif ($bundle = $cart['bundle'] ?? null) {
+                    // السعر الخاص لكماليات «كمّل جهازك» (مع كوبون أو عرض: محسوب داخل خصمه)
+                    $discount = min($bundle['discount'], $subtotal);
                 }
 
                 // التوصيل: يُحسب من جديد في الخادم
@@ -237,7 +241,7 @@ class OrderController extends Controller
                 $total = round($subtotal - $discount + $fee, 3);
                 // واجهة لا تعرف العروض التلقائية (مثل نسخة قديمة من التطبيق) ترسل الإجمالي بدون العرض:
                 // نقبل الطلب ونطبّق العرض — العميل يدفع أقل مما رآه، ولا يدفع أكثر أبداً
-                $withoutOffer = $coupon && $coupon->is_auto ? round($subtotal + round((float) $opt['price'], 3), 3) : null;
+                $withoutOffer = ($coupon && $coupon->is_auto) || $bundle ? round($subtotal + round((float) $opt['price'], 3), 3) : null;
                 if (abs($total - (float) $d['expected_total']) > 0.0015 && ($withoutOffer === null || abs($withoutOffer - (float) $d['expected_total']) > 0.0015)) {
                     return ['fail' => ['total_changed', 'تغيّر إجمالي الطلب إلى '.number_format($total, 3).' د.ك. راجع الملخص ثم أكّد الطلب مرة أخرى.']];
                 }
@@ -265,7 +269,7 @@ class OrderController extends Controller
                     'payment_method' => 'cod',
                     'currency_code' => 'KWD', 'exchange_rate' => 1,
                     'subtotal' => $subtotal, 'discount' => $discount, 'shipping_fee' => $fee, 'total' => $total,
-                    'coupon_id' => $coupon?->id, 'coupon_code' => $coupon ? \App\Services\Coupons::orderLabel($coupon) : null,
+                    'coupon_id' => $coupon?->id, 'coupon_code' => $coupon ? \App\Services\Coupons::orderLabel($coupon) : ($bundle ? mb_substr($bundle['title'], 0, 60) : null),
                     'customer_name' => trim($d['name']),
                     'customer_email' => trim((string) ($d['email'] ?? '')) ?: ($customer->email ?? ''),
                     'customer_phone' => $d['phone'],

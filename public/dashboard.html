@@ -1058,7 +1058,7 @@
       <section id="storefront" class="view" hidden>
         <div class="head mb">
           <div><h2>واجهة المتجر</h2><p>رتّب أقسام الصفحة الرئيسية وصفوف صفحة المنتج، وأضف أقساماً، وأظهر أو أخفِ أي قسم</p></div>
-          <div class="tools"><a class="btn o" href="/" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn o" type="button" id="hsAddDeals">+ بوكس العروض</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
+          <div class="tools"><a class="btn o" href="/" target="_blank" rel="noopener">معاينة المتجر ↗</a><button class="btn o" type="button" id="hsAddCards">+ بطاقات أقسام</button><button class="btn o" type="button" id="hsAddDeals">+ بوكس العروض</button><button class="btn o" type="button" id="hsAddBundle">+ كمّل جهازك</button><button class="btn o" type="button" id="hsAddTabs">+ تبويبات أقسام</button><button class="btn" type="button" id="hsAdd">+ قسم منتجات</button></div>
         </div>
         <nav class="set-tabs sf-tabs" role="tablist" aria-label="أقسام واجهة المتجر">
           <button type="button" role="tab" data-sft="main" aria-selected="true" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>الأقسام والتصميم</button>
@@ -1409,6 +1409,99 @@
       <dialog class="dlg dlg-sm" id="ftIcoDlg" aria-labelledby="ftIcoT">
         <div class="dlg-head"><h3 id="ftIcoT">اختر أيقونة</h3><button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
         <div class="dlg-body"><p class="s" id="ftIcoFor"></p><div class="fti-grid" id="ftIcoGrid" role="listbox" aria-label="الأيقونات"></div></div>
+      </dialog>
+
+      <!-- نافذة «كمّل جهازك»: جهاز وكمالياته بسعر خاص — js/dashboard-home.js -->
+      <dialog class="dlg dlg-md" id="bdlDlg" aria-labelledby="bdlDlgTitle">
+        <form id="bdlForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="bdlDlgTitle">كمّل جهازك</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="fld">
+              <label for="bdlMainQ">الجهاز الأساسي</label>
+              <div id="bdlMain"></div>
+              <div id="bdlMainFind">
+                <input class="fi" id="bdlMainQ" type="search" placeholder="ابحث باسم الجهاز أو SKU" autocomplete="off">
+                <div class="am-wk-res bdl-res" id="bdlMainRes" hidden></div>
+              </div>
+              <small class="ferr" data-for="main_id"></small>
+            </div>
+            <div class="fld">
+              <label for="bdlQ">الكماليات <span class="opt" id="bdlCount">(حتى 12)</span></label>
+              <ol class="bdl-list" id="bdlItems"></ol>
+              <input class="fi" id="bdlQ" type="search" placeholder="ابحث باسم المنتج أو SKU لإضافته" autocomplete="off">
+              <div class="am-wk-res bdl-res" id="bdlRes" hidden></div>
+              <small class="ferr" data-for="items"></small>
+              <small class="hint">الخصم يظهر في السلة تلقائياً، وكود الخصم لا يُضاف فوقه على نفس القطعة.</small>
+            </div>
+            <div class="bdl-req">
+              <label><input type="checkbox" id="bdlReq" aria-describedby="bdlReqTip"> <b>السعر الخاص فقط إذا اشترى الجهاز معها</b></label>
+              <ul id="bdlReqTip">
+                <li id="bdlReqOff"><b>بدون تحديد:</b> السعر الخاص للكمالية في أي سلة، حتى لو أضافها العميل من صفحتها.</li>
+                <li id="bdlReqOn"><b>مع التحديد:</b> فقط إذا الجهاز في نفس السلة، وقطعة واحدة من كل كمالية لكل جهاز.</li>
+              </ul>
+            </div>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="bdlTitle">العنوان</label>
+                <input class="fi" id="bdlTitle" maxlength="120" placeholder="كمّل جهازك">
+                <small class="ferr" data-for="title"></small>
+              </div>
+              <div class="fld">
+                <label for="bdlSub">جملة تحت العنوان <span class="opt">(اختياري)</span></label>
+                <input class="fi" id="bdlSub" maxlength="120" placeholder="مثال: كل اللي يحتاجه جهازك">
+                <small class="ferr" data-for="subtitle"></small>
+              </div>
+            </div>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="bdlMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="bdlSave">حفظ</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- نافذة تبويبات الأقسام — js/dashboard-home.js -->
+      <dialog class="dlg" id="tbsDlg" aria-labelledby="tbsDlgTitle">
+        <form id="tbsForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="tbsDlgTitle">تبويبات أقسام</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="fld">
+              <label for="tbsTitle">العنوان <span class="opt">(اختياري)</span></label>
+              <input class="fi" id="tbsTitle" maxlength="120" placeholder="مثال: تسوّق حسب القسم">
+              <small class="ferr" data-for="title"></small>
+            </div>
+            <div class="fld">
+              <label for="tbsCatQ">الأقسام <span class="opt" id="tbsCount">(حتى 12)</span></label>
+              <ol class="bdl-list tbs-list" id="tbsList" aria-label="ترتيب التبويبات"></ol>
+              <input class="fi pe-cat-q" id="tbsCatQ" type="search" placeholder="ابحث عن قسم" autocomplete="off">
+              <div class="pe-cats tbs-cats" id="tbsCats" role="group" aria-label="الأقسام"></div>
+              <small class="ferr" data-for="category_ids"></small>
+              <small class="hint">كل قسم تبويب، ومعه منتجات أقسامه الفرعية. القسم المخفي أو الفارغ لا يظهر للعملاء.</small>
+            </div>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="tbsLimit">عدد المنتجات في كل تبويب</label>
+                <input class="fi ltr" id="tbsLimit" type="number" min="2" max="12" value="8">
+                <small class="ferr" data-for="item_limit"></small>
+              </div>
+              <div class="fld tbs-link">
+                <label class="chk-row"><input type="checkbox" id="tbsLink" checked> زر «عرض الكل» لكل قسم</label>
+              </div>
+            </div>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="tbsMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="tbsSave">حفظ</button>
+          </div>
+        </form>
       </dialog>
 
       <!-- نافذة بوكس العروض (المنتجات المخفّضة تلقائياً بخلفية ملوّنة) — js/dashboard-home.js -->
@@ -2546,6 +2639,14 @@
               <div class="am-wk-res" id="amWeekRes" hidden></div>
               <small class="ferr" data-err="product_id"></small>
             </div>
+            <fieldset class="ps-pick am-wk-style">
+              <legend>شكل البطاقة</legend>
+              <div class="ps-grid" id="amWeekStyles" role="radiogroup" aria-label="شكل البطاقة">
+                <label class="psx"><input type="radio" name="style" value="classic" checked><img src="images/pw/classic.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>الكلاسيكي</span></label>
+                <label class="psx"><input type="radio" name="style" value="hero"><img src="images/pw/hero.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>البطاقة الصفراء الكبيرة</span></label>
+              </div>
+              <small class="hint">يتغيّر الشكل في التطبيق والمتجر معاً (التطبيق من نسخة 1.0.6، والنسخ الأقدم تبقى على الكلاسيكي).</small>
+            </fieldset>
             <div class="sw-row"><div><b id="lblAmWeekTimer">عدّاد الوقت</b><p>تشغيل: يظهر عدّاد حتى وقت النهاية وتختفي البطاقة بعده. إيقاف: بدون عدّاد وتبقى البطاقة ظاهرة حتى توقفها.</p></div><button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblAmWeekTimer" id="amWeekTimer"></button></div>
             <div class="form-grid">
               <div class="fld"><label for="amWeekTitle">العنوان</label><input class="fi" id="amWeekTitle" name="title" maxlength="40" placeholder="منتج الأسبوع"><small class="ferr"></small></div>

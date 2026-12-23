@@ -20,6 +20,16 @@ class ProductWeek
 
     public const MAX = 10;
 
+    /** شكل البطاقة (نفس القيمة للمتجر والتطبيق من 1.0.6): classic الأصلي، hero البطاقة الصفراء الكبيرة */
+    public const STYLES = ['classic', 'hero'];
+
+    public static function style(?array $c = null): string
+    {
+        $s = ($c ?? self::cfg())['style'] ?? null;
+
+        return in_array($s, self::STYLES, true) ? $s : 'classic';
+    }
+
     /** المنتجات المختارة بالترتيب (product_ids، أو product_id القديم) */
     public static function ids(array $c): array
     {
@@ -89,6 +99,7 @@ class ProductWeek
         return $list ? [
             'title' => (string) ($c['title'] ?: 'منتج الأسبوع'),
             'note' => (string) ($c['note'] ?? ''),
+            'style' => self::style($c),
             'ends_at' => $ends?->toIso8601String(),
             'product' => $list[0],
             'products' => $list,
@@ -114,7 +125,7 @@ class ProductWeek
             }
         }
 
-        return ['product_ids' => array_column($list, 'id')] + $c + [
+        return ['product_ids' => array_column($list, 'id'), 'style' => self::style($c)] + $c + [
             'product' => $list[0] ?? null,
             'products' => $list,
             'live' => self::publicData() !== null,
@@ -127,6 +138,9 @@ class ProductWeek
         $d ??= self::publicData();
         if (! $d) {
             return '';
+        }
+        if (($d['style'] ?? 'classic') === 'hero') {
+            return self::heroHtml($d);
         }
         $list = $d['products'];
         $n = count($list);
@@ -161,5 +175,52 @@ class ProductWeek
         return '<section class="pw'.($multi ? ' pw-multi' : '').'" id="productWeek" aria-labelledby="pwTitle"'.($d['ends_at'] ? ' data-ends="'.e($d['ends_at']).'"' : '').'>'
             .'<div class="pw-card"><div class="pw-bar"><span class="pw-star" aria-hidden="true">⭐</span><h2 id="pwTitle">'.e($d['title']).'</h2>'.$timer.'</div>'
             .'<div class="pw-body"><div class="pw-track">'.$items.'</div>'.$nav.'</div></div>'.$dots.'</section>';
+    }
+
+    /** الاسم العربي بدون تكرار الاسم الإنجليزي الطويل في آخره (رقم الموديل القصير يبقى) — نفس التطبيق و home.js */
+    private static function shortName(string $name): string
+    {
+        $name = trim($name);
+
+        return preg_match('/\s+[A-Za-z][A-Za-z0-9 .\-–&,]{19,}$/u', $name, $m) && mb_strlen($name) - mb_strlen($m[0]) >= 10
+            ? mb_substr($name, 0, mb_strlen($name) - mb_strlen($m[0])) : $name;
+    }
+
+    /** شكل hero: بطاقة صفراء كبيرة لكل منتج (الشكل .pwh-* آخر css/style.css، والعدّاد والتقليب من js/product-week.js) */
+    private static function heroHtml(array $d): string
+    {
+        $list = $d['products'];
+        $n = count($list);
+        $timer = $d['ends_at']
+            ? '<span class="pw-cd pwh-cd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span class="pw-days"></span><span class="pw-t" dir="ltr"></span></span>'
+            : '';
+        $items = '';
+        foreach ($list as $i => $p) {
+            $src = $p['image'] ?: ($p['thumb'] ?? null);
+            $img = $src ? (preg_match('#^https?://#', $src) ? $src : '/'.ltrim($src, '/')) : '';
+            $off = $p['old'] ? (int) round((1 - $p['price'] / $p['old']) * 100) : 0;
+            [$whole, $fils] = explode('.', number_format((float) $p['price'], 3, '.', ''));
+            $pill = $i ? '<span class="pwh-pill" aria-hidden="true">'.e($d['title']).'</span>' : '<h2 class="pwh-pill" id="pwTitle">'.e($d['title']).'</h2>';
+            $items .= '<div class="pwh-item"'.($n > 1 ? ' role="group" aria-roledescription="منتج" aria-label="'.($i + 1).' من '.$n.'"' : '').'><div class="pwh-card">'
+                .'<i class="pwh-disc" aria-hidden="true"></i>'
+                .($img ? '<span class="pwh-pic"><img src="'.e($img).'" alt="" loading="'.($i ? 'lazy' : 'eager').'" decoding="async" draggable="false"></span>' : '')
+                .'<div class="pwh-tx"><div class="pwh-tags">'.$pill.($off > 0 ? '<span class="pwh-off">خصم '.$off.'%</span>' : '').'</div>'
+                .'<p class="pwh-name">'.e(self::shortName($p['name'])).'</p>'
+                .($d['note'] !== '' ? '<p class="pwh-note">'.e($d['note']).'</p>' : '')
+                .'<div class="pw-pr pwh-pr">'.($p['old'] ? '<s>'.number_format((float) $p['old'], 3, '.', '').' د.ك</s>' : '')
+                .'<b><bdi dir="ltr">'.$whole.'<small>.'.$fils.'</small></bdi> <em>د.ك</em></b></div>'
+                .'<a class="pwh-btn" href="'.e('/p/'.rawurlencode((string) $p['slug'])).'" aria-label="تسوّق الآن: '.e($p['name']).'" draggable="false">تسوّق الآن<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a></div>'
+                .$timer.'</div></div>';
+        }
+        $nav = $n > 1
+            ? '<button type="button" class="pwh-ar pw-prev" aria-label="المنتج السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'
+              .'<button type="button" class="pwh-ar pw-next" aria-label="المنتج التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>'
+            : '';
+        $dots = $n > 1
+            ? '<div class="pwh-dots" role="group" aria-label="اختيار المنتج">'.implode('', array_map(fn ($i) => '<button type="button" aria-label="المنتج '.($i + 1).'"'.($i === 0 ? ' aria-current="true"' : '').'></button>', range(0, $n - 1))).'</div>'
+            : '';
+
+        return '<section class="pw pw-hero pwh pwh-n'.min($n, 4).'" id="productWeek" aria-labelledby="pwTitle"'.($d['ends_at'] ? ' data-ends="'.e($d['ends_at']).'"' : '').'>'
+            .'<div class="pwh-body"><div class="pwh-track">'.$items.'</div>'.$nav.'</div>'.$dots.'</section>';
     }
 }

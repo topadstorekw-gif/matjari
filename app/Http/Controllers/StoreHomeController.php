@@ -115,7 +115,7 @@ class StoreHomeController extends Controller
             // شكل قسم العلامات من الخادم (main.js يرسم البطاقات حسب الكلاس)
             $tpl = str_replace('<section class="prow brands"', '<section class="prow brands brs brs-'.$bs.'"', $tpl);
         }
-        if (! array_intersect(['products', 'deals'], $types)) {
+        if (! array_intersect(['products', 'deals', 'bundle', 'tabs'], $types)) {
             $tpl = str_replace('<div class="rows-wrap" id="productRows"></div>', '<div class="rows-wrap" id="productRows" data-empty></div>', $tpl);
         }
         // عنوان رئيسي واحد للصفحة (لقوقل): بدون البنر لا يوجد h1 ← اسم المتجر مخفي عن العين ويقرؤه قوقل وقارئ الشاشة

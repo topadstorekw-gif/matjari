@@ -60,6 +60,20 @@ class HomeSectionController extends Controller
                     }
                     continue;
                 }
+                if ($s->type === 'bundle') {
+                    // «كمّل جهازك»: جهاز وكمالياته بسعر خاص (App\Services\Bundles)
+                    if ($b = \App\Services\Bundles::publicData($s)) {
+                        $out[] = $b;
+                    }
+                    continue;
+                }
+                if ($s->type === 'tabs') {
+                    // تبويبات الأقسام: تبويب لكل قسم ومنتجاته (القسم الفارغ أو المخفي لا يظهر)
+                    if ($tabs = self::tabs($s, $active, $slugs)) {
+                        $out[] = ['type' => 'tabs', 'id' => $s->id, 'title' => (string) $s->title, 'tabs' => $tabs];
+                    }
+                    continue;
+                }
                 if ($s->type !== 'products') {
                     $out[] = ['type' => $s->type, 'title' => $s->title] + ($s->type === 'brands' ? ['style' => BrandController::homeStyle()] : []);
                     continue;
@@ -120,6 +134,19 @@ class HomeSectionController extends Controller
                 // «عرض المزيد»: قسم واحد ← صفحته، أكثر من قسم ← كل منتجات أقسام البطاقة معاً
                 $link = count($items) > 1 && isset($s->id) ? "/h/{$s->id}/".count($out) : $items[0]['link'];
                 $out[] = ['title' => $card['title'], 'items' => $items, 'link' => $link];
+            }
+        }
+
+        return $out;
+    }
+
+    /** التبويبات بترتيب الأقسام المختارة: [{id, name, link, products}] */
+    public static function tabs(object $s, $names, $slugs): array
+    {
+        $out = [];
+        foreach (self::catIds($s) as $id) {
+            if (isset($names[$id]) && ($products = self::products((object) ['type' => 'tabs', 'source' => 'category', 'category_ids' => json_encode([$id]), 'category_id' => $id, 'item_limit' => $s->item_limit]))) {
+                $out[] = ['id' => $id, 'name' => $names[$id], 'link' => $s->show_link ? '/c/'.rawurlencode($slugs[$id]) : null, 'products' => $products];
             }
         }
 
@@ -247,6 +274,17 @@ class HomeSectionController extends Controller
 
             return response()->json(['section' => $this->find($id), 'message' => 'تمت إضافة بوكس العروض إلى الصفحة الرئيسية.'], 201);
         }
+        if (in_array($request->input('type'), ['bundle', 'tabs'], true)) {
+            $type = $request->input('type');
+            $id = DB::table('home_sections')->insertGetId(($type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request)) + [
+                'type' => $type,
+                'sort_order' => (int) DB::table('home_sections')->max('sort_order') + 1,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->touch($request, 'home.create', $id);
+
+            return response()->json(['section' => $this->find($id), 'message' => $type === 'bundle' ? 'تمت إضافة قسم «كمّل جهازك» إلى الصفحة الرئيسية.' : 'تمت إضافة تبويبات الأقسام إلى الصفحة الرئيسية.'], 201);
+        }
         $d = $this->validated($request);
         $id = DB::table('home_sections')->insertGetId($d + [
             'type' => 'products',
@@ -266,6 +304,8 @@ class HomeSectionController extends Controller
             DB::table('home_sections')->where('id', $id)->update($this->validated($request, self::productStyle($s)) + ['updated_at' => now()]);
         } elseif ($s->type === 'deals') {
             DB::table('home_sections')->where('id', $id)->update($this->dealsValidated($request) + ['updated_at' => now()]);
+        } elseif ($s->type === 'bundle' || $s->type === 'tabs') {
+            DB::table('home_sections')->where('id', $id)->update(($s->type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request)) + ['updated_at' => now()]);
         } else {
             // البنر والعلامات: العنوان فقط. بطاقات الأقسام: العنوان + البطاقات
             $rules = ['title' => ['nullable', 'string', 'max:120']];
@@ -495,10 +535,81 @@ class HomeSectionController extends Controller
         ];
     }
 
+    /** «كمّل جهازك»: العنوان، الجملة، الجهاز، والكماليات (سعر خاص أو خصم وتشغيل/إيقاف لكل واحدة) */
+    private function bundleValidated(Request $request): array
+    {
+        $d = $request->validate([
+            'title' => ['nullable', 'string', 'max:120'],
+            'subtitle' => ['nullable', 'string', 'max:120'],
+            'main_id' => ['required', 'integer', 'exists:products,id'],
+            'require_main' => ['nullable', 'boolean'],
+            'items' => ['required', 'array', 'min:1', 'max:'.\App\Services\Bundles::MAX_ITEMS],
+            'items.*.id' => ['required', 'integer', 'distinct', 'different:main_id', 'exists:products,id'],
+            'items.*.mode' => ['required', Rule::in(array_keys(\App\Services\Bundles::MODES))],
+            'items.*.value' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            'items.*.active' => ['nullable', 'boolean'],
+        ], [
+            'title.max' => 'العنوان طويل جداً.', 'subtitle.max' => 'الجملة طويلة جداً (120 حرفاً).',
+            'main_id.*' => 'اختر الجهاز أولاً.',
+            'items.required' => 'أضف كمالية واحدة على الأقل.', 'items.min' => 'أضف كمالية واحدة على الأقل.',
+            'items.max' => 'الحد الأقصى '.\App\Services\Bundles::MAX_ITEMS.' كمالية.',
+            'items.*.id.different' => 'الجهاز نفسه لا يُضاف ككمالية.', 'items.*.id.*' => 'كمالية مختارة غير موجودة.',
+            'items.*.value.*' => 'اكتب رقماً صحيحاً للسعر أو الخصم.',
+        ]);
+        $names = DB::table('products')->whereIn('id', array_column($d['items'], 'id'))->pluck('name_ar', 'id');
+        $prices = DB::table('product_variants')->whereIn('product_id', array_column($d['items'], 'id'))->orderByDesc('id')->pluck('price', 'product_id');   // أول نسخة لكل منتج
+        $items = $errors = [];
+        foreach (array_values($d['items']) as $n => $i) {
+            $item = ['id' => (int) $i['id'], 'mode' => $i['mode'], 'value' => $i['mode'] === 'none' ? 0.0 : round((float) ($i['value'] ?? 0), 3), 'active' => (bool) ($i['active'] ?? true)];
+            // سعر أعلى من السعر الحالي، أو خصم يجعلها مجانية: ننبّه بدل حفظ خصم لا يعمل
+            if ($item['mode'] !== 'none' && \App\Services\Bundles::special($item, (float) ($prices[$item['id']] ?? 0)) === null) {
+                $errors["items.$n.value"] = ['«'.($names[$item['id']] ?? '').'»: '.match (true) {
+                    $item['value'] <= 0 => 'اكتب السعر الخاص أو قيمة الخصم.',
+                    $item['mode'] === 'price' => 'السعر الخاص لازم يكون أقل من السعر الحالي ('.number_format((float) ($prices[$item['id']] ?? 0), 3).' د.ك).',
+                    default => 'الخصم لازم يكون أقل من سعر المنتج ('.number_format((float) ($prices[$item['id']] ?? 0), 3).' د.ك).',
+                }];
+            }
+            $items[] = $item;
+        }
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+
+        return [
+            'title' => trim((string) ($d['title'] ?? '')) ?: \App\Services\Bundles::TITLE,
+            'config' => json_encode(['subtitle' => trim((string) ($d['subtitle'] ?? '')), 'main_id' => (int) $d['main_id'], 'require_main' => (bool) ($d['require_main'] ?? false), 'items' => $items], JSON_UNESCAPED_UNICODE),
+        ];
+    }
+
+    /** تبويبات الأقسام: العنوان (اختياري)، الأقسام بالترتيب، عدد المنتجات في كل تبويب، زر «عرض الكل» */
+    private function tabsValidated(Request $request): array
+    {
+        $d = $request->validate([
+            'title' => ['nullable', 'string', 'max:120'],
+            'category_ids' => ['required', 'array', 'min:1', 'max:12'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
+            'item_limit' => ['nullable', 'integer', 'min:2', 'max:12'],
+            'show_link' => ['nullable', 'boolean'],
+        ], [
+            'title.max' => 'العنوان طويل جداً.',
+            'category_ids.required' => 'اختر قسماً واحداً على الأقل.', 'category_ids.min' => 'اختر قسماً واحداً على الأقل.',
+            'category_ids.max' => 'الحد الأقصى 12 قسماً في التبويبات.', 'category_ids.*.exists' => 'قسم مختار غير موجود.',
+            'item_limit.min' => 'أقل عدد منتجين.', 'item_limit.max' => 'أكثر عدد 12 منتجاً في التبويب.',
+        ]);
+
+        return [
+            'title' => trim((string) ($d['title'] ?? '')),
+            // category_id يبقى فارغاً: حذف قسم واحد لا يحذف التبويبات كلها (cascade)
+            'category_ids' => json_encode(array_values(array_unique(array_map('intval', $d['category_ids'])))),
+            'item_limit' => (int) ($d['item_limit'] ?? 8),
+            'show_link' => (bool) ($d['show_link'] ?? true),
+        ];
+    }
+
     /** أقسام المنتجات وبلوكات البطاقات الإضافية تُحذف؛ البنر والعلامات وأول بلوك بطاقات أساسية (تُخفى فقط) */
     private function deletable(object $s): bool
     {
-        if ($s->type === 'products' || $s->type === 'deals') {
+        if (in_array($s->type, ['products', 'deals', 'bundle', 'tabs'], true)) {
             return true;
         }
         if ($s->type === 'categories') {
@@ -515,7 +626,12 @@ class HomeSectionController extends Controller
 
     private function present(object $s): array
     {
-        $count = $s->type === 'products' || $s->type === 'deals' ? count(self::products($s)) : null;
+        $count = match ($s->type) {
+            'products', 'deals' => count(self::products($s)),
+            'bundle' => count(\App\Services\Bundles::publicData($s)['items'] ?? []),   // الكماليات الظاهرة للعميل الآن
+            'tabs' => count(self::tabs($s, DB::table('categories')->where('is_active', true)->pluck('name_ar', 'id'), DB::table('categories')->where('is_active', true)->pluck('slug', 'id'))),   // التبويبات الظاهرة
+            default => null,
+        };
         $ids = self::catIds($s);
         $names = $ids ? DB::table('categories')->whereIn('id', $ids)->pluck('name_ar', 'id') : collect();
 
@@ -529,6 +645,7 @@ class HomeSectionController extends Controller
             'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products' => self::productStyle($s), default => null },
             'deletable' => $this->deletable($s),
             'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
+            'bundle' => $s->type === 'bundle' ? \App\Services\Bundles::admin($s) : null,
         ];
     }
 

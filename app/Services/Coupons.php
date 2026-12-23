@@ -49,7 +49,7 @@ class Coupons
      * سطور السلة بأسعار قاعدة البيانات الحالية + القسم والعلامة لكل منتج
      *
      * @param  array  $items  [['id' => 'db-12', 'qty' => 2], ...]
-     * @return array{lines: array, subtotal: float, count: int}
+     * @return array{lines: array, subtotal: float, count: int, bundle?: ?array} bundle = السعر الخاص لكماليات «كمّل جهازك» (Bundles)
      */
     public static function lines(array $items): array
     {
@@ -89,7 +89,7 @@ class Coupons
             $count += $q;
         }
 
-        return ['lines' => $lines, 'subtotal' => round($subtotal, 3), 'count' => $count];
+        return ['lines' => $lines, 'subtotal' => round($subtotal, 3), 'count' => $count, 'bundle' => Bundles::forLines($lines)];
     }
 
     /** القسم وكل الأقسام الفرعية تحته */
@@ -215,18 +215,28 @@ class Coupons
         if (! $lines) {
             return $fail('هذا الكود لا ينطبق على المنتجات الموجودة في سلتك.');
         }
-        $base = array_sum(array_column($lines, 'total'));
-        $discount = 0.0;
-        if ($c->type === 'percent') {
-            $discount = $base * (float) $c->value / 100;
-            if ($c->max_discount !== null && (float) $c->max_discount > 0) {
-                $discount = min($discount, (float) $c->max_discount);
+        $calc = function (array $lines) use ($c) {
+            $base = array_sum(array_column($lines, 'total'));
+            if ($c->type === 'percent') {
+                $off = $base * (float) $c->value / 100;
+
+                return round($c->max_discount !== null && (float) $c->max_discount > 0 ? min($off, (float) $c->max_discount) : $off, 3);
             }
-        } elseif ($c->type === 'fixed') {
-            $discount = min((float) $c->value, $base);
+
+            return $c->type === 'fixed' ? round(min((float) $c->value, $base), 3) : 0.0;
+        };
+        $discount = $calc($lines);
+        // مع السعر الخاص لكماليات «كمّل جهازك»: القطعة الواحدة لا تأخذ خصمين — السعر الخاص لها والكوبون على الباقي،
+        // أو الكوبون على الكل بدون السعر الخاص إذا كان أوفر للعميل
+        $bundle = 0.0;
+        if ($b = $cart['bundle'] ?? null) {
+            $with = round($b['discount'] + $calc(self::eligible($c, Bundles::rest($cart['lines'], $b))), 3);
+            if ($with >= $discount) {
+                [$discount, $bundle] = [$with, $b['discount']];
+            }
         }
 
-        return ['ok' => true, 'discount' => round($discount, 3), 'free_shipping' => $c->type === 'free_shipping' || ! empty($c->free_shipping)];
+        return ['ok' => true, 'discount' => $discount, 'bundle' => $bundle, 'free_shipping' => $c->type === 'free_shipping' || ! empty($c->free_shipping)];
     }
 
     /** أفضل عرض تلقائي ينطبق على السلة */
@@ -275,6 +285,7 @@ class Coupons
             'auto' => (bool) $c->is_auto,
             'title' => $c->title ?: self::label($c),
             'label' => self::label($c),
+            'bundle' => $r['bundle'] ?? 0.0,   // منه: السعر الخاص لكماليات «كمّل جهازك» (داخل discount)
             'discount' => $r['discount'],
             'free_shipping' => $r['free_shipping'],
         ];

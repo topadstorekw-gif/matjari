@@ -136,7 +136,8 @@ class AppManageController extends Controller
             'note' => ['nullable', 'string', 'max:120'],
             'ends_at' => ['nullable', 'date'],
             'timer' => ['sometimes', 'boolean'],
-        ], ['product_id.*' => 'اختر المنتج.', 'product_ids.max' => 'حتى '.\App\Services\ProductWeek::MAX.' منتجات.', 'product_ids.*' => 'اختر المنتجات.', 'title.max' => 'العنوان طويل (40 حرفاً على الأكثر).', 'note.max' => 'السطر طويل (120 حرفاً على الأكثر).', 'ends_at.*' => 'تاريخ النهاية غير صحيح.']);
+            'style' => ['nullable', \Illuminate\Validation\Rule::in(\App\Services\ProductWeek::STYLES)],   // بدونه يبقى الشكل السابق
+        ], ['style.*' => 'شكل البطاقة غير معروف.', 'product_id.*' => 'اختر المنتج.', 'product_ids.max' => 'حتى '.\App\Services\ProductWeek::MAX.' منتجات.', 'product_ids.*' => 'اختر المنتجات.', 'title.max' => 'العنوان طويل (40 حرفاً على الأكثر).', 'note.max' => 'السطر طويل (120 حرفاً على الأكثر).', 'ends_at.*' => 'تاريخ النهاية غير صحيح.']);
         // product_ids (أكثر من منتج، بالترتيب) أو product_id القديم
         $ids = array_key_exists('product_ids', $d) && $d['product_ids'] !== null
             ? array_values(array_unique(array_map('intval', $d['product_ids'])))
@@ -164,9 +165,10 @@ class AppManageController extends Controller
             'enabled' => (bool) $d['enabled'], 'product_id' => $ids[0] ?? null, 'product_ids' => $ids,
             'title' => trim((string) ($d['title'] ?? '')) ?: 'منتج الأسبوع', 'note' => trim((string) ($d['note'] ?? '')),
             'ends_at' => $ends->utc()->toIso8601String(), 'timer' => $timer,
+            'style' => $d['style'] ?? \App\Services\ProductWeek::style(),
         ]);
 
-        return response()->json(['week' => \App\Services\ProductWeek::admin(), 'message' => $d['enabled'] ? 'تم الحفظ، ويظهر في رئيسية التطبيق خلال دقائق.' : 'تم إيقاف «منتج الأسبوع».']);
+        return response()->json(['week' => \App\Services\ProductWeek::admin(), 'message' => $d['enabled'] ? 'تم الحفظ، ويظهر في رئيسية التطبيق والمتجر خلال دقائق.' : 'تم إيقاف «منتج الأسبوع».']);
     }
 
     /** GET admin/app-manage/errors — أعطال التطبيق (الأحدث أولاً) */

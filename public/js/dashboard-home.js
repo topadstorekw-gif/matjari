@@ -22,6 +22,8 @@
     categories: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
     brands: '<svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>',
     deals: '<svg viewBox="0 0 24 24"><path d="m19 5-14 14"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>',
+    bundle: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="9" height="18" rx="2"/><path d="M6.5 18h2M18 8.5v7M14.5 12h7"/></svg>',
+    tabs: '<svg viewBox="0 0 24 24"><path d="M3 9V6a1 1 0 0 1 1-1h5v4M9 9h12v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9zM12 5h3M18 5h2"/></svg>',
     carousel: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="5" height="10" rx="1"/><rect x="9.5" y="7" width="5" height="10" rx="1"/><rect x="17" y="7" width="5" height="10" rx="1"/></svg>',
     grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>'
   };
@@ -39,19 +41,37 @@
     } catch (e) { msg(e.message, 'err'); }
   }
 
+  // «3 كماليات» بالعربي الصحيح
+  const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+  const accN = n => count(n, 'كمالية واحدة', 'كماليتان', 'كماليات', 'كمالية');
+  function bundleDetail(s) {
+    const b = s.bundle, off = b.items.filter(i => !i.active).length, sp = b.items.filter(i => i.active && i.special !== null).length;
+    return `${b.main ? `<bdi>${esc(b.main.name)}</bdi>` : 'لم يُختر الجهاز'} · ${b.items.length ? accN(b.items.length) : 'بدون كماليات'} · ${sp ? `${sp} بسعر خاص` : 'بدون سعر خاص'}${off ? ` · ${off === 1 ? 'واحدة' : off} موقوفة` : ''}${s.products && s.products < b.items.length - off ? ` · يظهر الآن ${s.products}` : ''}`;
+  }
+  // سبب عدم ظهور «كمّل جهازك» (نفس شروط Bundles::publicData)
+  function bundleWhy(b) {
+    return !b.main ? 'الجهاز محذوف، اختر جهازاً من زر التعديل' : b.main.hidden ? 'الجهاز مخفي في المتجر'
+      : b.require_main && noStock(b.main) ? 'الجهاز نفد من المخزون' : 'لا توجد كماليات متوفرة';
+  }
+  const noStock = p => !p.hidden && p.stock !== null && p.stock <= 0 && !p.preorder;
+  function tabsDetail(s) {
+    const n = s.category_names.length;
+    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
+  }
+
   function render() {
     list.innerHTML = sections.map((s, i) => {
-      const prod = s.type === 'products', deals = s.type === 'deals';
+      const prod = s.type === 'products', deals = s.type === 'deals', bundle = s.type === 'bundle', tabs = s.type === 'tabs';
       const extraCards = s.type === 'categories' && s.deletable;
-      const [name, sub] = prod || extraCards ? [s.title, null] : deals ? [`بوكس العروض: ${s.title}`, null] : TYPE[s.type];
-      const detail = deals
+      const [name, sub] = prod || extraCards ? [s.title, null] : deals ? [`بوكس العروض: ${s.title}`, null] : bundle ? [s.title, null] : tabs ? [s.title ? `تبويبات: ${s.title}` : 'تبويبات أقسام', null] : TYPE[s.type];
+      const detail = bundle ? bundleDetail(s) : tabs ? tabsDetail(s) : deals
         ? `<span class="dl-dot" style="background:${/^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '#ec6b2c'}"></span>المنتجات المخفّضة تلقائياً · حتى ${s.item_limit} منتج`
         : prod
         ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${LAYOUT_NAMES[s.layout] || 'متحرك'} · حتى ${s.item_limit} منتج${!isView(s.layout) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}`
         : s.type === 'categories'
           ? (Array.isArray(s.cards) ? (s.cards.length ? `${s.cards.length === 1 ? 'بطاقة واحدة' : s.cards.length === 2 ? 'بطاقتان' : s.cards.length + ' بطاقات'}: ${esc(s.cards.map(c => c.title).join('، '))}` : 'لا توجد بطاقات') : 'التصميم الحالي · اضغط ✎ لاختيار البطاقات والأقسام')
           : esc(sub);
-      const empty = (prod || deals) && s.products === 0;
+      const empty = (prod || deals || bundle || tabs) && s.products === 0;
       return `<li data-id="${s.id}" class="${s.is_active ? '' : 'off'}">
         ${canEdit ? `<button type="button" class="grip" aria-label="اسحب لتغيير مكان ${esc(name)} (أو استخدم الأسهم)" title="اسحب للأعلى أو للأسفل"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>` : ''}
         <span class="hs-n">${i + 1}</span>
@@ -59,7 +79,7 @@
         <div class="cname">
           <b>${esc(name)}</b>
           <small>${detail}${prod || deals ? ` · ${s.products} ${s.products === 1 ? 'منتج ظاهر' : 'منتجات ظاهرة'}` : ''}${s.is_active ? '' : ' · <em>مخفي</em>'}</small>
-          ${empty && s.is_active ? '<small class="hs-warn">⚠ لا توجد منتجات ظاهرة، لن يظهر هذا القسم للعملاء</small>' : ''}
+          ${empty && s.is_active ? `<small class="hs-warn">⚠ ${bundle ? bundleWhy(s.bundle) : 'لا توجد منتجات ظاهرة'}، لن يظهر هذا القسم للعملاء</small>` : ''}
         </div>
         <div class="cact">
           <button type="button" class="tg${s.is_active ? ' on' : ''}" role="switch" aria-checked="${s.is_active}" data-act="active" aria-label="إظهار ${esc(name)}"${canEdit ? '' : ' disabled'}></button>
@@ -71,6 +91,8 @@
           ${prod ? `<button type="button" class="cbtn" data-act="edit" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
           <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
             : deals ? `<button type="button" class="cbtn" data-act="deals" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
+          <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
+            : bundle || tabs ? `<button type="button" class="cbtn" data-act="${s.type}" aria-label="تعديل ${esc(name)}" title="تعديل">${ICON.edit}</button>
           <button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>`
             : s.type === 'brands' ? `<button type="button" class="cbtn" data-act="brands" aria-label="شكل العلامات التجارية وتحديدها وترتيبها" title="شكل العلامات وتحديدها وترتيبها">${ICON.edit}</button>`
             : s.type === 'categories' ? `<button type="button" class="cbtn" data-act="cards" aria-label="تعديل بطاقات ${esc(name)}" title="تعديل البطاقات">${ICON.edit}</button>${s.deletable ? `<button type="button" class="cbtn danger" data-act="del" aria-label="حذف ${esc(name)}" title="حذف">${ICON.del}</button>` : '<span class="hs-fixed hs-fixed-1" title="البلوك الأساسي: يمكن إخفاؤه فقط"></span>'}`
@@ -88,14 +110,16 @@
     if (act === 'edit') return openForm(s);
     if (act === 'cards') return openCards(s);
     if (act === 'deals') return openDeals(s);
+    if (act === 'bundle') return openBundle(s);
+    if (act === 'tabs') return openTabs(s);
     if (act === 'brands') return document.dispatchEvent(new CustomEvent('home:brands'));   // dashboard-brands.js
     b.disabled = true;
     try {
       if (act === 'active') {
         const r = await Api.patch(`admin/home-sections/${s.id}/active`, { is_active: !s.is_active });
-        Object.assign(s, r.section); render(); msg('✓ ' + r.message, 'ok');
+        Object.assign(s, r.section); render(); msg('✓ ' + r.message + (s.type === 'bundle' && !s.is_active ? ' توقف السعر الخاص لكمالياته.' : ''), 'ok');
       } else if (act === 'del') {
-        if (!confirm(s.type === 'deals' ? `حذف «بوكس العروض» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.` : s.type === 'categories' ? `حذف بلوك «${s.title}» من الصفحة الرئيسية؟ الأقسام نفسها لن تُحذف.` : `حذف «${s.title}» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.`)) { b.disabled = false; return; }
+        if (!confirm(s.type === 'bundle' ? `حذف «${s.title}» من الصفحة الرئيسية؟ يتوقف السعر الخاص لكمالياته، والمنتجات نفسها لن تُحذف.` : s.type === 'tabs' ? `حذف ${s.title ? `تبويبات «${s.title}»` : 'تبويبات الأقسام'} من الصفحة الرئيسية؟ الأقسام والمنتجات نفسها لن تُحذف.` : s.type === 'deals' ? `حذف «بوكس العروض» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.` : s.type === 'categories' ? `حذف بلوك «${s.title}» من الصفحة الرئيسية؟ الأقسام نفسها لن تُحذف.` : `حذف «${s.title}» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.`)) { b.disabled = false; return; }
         const r = await Api.del(`admin/home-sections/${s.id}`); await load(); msg('✓ ' + r.message, 'ok');
       } else {
         sections = (await Api.post(`admin/home-sections/${s.id}/move`, { dir: act })).sections;
@@ -148,8 +172,8 @@
   function syncSource() { $('hsCatBox').hidden = $('hsSource').value !== 'category'; }
 
   // اختيار الأقسام: شجرة بمربعات اختيار + بحث، والمختارة تظهر أعلى القائمة
-  function renderCats() {
-    const q = $('hsCatQ').value.trim().toLowerCase();
+  function catTree(q, ids, full) {
+    q = q.trim().toLowerCase();
     const kids = {};
     cats.forEach(x => { (kids[x.parent_id || 0] = kids[x.parent_id || 0] || []).push(x); });
     const show = new Set();
@@ -157,11 +181,15 @@
     const out = [];
     const walk = (pid, d) => (kids[pid] || []).forEach(c => {
       if (q && !show.has(c.id)) return;
-      out.push(`<label class="pe-cat" style="--d:${d}"><input type="checkbox" value="${c.id}"${picked.includes(c.id) ? ' checked' : ''}> <span>${esc(c.name_ar)}</span>${c.is_active ? '' : ' <em>(مخفي)</em>'}</label>`);
+      const on = ids.includes(c.id);
+      out.push(`<label class="pe-cat" style="--d:${d}"><input type="checkbox" value="${c.id}"${on ? ' checked' : ''}${!on && full ? ' disabled' : ''}> <span>${esc(c.name_ar)}</span>${c.is_active ? '' : ' <em>(مخفي)</em>'}</label>`);
       walk(c.id, d + 1);
     });
     walk(0, 0);
-    $('hsCats').innerHTML = out.join('') || '<p class="hint">لا توجد أقسام مطابقة.</p>';
+    return out.join('') || '<p class="hint">لا توجد أقسام مطابقة.</p>';
+  }
+  function renderCats() {
+    $('hsCats').innerHTML = catTree($('hsCatQ').value, picked);
     renderChips();
   }
   function renderChips() {
@@ -439,11 +467,285 @@
     } finally { btn.disabled = false; }
   });
 
+  // ===== «كمّل جهازك» وتبويبات الأقسام: أدوات مشتركة =====
+  const kd = n => Number(n).toFixed(3);
+  const imgTag = u => u ? `<img src="${esc(/^https?:/.test(u) ? u : '/' + String(u).replace(/^\//, ''))}" alt="" loading="lazy">` : '<i></i>';
+  const moveBtns = (i, n, name) => `<span class="bdl-act">
+      <button type="button" class="cbtn" data-mv="up" aria-label="رفع ${esc(name)}" title="رفع"${i ? '' : ' disabled'}>${ICON.up}</button>
+      <button type="button" class="cbtn" data-mv="down" aria-label="إنزال ${esc(name)}" title="إنزال"${i < n - 1 ? '' : ' disabled'}>${ICON.down}</button>
+      <button type="button" class="cbtn danger" data-mv="del" aria-label="إزالة ${esc(name)}" title="إزالة">${ICON.del}</button></span>`;
+  // تنفيذ ↑ ↓ حذف على مصفوفة، ثم إعادة الرسم مع إبقاء التركيز على نفس الزر
+  function moveIn(e, box, arr, redraw) {
+    const b = e.target.closest('[data-mv]');
+    if (!b || b.disabled) return;
+    const i = [...box.children].indexOf(b.closest('li')), act = b.dataset.mv;
+    let j = i;
+    if (act === 'del') arr.splice(i, 1);
+    else { j = act === 'up' ? i - 1 : i + 1; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    redraw();
+    const li = box.children[Math.min(j, arr.length - 1)];
+    (li?.querySelector(`[data-mv="${act}"]:not(:disabled)`) || li?.querySelector('[data-mv]:not(:disabled)'))?.focus();
+  }
+  function setErr(box, key, text) { const el = box.querySelector(`.ferr[data-for="${key}"]`); if (el) el.textContent = text || ''; return el; }
+  const clearErrs = box => box.querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
+  const dlgMsg = (id, t, type) => { $(id).textContent = t || ''; $(id).className = 'save-msg ' + (type || ''); };
+  [$('bdlDlg'), $('tbsDlg')].forEach(d => {
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    d.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => d.close()));
+    // Enter في البحث لا يحفظ النافذة
+    d.querySelectorAll('input[type="search"]').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); }));
+  });
+  // بعد الحفظ: القسم الجديد يكون آخر الصفحة، ننزل له ونوضّح طريقة نقله
+  async function savedRow(r, isNew) {
+    await load();
+    msg('✓ ' + r.message + (isNew ? ' مكانه الآن آخر الصفحة، انقله بالأسهم ↑ ↓ أو بالسحب.' : ''), 'ok');
+    const li = list.querySelector(`li[data-id="${r.section.id}"]`);
+    li?.classList.add('flash'); li?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  // ===== نافذة «كمّل جهازك» (نفس قواعد App\Services\Bundles) =====
+  const bdlDlg = $('bdlDlg'), bdlItems = $('bdlItems'), BDL_MAX = 12;
+  const BDL_MODES = [['none', 'السعر العادي'], ['price', 'سعر خاص'], ['amount', 'خصم مبلغ'], ['percent', 'خصم نسبة %']];
+  const BDL_ASK = { price: 'اكتب السعر الخاص', amount: 'اكتب مبلغ الخصم', percent: 'اكتب نسبة الخصم' };
+  let bdlSection = null, bdlMain = null, bdlList = [];
+  // أرقام لوحة المفاتيح العربية (٩٫٥) تُقبل أيضاً
+  const toNum = v => { const t = String(v ?? '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,،]/g, '.'); return t === '' ? 0 : /^\d*\.?\d*$/.test(t) && t !== '.' ? Number(t) : NaN; };
+  const r3 = n => Math.round(Number(n.toFixed(6)) * 1000) / 1000;
+  // {ok, special} أو {bad} نص الخطأ أو {ask} لم يُكتب رقم بعد
+  function bdlCalc(it) {
+    if (it.mode === 'none') return { ok: true };
+    const raw = it.vals[it.mode] ?? '', v = r3(toNum(raw) || 0), p = it.price;
+    if (Number.isNaN(toNum(raw))) return { bad: 'اكتب رقماً صحيحاً.' };
+    if (v <= 0) return String(raw).trim() === '' ? { ask: BDL_ASK[it.mode] + '.' } : { bad: 'اكتب رقماً أكبر من صفر.' };
+    if (p === null) return { ok: true };   // السعر غير معروف: الخادم يتحقق
+    const s = r3(it.mode === 'price' ? v : it.mode === 'amount' ? p - v : p * (1 - v / 100));
+    if (s > 0 && s < r3(p)) return { ok: true, special: s };
+    return { bad: it.mode === 'price' ? `السعر الخاص لازم يكون أقل من السعر الحالي (${kd(p)} د.ك).`
+      : s <= 0 ? `الخصم لازم يكون أقل من ${it.mode === 'percent' ? '100%' : `سعر المنتج (${kd(p)} د.ك)`}.` : 'الخصم صغير جداً، السعر ما يتغيّر.' };
+  }
+  function bdlBadges(p, isMain) {
+    if (p.hidden) return `<em class="bdl-bad">مخفي في المتجر</em><small class="bdl-why">${isMain ? 'لن يظهر القسم كله للعملاء' : 'لن تظهر للعملاء'}</small>`;
+    if (!noStock(p)) return p.preorder && p.stock <= 0 ? '<em class="bdl-pre">طلب مسبق</em>' : '';
+    return `<em class="bdl-bad">نفد المخزون</em>${isMain ? ($('bdlReq').checked ? '<small class="bdl-why">لن يظهر القسم حتى يتوفر الجهاز</small>' : '') : '<small class="bdl-why">لن تظهر للعملاء حتى تتوفر</small>'}`;
+  }
+  const bdlInfo = (p, isMain) => `<span class="bdl-info"><b>${esc(p.name)}</b><span>${p.price !== null ? `<span class="bdl-pr"><bdi>${kd(p.price)}</bdi> د.ك</span>` : ''}${bdlBadges(p, isMain)}</span></span>`;
+  // keep: تحديث البيانات فقط، والبحث المفتوح والتركيز يبقيان كما هما
+  function drawBdlMain(keep) {
+    const foc = document.activeElement?.id === 'bdlChange';
+    $('bdlMain').innerHTML = bdlMain ? `<div class="bdl-main">${imgTag(bdlMain.image)}${bdlInfo(bdlMain, true)}<button type="button" class="btn o sm" id="bdlChange">تغيير</button></div>` : '';
+    if (foc) $('bdlChange')?.focus({ preventScroll: true });
+    if (!keep) $('bdlMainFind').hidden = !!bdlMain;
+  }
+  function drawBdlLine(li, it, strict) {
+    const el = li.querySelector('.bdl-line'), c = bdlCalc(it);
+    const t = c.bad || (strict && c.ask);
+    el.className = 'bdl-line' + (t ? ' bad' : c.special ? ' good' : '');
+    el.innerHTML = t || c.ask ? esc(t || c.ask) : c.special ? `<s><bdi>${kd(it.price)}</bdi></s> ← <b><bdi>${kd(c.special)}</bdi> د.ك</b> <span>(وفّر <bdi>${kd(it.price - c.special)}</bdi>)</span>` : 'تظهر بسعرها العادي.';
+    const v = li.querySelector('[data-bv]');
+    v.setAttribute('aria-invalid', String(!!t));
+    return !t;
+  }
+  function drawBdlItems() {
+    bdlItems.innerHTML = bdlList.map((it, i) => `<li class="bdl-it${it.active ? '' : ' off'}">
+        <div class="bdl-top"><em class="bdl-n">${i + 1}</em>${imgTag(it.image)}${bdlInfo(it)}</div>${moveBtns(i, bdlList.length, it.name)}
+        <div class="bdl-set">
+          <span class="bdl-sw"><button type="button" class="tg${it.active ? ' on' : ''}" role="switch" aria-checked="${it.active}" data-on aria-label="إظهار ${esc(it.name)}"></button><span>${it.active ? 'ظاهرة' : 'موقوفة'}</span></span>
+          <select class="fi" data-bm aria-label="سعر ${esc(it.name)}">${BDL_MODES.map(([v, t]) => `<option value="${v}"${v === it.mode ? ' selected' : ''}>${t}</option>`).join('')}</select>
+          <span class="bdl-val"${it.mode === 'none' ? ' hidden' : ''}><input class="fi ltr" data-bv type="text" inputmode="decimal" autocomplete="off" maxlength="10" value="${esc(it.vals[it.mode] ?? '')}" aria-label="${BDL_ASK[it.mode] || 'القيمة'}"><i>${it.mode === 'percent' ? '%' : 'د.ك'}</i></span>
+        </div>
+        <p class="bdl-line" role="status"></p>
+      </li>`).join('');
+    [...bdlItems.children].forEach((li, i) => drawBdlLine(li, bdlList[i]));
+    const full = bdlList.length >= BDL_MAX;
+    $('bdlCount').textContent = `(${bdlList.length} من ${BDL_MAX})`;
+    $('bdlQ').disabled = full;
+    $('bdlQ').placeholder = full ? `وصلت الحد (${BDL_MAX} كمالية)` : 'ابحث باسم المنتج أو SKU لإضافته';
+    if (full) bdlFind.close();   // يفرغ البحث حتى يظهر «وصلت الحد»
+  }
+  // حالة المنتج بعد اختياره من البحث: السعر الحالي والمخزون وظاهر أم مخفي
+  async function bdlFill(p) {
+    try {
+      const x = (await Api.get('admin/products/' + p.id)).product;
+      Object.assign(p, { price: x.sale_price ?? x.price, stock: x.stock_qty, preorder: x.preorder, hidden: !x.is_visible, image: p.image || x.images[0]?.thumb || null });
+    } catch (e) { return; }   // تبقى بيانات البحث، والخادم يتحقق عند الحفظ
+    if (p === bdlMain) return drawBdlMain(true);
+    const li = bdlItems.children[bdlList.indexOf(p)];
+    if (!li) return;
+    li.querySelector('.bdl-info').outerHTML = bdlInfo(p);
+    drawBdlLine(li, p);
+  }
+  // بحث المنتجات: q/box حقل البحث وقائمة النتائج، used(p) نص إذا كان المنتج مستخدماً
+  function bdlSearch(q, box, used, onPick) {
+    let t = 0, seq = 0, rows = [];
+    const draw = () => {
+      box.innerHTML = rows.length ? rows.map((p, i) => { const u = used(p); return `<button type="button" data-i="${i}"${u ? ' disabled' : ''}>${imgTag(p.image)}<b>${esc(p.name)}</b><span>${u || `<bdi>${kd(p.price)}</bdi> د.ك`}</span></button>`; }).join('') : '<p class="hint">لا توجد نتائج.</p>';
+      box.hidden = false;
+    };
+    const close = () => { clearTimeout(t); seq++; box.hidden = true; q.value = ''; };
+    q.addEventListener('input', () => {
+      clearTimeout(t); const my = ++seq, term = q.value.trim();
+      if (!term) { box.hidden = true; return; }
+      t = setTimeout(async () => {
+        try { const r = await Api.get('admin/slider/products?q=' + encodeURIComponent(term)); if (my !== seq) return; rows = r.products; draw(); }
+        catch (e) { if (my === seq) { box.innerHTML = `<p class="save-msg err">${esc(e.message)}</p>`; box.hidden = false; } }
+      }, 250);
+    });
+    // Esc يغلق النتائج أولاً وليس النافذة
+    q.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); close(); } });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-i]');
+      if (b && !b.disabled) onPick({ ...rows[+b.dataset.i], stock: null, preorder: false, hidden: false }, { close, draw }, b.dataset.i);
+    });
+    return { close };
+  }
+  const bdlMainFind = bdlSearch($('bdlMainQ'), $('bdlMainRes'), p => bdlList.some(x => x.id === p.id) ? 'مضافة ككمالية' : '', (p, ui) => {
+    bdlMain = p; ui.close(); setErr(bdlDlg, 'main_id'); dlgMsg('bdlMsg'); drawBdlMain(); bdlFill(p); $('bdlChange').focus();
+  });
+  const bdlFind = bdlSearch($('bdlQ'), $('bdlRes'), p => bdlMain?.id === p.id ? 'الجهاز الأساسي' : bdlList.some(x => x.id === p.id) ? '✓ مضافة' : '', (p, ui, i) => {
+    if (bdlList.length >= BDL_MAX) return;
+    bdlList.push(Object.assign(p, { mode: 'none', vals: {}, active: true }));
+    setErr(bdlDlg, 'items'); dlgMsg('bdlMsg');
+    // النتائج تبقى مفتوحة وفي مكانها لإضافة أكثر من كمالية
+    const y = $('bdlQ').getBoundingClientRect().top, top = $('bdlRes').scrollTop;
+    drawBdlItems(); if (bdlList.length < BDL_MAX) ui.draw();
+    bdlDlg.querySelector('.dlg-body').scrollTop += $('bdlQ').getBoundingClientRect().top - y;
+    $('bdlRes').scrollTop = top;
+    // إعادة الرسم تفقد التركيز: ننقله للنتيجة التالية (أو لآخر كمالية إذا اكتمل العدد)
+    const res = [...$('bdlRes').querySelectorAll('button')], at = bdlList.length < BDL_MAX ? res.findIndex(x => x.dataset.i === i) : -1;
+    ([...res.slice(at + 1), ...res.slice(0, at + 1)].find(x => at >= 0 && !x.disabled) || bdlItems.lastElementChild.querySelector('select')).focus({ preventScroll: true });
+    bdlFill(p);
+  });
+  $('bdlMain').addEventListener('click', e => { if (e.target.closest('#bdlChange')) { const f = $('bdlMainFind'); f.hidden = !f.hidden; if (f.hidden) bdlMainFind.close(); else $('bdlMainQ').focus(); } });
+  function bdlReqTip() { $('bdlReqOn').classList.toggle('on', $('bdlReq').checked); $('bdlReqOff').classList.toggle('on', !$('bdlReq').checked); drawBdlMain(true); }
+  $('bdlReq').addEventListener('change', bdlReqTip);
+  bdlItems.addEventListener('click', e => {
+    const b = e.target.closest('[data-on]');
+    if (!b) return moveIn(e, bdlItems, bdlList, drawBdlItems);
+    const li = b.closest('li'), it = bdlList[[...bdlItems.children].indexOf(li)];
+    it.active = !it.active;
+    b.classList.toggle('on', it.active); b.setAttribute('aria-checked', String(it.active));
+    b.nextElementSibling.textContent = it.active ? 'ظاهرة' : 'موقوفة';
+    li.classList.toggle('off', !it.active);
+  });
+  bdlItems.addEventListener('input', e => {
+    const li = e.target.closest('li'), it = li && bdlList[[...bdlItems.children].indexOf(li)];
+    if (!it) return;
+    if (e.target.matches('[data-bm]')) {
+      it.mode = e.target.value;
+      const box = li.querySelector('.bdl-val'), v = box.querySelector('input');
+      box.hidden = it.mode === 'none';
+      v.value = it.vals[it.mode] ?? ''; v.setAttribute('aria-label', BDL_ASK[it.mode] || 'القيمة');
+      box.querySelector('i').textContent = it.mode === 'percent' ? '%' : 'د.ك';
+      if (it.mode !== 'none' && !e.target.matches(':focus-visible')) v.focus();   // بالكيبورد يبقى التركيز على القائمة لإكمال الاختيار بالأسهم
+    } else if (e.target.matches('[data-bv]')) it.vals[it.mode] = e.target.value;
+    dlgMsg('bdlMsg'); drawBdlLine(li, it);
+  });
+  function openBundle(s) {
+    const b = s?.bundle;
+    bdlSection = s || null;
+    bdlMain = b?.main ? { ...b.main } : null;
+    bdlList = (b?.items || []).map(i => ({ ...i, vals: i.mode === 'none' ? {} : { [i.mode]: String(i.value) } }));
+    $('bdlDlgTitle').textContent = s ? `تعديل «${s.title}»` : 'قسم «كمّل جهازك» جديد';
+    $('bdlTitle').value = s ? s.title || '' : 'كمّل جهازك';
+    $('bdlSub').value = b?.subtitle || '';
+    $('bdlReq').checked = !!b?.require_main;
+    $('bdlSave').textContent = s ? 'حفظ التعديلات' : 'إضافة القسم';
+    bdlMainFind.close(); bdlFind.close(); clearErrs(bdlDlg); dlgMsg('bdlMsg');
+    drawBdlMain(); bdlReqTip(); drawBdlItems();
+    [bdlMain, ...bdlList].forEach(p => { if (p?.hidden) bdlFill(p); });   // المنتج المخفي يصل بدون سعر
+    bdlDlg.showModal();
+    bdlDlg.querySelector('.dlg-body').scrollTop = 0;
+    if (!s && matchMedia('(min-width: 700px)').matches) $('bdlMainQ').focus();
+  }
+  $('hsAddBundle').addEventListener('click', () => openBundle(null));
+  $('bdlForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    clearErrs(bdlDlg);
+    const fail = (t, el) => { dlgMsg('bdlMsg', t, 'err'); el?.scrollIntoView({ block: 'center' }); (el?.matches('input') ? el : el?.querySelector('[data-bv]'))?.focus({ preventScroll: true }); };
+    if (!bdlMain) { setErr(bdlDlg, 'main_id', 'اختر الجهاز أولاً.'); return fail('اختر الجهاز أولاً.', $('bdlMainQ')); }
+    if (!bdlList.length) { setErr(bdlDlg, 'items', 'أضف كمالية واحدة على الأقل.'); return fail('أضف كمالية واحدة على الأقل.', $('bdlQ')); }
+    const bad = [...bdlItems.children].filter((li, i) => !drawBdlLine(li, bdlList[i], true));
+    if (bad.length) return fail('صحّح السعر المكتوب بالأحمر.', bad[0]);
+    const btn = $('bdlSave');
+    btn.disabled = true; dlgMsg('bdlMsg', 'جارٍ الحفظ…');
+    const data = { type: 'bundle', title: $('bdlTitle').value.trim(), subtitle: $('bdlSub').value.trim(), main_id: bdlMain.id, require_main: $('bdlReq').checked,
+      items: bdlList.map(i => ({ id: i.id, mode: i.mode, value: i.mode === 'none' ? 0 : toNum(i.vals[i.mode]), active: i.active })) };
+    try {
+      const r = await Api.post(bdlSection ? `admin/home-sections/${bdlSection.id}` : 'admin/home-sections', data);
+      bdlDlg.close();
+      await savedRow(r, !bdlSection);
+    } catch (err) {
+      let first = null;
+      Object.entries(err.fields || {}).forEach(([k, m]) => {
+        const row = k.match(/^items\.(\d+)\./), li = row && bdlItems.children[+row[1]];
+        if (li) { const l = li.querySelector('.bdl-line'); l.className = 'bdl-line bad'; l.textContent = [].concat(m)[0]; first = first || li; }
+        else first = first || setErr(bdlDlg, row ? 'items' : k, [].concat(m)[0]);
+      });
+      fail(err.message, first);
+    } finally { btn.disabled = false; }
+  });
+
+  // ===== نافذة تبويبات الأقسام =====
+  const tbsDlg = $('tbsDlg'), tbsList = $('tbsList'), TBS_MAX = 12;
+  let tbsSection = null, tbsIds = [];
+  function drawTbs() {
+    tbsList.innerHTML = tbsIds.map((id, i) => {
+      const c = catById(id), par = catById(c.parent_id);
+      return `<li class="bdl-it"><div class="bdl-top"><em class="bdl-n">${i + 1}</em>${imgTag(c.image)}<span class="bdl-info"><b>${esc(c.name_ar)}</b><span>${par ? `<small>${esc(par.name_ar)}</small>` : ''}${c.is_active ? '' : '<em class="bdl-bad">مخفي في المتجر</em><small class="bdl-why">لن يظهر التبويب للعملاء</small>'}</span></span></div>${moveBtns(i, tbsIds.length, c.name_ar)}</li>`;
+    }).join('');
+    $('tbsCount').textContent = `(${tbsIds.length} من ${TBS_MAX}${tbsIds.length > 1 ? '، الترتيب هنا هو ترتيب التبويبات' : ''})`;
+    $('tbsCats').innerHTML = catTree($('tbsCatQ').value, tbsIds, tbsIds.length >= TBS_MAX);
+  }
+  $('tbsCatQ').addEventListener('input', drawTbs);
+  $('tbsCats').addEventListener('change', e => {
+    const id = Number(e.target.value), top = $('tbsCats').scrollTop;
+    tbsIds = e.target.checked ? [...tbsIds.filter(x => x !== id), id] : tbsIds.filter(x => x !== id);
+    setErr(tbsDlg, 'category_ids'); dlgMsg('tbsMsg');
+    drawTbs();
+    $('tbsCats').scrollTop = top;
+    $('tbsCats').querySelector(`input[value="${id}"]`)?.focus({ preventScroll: true });
+  });
+  tbsList.addEventListener('click', e => moveIn(e, tbsList, tbsIds, drawTbs));
+  async function openTabs(s) {
+    try { cats = (await Api.get('admin/categories')).categories; } catch (e) { msg(e.message, 'err'); return; }
+    tbsSection = s || null;
+    tbsIds = (s?.category_ids || []).filter(id => catById(id));   // القسم المحذوف يخرج من القائمة
+    $('tbsDlgTitle').textContent = s ? 'تعديل تبويبات الأقسام' : 'تبويبات أقسام جديدة';
+    $('tbsTitle').value = s?.title || '';
+    $('tbsLimit').value = s?.item_limit || 8;
+    $('tbsLink').checked = s ? s.show_link : true;
+    $('tbsSave').textContent = s ? 'حفظ التعديلات' : 'إضافة التبويبات';
+    $('tbsCatQ').value = '';
+    clearErrs(tbsDlg); dlgMsg('tbsMsg');
+    drawTbs();
+    tbsDlg.showModal();
+    tbsDlg.querySelector('.dlg-body').scrollTop = 0; $('tbsCats').scrollTop = 0;
+  }
+  $('hsAddTabs').addEventListener('click', () => openTabs(null));
+  $('tbsForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    clearErrs(tbsDlg);
+    if (!tbsIds.length) { setErr(tbsDlg, 'category_ids', 'اختر قسماً واحداً على الأقل.'); dlgMsg('tbsMsg', 'اختر قسماً واحداً على الأقل.', 'err'); $('tbsCatQ').focus(); return; }
+    const btn = $('tbsSave');
+    btn.disabled = true; dlgMsg('tbsMsg', 'جارٍ الحفظ…');
+    try {
+      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked });
+      tbsDlg.close();
+      await savedRow(r, !tbsSection);
+    } catch (err) {
+      let first = null;
+      Object.entries(err.fields || {}).forEach(([k, m]) => { first = first || setErr(tbsDlg, k.split('.')[0], [].concat(m)[0]); });
+      dlgMsg('tbsMsg', err.message, 'err'); first?.scrollIntoView({ block: 'center' });
+    } finally { btn.disabled = false; }
+  });
+
   function applyRole(admin) {
     canEdit = admin.role !== 'staff';
     $('hsAdd').hidden = !canEdit;
     $('hsAddCards').hidden = !canEdit;
     $('hsAddDeals').hidden = !canEdit;
+    $('hsAddBundle').hidden = !canEdit;
+    $('hsAddTabs').hidden = !canEdit;
     $('hsReadonly').hidden = canEdit;
     if (loaded) render();
   }

@@ -55,6 +55,129 @@
     </section>`;
   };
 
+  // «كمّل جهازك» (bundle): جهاز + كمالياته. السلة تأخذ السعر العادي دائماً، والسعر الخاص يحسبه الخادم كخصم في السلة (Bundles.php)
+  const kwd = n => Catalog.fmt(n) + ' د.ك';
+  // الاسم العربي بدون تكرار الاسم الإنجليزي الطويل في آخره (نفس التطبيق و ProductWeek::shortName)
+  const shortName = name => {
+    const n = String(name ?? '').trim(), m = n.match(/\s+[A-Za-z][A-Za-z0-9 .\-–&,]{19,}$/);
+    return m && m.index >= 10 ? n.slice(0, m.index) : n;
+  };
+  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const CART_ADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 4h2.2l2.5 11a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5l1-3.6M13 3v7M9.5 6.5h7"/><circle cx="10" cy="20.3" r="1.2"/><circle cx="17" cy="20.3" r="1.2"/></svg>';
+  // main: الزر يضيف الجهاز معها (السعر الخاص مشروط بالجهاز وليس في السلة بعد)
+  const bundleLabel = (s, main) => {
+    const t = s.items.reduce((a, p) => a + (p.special ?? p.price), main ? s.main.price : 0);
+    const w = main ? 'أضف الجهاز مع الكماليات' : { 1: 'أضف للسلة', 2: 'أضف الاثنين', 3: 'أضف الثلاثة' }[s.items.length] || 'أضف الكل';
+    return { total: t, html: `${CART_ADD}<span>${w}</span><i aria-hidden="true">·</i><bdi>${kwd(t)}</bdi>` };
+  };
+  const bundleRow = p => {
+    const url = '/p/' + encodeURIComponent(p.slug), sp = p.special !== null && p.special !== undefined;
+    const pre = p.stock === 0 && p.preorder;
+    return `<li class="bnd-row">
+        <a class="bnd-pic" href="${url}" tabindex="-1" aria-hidden="true"><img src="${esc(p.thumb || p.images_thumb?.[0] || p.image || Catalog.IMG.placeholder)}" alt="" loading="lazy"></a>
+        <div class="bnd-tx">
+          <a class="bnd-name" href="${url}">${esc(shortName(p.name))}</a>
+          <div class="bnd-pr"><b${sp ? ' class="bnd-sp"' : ''}>${kwd(sp ? p.special : p.price)}</b>${sp ? `<s class="bnd-was">${kwd(p.price)}</s>` : p.old > p.price ? `<s class="bnd-old pc-old">${kwd(p.old)}</s>` : ''}${pre ? '<span class="bnd-pre">حجز مسبق</span>' : ''}</div>
+        </div>
+        <button type="button" class="bnd-add" data-id="${p.id}" aria-label="${pre ? 'احجز' : 'أضف للسلة'}: ${esc(shortName(p.name))}">${PLUS}</button>
+      </li>`;
+  };
+  function bundle(s) {
+    const m = s.main, url = '/p/' + encodeURIComponent(m.slug), n = s.items.length;
+    [m, ...s.items].forEach(p => Catalog.dbCard(p));   // تسجيل المنتجات في Catalog.byId (نفس بيانات السلة لباقي البطاقات)
+    const inCart = () => typeof Cart !== 'undefined' && Cart.items().some(i => i.id === 'db-' + m.id);
+    const needMain = () => !!s.require_main && !inCart();
+    let label = bundleLabel(s, needMain());
+    const w = document.createElement('div');
+    w.className = 'rows-wrap bnd-wrap';
+    w.innerHTML = `<section class="bnd ${n > 6 ? 'bnd-lg' : n > 3 ? 'bnd-md' : 'bnd-sm'}${n === 1 ? ' bnd-1' : ''}${s.require_main ? ' bnd-req' : ''}" aria-labelledby="t-b${s.id}">
+      <div class="bnd-head">
+        <a class="bnd-main" href="${url}" aria-label="${esc(m.name)}"><img src="${esc(m.image || m.thumb || Catalog.IMG.placeholder)}" alt="${esc(m.alt || m.name)}" loading="lazy"></a>
+        <div class="bnd-ht"><h2 id="t-b${s.id}"><a href="${url}">${esc(s.title)}</a></h2>${s.subtitle ? `<p>${esc(s.subtitle)}</p>` : ''}</div>
+      </div>
+      <ul class="bnd-list">${s.items.map(bundleRow).join('')}</ul>
+      <div class="bnd-foot">${s.require_main && s.items.some(p => p.special !== null && p.special !== undefined) ? '<p class="bnd-hint">السعر الخاص للكماليات عند شراء الجهاز معها</p>' : ''}
+        <button type="button" class="bnd-all">${label.html}</button></div>
+    </section>`;
+    const off = () => document.body.classList.contains('purchase-off');
+    const put = p => {
+      const c = Catalog.byId['db-' + p.id];
+      Cart.add({ id: c.id, name: c.name, img: c.img, price: c.price, old: c.old, ...(c.preorder ? { preorder: true } : {}) });   // السعر العادي وليس الخاص
+      return c;
+    };
+    const done = item => {
+      window.CartPop?.show(item);
+      const icon = document.querySelector('.cart');
+      icon?.classList.remove('bump'); void icon?.offsetWidth; icon?.classList.add('bump');
+    };
+    const flash = (btn, html, back) => {
+      btn.classList.add('done'); btn.innerHTML = html;
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => { btn.classList.remove('done'); btn.innerHTML = typeof back === 'function' ? back() : back; }, 1400);
+    };
+    w.addEventListener('click', e => {
+      const one = e.target.closest('.bnd-add'), all = e.target.closest('.bnd-all');
+      if ((!one && !all) || off() || typeof Cart === 'undefined') return;
+      if (one) {
+        const p = s.items.find(i => String(i.id) === one.dataset.id);
+        const c = put(p);
+        flash(one, CHECK, PLUS);
+        // السعر الخاص يظهر في التنبيه إذا لا يحتاج الجهاز، أو الجهاز في السلة
+        done({ name: c.name, img: c.img, price: needMain() ? p.price : (p.special ?? p.price) });
+        return;
+      }
+      if (all.classList.contains('done')) return;   // ضغطتان متتاليتان لا تضيفان مرتين
+      const total = label.total, list = needMain() ? [m, ...s.items] : s.items, first = list.map(put)[0], k = list.length;
+      flash(all, `${CHECK}<span>أُضيفت للسلة</span>`, () => label.html);
+      done({ name: k === 1 ? first.name : `${s.title}: ${k === 2 ? 'منتجان' : k + (k <= 10 ? ' منتجات' : ' منتجاً')}`, img: first.img, price: total });
+    });
+    // الجهاز دخل السلة أو خرج منها: الزر يضيف الكماليات فقط (بدون جهاز ثانٍ) ومجموعها
+    if (s.require_main) document.addEventListener('cart:change', () => {
+      const all = w.querySelector('.bnd-all');
+      label = bundleLabel(s, needMain());
+      if (!all.classList.contains('done')) all.innerHTML = label.html;
+    });
+    return w;
+  }
+
+  // «أقسام بتبويبات» (tabs): أزرار أقسام فوق شبكة المنتجات؛ منتجات التبويب تُرسم عند فتحه أول مرة
+  function tabs(s) {
+    const list = s.tabs.filter(t => Array.isArray(t.products) && t.products.length);
+    if (!list.length) return null;
+    const w = document.createElement('div'), id = i => `ctb${s.id}-${i}`;
+    w.className = 'rows-wrap ctb-wrap';
+    w.innerHTML = `<section class="prow ctb" ${s.title ? `aria-labelledby="t-t${s.id}"` : 'aria-label="منتجات حسب القسم"'}>
+      ${s.title ? `<div class="prow-head"><h2 id="t-t${s.id}">${esc(s.title)}</h2></div>` : ''}
+      <div class="ctb-tabs" role="tablist" aria-label="${esc(s.title || 'الأقسام')}">${list.map((t, i) => `<button type="button" role="tab" class="ctb-tab" id="${id(i)}" aria-controls="${id(i)}p" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${esc(t.name)}</button>`).join('')}</div>
+      ${list.map((t, i) => `<div class="ctb-panel" role="tabpanel" id="${id(i)}p" aria-labelledby="${id(i)}"${i ? ' hidden' : ''}></div>`).join('')}
+    </section>`;
+    const bar = w.querySelector('.ctb-tabs'), btns = [...bar.children], panels = [...w.querySelectorAll('.ctb-panel')];
+    const fill = i => {
+      const t = list[i];
+      if (!panels[i].firstChild) panels[i].innerHTML = `<div class="prow-grid">${t.products.map(p => Catalog.dbCard(p)).join('')}</div>${t.link ? `<a class="ctb-all" href="${esc(t.link)}">عرض كل ${esc(t.name)}</a>` : ''}`;
+    };
+    const open = (i, focus) => {
+      fill(i);
+      btns.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+      panels.forEach((p, k) => { p.hidden = k !== i; });
+      if (focus) btns[i].focus({ preventScroll: true });
+      // الزر المختار يبقى ظاهراً في وسط الشريط (تمرير أفقي فقط)
+      const a = btns[i].getBoundingClientRect(), b = bar.getBoundingClientRect();
+      bar.scrollBy({ left: a.left + a.width / 2 - b.left - b.width / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    bar.addEventListener('click', e => { const b = e.target.closest('.ctb-tab'); if (b) open(btns.indexOf(b)); });
+    bar.addEventListener('keydown', e => {
+      const i = btns.indexOf(e.target), n = btns.length;
+      const to = { ArrowLeft: (i + 1) % n, ArrowRight: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];   // بالعربي: اليسار = التالي
+      if (i < 0 || to === undefined) return;
+      e.preventDefault();
+      open(to, true);
+    });
+    fill(0);
+    return w;
+  }
+
   function fail() {
     // بدون خادم: لا نعرض منتجات أو أقسام وهمية
     root.remove();
@@ -96,6 +219,12 @@
         w.className = 'rows-wrap deals-wrap';
         w.innerHTML = dealsHtml(s);
         frag.appendChild(w);
+        return;
+      }
+      if (s.type === 'bundle' || s.type === 'tabs') {
+        rows = null;
+        const el = s.type === 'tabs' ? (Array.isArray(s.tabs) ? tabs(s) : null) : (s.main && Array.isArray(s.items) && s.items.length ? bundle(s) : null);
+        if (el) frag.appendChild(el);
         return;
       }
       if (s.type !== 'products') {
