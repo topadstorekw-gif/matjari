@@ -645,6 +645,8 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .hb-styles { margin-bottom: 14px; padding: 0; }
 .hb-styles .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hb-styles .psx img { aspect-ratio: 480 / 300; }
+.tbs-bars .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* شكل شريط الأقسام في نافذة التبويبات */
+.tbs-bars .psx img { aspect-ratio: 480 / 300; }
 .hb-list { list-style: none; display: grid; gap: 6px; }
 .hb-row { display: flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding-inline-end: 6px; }
 .hb-row.on { background: var(--bbg); }

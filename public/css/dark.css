@@ -943,3 +943,5 @@ main.pp-modern, .ppm-bar {
 
 /* «أقسام بتبويبات» (.ctb): الزر المختار أصفر بنص كحلي (مثل التطبيق) */
 .ctb { --ctb-bg: #252c35; --ctb-bd: #333c47; --ctb-text: #e6e8eb; --ctb-on1: #ffe066; --ctb-on2: #ffc107; --ctb-onf: #131921; --ctb-line: #3a434f; --ctb-h: #20262e; }
+.ctb { --ctb-p: #181c21; --ctb-mut: #a3abb4; --ctb-im: #d5d9de; --ctb-imon: #ffe6bd; --ctb-imbd: transparent; --ctb-rule: #2d353f; --ctb-non: #4a3512; --ctb-nont: #ffc46b; --ctb-f1: #2b3746; --ctb-f2: #232d3a; --ctb-fim: #d5d9de; --ctb-iml: #5c646d; }
+.ctb.ps-dark { --ctb-p: #222d3b; --ctb-im: #d5d9de; --ctb-rule: #3b4a5d; --ctb-f1: #0b1016; --ctb-f2: #0b1016; --ctb-fim: #d5d9de; --ctb-iml: #5c646d; }

@@ -58,7 +58,7 @@
   const noStock = p => !p.hidden && p.stock !== null && p.stock <= 0 && !p.preorder;
   function tabsDetail(s) {
     const n = s.category_names.length;
-    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب · ${LAYOUT_NAMES[s.view] || LAYOUT_NAMES.grid}${!isView(s.view) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
+    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب · ${LAYOUT_NAMES[s.view] || LAYOUT_NAMES.grid}${!isView(s.view) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}${s.bar && s.bar !== 'pills' ? ` · شريط «${esc((TAB_BARS.find(x => x[0] === s.bar) || [])[1] || s.bar)}»` : ''}${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
   }
 
   function render() {
@@ -169,6 +169,9 @@
   const psOptions = name => PRODUCT_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="${name}" value="${v}"><img src="images/ps/${v}.webp?v=2" alt="" loading="lazy" width="480" height="468"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
   $('hsStyles').innerHTML = psOptions('style');
   $('tbsStyles').innerHTML = psOptions('tbs_style');   // نفس الأشكال في تبويبات الأقسام
+  // شكل شريط أسماء الأقسام في التبويبات (نفس TAB_BARS في HomeSectionController؛ pills = الشكل الأصلي)، صور المعاينة images/ctb/<bar>.webp
+  const TAB_BARS = [['pills', 'كبسولات (الحالي)'], ['photos', 'صور الأقسام'], ['line', 'خط برتقالي'], ['folder', 'تبويب متصل']];
+  $('tbsBars').innerHTML = TAB_BARS.map(([v, t], i) => `<label class="psx"><input type="radio" name="tbs_bar" value="${v}"><img src="images/ctb/${v}.webp?v=1" alt="" loading="lazy" width="480" height="300"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
   function styleName(v) { return (PRODUCT_STYLES.find(x => x[0] === v) || [v, v])[1]; }
   window.ProductStyles = PRODUCT_STYLES;   // تستخدمها أيضاً صفوف صفحة المنتج (dashboard-product-page.js)
   const setStyle = v => {
@@ -724,6 +727,7 @@
     $('tbsLink').checked = s ? s.show_link : true;
     $('tbsViews').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.view || 'grid'); });
     $('tbsStyles').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.style || 'classic'); });
+    $('tbsBars').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.bar || 'pills'); });
     syncTbs();
     $('tbsSave').textContent = s ? 'حفظ التعديلات' : 'إضافة التبويبات';
     $('tbsCatQ').value = '';
@@ -742,7 +746,7 @@
     const btn = $('tbsSave');
     btn.disabled = true; dlgMsg('tbsMsg', 'جارٍ الحفظ…');
     try {
-      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: tbsView(), style: $('tbsStyles').querySelector('input:checked')?.value || 'classic' });
+      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: tbsView(), style: $('tbsStyles').querySelector('input:checked')?.value || 'classic', bar: $('tbsBars').querySelector('input:checked')?.value || 'pills' });
       tbsDlg.close();
       await savedRow(r, !tbsSection);
     } catch (err) {

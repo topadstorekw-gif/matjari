@@ -289,6 +289,36 @@ class HomeBundleTabsTest extends TestCase
         $this->postJson("/api/admin/home-sections/$id", $base + ['title' => 'جديد'])->assertOk()->assertJsonPath('section.style', 'line')->assertJsonPath('section.view', 'carousel');
     }
 
+    public function test_tabs_bar_shape_and_tab_image(): void
+    {
+        $mk = fn (string $slug, ?string $img) => DB::table('categories')->insertGetId(['slug' => $slug, 'name_ar' => $slug, 'image_url' => $img, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        [$a, $b] = [$mk('a', 'images/cat-1.webp'), $mk('b', null)];
+        $this->product('p1', 5, 50, $a);
+        $p = $this->product('p2', 5, 50, $b);
+        DB::table('product_images')->insert(['product_id' => $p, 'url' => 'images/p2.webp', 'sort_order' => 0]);
+        $this->actingAs($this->admin(), 'admin');
+        $base = ['type' => 'tabs', 'category_ids' => [$a, $b]];
+
+        // تبويبات محفوظة قبل الخيار: الكبسولات
+        $old = DB::table('home_sections')->insertGetId(['type' => 'tabs', 'title' => '', 'category_ids' => json_encode([$a, $b]), 'item_limit' => 8, 'config' => '{"view":"carousel","style":"navy"}', 'created_at' => now(), 'updated_at' => now()]);
+        $s = $this->section('tabs');
+        $this->assertSame('pills', $s['bar']);
+        // صورة القسم، والقسم بدون صورة يأخذ صورة أول منتج
+        $this->assertSame(['images/cat-1.webp', 'images/p2.webp'], array_column($s['tabs'], 'image'));
+        $this->deleteJson("/api/admin/home-sections/$old")->assertOk();
+
+        $this->postJson('/api/admin/home-sections', $base + ['bar' => 'x'])->assertStatus(422)->assertJsonPath('error.fields.bar.0', 'شكل شريط الأقسام غير معروف.');
+        $id = $this->postJson('/api/admin/home-sections', $base)->assertCreated()->assertJsonPath('section.bar', 'pills')->json('section.id');
+        foreach (HomeSectionController::TAB_BARS as $v) {
+            $this->postJson("/api/admin/home-sections/$id", $base + ['bar' => $v, 'style' => 'navy', 'view' => 'carousel'])->assertOk()->assertJsonPath('section.bar', $v);
+            $this->assertSame($v, $this->section('tabs')['bar']);
+            $this->assertFileExists(public_path("images/ctb/$v.webp"));
+        }
+        // تعديل بدون bar يبقي المحفوظ، ولا يمس شكل البطاقات وطريقة العرض
+        $this->postJson("/api/admin/home-sections/$id", $base + ['title' => 'جديد'])->assertOk()
+            ->assertJsonPath('section.bar', 'folder')->assertJsonPath('section.style', 'navy')->assertJsonPath('section.view', 'carousel');
+    }
+
     public function test_week_style(): void
     {
         $p = $this->product('week', 10);
