@@ -94,6 +94,7 @@ class StoreHomeController extends Controller
             $replace('#\s*<!-- البنر الرئيسي -->\s*<section class="hero hero-loading".*?</section>#su', '');
         } else {
             $img = trim((string) ($h['image'] ?? ''));
+            $img = $img === '' || preg_match('#^(https?:)?/#', $img) ? $img : '/'.$img;   // المتغيّر يُقرأ داخل css/style.css: الرابط بدون / يصير /css/uploads/… (404)
             $btn = trim((string) ($h['button_text'] ?? ''));
             $link = trim((string) ($h['button_link'] ?? ''));
             $btnHtml = $btn === '' ? '' : ($link !== ''

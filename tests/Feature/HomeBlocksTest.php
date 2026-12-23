@@ -41,6 +41,13 @@ class HomeBlocksTest extends TestCase
         $this->assertStringContainsString('<div class="acr-wrap">', $html);
     }
 
+    /** الصورة برابط من جذر الموقع: بدون «/» كان المتصفح يطلبها من /css/uploads/… (404) ولا تظهر */
+    public function test_hero_image_url_is_from_site_root(): void
+    {
+        $this->hero(['enabled' => true, 'title' => 'عروض', 'image' => 'uploads/media/2026/12/a.webp']);
+        $this->assertStringContainsString('--hero-img: url(&quot;/uploads/media/2026/12/a.webp&quot;)', $this->get('/')->assertOk()->getContent());
+    }
+
     public function test_sections_turned_off_have_no_skeleton(): void
     {
         DB::table('home_sections')->whereIn('type', ['categories', 'brands', 'products', 'deals'])->update(['is_active' => false]);

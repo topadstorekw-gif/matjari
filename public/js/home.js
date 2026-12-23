@@ -209,7 +209,7 @@
     if (!h || h.enabled === false || !(h.title || h.text)) { el.remove(); blocks.hero = null; return; }
     el.classList.remove('hero-loading');
     el.classList.toggle('has-img', !!h.image);
-    if (h.image) el.style.setProperty('--hero-img', `url("${String(h.image).replace(/["\\]/g, '')}")`);
+    if (h.image) el.style.setProperty('--hero-img', `url("${String(h.image).replace(/["\\]/g, '').replace(/^(?!\/|https?:)/, '/')}")`);
     const btn = h.button_text ? (h.button_link
       ? `<a class="hero-btn" href="${esc(h.button_link)}">${esc(h.button_text)}</a>`
       : `<button type="button" class="hero-btn" data-open-drawer>${esc(h.button_text)}</button>`) : '';
