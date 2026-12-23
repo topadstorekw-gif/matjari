@@ -116,7 +116,10 @@ class HomeSlider
     {
         $c = $this->config();
 
-        return ['autoplay' => (bool) $c['autoplay'], 'interval' => (int) $c['interval'], 'effect' => self::effect($c['effect'] ?? null), 'sizes' => array_map(fn ($s) => ['w' => $s['w'], 'h' => $s['h']], self::SIZES),
+        return ['autoplay' => (bool) $c['autoplay'], 'interval' => (int) $c['interval'], 'effect' => self::effect($c['effect'] ?? null),
+            // ظل أسفل السلايدر (الجوال والتابلت؛ التطبيق من 1.0.7)
+            'shadow' => ['enabled' => ! empty($c['shadow']['enabled']), 'strength' => max(0, min(100, (int) ($c['shadow']['strength'] ?? 40))), 'color' => preg_match('/^#[0-9a-f]{6}$/i', (string) ($c['shadow']['color'] ?? '')) ? $c['shadow']['color'] : '#0f1111'],
+            'sizes' => array_map(fn ($s) => ['w' => $s['w'], 'h' => $s['h']], self::SIZES),
             'slides' => array_map(fn ($s) => ['image' => array_map(fn ($i) => url($i['url']), $s['image']), 'alt' => $s['alt'], 'link' => $s['href'], 'fit' => $s['fit']], $this->slides())];
     }
 
