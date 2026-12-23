@@ -108,6 +108,12 @@ class ProductBlocks
             ->groupBy('i.product_id')->orderByDesc(DB::raw('SUM(i.qty)'))->orderBy('i.product_id');
     }
 
+    /** الكمية المباعة لكل منتج بنفس حساب «الأكثر مبيعاً» [product_id, qty] (لترتيب أقسام الرئيسية) */
+    public static function soldQuery(): \Illuminate\Database\Query\Builder
+    {
+        return self::rankQuery()->reorder()->select('i.product_id', DB::raw('SUM(i.qty) as qty'));
+    }
+
     /** يشترون أيضاً: منتجات طُلبت مع هذا المنتج في نفس الطلبات، ثم من نفس القسم، ثم الأكثر مبيعاً */
     public static function alsoBought(int $productId, int $limit): array
     {

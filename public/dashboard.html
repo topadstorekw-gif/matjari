@@ -1351,6 +1351,18 @@
               <input class="fi" id="hsTitle" name="title" maxlength="120" placeholder="مثال: شواحن (يُستخدم اسم القسم إذا تركته فارغاً)">
               <small class="ferr"></small>
             </div>
+            <div class="fld" id="hsSortBox">
+              <label for="hsSort">أي منتجات تظهر أولاً؟</label>
+              <select class="fi" id="hsSort" name="sort">
+                <option value="new">المضافة حديثاً أولاً</option>
+                <option value="old">الأقدم أولاً</option>
+                <option value="price_desc">الأعلى سعراً أولاً</option>
+                <option value="price_asc">الأقل سعراً أولاً</option>
+                <option value="best">الأكثر مبيعاً أولاً</option>
+              </select>
+              <small class="hint">المنتجات النافدة تبقى في الآخر دائماً.</small>
+              <small class="ferr" data-for="sort"></small>
+            </div>
             <fieldset class="fld layout-pick layout-pick-3">
               <legend>طريقة العرض</legend>
               <label class="lp"><input type="radio" name="layout" value="carousel" checked>
@@ -1488,6 +1500,18 @@
               <div class="pe-cats tbs-cats" id="tbsCats" role="group" aria-label="الأقسام"></div>
               <small class="ferr" data-for="category_ids"></small>
               <small class="hint">كل قسم تبويب، ومعه منتجات أقسامه الفرعية. القسم المخفي أو الفارغ لا يظهر للعملاء.</small>
+            </div>
+            <div class="fld" id="tbsSortBox">
+              <label for="tbsSort">أي منتجات تظهر أولاً؟</label>
+              <select class="fi" id="tbsSort" name="sort">
+                <option value="new">المضافة حديثاً أولاً</option>
+                <option value="old">الأقدم أولاً</option>
+                <option value="price_desc">الأعلى سعراً أولاً</option>
+                <option value="price_asc">الأقل سعراً أولاً</option>
+                <option value="best">الأكثر مبيعاً أولاً</option>
+              </select>
+              <small class="hint">المنتجات النافدة تبقى في الآخر دائماً.</small>
+              <small class="ferr" data-for="sort"></small>
             </div>
             <fieldset class="fld ps-pick tbs-bars">
               <legend>شكل شريط الأقسام <span class="opt">(في المتجر والتطبيق)</span></legend>

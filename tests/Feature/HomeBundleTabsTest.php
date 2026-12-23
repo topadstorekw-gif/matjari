@@ -332,4 +332,40 @@ class HomeBundleTabsTest extends TestCase
         $this->assertStringContainsString('pw-hero', $this->get('/')->assertOk()->getContent());
         $this->putJson('/api/admin/app-manage/week', ['enabled' => true, 'product_ids' => [$p], 'style' => 'x'])->assertStatus(422);
     }
+
+    public function test_section_and_tabs_product_sort(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $cat = DB::table('categories')->insertGetId(['slug' => 'srt', 'name_ar' => 'ترتيب', 'is_active' => true]);
+        $ids = [];
+        // [السعر، المخزون]: a الأقدم … e الأحدث، و e نافد (يبقى آخر القسم دائماً)
+        foreach (['a' => [5, 9], 'b' => [20, 9], 'c' => [2, 9], 'd' => [3, 9], 'e' => [50, 0]] as $k => [$price, $stock]) {
+            $ids[$k] = $this->product($k, $price, $stock, $cat);
+            DB::table('products')->where('id', $ids[$k])->update(['created_at' => now()->subDays(10 - count($ids))]);
+        }
+        foreach ([['a', 3, 'completed'], ['c', 7, 'completed'], ['b', 50, 'cancelled']] as $i => [$k, $qty, $status]) {
+            $o = DB::table('orders')->insertGetId(['order_number' => "S-$i", 'status' => $status, 'payment_status' => 'pending', 'payment_method' => 'cod', 'currency_code' => 'KWD', 'subtotal' => 1, 'total' => 1,
+                'customer_name' => 'سالم', 'customer_email' => 'c@x.com', 'customer_phone' => '+96550000001', 'shipping_country' => 'KW', 'shipping_address' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('order_items')->insert(['order_id' => $o, 'product_id' => $ids[$k], 'variant_id' => null, 'name_ar' => $k, 'sku' => $k, 'unit_price' => 1, 'qty' => $qty, 'line_total' => $qty]);
+        }
+        $want = ['new' => 'dcbae', 'old' => 'abcde', 'price_desc' => 'badce', 'price_asc' => 'cdabe', 'best' => 'cadbe'];
+        $names = fn ($products) => implode('', array_column($products, 'slug'));
+
+        $data = ['source' => 'category', 'category_ids' => [$cat], 'layout' => 'grid', 'item_limit' => 12];
+        // بدون اختيار: الترتيب السابق
+        $id = $this->postJson('/api/admin/home-sections', $data)->assertCreated()->assertJsonPath('section.sort', 'new')->json('section.id');
+        $tabs = $this->postJson('/api/admin/home-sections', ['type' => 'tabs', 'category_ids' => [$cat]])->assertCreated()->assertJsonPath('section.sort', 'new')->json('section.id');
+        foreach ($want as $sort => $order) {
+            $this->postJson("/api/admin/home-sections/{$id}", $data + ['sort' => $sort])->assertOk()->assertJsonPath('section.sort', $sort);
+            $this->postJson("/api/admin/home-sections/{$tabs}", ['type' => 'tabs', 'category_ids' => [$cat], 'sort' => $sort])->assertOk()->assertJsonPath('section.sort', $sort);
+            $this->assertSame($order, $names(collect($this->getJson('/api/home')->json('sections'))->firstWhere('id', $id)['products']), $sort);
+            $this->assertSame($order, $names($this->section('tabs')['tabs'][0]['products']), $sort);
+        }
+        // العدد المحدد يأخذ أول المنتجات حسب الترتيب، والتعديل بدون sort يبقيه
+        $this->postJson("/api/admin/home-sections/{$id}", ['item_limit' => 2] + $data)->assertOk()->assertJsonPath('section.sort', 'best');
+        $this->assertSame('ca', $names(collect($this->getJson('/api/home')->json('sections'))->firstWhere('id', $id)['products']));
+        $this->postJson("/api/admin/home-sections/{$id}", ['sort' => 'x'] + $data)->assertStatus(422);
+        // «أحدث المنتجات» له ترتيبه
+        $this->postJson("/api/admin/home-sections/{$id}", ['source' => 'latest', 'sort' => 'price_asc'] + $data)->assertOk()->assertJsonPath('section.sort', 'new');
+    }
 }

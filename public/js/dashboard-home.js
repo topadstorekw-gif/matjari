@@ -32,6 +32,8 @@
 
   // طرق العرض (نفس HomeSectionController::LAYOUTS)؛ الجديدة لا تستخدم «شكل بطاقات المنتجات»
   const LAYOUT_NAMES = { carousel: 'متحرك', grid: 'ثابت', featured: 'منتج مميز + شبكة', list: 'قائمة مرقّمة', spot: 'عرض كبير متحرك', circles: 'دوائر', bento: 'فسيفساء', band: 'شريط بعرض الشاشة' };
+  // أي منتجات تظهر أولاً (نفس SORTS في HomeSectionController)؛ «أحدث المنتجات» و«الأكثر مبيعاً» لها ترتيبها
+  const sortNote = s => s.sort && s.sort !== 'new' ? ` · ${[...$('hsSort').options].find(o => o.value === s.sort)?.text || ''}` : '';
   const isView = l => !!LAYOUT_NAMES[l] && l !== 'carousel' && l !== 'grid';
   const syncLayout = () => { $('hsStyleBox').hidden = isView(form.querySelector('[name="layout"]:checked')?.value); };
   function msg(t, type) { const m = $('hsMsg'); m.textContent = t; m.className = 'save-msg ' + (type || ''); }
@@ -58,7 +60,7 @@
   const noStock = p => !p.hidden && p.stock !== null && p.stock <= 0 && !p.preorder;
   function tabsDetail(s) {
     const n = s.category_names.length;
-    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب · ${LAYOUT_NAMES[s.view] || LAYOUT_NAMES.grid}${!isView(s.view) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}${s.bar && s.bar !== 'pills' ? ` · شريط «${esc((TAB_BARS.find(x => x[0] === s.bar) || [])[1] || s.bar)}»` : ''}${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
+    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب · ${LAYOUT_NAMES[s.view] || LAYOUT_NAMES.grid}${!isView(s.view) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}${s.bar && s.bar !== 'pills' ? ` · شريط «${esc((TAB_BARS.find(x => x[0] === s.bar) || [])[1] || s.bar)}»` : ''}${sortNote(s)}${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
   }
 
   function render() {
@@ -69,7 +71,7 @@
       const detail = bundle ? bundleDetail(s) : tabs ? tabsDetail(s) : deals
         ? `<span class="dl-dot" style="background:${/^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '#ec6b2c'}"></span>المنتجات المخفّضة تلقائياً · حتى ${s.item_limit} منتج`
         : prod
-        ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${LAYOUT_NAMES[s.layout] || 'متحرك'} · حتى ${s.item_limit} منتج${!isView(s.layout) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}`
+        ? `${s.source === 'category' ? (s.category_names.length > 1 ? `من ${s.category_names.length} أقسام: ${esc(s.category_names.join('، '))}` : `من قسم «${esc(s.category_names[0] || '—')}»`) : esc(sources[s.source] || '')} · ${LAYOUT_NAMES[s.layout] || 'متحرك'} · حتى ${s.item_limit} منتج${!isView(s.layout) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}${sortNote(s)}`
         : s.type === 'categories'
           ? (Array.isArray(s.cards) ? (s.cards.length ? `${s.cards.length === 1 ? 'بطاقة واحدة' : s.cards.length === 2 ? 'بطاقتان' : s.cards.length + ' بطاقات'}: ${esc(s.cards.map(c => c.title).join('، '))}` : 'لا توجد بطاقات') : 'التصميم الحالي · اضغط ✎ لاختيار البطاقات والأقسام')
           : esc(sub);
@@ -156,6 +158,7 @@
     $('hsLimit').value = s?.item_limit || 12;
     $('hsLink').checked = s ? s.show_link : true;
     setStyle(s?.style || 'classic');
+    $('hsSort').value = s?.sort || 'new';
     $('hsSave').textContent = s ? 'حفظ التعديلات' : 'إضافة القسم';
     syncSource();
     dlg.showModal();
@@ -178,7 +181,7 @@
     const r = $('hsStyles').querySelector(`input[value="${v}"]`) || $('hsStyles').querySelector('input');
     r.checked = true;
   };
-  function syncSource() { $('hsCatBox').hidden = $('hsSource').value !== 'category'; }
+  function syncSource() { $('hsCatBox').hidden = $('hsSource').value !== 'category'; $('hsSortBox').hidden = ['latest', 'best'].includes($('hsSource').value); }
 
   // اختيار الأقسام: شجرة بمربعات اختيار + بحث، والمختارة تظهر أعلى القائمة
   function catTree(q, ids, full) {
@@ -251,7 +254,8 @@
       layout: form.querySelector('[name="layout"]:checked').value,
       item_limit: Number($('hsLimit').value),
       show_link: $('hsLink').checked,
-      style: $('hsStyles').querySelector('input:checked')?.value || 'classic'
+      style: $('hsStyles').querySelector('input:checked')?.value || 'classic',
+      sort: $('hsSortBox').hidden ? 'new' : $('hsSort').value
     };
     const btn = $('hsSave');
     btn.disabled = true;
@@ -724,6 +728,7 @@
     $('tbsDlgTitle').textContent = s ? 'تعديل تبويبات الأقسام' : 'تبويبات أقسام جديدة';
     $('tbsTitle').value = s?.title || '';
     $('tbsLimit').value = s?.item_limit || 8;
+    $('tbsSort').value = s?.sort || 'new';
     $('tbsLink').checked = s ? s.show_link : true;
     $('tbsViews').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.view || 'grid'); });
     $('tbsStyles').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.style || 'classic'); });
@@ -746,7 +751,7 @@
     const btn = $('tbsSave');
     btn.disabled = true; dlgMsg('tbsMsg', 'جارٍ الحفظ…');
     try {
-      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: tbsView(), style: $('tbsStyles').querySelector('input:checked')?.value || 'classic', bar: $('tbsBars').querySelector('input:checked')?.value || 'pills' });
+      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: tbsView(), style: $('tbsStyles').querySelector('input:checked')?.value || 'classic', bar: $('tbsBars').querySelector('input:checked')?.value || 'pills', sort: $('tbsSort').value });
       tbsDlg.close();
       await savedRow(r, !tbsSection);
     } catch (err) {

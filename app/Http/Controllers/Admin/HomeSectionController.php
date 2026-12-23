@@ -39,6 +39,9 @@ class HomeSectionController extends Controller
     /** شكل شريط أسماء الأقسام في التبويبات (config.bar): pills كبسولات (الأصلي)، photos صور دائرية، line خط تحت المختار، folder شريط كحلي وتبويب متصل */
     public const TAB_BARS = ['pills', 'photos', 'line', 'folder'];
 
+    /** أي منتجات تظهر أولاً في القسم والتبويبات (config.sort)؛ new = الترتيب الأصلي. مصدر «أحدث المنتجات» و«الأكثر مبيعاً» له ترتيبه */
+    public const SORTS = ['new', 'old', 'price_desc', 'price_asc', 'best'];
+
     public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 
     /** GET /api/home — الصفحة الرئيسية للمتجر بالترتيب، مع منتجات كل قسم */
@@ -158,7 +161,7 @@ class HomeSectionController extends Controller
         $out = [];
         $images = DB::table('categories')->whereIn('id', self::catIds($s))->pluck('image_url', 'id');
         foreach (self::catIds($s) as $id) {
-            if (isset($names[$id]) && ($products = self::products((object) ['type' => 'tabs', 'source' => 'category', 'category_ids' => json_encode([$id]), 'category_id' => $id, 'item_limit' => $s->item_limit]))) {
+            if (isset($names[$id]) && ($products = self::products((object) ['type' => 'tabs', 'source' => 'category', 'category_ids' => json_encode([$id]), 'category_id' => $id, 'item_limit' => $s->item_limit, 'config' => json_encode(['sort' => self::sort($s)])]))) {
                 $out[] = ['id' => $id, 'name' => $names[$id], 'link' => $s->show_link ? '/c/'.rawurlencode($slugs[$id]) : null,
                     'image' => \App\Services\Catalog::thumb($images[$id] ?? null) ?: (($images[$id] ?? null) ?: ($products[0]['thumb'] ?: $products[0]['image'])), 'products' => $products];
             }
@@ -210,6 +213,14 @@ class HomeSectionController extends Controller
         return in_array($b, self::TAB_BARS, true) ? $b : 'pills';
     }
 
+    /** ترتيب المنتجات داخل القسم (config.sort) */
+    public static function sort(object $s): string
+    {
+        $v = json_decode($s->config ?? 'null', true)['sort'] ?? null;
+
+        return in_array($v, self::SORTS, true) && ! (($s->type ?? null) === 'products' && in_array($s->source, ['latest', 'best'], true)) ? $v : 'new';
+    }
+
     /** لون خلفية بوكس العروض (#rrggbb) */
     public static function dealsBg(object $s): string
     {
@@ -250,7 +261,15 @@ class HomeSectionController extends Controller
         if ($s->source === 'featured') {
             $q->where('p.is_featured', true);
         }
-        $rows = $q->orderByRaw('v.stock_qty = 0')->orderByDesc('p.created_at')->orderByDesc('p.id')
+        $q->orderByRaw('v.stock_qty = 0');   // النافد آخر القسم دائماً
+        match ($deals ? 'new' : self::sort($s)) {
+            'old' => $q->orderBy('p.created_at')->orderBy('p.id'),
+            'price_desc' => $q->orderByDesc('v.price'),
+            'price_asc' => $q->orderBy('v.price'),
+            'best' => $q->leftJoinSub(\App\Services\ProductBlocks::soldQuery(), 'sold', 'sold.product_id', '=', 'p.id')->orderByRaw('COALESCE(sold.qty, 0) DESC'),
+            default => null,
+        };
+        $rows = $q->orderByDesc('p.created_at')->orderByDesc('p.id')
             ->limit(max(1, min(24, (int) $s->item_limit)))
             ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), 'v.price', 'v.compare_at_price', 'v.stock_qty']);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
@@ -350,11 +369,11 @@ class HomeSectionController extends Controller
     {
         $s = DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
         if ($s->type === 'products') {
-            DB::table('home_sections')->where('id', $id)->update($this->validated($request, self::productStyle($s)) + ['updated_at' => now()]);
+            DB::table('home_sections')->where('id', $id)->update($this->validated($request, self::productStyle($s), self::sort($s)) + ['updated_at' => now()]);
         } elseif ($s->type === 'deals') {
             DB::table('home_sections')->where('id', $id)->update($this->dealsValidated($request) + ['updated_at' => now()]);
         } elseif ($s->type === 'bundle' || $s->type === 'tabs') {
-            DB::table('home_sections')->where('id', $id)->update(($s->type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request, self::tabsView($s), self::productStyle($s), self::tabsBar($s))) + ['updated_at' => now()]);
+            DB::table('home_sections')->where('id', $id)->update(($s->type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request, self::tabsView($s), self::productStyle($s), self::tabsBar($s), self::sort($s))) + ['updated_at' => now()]);
         } else {
             // البنر والعلامات: العنوان فقط. بطاقات الأقسام: العنوان + البطاقات
             $rules = ['title' => ['nullable', 'string', 'max:120']];
@@ -526,7 +545,7 @@ class HomeSectionController extends Controller
 
     // ===== أدوات داخلية =====
 
-    private function validated(Request $request, string $style = 'classic'): array
+    private function validated(Request $request, string $style = 'classic', string $sort = 'new'): array
     {
         $request->merge(['category_ids' => array_values(array_filter((array) $request->input('category_ids', [])))]);
         $d = $request->validate([
@@ -538,8 +557,10 @@ class HomeSectionController extends Controller
             'item_limit' => ['required', 'integer', 'min:2', 'max:24'],
             'show_link' => ['nullable', 'boolean'],
             'style' => ['nullable', Rule::in(self::PRODUCT_STYLES)],
+            'sort' => ['nullable', Rule::in(self::SORTS)],
         ], [
             'style.in' => 'شكل بطاقات المنتجات غير معروف.',
+            'sort.in' => 'ترتيب المنتجات غير معروف.',
             'source.required' => 'اختر مصدر المنتجات.',
             'category_ids.required_if' => 'اختر قسماً واحداً على الأقل.',
             'category_ids.max' => 'الحد الأقصى 30 قسماً في البلوك.',
@@ -565,8 +586,8 @@ class HomeSectionController extends Controller
         $d['category_id'] = $d['source'] === 'category' ? ($ids[0] ?? null) : null;
         $d['show_link'] = (bool) ($d['show_link'] ?? true);
         // شكل البطاقات: بدون style يبقى الشكل السابق (أو الكلاسيكي للقسم الجديد)
-        $d['config'] = json_encode(['style' => $d['style'] ?? $style]);
-        unset($d['style']);
+        $d['config'] = json_encode(['style' => $d['style'] ?? $style, 'sort' => $d['sort'] ?? $sort]);
+        unset($d['style'], $d['sort']);
 
         return $d;
     }
@@ -641,7 +662,7 @@ class HomeSectionController extends Controller
     }
 
     /** تبويبات الأقسام: العنوان (اختياري)، الأقسام بالترتيب، عدد المنتجات في كل تبويب، زر «عرض الكل»، طريقة العرض وشكل بطاقات المنتجات وشكل شريط الأقسام (بدونها يبقى الحالي) */
-    private function tabsValidated(Request $request, string $view = 'grid', string $style = 'classic', string $bar = 'pills'): array
+    private function tabsValidated(Request $request, string $view = 'grid', string $style = 'classic', string $bar = 'pills', string $sort = 'new'): array
     {
         $d = $request->validate([
             'title' => ['nullable', 'string', 'max:120'],
@@ -652,12 +673,13 @@ class HomeSectionController extends Controller
             'view' => ['nullable', Rule::in(self::TAB_VIEWS)],
             'style' => ['nullable', Rule::in(self::PRODUCT_STYLES)],
             'bar' => ['nullable', Rule::in(self::TAB_BARS)],
+            'sort' => ['nullable', Rule::in(self::SORTS)],
         ], [
             'title.max' => 'العنوان طويل جداً.',
             'category_ids.required' => 'اختر قسماً واحداً على الأقل.', 'category_ids.min' => 'اختر قسماً واحداً على الأقل.',
             'category_ids.max' => 'الحد الأقصى 12 قسماً في التبويبات.', 'category_ids.*.exists' => 'قسم مختار غير موجود.',
             'item_limit.min' => 'أقل عدد منتجين.', 'item_limit.max' => 'أكثر عدد 12 منتجاً في التبويب.',
-            'view.in' => 'طريقة العرض غير معروفة.', 'style.in' => 'شكل بطاقات المنتجات غير معروف.', 'bar.in' => 'شكل شريط الأقسام غير معروف.',
+            'view.in' => 'طريقة العرض غير معروفة.', 'style.in' => 'شكل بطاقات المنتجات غير معروف.', 'bar.in' => 'شكل شريط الأقسام غير معروف.', 'sort.in' => 'ترتيب المنتجات غير معروف.',
         ]);
 
         return [
@@ -666,7 +688,7 @@ class HomeSectionController extends Controller
             'category_ids' => json_encode(array_values(array_unique(array_map('intval', $d['category_ids'])))),
             'item_limit' => (int) ($d['item_limit'] ?? 8),
             'show_link' => (bool) ($d['show_link'] ?? true),
-            'config' => json_encode(['view' => $d['view'] ?? $view, 'style' => $d['style'] ?? $style, 'bar' => $d['bar'] ?? $bar]),
+            'config' => json_encode(['view' => $d['view'] ?? $view, 'style' => $d['style'] ?? $style, 'bar' => $d['bar'] ?? $bar, 'sort' => $d['sort'] ?? $sort]),
         ];
     }
 
@@ -712,6 +734,7 @@ class HomeSectionController extends Controller
             'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
             'view' => $s->type === 'tabs' ? self::tabsView($s) : null,
             'bar' => $s->type === 'tabs' ? self::tabsBar($s) : null,
+            'sort' => in_array($s->type, ['products', 'tabs'], true) ? self::sort($s) : null,
             'bundle' => $s->type === 'bundle' ? \App\Services\Bundles::admin($s) : null,
         ];
     }
