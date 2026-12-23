@@ -144,14 +144,38 @@
   let cur = 0;
   setHtml($('pdThumbs'), imgs.map((src, i) =>
     `<button type="button" role="tab" class="pd-thumb${i ? '' : ' on'}" aria-selected="${!i}" aria-label="الصورة ${i + 1}" data-i="${i}"><img src="${d.thumbs[i] || src}" alt="" loading="lazy"></button>`).join(''));
-  function show(i, dir) {
+  // الصورة تُحمّل وتُفك قبل عرضها: لو بدأت الحركة قبلها تدخل الصورة القديمة مرة ثانية ثم تتبدل فجأة
+  const pics = [];
+  const pic = i => {
+    i = (i + imgs.length) % imgs.length;
+    if (!pics[i]) {
+      const el = new Image();
+      el.src = imgs[i];
+      pics[i] = { el, ready: el.decode().catch(() => { pics[i] = null; }) };   // فشل التحميل: نعيد المحاولة المرة الجاية
+    }
+    return pics[i].ready;
+  };
+  const ahead = imgs.length > 1 && !navigator.connection?.saveData;
+  const near = () => { if (ahead) { pic(cur + 1); pic(cur - 1); } };   // العميل يقلّب الصور: المجاورة تجهز قبل دورها
+  let turn = 0;
+  async function show(i, dir) {
     cur = (i + imgs.length) % imgs.length;
-    if (img.src !== new URL(imgs[cur], document.baseURI).href) img.src = imgs[cur];   // نفس الصورة من الخادم = لا نعيد تحميلها
-    if (img.alt !== (alts[cur] || p.name)) img.alt = alts[cur] || p.name;
+    const my = ++turn, at = cur;
+    meta();
+    if (img.src !== new URL(imgs[at], document.baseURI).href) {   // نفس الصورة من الخادم = لا نعيد تحميلها
+      await pic(at);
+      if (my !== turn) return;   // انتقل لصورة ثانية قبل ما تجهز هذي
+      img.decoding = 'sync';
+      img.src = imgs[at];
+    }
+    if (img.alt !== (alts[at] || p.name)) img.alt = alts[at] || p.name;
     if (dir) {
       img.style.setProperty('--dx', `${dir > 0 ? -26 : 26}px`);
       img.classList.remove('slide'); void img.offsetWidth; img.classList.add('slide');
+      near();
     }
+  }
+  function meta() {
     setText($('pdCount'), `${cur + 1} / ${imgs.length}`);
     document.querySelectorAll('.pd-thumb').forEach((t, j) => { t.classList.toggle('on', j === cur); t.setAttribute('aria-selected', j === cur); });
     // المصغّرة المختارة تبان دائماً لو الشريط ينسحب (بدون تحريك الصفحة نفسها)
@@ -183,6 +207,11 @@
   $('pdNext').addEventListener('click', () => show(cur + 1, 1));
   $('pdPrev').addEventListener('click', () => show(cur - 1, -1));
   show(0);
+  // الصورة التالية تتحمّل بعد ما تخلص الصفحة، فما تأثر على سرعة فتحها
+  if (ahead) {
+    const next = () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => pic(cur + 1));
+    if (document.readyState === 'complete') next(); else addEventListener('load', next, { once: true });
+  }
 
   const main = $('pdMain');
   main.addEventListener('mousemove', e => {
@@ -268,6 +297,7 @@
     li = (i + imgs.length) % imgs.length;
     const token = ++slideToken;
     lbMeta();
+    pic(li);   // تتحمّل أثناء خروج الصورة الحالية
     if (!dir || calm.matches) {
       scale = 1; tx = ty = 0;
       lbImg.src = imgs[li];
@@ -294,6 +324,7 @@
   function lbOpen(i) {
     lastFocus = document.activeElement;
     main.classList.remove('zooming');
+    lbImg.decoding = 'sync';   // لا تظهر صورة الفتحة السابقة لحظة
     lb.hidden = false;
     document.documentElement.classList.add('lb-lock');
     lbShow(i);
