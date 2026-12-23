@@ -74,14 +74,14 @@ class StoreCollectionController extends Controller
             'count' => count(array_filter($products, fn ($p) => in_array($it['id'], $p['subs'], true))),
         ], $card['items']);
 
-        return [
+        return \App\Services\FitDevices::attach([
             'kind' => 'collection',
             'category' => ['id' => 0, 'name' => $card['title'], 'name_en' => null, 'slug' => '', 'image' => null, 'alt' => '',
                 'description' => implode('، ', array_column($card['items'], 'name'))],
             'trail' => [],
             'children' => $children,
             'products' => $products,
-        ];
+        ]);
     }
 
     /** GET /api/collections/{section}/{card} (تطبيق الجوال) */

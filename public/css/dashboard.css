@@ -816,6 +816,15 @@ a.cbtn { text-decoration: none; }
 .pe-cat:hover { background: var(--soft); }
 .pe-cat input { width: 17px; height: 17px; accent-color: #e77600; flex: none; }
 .pe-cat em { font-style: normal; color: var(--mut); font-size: 12px; }
+.pe-devs { display: flex; flex-wrap: wrap; gap: 8px; max-height: 300px; overflow-y: auto; padding: 2px; }
+.pe-dev { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.pe-dev:has(input:checked) { border-color: #e77600; background: var(--ybg); }
+.pe-dev:has(input:focus-visible) { outline: 3px solid #ff9900; outline-offset: 1px; }
+.pe-dev input { width: 17px; height: 17px; accent-color: #e77600; flex: none; }
+.pe-dev-im { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #fff; overflow: hidden; }
+.pe-dev-im img { width: 100%; height: 100%; object-fit: contain; }
+.pe-dev-im svg { width: 20px; height: 20px; fill: none; stroke: #6b7280; stroke-width: 1.6; }
+.pe-dev em { font-style: normal; color: var(--mut); font-size: 12px; }
 .ferr[data-for] { display: block; }
 .pedit .save-bar { margin-top: 14px; }
 

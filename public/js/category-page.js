@@ -4,7 +4,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PAGE = 24;
   const word = n => n === 0 ? 'لا توجد منتجات' : n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} منتجات` : `${n} منتجاً`;
-  const state = { subs: new Set(), brands: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'new' };
+  const state = { subs: new Set(), brands: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'new', device: 0 };
   let data = null, shown = PAGE;
   // نفس الصفحة تعرض العلامة التجارية: /b/الرابط (منتجات الشركة مع التصفية حسب القسم)
   const isBrand = () => (data && data.kind === 'brand') || (window.__CATEGORY__ && window.__CATEGORY__.kind === 'brand') || new URLSearchParams(location.search).has('b');
@@ -28,6 +28,13 @@
   // الخادم يرسم نفس المحتوى أول مرة (StoreCategoryController::prerender) ← لا نعيد إنشاء الصور إذا لم يتغيّر شيء
   const put = (el, html) => { html = html.replace(/>\s+</g, '><').trim(); if (el.innerHTML !== html) el.innerHTML = html; };
 
+  // «شنو جهازك؟»: صورة الجهاز واسمه — نفس FitDevices::tiles() في الخادم
+  const deviceTiles = list => {
+    const tile = (id, on, im, name) => `<button type="button" class="cg-dv" data-dev="${id}" aria-pressed="${on}"><span class="cg-dv-im">${im}</span><span class="cg-dv-n">${esc(name)}</span></button>`;
+    return tile(0, true, '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"></rect></svg>', 'الكل')
+      + list.map(d => tile(d.id, false, d.image ? `<img src="${esc(d.image_thumb || d.image)}" alt="">` : '<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"></rect><path d="M10.5 18.5h3"></path></svg>', d.name)).join('');
+  };
+
   function head() {
     const c = data.category;
     $('cgCrumbs').innerHTML = '<a href="/">الرئيسية</a>' +
@@ -42,6 +49,9 @@
     // الصورة تُعرض صغيرة ← النسخة الصغيرة image_thumb إن وجدت
     if (c.image) { $('cgImg').hidden = false; put($('cgImg'), `<img src="${esc(c.image_thumb || c.image)}" alt="${esc(c.alt)}">`); }
     if (deals) { $('cgImg').hidden = false; put($('cgImg'), '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="m9 15 6-6M9.5 9.5h.01M14.5 14.5h.01"/></svg>'); }
+    const devices = data.devices || [];
+    $('cgDev').hidden = !devices.length;
+    put($('cgDevList'), devices.length ? deviceTiles(devices) : '');
     // الأقسام الفرعية بصورها
     $('cgSubs').hidden = flat || !data.children.length;
     put($('cgSubs'), data.children.map(s => `
@@ -72,6 +82,7 @@
 
   function filtered() {
     let list = data.products.filter(p =>
+      (!state.device || (p.devices || []).includes(state.device)) &&
       (!state.subs.size || p.subs.some(s => state.subs.has(s))) &&
       (!state.brands.size || state.brands.has(p.brand_id)) &&
       (state.min === null || p.price >= state.min) &&
@@ -107,6 +118,17 @@
   const rerender = () => { shown = PAGE; render(); };
 
   // ===== الأحداث =====
+  $('cgDevList').addEventListener('click', e => {
+    const b = e.target.closest('.cg-dv');
+    if (!b) return;
+    const id = Number(b.dataset.dev);
+    state.device = state.device === id ? 0 : id;   // الضغط على المختار يرجع «الكل»
+    $('cgDevList').querySelectorAll('.cg-dv').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.dev) === state.device)));
+    // المختار ينتقل لوسط الشريط (الشريط فقط، بدون تحريك الصفحة)
+    const row = $('cgDevList'), on = row.querySelector('[aria-pressed="true"]'), r = row.getBoundingClientRect(), o = on.getBoundingClientRect();
+    row.scrollBy({ left: o.left + o.width / 2 - r.left - r.width / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    rerender();
+  });
   $('cgSubFilter').addEventListener('change', e => { const v = Number(e.target.value); e.target.checked ? state.subs.add(v) : state.subs.delete(v); rerender(); });
   $('cgBrands').addEventListener('change', e => { const v = Number(e.target.value); e.target.checked ? state.brands.add(v) : state.brands.delete(v); rerender(); });
   const num = v => (v === '' || isNaN(Number(v)) ? null : Number(v));

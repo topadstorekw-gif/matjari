@@ -190,6 +190,16 @@ Route::middleware('admin.role:owner,manager')->group(function () {
     Route::delete('coupons/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'destroy'])->whereNumber('id');
 });
 
+// أنواع الأجهزة («شنو جهازك؟» في صفحة القسم)
+Route::get('fit-devices', [\App\Http\Controllers\Admin\FitDeviceController::class, 'index']);
+Route::middleware('admin.role:owner,manager')->controller(\App\Http\Controllers\Admin\FitDeviceController::class)->group(function () {
+    Route::post('fit-devices', 'store');
+    Route::post('fit-devices/{id}', 'update')->whereNumber('id');
+    Route::patch('fit-devices/{id}/active', 'toggle')->whereNumber('id');
+    Route::post('fit-devices/{id}/move', 'move')->whereNumber('id');
+    Route::delete('fit-devices/{id}', 'destroy')->whereNumber('id');
+});
+
 // العلامات التجارية
 Route::get('brands', [AdminBrands::class, 'index']);
 Route::middleware('admin.role:owner,manager')->group(function () {

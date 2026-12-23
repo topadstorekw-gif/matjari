@@ -44,6 +44,7 @@
     <button class="nav" data-v="categories"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>الأقسام</button>
     <button class="nav" data-v="storefront"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="5" rx="1.2"/></svg>واجهة المتجر</button>
 <button class="nav" data-v="brands"><svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>العلامات التجارية</button>
+    <button class="nav" data-v="fitdevices"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>أنواع الأجهزة</button>
     <button class="nav" data-v="media"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>الوسائط</button>
     <button class="nav" data-v="customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.4 3.5 6"/></svg>العملاء<span class="n" id="custNew" hidden></span></button>
     <button class="nav" data-v="deleted" id="navDeleted" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6 1.6 0 3 .4 4.1 1.2M15.5 15.5l5 5M20.5 15.5l-5 5"/></svg>الحسابات المحذوفة</button>
@@ -627,6 +628,11 @@
                 <div class="fld">
                   <label for="pePrimary">القسم الرئيسي <span class="opt">(يظهر في مسار الصفحة)</span></label>
                   <select class="fi" id="pePrimary" name="category_id"></select>
+                </div>
+                <div class="fld" id="peDevBox" hidden>
+                  <label>يناسب أي جهاز؟ <span class="opt">(اختياري، يظهر للعميل في «شنو جهازك؟»)</span></label>
+                  <div class="pe-devs" id="peDevs" role="group" aria-label="الأجهزة المناسبة"></div>
+                  <small class="ferr" data-for="device_ids"></small>
                 </div>
               </div>
             </aside>
@@ -2893,6 +2899,74 @@
       </section>
 
       <!-- العلامات التجارية -->
+      <!-- أنواع الأجهزة: «شنو جهازك؟» أعلى صفحة القسم — js/dashboard-fitdevices.js -->
+      <section id="fitdevices" class="view" hidden>
+        <div class="head mb">
+          <div><h2>أنواع الأجهزة</h2><p>تظهر للعميل فوق منتجات القسم بعنوان «شنو جهازك؟»، يضغط على جهازه وتبقى المنتجات اللي تناسبه</p></div>
+          <div class="tools"><button class="btn" type="button" id="fdAdd">+ جهاز جديد</button></div>
+        </div>
+        <p class="readonly-note" id="fdReadonly" hidden>صلاحيتك تسمح بعرض الأجهزة فقط. التعديل للمالك أو المدير.</p>
+        <div class="card">
+          <p class="hint mb">بعد إضافة الجهاز افتح كل منتج وحدد أجهزته من «يناسب أي جهاز؟». الجهاز اللي ما له منتجات في القسم ما يظهر فيه.</p>
+          <ul class="brlist" id="fdList"></ul>
+          <div class="cat-empty" id="fdEmpty" hidden><b>لا توجد أجهزة</b><p>اضغط «جهاز جديد» وأضف صورة الجهاز واسمه، مثل آيفون 18 برو ماكس.</p></div>
+          <p class="save-msg" id="fdMsg" role="status"></p>
+        </div>
+      </section>
+
+      <dialog class="dlg" id="fdDlg" aria-labelledby="fdDlgTitle">
+        <form id="fdForm" novalidate>
+          <div class="dlg-head">
+            <h3 id="fdDlgTitle">جهاز جديد</h3>
+            <button type="button" class="ic dlg-x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="dlg-body">
+            <div class="img-pick">
+              <button type="button" class="img-drop" id="fdDrop" aria-label="اختيار صورة الجهاز من مكتبة الوسائط">
+                <img id="fdImgPrev" alt="" hidden>
+                <span class="img-hint" id="fdImgHint"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>صورة الجهاز</span>
+              </button>
+              <div class="img-btns">
+                <button type="button" class="btn o" id="fdPick">اختيار من الوسائط</button>
+                <button type="button" class="btn o" id="fdImgRemove" hidden>إزالة الصورة</button>
+              </div>
+              <small class="img-note">الأفضل صورة مربعة للجهاز بخلفية بيضاء أو شفافة</small>
+              <small class="ferr" id="fdImgErr"></small>
+            </div>
+            <div class="form-grid">
+              <div class="fld">
+                <label for="fdName">اسم الجهاز</label>
+                <input class="fi" id="fdName" name="name" maxlength="80" required placeholder="مثال: آيفون 18 برو ماكس">
+                <small class="ferr"></small>
+              </div>
+              <div class="fld">
+                <label for="fdNameEn">الاسم بالإنجليزي <span class="opt">(اختياري، للتطبيق الإنجليزي)</span></label>
+                <input class="fi ltr" id="fdNameEn" name="name_en" maxlength="80" placeholder="iPhone 18 Pro Max" dir="ltr">
+                <small class="ferr"></small>
+              </div>
+            </div>
+            <div class="sw-row">
+              <div><b id="fdActiveLbl">ظاهر للعملاء</b><p>عند الإخفاء لا يظهر الجهاز في «شنو جهازك؟»، ومنتجاته تبقى في المتجر.</p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="fdActiveLbl" id="fdActive"></button>
+            </div>
+          </div>
+          <div class="dlg-foot">
+            <span class="save-msg" id="fdFormMsg" role="status"></span>
+            <button type="button" class="btn o" data-close>إلغاء</button>
+            <button type="submit" class="btn" id="fdSave">حفظ</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog class="dlg dlg-sm" id="fdDel" aria-labelledby="fdDelTitle">
+        <div class="dlg-head"><h3 id="fdDelTitle">حذف</h3></div>
+        <div class="dlg-body"><p id="fdDelText"></p></div>
+        <div class="dlg-foot">
+          <button type="button" class="btn o" data-close>إلغاء</button>
+          <button type="button" class="btn danger" id="fdDelOk">نعم، احذف</button>
+        </div>
+      </dialog>
+
       <section id="brands" class="view" hidden>
         <div class="head mb">
           <div><h2>العلامات التجارية</h2><p>الشركات التي تظهر في «تسوق حسب العلامة التجارية» وصفحة كل الشركات</p></div>
@@ -3349,6 +3423,7 @@
 <script src="js/dashboard-seo.js"></script>
 <script src="js/dashboard-categories.js"></script>
 <script src="js/dashboard-brands.js"></script>
+<script src="js/dashboard-fitdevices.js"></script>
 <script src="js/sortable.js"></script>
 <script src="js/dashboard-home.js"></script>
 <script src="js/dashboard-payments.js"></script>

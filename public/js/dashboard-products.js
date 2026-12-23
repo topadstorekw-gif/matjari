@@ -18,7 +18,7 @@
     down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
-  let canEdit = true, cats = [], brands = [], refsLoaded = false;
+  let canEdit = true, cats = [], brands = [], devices = null, refsLoaded = false;
   let extReady = false;   // «منتج خارجي» جاهز (بعد تحديث قاعدة البيانات، من استجابة القائمة)
   let posReady = null, listPromise = null, seesCost = false;   // نقطة البيع مفعّلة (من استجابة القائمة)
   let costSum = null, capAll = null;   // ملخص فلتر «فيها تكلفة»
@@ -26,7 +26,9 @@
   // ===== تحميل الأقسام والعلامات (للفلاتر والمحرر) =====
   async function loadRefs(force) {
     if (refsLoaded && !force) return;
-    const [c, b] = await Promise.all([Api.get('admin/categories'), Api.get('admin/brands')]);
+    // أنواع الأجهزة: null = غير متاحة (قبل تحديث قاعدة البيانات أو تعذّر التحميل) فلا تُرسل مع المنتج
+    const [c, b, dv] = await Promise.all([Api.get('admin/categories'), Api.get('admin/brands'), Api.get('admin/fit-devices').then(r => r.devices, () => null)]);
+    devices = dv;
     cats = c.categories; brands = b.brands; refsLoaded = true;
     const kids = {};
     cats.forEach(x => { (kids[x.parent_id || 0] = kids[x.parent_id || 0] || []).push(x); });
@@ -550,6 +552,15 @@
     $('pePrimary').disabled = !list.length;
     updateSeo();
   }
+  // «يناسب أي جهاز؟»: يظهر إذا فيه أجهزة مضافة، والمخفي يبقى قابلاً للاختيار
+  function renderDevs(p) {
+    const on = new Set(p?.device_ids || []);
+    $('peDevBox').hidden = !devices?.length || !!(p && !p.device_ids);
+    $('peDevs').innerHTML = $('peDevBox').hidden ? '' : devices.map(d => `<label class="pe-dev"><input type="checkbox" value="${d.id}"${on.has(d.id) ? ' checked' : ''}${canEdit ? '' : ' disabled'}>
+      <span class="pe-dev-im">${d.image ? `<img src="${esc(d.image_thumb || d.image)}" alt="">` : '<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'}</span>
+      <span>${esc(d.name)}${d.is_active ? '' : ' <em>(مخفي)</em>'}</span></label>`).join('');
+  }
+  $('peDevs').addEventListener('change', markDirty);
   $('peCatQ').addEventListener('input', renderCats);
   $('peCats').addEventListener('change', e => {
     const id = Number(e.target.value);
@@ -670,6 +681,7 @@
     $('peCatQ').value = '';
     renderCats();
     $('peBrand').value = p?.brand_id ?? '';
+    renderDevs(p);
     $('pePrice').value = p ? p.price : '';
     $('peSale').value = p?.sale_price ?? '';
     $('peStock').value = p ? p.stock_qty : 0;
@@ -814,6 +826,7 @@
       category_ids: [...selectedCats],
       category_id: primaryCat,
       brand_id: $('peBrand').value ? Number($('peBrand').value) : null,
+      ...($('peDevBox').hidden ? {} : { device_ids: [...$('peDevs').querySelectorAll('input:checked')].map(i => Number(i.value)) }),
       price: num($('pePrice').value),
       sale_price: num($('peSale').value),
       stock_qty: num($('peStock').value),

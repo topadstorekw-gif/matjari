@@ -12,7 +12,7 @@
   }).catch(() => {});
 
   // ===== التنقل بين الصفحات =====
-  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', deleted: 'الحسابات المحذوفة', custinfo: 'معلومات العميل', reviews: 'التقييمات', questions: 'أسئلة المنتجات', returns: 'الإرجاع والاستبدال', appmanage: 'التطبيق: تحكم وإحصاءات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', media: 'الوسائط', bio: 'صفحة Bio', changelog: 'سجل التحديثات', settings: 'الإعدادات', pos: 'نقطة البيع' };
+  const TITLES = { home: 'الرئيسية', orders: 'الطلبات', products: 'المنتجات', categories: 'الأقسام', customers: 'العملاء', deleted: 'الحسابات المحذوفة', custinfo: 'معلومات العميل', reviews: 'التقييمات', questions: 'أسئلة المنتجات', returns: 'الإرجاع والاستبدال', appmanage: 'التطبيق: تحكم وإحصاءات', coupons: 'الكوبونات والعروض', tracking: 'تتبع نشاط العملاء', payments: 'بوابات الدفع', notifications: 'الإشعارات', apppush: 'إشعارات التطبيق', backups: 'النسخ الاحتياطي', pages: 'الصفحات والفوتر', seo: 'SEO ومحركات البحث', storefront: 'واجهة المتجر', brands: 'العلامات التجارية', fitdevices: 'أنواع الأجهزة', media: 'الوسائط', bio: 'صفحة Bio', changelog: 'سجل التحديثات', settings: 'الإعدادات', pos: 'نقطة البيع' };
   function closeSide() { $('side').classList.remove('open'); $('shade').classList.remove('on'); document.documentElement.classList.remove('side-open'); }
   function view(v, el) {
     if (window.PosDevice && v !== 'pos') { location.replace('#pos/sell'); return; }   // جهاز الكاشير: نقطة البيع فقط

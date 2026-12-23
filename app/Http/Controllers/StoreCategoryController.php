@@ -79,13 +79,13 @@ class StoreCategoryController extends Controller
             'count' => count(array_filter($products, fn ($p) => in_array($c->id, $p['subs'], true))),
         ])->values()->all();
 
-        return [
+        return \App\Services\FitDevices::attach([
             'category' => ['id' => $cat->id, 'name' => $cat->name_ar, 'name_en' => $cat->name_en, 'slug' => $cat->slug, 'image' => $cat->image_url, 'image_thumb' => \App\Services\Catalog::thumb($cat->image_url) ?? $cat->image_url, 'alt' => $cat->alt ?: $cat->name_ar,
                 'about' => $cat->description ?? null, 'meta_title' => $cat->meta_title ?? null, 'meta_description' => $cat->meta_description ?? null],
             'trail' => $trail,
             'children' => $children,
             'products' => $products,
-        ];
+        ]);
     }
 
     /** GET /api/categories/{slug} */
@@ -194,6 +194,8 @@ class StoreCategoryController extends Controller
         if ($img !== '') {
             $html = $hide($inner($html, 'cgImg', $img), 'id="cgImg"', false);
         }
+        // «شنو جهازك؟»
+        $html = $hide($inner($html, 'cgDevList', empty($d['devices']) ? '' : \App\Services\FitDevices::tiles($d['devices'])), 'id="cgDev"', empty($d['devices']));
         // الأقسام الفرعية بصورها
         $html = $hide($inner($html, 'cgSubs', implode('', array_map(fn ($s) => '<a href="/c/'.rawurlencode((string) $s['slug']).'" class="cg-sub"><span class="cg-sub-img">'
             .(! empty($s['image']) ? '<img src="'.e(($s['image_thumb'] ?? null) ?: $s['image']).'" alt="'.e($s['alt'] ?? '').'" loading="lazy">' : '<b>'.e(mb_substr(trim((string) $s['name']), 0, 1)).'</b>')

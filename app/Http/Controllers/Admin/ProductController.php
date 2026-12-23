@@ -359,6 +359,8 @@ class ProductController extends Controller
             'category_ids.*' => ['integer', 'exists:categories,id'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'device_ids' => ['sometimes', 'array', 'max:200'],   // «يناسب أي جهاز؟» (FitDevices)؛ بدون الحقل تبقى الأجهزة المحفوظة
+            'device_ids.*' => ['integer'],
             'images' => ['nullable', 'array', 'max:20'],
             'images.*.media_id' => ['nullable', 'integer', 'exists:media,id'],
             'images.*.url' => ['required_without:images.*.media_id', 'nullable', 'string', 'max:255'],
@@ -573,6 +575,10 @@ class ProductController extends Controller
             DB::table('category_product')->insert(['category_id' => $cid, 'product_id' => $id]);
         }
 
+        if (array_key_exists('device_ids', $d) && \App\Services\FitDevices::enabled()) {
+            \App\Services\FitDevices::sync($id, $d['device_ids']);
+        }
+
         // الصور بالترتيب: الأولى هي الصورة الرئيسية
         DB::table('product_images')->where('product_id', $id)->delete();
         foreach (array_values($d['images'] ?? []) as $i => $img) {
@@ -664,7 +670,8 @@ class ProductController extends Controller
             'is_visible' => (bool) $p->is_visible, 'is_featured' => (bool) $p->is_featured,
             'preorder' => ! empty($p->preorder), 'preorder_note' => $p->preorder_note ?? null,
             'updated_at' => $p->updated_at,
-        ] + (External::enabled() ? ['is_external' => (bool) $p->is_external] : []) + (\App\Services\Systempos\Inventory::ready() && $v ? [
+        ] + (\App\Services\FitDevices::enabled() ? ['device_ids' => \App\Services\FitDevices::of($id)] : [])
+          + (External::enabled() ? ['is_external' => (bool) $p->is_external] : []) + (\App\Services\Systempos\Inventory::ready() && $v ? [
             'barcode' => $v->barcode,
             'cost' => $seesCost && $v->cost !== null ? (float) $v->cost : null, 'sees_cost' => $seesCost,
             'is_service' => (bool) $p->is_service, 'in_dashboard' => (bool) $p->in_dashboard,

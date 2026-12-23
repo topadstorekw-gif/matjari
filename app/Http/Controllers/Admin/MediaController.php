@@ -203,6 +203,9 @@ class MediaController extends Controller
             // الأقسام التي تستخدم الصورة تبقى بدون صورة
             DB::table('categories')->whereIn('media_id', $ids)->update(['media_id' => null, 'image_url' => null, 'updated_at' => now()]);
             DB::table('brands')->whereIn('media_id', $ids)->update(['media_id' => null, 'logo_url' => null, 'updated_at' => now()]);
+            if (\App\Services\FitDevices::enabled()) {
+                DB::table('fit_devices')->whereIn('media_id', $ids)->update(['media_id' => null, 'image_url' => null, 'updated_at' => now()]);
+            }
             DB::table('media')->whereIn('id', $ids)->delete();
         });
         foreach ($files as $m) {
@@ -250,7 +253,7 @@ class MediaController extends Controller
         }
 
         $used = [];
-        foreach (['categories', 'brands'] as $table) {
+        foreach (['categories', 'brands', 'fit_devices'] as $table) {
             if (! \App\Support\Has::column($table, 'media_id')) {
                 continue;
             }

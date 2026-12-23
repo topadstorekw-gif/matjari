@@ -43,8 +43,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .ps-shelf .pc-img { background: #d5d9de; }
 
 /* صور المنتجات والأقسام: مربع رمادي فاتح بدل الأبيض، والخلفية البيضاء داخل الصورة تأخذ نفس الرمادي (multiply) */
-.pd-main, .dl-img { background: #d5d9de; }
-:where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .pd-thumb, .pd-main, .ac-i-img, .dl-img) img { mix-blend-mode: multiply; }
+.pd-main, .dl-img, .cg-dev .cg-dv .cg-dv-im:has(img) { background: #d5d9de; }
+:where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .cg-dv-im, .pd-thumb, .pd-main, .ac-i-img, .dl-img) img { mix-blend-mode: multiply; }
 
 /* الفوتر «قائمة بأسهم» (fs-orange): ألوانه متغيرات --fo-* من Seo::footerColorTag (اللون الفاتح يصير داكناً في الليلي هناك) */
 

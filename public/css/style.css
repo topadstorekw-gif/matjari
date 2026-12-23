@@ -2379,8 +2379,31 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
 .cg-more { display: block; margin: 16px auto 0; padding: 10px 28px; border-radius: 20px; border: 1px solid #d5d9d9; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .cg-more:hover { background: #f7fafa; }
 .category-page .sp-suggest .link-btn { font: inherit; }
+/* «شنو جهازك؟»: صورة الجهاز واسمه */
+.cg-dev { min-width: 0; margin-bottom: 14px; padding: 14px 0 8px; background: #fff; border: 1px solid #e3e6e6; border-radius: 12px; }
+.cg-dev h2 { margin: 0 0 10px; padding: 0 16px; font-size: 17px; font-weight: 800; }
+.cg-dev-row { display: flex; gap: 12px; padding: 4px 16px 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.cg-dev-row::-webkit-scrollbar { display: none; }
+.cg-dv { flex: none; width: 104px; display: grid; justify-items: center; align-content: start; gap: 7px; padding: 0; border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cg-dv-im { width: 92px; height: 92px; display: grid; place-items: center; overflow: hidden; border-radius: 20px; background: #f4f5f6; border: 1px solid #e3e6e6; transition: box-shadow .2s, border-color .2s, background-color .2s; }
+.cg-dv-im img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+.cg-dv-im svg { width: 36px; height: 36px; fill: none; stroke: #6b7280; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.cg-dv-n { width: 100%; font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cg-dv .cg-dv-im:has(img) { background: #fff; }
+@media (hover: hover) { .cg-dv:hover .cg-dv-im { border-color: #c7511f; } }
+.cg-dv:focus-visible { outline: none; }
+.cg-dv:focus-visible .cg-dv-im { outline: 3px solid var(--orange); outline-offset: 2px; }
+.cg-dv[aria-pressed="true"] .cg-dv-im { border-color: #ff9900; box-shadow: 0 0 0 2px #ff9900; background: #fff8ec; }
+.cg-dv[aria-pressed="true"] .cg-dv-im svg { stroke: #c45500; }
+.cg-dv[aria-pressed="true"] .cg-dv-n { font-weight: 800; color: #c45500; }
 @media (max-width: 768px) {
   .cg-img { width: 48px; height: 48px; }
+  .cg-dev { padding: 12px 0 6px; }
+  .cg-dev h2 { padding: 0 12px; font-size: 16px; margin-bottom: 8px; }
+  .cg-dev-row { gap: 8px; padding-inline: 12px; }
+  .cg-dv { width: 86px; }
+  .cg-dv-im { width: 74px; height: 74px; border-radius: 18px; }
+  .cg-dv-n { font-size: 12.5px; }
   .cg-sub { width: 104px; padding: 8px 6px; }
   .cg-sub-img { width: 64px; height: 64px; }
   .cg-sub-name { font-size: 12.5px; }
