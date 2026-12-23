@@ -845,7 +845,7 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {
     if (style) return drawStyle(style, shown);
     grid.innerHTML = shown.map(b => `
       <a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : '/search?q=' + encodeURIComponent(b.name)}" class="brand-tile">
-        <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
+        <span class="brand-logo">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy"${b.logo_thumb ? ' decoding="sync"' : ''}>` : `<b class="brand-ph">${esc(b.name)}</b>`}</span>
         <span class="brand-name">${esc(b.name_ar)}<small>${esc(b.name)}</small></span>
       </a>`).join('');
   }).catch(() => section?.remove());
@@ -868,7 +868,7 @@ if (typeof Api !== 'undefined') Api.get('settings/public').then(s => {
   const count = b => b.count > 0 ? `<small class="brs-n">${b.count} ${b.count === 1 || b.count > 10 ? 'منتج' : 'منتجات'}</small>` : '';
   // extra: ما بعد الاسم والعدد، cls: نوع البطاقة
   const card = (b, cls, extra = '', sub = count(b)) => `<a href="${b.slug ? '/b/' + encodeURIComponent(b.slug) : '/search?q=' + encodeURIComponent(b.name)}" class="brs-c ${cls}" style="--c: ${tone(b.color)}">
-    <span class="brs-l">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy">` : `<b dir="ltr">${esc(b.name)}</b>`}</span>
+    <span class="brs-l">${b.logo ? `<img src="${esc(b.logo_thumb || b.logo)}" alt="${esc(b.alt)}"${b.title ? ` title="${esc(b.title)}"` : ''} loading="lazy"${b.logo_thumb ? ' decoding="sync"' : ''}>` : `<b dir="ltr">${esc(b.name)}</b>`}</span>
     <span class="brs-t"><b dir="auto">${esc(name(b))}</b>${sub}${extra}</span></a>`;
 
   function drawStyle(style, list) {

@@ -3634,8 +3634,8 @@ a.hero-btn { display: inline-flex; align-items: center; }
   body.nb-auto .nbar { transition: transform .28s cubic-bezier(.4, 0, .2, 1), opacity 0s; }
   body.nb-auto .ppm-bar { transition: transform .28s cubic-bezier(.4, 0, .2, 1); }
   body.nb-auto .wf { transition: translate .28s cubic-bezier(.4, 0, .2, 1); }
-  body.nb-away .nbar { transform: translate3d(0, calc(100% + var(--nb-gap, 0px)), 0); opacity: 0; transition-delay: 0s, .28s; }
-  body.nb-away .nbar.nb-float { --nb-gap: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body.nb-away .nbar { transform: translate3d(0, calc(100% + var(--nb-gap, 40px)), 0); opacity: 0; transition-delay: 0s, .28s; }
+  body.nb-away .nbar.nb-float { --nb-gap: calc(50px + env(safe-area-inset-bottom, 0px)); }   /* 40px زيادة: سفاري يصغّر شريطه أثناء النزول فتطول الشاشة ويطلع طرف زر السلة المرفوع */
   body.nb-away .ppm-bar { transform: translate3d(0, calc(var(--ppm-by, 0px) + var(--ppm-lift, 0px)), 0); }   /* --ppm-lift: مساحة زر السلة المرفوع، ما لها داعي والشريط مخفي */
   body.nb-away .wf { translate: 0 var(--nb-drop, 0px); }
 }

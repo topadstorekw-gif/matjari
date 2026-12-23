@@ -24,13 +24,13 @@
       <div class="ac${STYLES.includes(style) ? ' st-' + style : ''}">
         <h3>${esc(c.title)}</h3>
         <div class="ag">${c.items.map((it, j) => `
-          <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(style === 'feature' && !j ? it.image : (it.thumb || it.image))}" alt="${esc(it.alt)}" loading="lazy">` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
+          <a href="${esc(it.link)}"><span class="atl">${it.image ? `<img src="${esc(style === 'feature' && !j ? it.image : (it.thumb || it.image))}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(style === 'feature' && !j ? it.image : (it.thumb || it.image))}>` : `<b class="atl-ph">${esc(it.name.trim().charAt(0))}</b>`}</span><small>${esc(it.name)}</small></a>`).join('')}
         </div>
         <a href="${esc(c.link)}" class="lk">عرض المزيد</a>
       </div>`).join('');
   // «بطاقات عريضة» (tiles): كل أقسام البلوك بطاقات أفقية (الاسم + الجملة + سهم + صورة كبيرة) بدون عنوان البطاقة و«عرض المزيد»
   const tilesHtml = cards => cards.flatMap(c => c.items).map(it => `
-      <a class="ctl-t" href="${esc(it.link)}"><span class="ctl-img">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy">` : ''}</span><span class="ctl-h"><b>${esc(it.name)}</b></span>${it.sub ? `<span class="ctl-s">${esc(it.sub)}</span>` : ''}<span class="ctl-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a>`).join('');
+      <a class="ctl-t" href="${esc(it.link)}"><span class="ctl-img">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : ''}</span><span class="ctl-h"><b>${esc(it.name)}</b></span>${it.sub ? `<span class="ctl-s">${esc(it.sub)}</span>` : ''}<span class="ctl-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a>`).join('');
 
   // بوكس العروض: خلفية ملوّنة من لوحة التحكم + بطاقات بيضاء (الخصم «عرض لمدة محدودة» والسعر القديم مشطوب)
   const dealsFg = hex => {
@@ -41,7 +41,7 @@
     const url = '/p/' + encodeURIComponent(p.slug);
     const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
     return `<a class="dl-card" href="${url}">
-        <span class="dl-img"><img src="${esc(p.thumb || p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"></span>
+        <span class="dl-img"><img src="${esc(p.thumb || p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"${Catalog.sync(p.thumb || p.image)}></span>
         <span class="dl-name">${esc(p.name)}</span>
         ${off > 0 ? `<span class="dl-tags"><b class="dl-off">خصم ${off}%</b><em>عرض لمدة محدودة</em></span>` : ''}
         <span class="dl-prices">${Catalog.priceHtml(p.price)}${p.old ? `<s>${Catalog.fmt(p.old)} د.ك</s>` : ''}</span>
@@ -75,7 +75,7 @@
     const url = '/p/' + encodeURIComponent(p.slug), sp = p.special !== null && p.special !== undefined;
     const pre = p.stock === 0 && p.preorder;
     return `<li class="bnd-row">
-        <a class="bnd-pic" href="${url}" tabindex="-1" aria-hidden="true"><img src="${esc(p.thumb || p.images_thumb?.[0] || p.image || Catalog.IMG.placeholder)}" alt="" loading="lazy"></a>
+        <a class="bnd-pic" href="${url}" tabindex="-1" aria-hidden="true"><img src="${esc(p.thumb || p.images_thumb?.[0] || p.image || Catalog.IMG.placeholder)}" alt="" loading="lazy"${Catalog.sync(p.thumb || p.images_thumb?.[0] || p.image)}></a>
         <div class="bnd-tx">
           <a class="bnd-name" href="${url}">${esc(shortName(p.name))}</a>
           <div class="bnd-pr"><b${sp ? ' class="bnd-sp"' : ''}>${kwd(sp ? p.special : p.price)}</b>${sp ? `<s class="bnd-was">${kwd(p.price)}</s>` : p.old > p.price ? `<s class="bnd-old pc-old">${kwd(p.old)}</s>` : ''}${pre ? '<span class="bnd-pre">حجز مسبق</span>' : ''}</div>
@@ -157,7 +157,7 @@
     const list = s.tabs.filter(t => Array.isArray(t.products) && t.products.length);
     if (!list.length) return null;
     const w = document.createElement('div'), id = i => `ctb${s.id}-${i}`, view = s.view || 'grid', ps = Catalog.psClass(view, s.style), style = TAB_BARS.includes(s.bar) ? s.bar : '';
-    const pic = t => `<span class="ctb-im" aria-hidden="true">${t.image ? `<img src="${esc(t.image)}" alt="" width="68" height="68" loading="lazy" decoding="async">` : `<b>${esc([...String(t.name).trim()][0] || '')}</b>`}</span>`;
+    const pic = t => `<span class="ctb-im" aria-hidden="true">${t.image ? `<img src="${esc(t.image)}" alt="" width="68" height="68" loading="lazy"${Catalog.sync(t.image)}>` : `<b>${esc([...String(t.name).trim()][0] || '')}</b>`}</span>`;
     const label = t => !style ? esc(t.name) : style === 'line' ? `${esc(t.name)}<span class="ctb-n" aria-hidden="true">${t.products.length}</span>` : `${pic(t)}<span class="ctb-nm">${esc(t.name)}</span>`;
     w.className = 'rows-wrap ctb-wrap';
     w.innerHTML = `<section class="prow ctb${ps}${style ? ` ctb-${style}` : ''}" ${s.title ? `aria-labelledby="t-t${s.id}"` : 'aria-label="منتجات حسب القسم"'}>
@@ -293,5 +293,15 @@
     });
     main.appendChild(frag);
     Catalog.arrows(main);
+    // بعد فتح الصفحة: صور الشاشتين التاليتين تُحمّل قبل ما يوصلها العميل (سفاري ينتظر حتى تقترب جداً)
+    const ahead = () => {
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        e.target.loading = 'eager';
+      }), { rootMargin: '200% 0px' });
+      main.querySelectorAll('img[loading="lazy"]').forEach(img => io.observe(img));
+    };
+    if (window.IntersectionObserver) { if (document.readyState === 'complete') ahead(); else addEventListener('load', ahead, { once: true }); }
   }).catch(fail);
 })();

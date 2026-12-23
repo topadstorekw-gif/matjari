@@ -12,6 +12,9 @@ const Catalog = (function () {
   };
   const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // سفاري يرسم الصورة متأخرة عن البطاقة عند النزول (وحتى لو كانت محمّلة من قبل): sync = تُرسم معها. للنسخ المصغّرة فقط لأنها خفيفة
+  const sync = u => String(u || '').includes('-thumb.') ? ' decoding="sync"' : '';
+
   // المنتجات المعروضة في الصفحة (لزر «أضف إلى السلة»)
   const byId = {};
 
@@ -27,13 +30,13 @@ const Catalog = (function () {
     const alt = escH(p.alt || p.name);
     const media = gal
       ? `<a href="${url}" class="pc-img pc-gal at-start">
-        <span class="pcg-track">${gal.map((u, i) => `<span class="pcg-s"><img ${i ? 'data-src' : 'src'}="${escH(p.images_thumb?.[i] || u)}" alt="${alt}" loading="lazy" draggable="false"></span>`).join('')}</span>
+        <span class="pcg-track">${gal.map((u, i) => `<span class="pcg-s"><img ${i ? 'data-src' : 'src'}="${escH(p.images_thumb?.[i] || u)}" alt="${alt}" loading="lazy"${sync(p.images_thumb?.[i] || u)} draggable="false"></span>`).join('')}</span>
         <span class="pcg-dots" aria-hidden="true">${gal.map((u, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
         <span class="pcg-nav prev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
         <span class="pcg-nav next" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></span>
       </a>`
       : `<a href="${url}" class="pc-img">
-        <img src="${escH(p.thumb || p.image || NO_IMG)}" alt="${alt}" loading="lazy">
+        <img src="${escH(p.thumb || p.image || NO_IMG)}" alt="${alt}" loading="lazy"${sync(p.thumb || p.image)}>
       </a>`;
     return `<article class="pc" data-id="${id}">
       ${media}
@@ -85,7 +88,7 @@ const Catalog = (function () {
       const g = sec.querySelector('.pv-g'), cards = [...g.children];
       if (cards.length < 2) return;
       const src = c => c.querySelector('.pc-img img')?.getAttribute('src') || '';
-      sec.insertAdjacentHTML('beforeend', `<div class="pv-th">${cards.map((c, i) => `<button type="button" class="pv-tb${i ? '' : ' on'}" aria-label="المنتج ${i + 1}"><img src="${escH(src(c))}" alt="" loading="lazy"></button>`).join('')}</div>
+      sec.insertAdjacentHTML('beforeend', `<div class="pv-th">${cards.map((c, i) => `<button type="button" class="pv-tb${i ? '' : ' on'}" aria-label="المنتج ${i + 1}"><img src="${escH(src(c))}" alt="" loading="lazy"${sync(src(c))}></button>`).join('')}</div>
         <div class="pv-nav"><button type="button" class="pv-ar prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
         <span class="pv-dots" aria-hidden="true">${cards.map((c, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
         <button type="button" class="pv-ar next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`);
@@ -162,5 +165,5 @@ const Catalog = (function () {
     track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
   }, true);
 
-  return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
+  return { sync, IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
 })();
