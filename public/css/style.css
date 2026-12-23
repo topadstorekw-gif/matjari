@@ -5267,6 +5267,7 @@ main.product-page { overflow-x: clip; }
 /* ===== «أقسام بتبويبات» في الرئيسية (js/home.js ← tabs) ===== */
 .ctb-wrap { margin-block: 16px; }
 .ctb { --ctb-bg: #f3f4f6; --ctb-bd: #e1e4e8; --ctb-text: #0f1111; --ctb-on1: #232f3e; --ctb-on2: #131921; --ctb-onf: #fff; --ctb-line: #d5d9d9; --ctb-h: #f7f8f8; }
+.ctb.ps-dark { --ctb-bg: #2b3848; --ctb-bd: #3b4a5d; --ctb-text: #fff; --ctb-on1: #febd69; --ctb-on2: #f3a847; --ctb-onf: #0f1111; --ctb-line: #4a5a6e; --ctb-h: rgba(255,255,255,.08); }   /* شكل البطاقات «داكن»: خلفية القسم كحلي */
 .ctb-tabs { display: flex; gap: 8px; margin: -2px -12px 10px; padding: 4px 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .ctb-tabs::-webkit-scrollbar { display: none; }
 .ctb-tab { flex: none; height: 40px; padding: 0 16px; border: 1px solid var(--ctb-bd); border-radius: 20px; background: var(--ctb-bg); color: var(--ctb-text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }

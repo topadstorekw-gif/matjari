@@ -66,9 +66,10 @@ const Catalog = (function () {
         <div class="prow-track">${cards}</div>
         <button type="button" class="prow-arrow next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       </div>`;
+  // كلاس شكل البطاقات للصف (يبدأ بمسافة)، وفارغ للكلاسيكي ولطرق العرض الجديدة
+  const psClass = (layout, style) => !VIEWS.includes(layout) && /^[a-z]+$/.test(style || '') && style !== 'classic' ? ' ps-' + style : '';
   function row(id, title, layout, cards, link, style) {
-    const view = VIEWS.includes(layout);
-    const ps = !view && /^[a-z]+$/.test(style || '') && style !== 'classic' ? ' ps-' + style : '';
+    const view = VIEWS.includes(layout), ps = psClass(layout, style);
     return `<section class="prow${ps}${view ? ' pv pv-' + layout : ''}" aria-labelledby="t-${id}">
       <div class="prow-head">
         <h2 id="t-${id}">${escH(title)}</h2>
@@ -161,5 +162,5 @@ const Catalog = (function () {
     track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
   }, true);
 
-  return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, arrows, VIEWS };
+  return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
 })();

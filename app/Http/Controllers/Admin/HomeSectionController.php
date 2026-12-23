@@ -79,7 +79,7 @@ class HomeSectionController extends Controller
                 if ($s->type === 'tabs') {
                     // تبويبات الأقسام: تبويب لكل قسم ومنتجاته (القسم الفارغ أو المخفي لا يظهر)
                     if ($tabs = self::tabs($s, $active, $slugs)) {
-                        $out[] = ['type' => 'tabs', 'id' => $s->id, 'title' => (string) $s->title, 'view' => self::tabsView($s), 'tabs' => $tabs];
+                        $out[] = ['type' => 'tabs', 'id' => $s->id, 'title' => (string) $s->title, 'view' => self::tabsView($s), 'style' => self::productStyle($s), 'tabs' => $tabs];
                     }
                     continue;
                 }
@@ -181,7 +181,7 @@ class HomeSectionController extends Controller
         return in_array($st, self::CARD_STYLES, true) ? $st : 'classic';
     }
 
-    /** شكل بطاقات المنتجات لقسم منتجات (config.style) */
+    /** شكل بطاقات المنتجات لقسم منتجات أو تبويبات أقسام (config.style) */
     public static function productStyle(object $s): string
     {
         $st = json_decode($s->config ?? 'null', true)['style'] ?? null;
@@ -341,7 +341,7 @@ class HomeSectionController extends Controller
         } elseif ($s->type === 'deals') {
             DB::table('home_sections')->where('id', $id)->update($this->dealsValidated($request) + ['updated_at' => now()]);
         } elseif ($s->type === 'bundle' || $s->type === 'tabs') {
-            DB::table('home_sections')->where('id', $id)->update(($s->type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request, self::tabsView($s))) + ['updated_at' => now()]);
+            DB::table('home_sections')->where('id', $id)->update(($s->type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request, self::tabsView($s), self::productStyle($s))) + ['updated_at' => now()]);
         } else {
             // البنر والعلامات: العنوان فقط. بطاقات الأقسام: العنوان + البطاقات
             $rules = ['title' => ['nullable', 'string', 'max:120']];
@@ -627,8 +627,8 @@ class HomeSectionController extends Controller
         ];
     }
 
-    /** تبويبات الأقسام: العنوان (اختياري)، الأقسام بالترتيب، عدد المنتجات في كل تبويب، زر «عرض الكل»، طريقة العرض (بدونها تبقى الحالية) */
-    private function tabsValidated(Request $request, string $view = 'grid'): array
+    /** تبويبات الأقسام: العنوان (اختياري)، الأقسام بالترتيب، عدد المنتجات في كل تبويب، زر «عرض الكل»، طريقة العرض وشكل بطاقات المنتجات (بدونهما يبقى الحالي) */
+    private function tabsValidated(Request $request, string $view = 'grid', string $style = 'classic'): array
     {
         $d = $request->validate([
             'title' => ['nullable', 'string', 'max:120'],
@@ -637,12 +637,13 @@ class HomeSectionController extends Controller
             'item_limit' => ['nullable', 'integer', 'min:2', 'max:12'],
             'show_link' => ['nullable', 'boolean'],
             'view' => ['nullable', Rule::in(self::TAB_VIEWS)],
+            'style' => ['nullable', Rule::in(self::PRODUCT_STYLES)],
         ], [
             'title.max' => 'العنوان طويل جداً.',
             'category_ids.required' => 'اختر قسماً واحداً على الأقل.', 'category_ids.min' => 'اختر قسماً واحداً على الأقل.',
             'category_ids.max' => 'الحد الأقصى 12 قسماً في التبويبات.', 'category_ids.*.exists' => 'قسم مختار غير موجود.',
             'item_limit.min' => 'أقل عدد منتجين.', 'item_limit.max' => 'أكثر عدد 12 منتجاً في التبويب.',
-            'view.in' => 'طريقة العرض غير معروفة.',
+            'view.in' => 'طريقة العرض غير معروفة.', 'style.in' => 'شكل بطاقات المنتجات غير معروف.',
         ]);
 
         return [
@@ -651,7 +652,7 @@ class HomeSectionController extends Controller
             'category_ids' => json_encode(array_values(array_unique(array_map('intval', $d['category_ids'])))),
             'item_limit' => (int) ($d['item_limit'] ?? 8),
             'show_link' => (bool) ($d['show_link'] ?? true),
-            'config' => json_encode(['view' => $d['view'] ?? $view]),
+            'config' => json_encode(['view' => $d['view'] ?? $view, 'style' => $d['style'] ?? $style]),
         ];
     }
 
@@ -692,7 +693,7 @@ class HomeSectionController extends Controller
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
             'is_active' => $s->type === 'week' ? ! empty(\App\Services\ProductWeek::cfg()['enabled']) : (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
-            'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products' => self::productStyle($s), default => null },
+            'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products', 'tabs' => self::productStyle($s), default => null },
             'deletable' => $this->deletable($s),
             'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
             'view' => $s->type === 'tabs' ? self::tabsView($s) : null,

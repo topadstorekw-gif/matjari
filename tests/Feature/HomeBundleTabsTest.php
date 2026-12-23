@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\HomeSectionController;
 use App\Models\Admin;
 use App\Services\Bundles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -264,6 +265,28 @@ class HomeBundleTabsTest extends TestCase
         }
         // تعديل بدون view يبقي المحفوظ
         $this->postJson("/api/admin/home-sections/$id", $base + ['title' => 'جديد'])->assertOk()->assertJsonPath('section.view', 'spot');
+    }
+
+    public function test_tabs_product_card_style(): void
+    {
+        $c = DB::table('categories')->insertGetId(['slug' => 'c', 'name_ar' => 'c', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->product('p1', 5, 50, $c);
+        $this->actingAs($this->admin(), 'admin');
+        $base = ['type' => 'tabs', 'category_ids' => [$c]];
+
+        // تبويبات محفوظة قبل الخيار: الشكل الكلاسيكي
+        $old = DB::table('home_sections')->insertGetId(['type' => 'tabs', 'title' => '', 'category_ids' => json_encode([$c]), 'item_limit' => 8, 'config' => '{"view":"carousel"}', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame('classic', $this->section('tabs')['style']);
+        $this->deleteJson("/api/admin/home-sections/$old")->assertOk();
+
+        $this->postJson('/api/admin/home-sections', $base + ['style' => 'x'])->assertStatus(422)->assertJsonPath('error.fields.style.0', 'شكل بطاقات المنتجات غير معروف.');
+        $id = $this->postJson('/api/admin/home-sections', $base + ['style' => 'navy'])->assertCreated()->assertJsonPath('section.style', 'navy')->json('section.id');
+        foreach (HomeSectionController::PRODUCT_STYLES as $v) {
+            $this->postJson("/api/admin/home-sections/$id", $base + ['style' => $v, 'view' => 'carousel'])->assertOk()->assertJsonPath('section.style', $v);
+            $this->assertSame($v, $this->section('tabs')['style']);
+        }
+        // تعديل بدون style يبقي المحفوظ، ولا يمس طريقة العرض
+        $this->postJson("/api/admin/home-sections/$id", $base + ['title' => 'جديد'])->assertOk()->assertJsonPath('section.style', 'line')->assertJsonPath('section.view', 'carousel');
     }
 
     public function test_week_style(): void

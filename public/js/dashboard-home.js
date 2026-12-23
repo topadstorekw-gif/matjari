@@ -58,7 +58,7 @@
   const noStock = p => !p.hidden && p.stock !== null && p.stock <= 0 && !p.preorder;
   function tabsDetail(s) {
     const n = s.category_names.length;
-    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب · ${LAYOUT_NAMES[s.view] || LAYOUT_NAMES.grid}${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
+    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب · ${LAYOUT_NAMES[s.view] || LAYOUT_NAMES.grid}${!isView(s.view) && s.style && s.style !== 'classic' ? ` · شكل «${esc(styleName(s.style))}»` : ''}${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
   }
 
   function render() {
@@ -166,7 +166,9 @@
     ['tag', 'السعر على الصورة'], ['band', 'شريط كحلي للسعر'], ['row', 'أفقي'], ['tall', 'صورة طويلة'], ['shelf', 'رف'], ['mini', 'مضغوط'],
     ['polaroid', 'بولارويد'], ['ovbtn', 'زر فوق الصورة'], ['orange', 'برتقالي'], ['navy', 'زوايا دائرية وكحلي'], ['top', 'الاسم فوق الصورة'],
     ['price', 'السعر كبير'], ['overlay', 'النص داخل الصورة'], ['sticker', 'ملصق خصم'], ['pastel', 'ألوان باستيل'], ['line', 'خطوط فاصلة']];
-  $('hsStyles').innerHTML = PRODUCT_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="style" value="${v}"><img src="images/ps/${v}.webp?v=2" alt="" loading="lazy" width="480" height="468"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+  const psOptions = name => PRODUCT_STYLES.map(([v, t], i) => `<label class="psx"><input type="radio" name="${name}" value="${v}"><img src="images/ps/${v}.webp?v=2" alt="" loading="lazy" width="480" height="468"><span>${i ? i + '. ' : ''}${t}</span></label>`).join('');
+  $('hsStyles').innerHTML = psOptions('style');
+  $('tbsStyles').innerHTML = psOptions('tbs_style');   // نفس الأشكال في تبويبات الأقسام
   function styleName(v) { return (PRODUCT_STYLES.find(x => x[0] === v) || [v, v])[1]; }
   window.ProductStyles = PRODUCT_STYLES;   // تستخدمها أيضاً صفوف صفحة المنتج (dashboard-product-page.js)
   const setStyle = v => {
@@ -710,6 +712,8 @@
     $('tbsCats').querySelector(`input[value="${id}"]`)?.focus({ preventScroll: true });
   });
   tbsList.addEventListener('click', e => moveIn(e, tbsList, tbsIds, drawTbs));
+  const tbsView = () => $('tbsViews').querySelector('input:checked')?.value || 'grid';
+  const syncTbs = () => { $('tbsStyleBox').hidden = isView(tbsView()); };   // طرق العرض الأخرى لها تصميمها الخاص
   async function openTabs(s) {
     try { cats = (await Api.get('admin/categories')).categories; } catch (e) { msg(e.message, 'err'); return; }
     tbsSection = s || null;
@@ -719,6 +723,8 @@
     $('tbsLimit').value = s?.item_limit || 8;
     $('tbsLink').checked = s ? s.show_link : true;
     $('tbsViews').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.view || 'grid'); });
+    $('tbsStyles').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.style || 'classic'); });
+    syncTbs();
     $('tbsSave').textContent = s ? 'حفظ التعديلات' : 'إضافة التبويبات';
     $('tbsCatQ').value = '';
     clearErrs(tbsDlg); dlgMsg('tbsMsg');
@@ -728,7 +734,7 @@
   }
   $('hsAddTabs').addEventListener('click', () => openTabs(null));
   // «منتج مميز + شبكة» مصمم لـ 7 منتجات (نفس نافذة قسم المنتجات)
-  $('tbsViews').addEventListener('change', e => { if (e.target.value === 'featured' && Number($('tbsLimit').value) > 7) $('tbsLimit').value = 7; });
+  $('tbsViews').addEventListener('change', e => { syncTbs(); if (e.target.value === 'featured' && Number($('tbsLimit').value) > 7) $('tbsLimit').value = 7; });
   $('tbsForm').addEventListener('submit', async e => {
     e.preventDefault();
     clearErrs(tbsDlg);
@@ -736,7 +742,7 @@
     const btn = $('tbsSave');
     btn.disabled = true; dlgMsg('tbsMsg', 'جارٍ الحفظ…');
     try {
-      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: $('tbsViews').querySelector('input:checked')?.value || 'grid' });
+      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: tbsView(), style: $('tbsStyles').querySelector('input:checked')?.value || 'classic' });
       tbsDlg.close();
       await savedRow(r, !tbsSection);
     } catch (err) {

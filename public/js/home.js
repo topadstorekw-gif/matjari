@@ -150,13 +150,13 @@
   };
 
   // «أقسام بتبويبات» (tabs): أزرار أقسام فوق المنتجات؛ منتجات التبويب تُرسم عند فتحه أول مرة
-  // s.view = طريقة العرض (نفس تصاميم أقسام المنتجات): carousel | grid | featured | list | spot
+  // s.view = طريقة العرض (نفس تصاميم أقسام المنتجات): carousel | grid | featured | list | spot، و s.style = شكل البطاقات (ps-*) مع carousel و grid فقط
   function tabs(s) {
     const list = s.tabs.filter(t => Array.isArray(t.products) && t.products.length);
     if (!list.length) return null;
-    const w = document.createElement('div'), id = i => `ctb${s.id}-${i}`, view = s.view || 'grid';
+    const w = document.createElement('div'), id = i => `ctb${s.id}-${i}`, view = s.view || 'grid', ps = Catalog.psClass(view, s.style);
     w.className = 'rows-wrap ctb-wrap';
-    w.innerHTML = `<section class="prow ctb" ${s.title ? `aria-labelledby="t-t${s.id}"` : 'aria-label="منتجات حسب القسم"'}>
+    w.innerHTML = `<section class="prow ctb${ps}" ${s.title ? `aria-labelledby="t-t${s.id}"` : 'aria-label="منتجات حسب القسم"'}>
       ${s.title ? `<div class="prow-head"><h2 id="t-t${s.id}">${esc(s.title)}</h2></div>` : ''}
       <div class="ctb-tabs" role="tablist" aria-label="${esc(s.title || 'الأقسام')}">${list.map((t, i) => `<button type="button" role="tab" class="ctb-tab" id="${id(i)}" aria-controls="${id(i)}p" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${esc(t.name)}</button>`).join('')}</div>
       ${list.map((t, i) => `<div class="ctb-panel" role="tabpanel" id="${id(i)}p" aria-labelledby="${id(i)}"${i ? ' hidden' : ''}></div>`).join('')}
