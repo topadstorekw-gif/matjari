@@ -277,6 +277,7 @@ class Settings
             'font_style' => 0,          // خط التطبيق: 0 الافتراضي (آيفون SF، أندرويد Cairo)، 1 Cairo، 2 IBM Plex Sans Arabic
             'nav_style' => 0,           // شكل الشريط السفلي في التطبيق (0 الكبسولة البيضاء، 1–6 التصاميم الجديدة، 7 أمازون العائم من 0.11.26)
             'cats_style' => 0,          // شكل صفحة الأقسام في التطبيق (0 الأساسي، 1–6)
+            'product_style' => 0,       // شكل صفحة المنتج في التطبيق (0 الأساسي، 1–3، من نسخة 1.0.8)
             'bar_style' => 0,           // شكل شريط البحث والتصفية في صفحات الأقسام بالتطبيق (0 الأساسي، 1–3، من 0.11.57)
             'card_gallery' => true,     // تقليب صور المنتج داخل البطاقة بالسحب في التطبيق (من 0.11.58)
             'suggest_style' => 0,       // شكل اقتراحات البحث أثناء الكتابة في التطبيق (0 الأساسي، 1–3، من 0.11.60)
@@ -479,6 +480,7 @@ class Settings
             'font_style' => max(0, min(2, (int) ($a['font_style'] ?? 0))),
             'nav_style' => max(0, min(7, (int) ($a['nav_style'] ?? 0))),
             'cats_style' => max(0, min(6, (int) ($a['cats_style'] ?? 0))),
+            'product_style' => max(0, min(3, (int) ($a['product_style'] ?? 0))),
             'bar_style' => max(0, min(3, (int) ($a['bar_style'] ?? 0))),
             'card_gallery' => (bool) ($a['card_gallery'] ?? true),
             'suggest_style' => max(0, min(3, (int) ($a['suggest_style'] ?? 0))),
