@@ -55,4 +55,24 @@ class HeaderNbarStylesTest extends TestCase
         $this->assertStringNotContainsString('hd-', $home);
         $this->assertStringNotContainsString('nb-center', $home);
     }
+
+    public function test_nbar_hides_on_scroll_switch(): void
+    {
+        $this->actingAs(Admin::create(['name' => 'O', 'email' => 'nh@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        $this->getJson('/api/admin/appearance')->assertOk()->assertJsonPath('appearance.nbar_hide', false);
+        $this->assertStringNotContainsString('nbar-hide.js', $this->get('/')->getContent());
+        $this->putJson('/api/admin/appearance', ['nbar_hide' => 'x'])->assertStatus(422);
+
+        $this->putJson('/api/admin/appearance', ['nbar_hide' => true])->assertOk()->assertJsonPath('appearance.nbar_hide', true);
+        foreach (Site::NBAR_STYLES as $st) {   // كل الأشكال، وتغيير الشكل لا يوقف الخيار
+            $this->putJson('/api/admin/appearance', ['nbar_style' => $st])->assertOk()->assertJsonPath('appearance.nbar_hide', true);
+            $this->assertSame(1, substr_count($this->get('/')->getContent(), '/js/nbar-hide.js?v='), $st);
+        }
+        // السلة وإتمام الطلب: الشريط ثابت (زر الدفع فوقه)
+        $this->assertStringNotContainsString('nbar-hide.js', $this->get('/cart')->getContent());
+        $this->assertStringNotContainsString('nbar-hide.js', $this->get('/checkout')->getContent());
+
+        $this->putJson('/api/admin/appearance', ['nbar_hide' => false])->assertOk();
+        $this->assertStringNotContainsString('nbar-hide.js', $this->get('/')->getContent());
+    }
 }

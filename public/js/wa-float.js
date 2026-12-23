@@ -6,13 +6,16 @@
   if (x) x.addEventListener('click', function () { box.classList.add('wf-nob'); try { sessionStorage.setItem('wf-x', '1'); } catch (e) {} });
   var bars = function () { return document.querySelectorAll('.nbar, .cart-sticky, .ppm-bar'); };
   var place = function () {
-    var y = 0;
+    var y = 0, up = null;   // up: ارتفاع زر السلة الثابت عن أسفل الشاشة
     bars().forEach(function (b) {
       var cs = getComputedStyle(b);
       if (cs.display === 'none' || cs.position !== 'fixed' || b.hidden) return;
-      y = Math.max(y, b.getBoundingClientRect().height + (parseFloat(cs.bottom) || 0));
+      var bottom = parseFloat(cs.bottom) || 0, h = b.getBoundingClientRect().height;
+      y = Math.max(y, h + bottom);
+      if (!b.classList.contains('nbar')) up = bottom + (parseFloat(b.style.getPropertyValue('--ppm-lift')) || 0);
     });
     box.style.setProperty('--wf-y', y + 'px');
+    box.style.setProperty('--nb-drop', (up === null ? y : up) + 'px');   // كم ينزل إذا اختفى الشريط السفلي (js/nbar-hide.js)، ويبقى فوق زر السلة الثابت
   };
   place();
   addEventListener('resize', place);

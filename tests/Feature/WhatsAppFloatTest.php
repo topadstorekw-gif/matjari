@@ -38,4 +38,22 @@ class WhatsAppFloatTest extends TestCase
         // مفتاح آخر يبقي الحجم
         $this->putJson('/api/admin/appearance', ['old_price' => false])->assertOk()->assertJsonPath('appearance.wa_size', 130);
     }
+
+    public function test_whatsapp_float_can_be_turned_off(): void
+    {
+        $s = app(Settings::class);
+        $s->set('footer', ['whatsapp' => '96551234567'] + $s->get('footer'));
+        $this->actingAs(Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        $this->getJson('/api/admin/appearance')->assertOk()->assertJsonPath('appearance.wa_float', true);
+        $this->putJson('/api/admin/appearance', ['wa_size' => 120])->assertOk();
+        $this->putJson('/api/admin/appearance', ['wa_float' => false])->assertOk()->assertJsonPath('appearance.wa_float', false)->assertJsonPath('appearance.wa_size', 120);
+        foreach (['/', '/cart', '/search'] as $url) {
+            $html = $this->get($url)->getContent();
+            $this->assertStringNotContainsString('id="waFloat"', $html, $url);
+            $this->assertStringNotContainsString('wa-float.js', $html, $url);
+        }
+        $this->assertSame('96551234567', app(Settings::class)->get('footer')['whatsapp']);   // روابط الفوتر لا تتأثر
+        $this->putJson('/api/admin/appearance', ['wa_float' => true])->assertOk();
+        $this->assertStringContainsString('style="--wf-s:1.2"', $this->get('/')->getContent());
+    }
 }

@@ -47,6 +47,18 @@ class Site
         return max(60, min(160, (int) (app(Settings::class)->get('appearance')['wa_size'] ?? 100)));
     }
 
+    /** زر واتساب العائم مفعّل؟ (روابط واتساب في الفوتر والصفحات لا تتأثر) */
+    public static function waFloatOn(): bool
+    {
+        return (bool) (app(Settings::class)->get('appearance')['wa_float'] ?? true);
+    }
+
+    /** الشريط السفلي يختفي عند النزول ويرجع عند الصعود؟ */
+    public static function nbarHide(): bool
+    {
+        return (bool) (app(Settings::class)->get('appearance')['nbar_hide'] ?? false);
+    }
+
     /** رابط واتساب المتجر: رقم واتساب الفوتر أو جوال المتجر */
     public static function whatsappUrl(): ?string
     {

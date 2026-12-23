@@ -256,6 +256,7 @@ class Seo
 
         // زر واتساب العائم أسفل يسار كل صفحات المتجر (اللي فيها الشريط السفلي)
         $html = self::waFloat($html);
+        $html = self::nbarHide($html);
 
         // شريط الشحن فوق الهيدر (لوحة التحكم ← واجهة المتجر ← تشغيل/إيقاف)
         $html = ShipBar::inject($html);
@@ -267,7 +268,7 @@ class Seo
     private static function waFloat(string $html): string
     {
         $url = Site::whatsappUrl();
-        if ($url === null || ! str_contains($html, 'class="nbar') || ! str_contains($html, '</body>') || str_contains($html, 'id="waFloat"')) {
+        if ($url === null || ! Site::waFloatOn() || ! str_contains($html, 'class="nbar') || ! str_contains($html, '</body>') || str_contains($html, 'id="waFloat"')) {
             return $html;
         }
         $ic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6a9.3 9.3 0 0 0-8 14.1L2.7 21.3l4.7-1.2A9.3 9.3 0 1 0 12 2.6z"/>'
@@ -279,17 +280,28 @@ class Seo
             .'<script>try{sessionStorage.getItem("wf-x")&&document.getElementById("waFloat").classList.add("wf-nob")}catch(e){}</script>'
             // آخر سطر في الفوتر (الشروط والأحكام/الحقوق) لا يبقى تحت الزر: مسافة إضافية أسفل .footer-bottom بقدر ما يغطيه الزر فقط
             .'<script>(function(){var w=document.getElementById("waFloat"),f=document.querySelector(".site-footer .footer-bottom");if(!w||!f)return;'
-            .'var t=0,cur=0,fit=function(){t=0;var r=null;'
+            .'var t=0,cur=0,fit=function(){t=0;if(document.body.classList.contains("nb-away"))return;var r=null;'
             .'[].forEach.call(w.children,function(c){var b=c.getBoundingClientRect();if(!b.width||!b.height)return;r=r?{l:Math.min(r.l,b.left),r:Math.max(r.r,b.right),t:Math.min(r.t,b.top)}:{l:b.left,r:b.right,t:b.top};});'
             .'var need=r?innerHeight-r.t+10:0,H=document.documentElement.scrollHeight-cur,y=scrollY,add=0;if(r)'
             .'[].forEach.call(f.querySelectorAll("a,button,img,svg,p,li,span,b,small"),function(e){var b=e.getBoundingClientRect();if(!b.width||!b.height||b.left>=r.r||b.right<=r.l)return;var o=H-(b.bottom+y);if(o<need)add=Math.max(add,need-o);});'
             .'if(add!==cur){var base=parseFloat(getComputedStyle(f).paddingBottom)-cur;cur=add;f.style.paddingBottom=add?(base+add)+"px":"";}},'
-            .'q=function(){if(!t)t=requestAnimationFrame(fit);};addEventListener("load",q);addEventListener("resize",q);f.addEventListener("load",q,true);'
+            .'q=function(){if(!t)t=requestAnimationFrame(fit);};addEventListener("load",q);addEventListener("resize",q);addEventListener("nbar:shown",q);f.addEventListener("load",q,true);'
             .'new MutationObserver(q).observe(w,{attributes:true,attributeFilter:["style","class"]});new MutationObserver(q).observe(f,{childList:true,subtree:true,characterData:true});window.ResizeObserver&&new ResizeObserver(q).observe(f);'
             .'document.fonts&&document.fonts.ready.then(q);})();</script>'
             .'<script src="/js/wa-float.js?v='.(@filemtime(public_path('js/wa-float.js')) ?: 1).'" defer></script>';   // ?v= حتى لا يبقى الملف القديم في كاش المتصفح بعد التحديث
 
         return preg_replace_callback('#</body>#', fn () => $box."\n</body>", $html, 1);
+    }
+
+    /** إخفاء الشريط السفلي عند النزول (appearance.nbar_hide). السلة وإتمام الطلب: يبقى ثابتاً لأن زر الدفع (.cart-sticky) فوقه */
+    private static function nbarHide(string $html): string
+    {
+        if (! Site::nbarHide() || ! str_contains($html, '<nav class="nbar') || str_contains($html, 'class="cart-sticky"')) {
+            return $html;
+        }
+        $tag = '<script src="/js/nbar-hide.js?v='.(@filemtime(public_path('js/nbar-hide.js')) ?: 1).'" defer></script>';
+
+        return preg_replace_callback('#</body>#', fn () => $tag."\n</body>", $html, 1);
     }
 
     /** يكتب اسم المتجر الحقيقي مكان «متجري» في الصفحة والعنوان، ويضيف الشعار للهيدر (مثل header() في js/main.js) */

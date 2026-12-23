@@ -2543,6 +2543,7 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 /* منتج الأسبوع: شكل البطاقة */
 .am-wk-style { margin: 14px 0; padding: 0; }
 .am-wk-style .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+.ppd-foot + .sw-row { margin-top: 16px; }
 .am-wk-sec { max-width: 220px; margin-bottom: 16px; }
 .am-wk-style .psx { align-content: start; }
 .am-wk-style .psx img { aspect-ratio: auto; height: auto; }

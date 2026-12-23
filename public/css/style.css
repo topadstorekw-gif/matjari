@@ -3627,6 +3627,19 @@ a.hero-btn { display: inline-flex; align-items: center; }
 }
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) { .nbar .ni { transition: none; } }
 
+/* إخفاء الشريط السفلي عند النزول (js/nbar-hide.js يضيف nb-auto و nb-away على body؛ لكل الأشكال).
+   الحركة على الشريط نفسه فقط (لا شيء داخله)، ومعه زر السلة الثابت وزر واتساب. visibility بعد الحركة حتى لا يبان خلف شريط سفاري */
+@media (max-width: 768px) {
+  body.nb-auto .nbar { transition: transform .28s cubic-bezier(.4, 0, .2, 1), visibility 0s; }
+  body.nb-auto .ppm-bar { transition: transform .28s cubic-bezier(.4, 0, .2, 1); }
+  body.nb-auto .wf { transition: translate .28s cubic-bezier(.4, 0, .2, 1); }
+  body.nb-away .nbar { transform: translate3d(0, calc(100% + var(--nb-gap, 0px)), 0); visibility: hidden; transition-delay: 0s, .28s; }
+  body.nb-away .nbar.nb-float { --nb-gap: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body.nb-away .ppm-bar { transform: translate3d(0, calc(var(--ppm-by, 0px) + var(--ppm-lift, 0px)), 0); }   /* --ppm-lift: مساحة زر السلة المرفوع، ما لها داعي والشريط مخفي */
+  body.nb-away .wf { translate: 0 var(--nb-drop, 0px); }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) { body.nb-auto .nbar, body.nb-auto .ppm-bar, body.nb-auto .wf { transition: none; } }
+
 /* ===== أشكال نافذة الأقسام (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى؛ الكلاس dr-<style> على aside.drawer من الخادم)
    نفس محتوى النافذة (main.js) بطريقة عرض مختلفة لكل شكل ===== */
 

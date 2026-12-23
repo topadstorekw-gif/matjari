@@ -22,8 +22,12 @@ class Settings
             // شكل الهيدر والشريط السفلي في الجوال: Site::HEADER_STYLES و Site::NBAR_STYLES
             'header_style' => 'classic',
             'nbar_style' => 'classic',
+            // الشريط السفلي يختفي عند النزول ويرجع عند الصعود (js/nbar-hide.js)
+            'nbar_hide' => false,
             // حجم زر واتساب العائم في المتجر (نسبة مئوية 60–160)
             'wa_size' => 100,
+            // زر واتساب العائم ظاهر في المتجر
+            'wa_float' => true,
             // شريط الشحن أعلى المتجر (App\Services\ShipBar)
             'ship_bar' => true,
             // شكل نافذة الأقسام: Site::DRAWER_STYLES
