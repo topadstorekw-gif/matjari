@@ -5,14 +5,12 @@
   if (!document.querySelector('.nbar')) return;
   // نحصره بين أول الصفحة وآخرها: ارتداد سفاري عند الطرف لا يُحسب صعوداً أو نزولاً
   var pos = function () { return Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)); };
-  var last = pos(), run = 0, raf = 0, away = false, timer = 0;
+  var last = pos(), run = 0, raf = 0, away = false;
   body.classList.add('nb-auto');
   function set(v) {
     if (v === away) return;
     away = v;
     body.classList.toggle('nb-away', v);
-    clearTimeout(timer);
-    if (!v) timer = setTimeout(function () { dispatchEvent(new Event('nbar:shown')); }, 320);   // Seo::waFloat يعيد حساب مسافة الفوتر
   }
   function step() {
     raf = 0;

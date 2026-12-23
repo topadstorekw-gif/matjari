@@ -279,13 +279,14 @@ class Seo
             .'<div class="wf-b"><a href="'.$u.'" target="_blank" rel="noopener"><b>هلا 👋</b>كيف نقدر نساعدك؟</a><button type="button" class="wf-x" aria-label="إخفاء الرسالة">×</button></div></div>'
             .'<script>try{sessionStorage.getItem("wf-x")&&document.getElementById("waFloat").classList.add("wf-nob")}catch(e){}</script>'
             // آخر سطر في الفوتر (الشروط والأحكام/الحقوق) لا يبقى تحت الزر: مسافة إضافية أسفل .footer-bottom بقدر ما يغطيه الزر فقط
+            // (d = نزول الزر المؤقت إذا الشريط السفلي مخفي: نحسب على مكانه الأصلي)
             .'<script>(function(){var w=document.getElementById("waFloat"),f=document.querySelector(".site-footer .footer-bottom");if(!w||!f)return;'
-            .'var t=0,cur=0,fit=function(){t=0;if(document.body.classList.contains("nb-away"))return;var r=null;'
+            .'var t=0,cur=0,fit=function(){t=0;var r=null,d=parseFloat((getComputedStyle(w).translate||"").split(" ")[1])||0;'
             .'[].forEach.call(w.children,function(c){var b=c.getBoundingClientRect();if(!b.width||!b.height)return;r=r?{l:Math.min(r.l,b.left),r:Math.max(r.r,b.right),t:Math.min(r.t,b.top)}:{l:b.left,r:b.right,t:b.top};});'
-            .'var need=r?innerHeight-r.t+10:0,H=document.documentElement.scrollHeight-cur,y=scrollY,add=0;if(r)'
+            .'var need=r?innerHeight-r.t+d+10:0,H=document.documentElement.scrollHeight-cur,y=scrollY,add=0;if(r)'
             .'[].forEach.call(f.querySelectorAll("a,button,img,svg,p,li,span,b,small"),function(e){var b=e.getBoundingClientRect();if(!b.width||!b.height||b.left>=r.r||b.right<=r.l)return;var o=H-(b.bottom+y);if(o<need)add=Math.max(add,need-o);});'
             .'if(add!==cur){var base=parseFloat(getComputedStyle(f).paddingBottom)-cur;cur=add;f.style.paddingBottom=add?(base+add)+"px":"";}},'
-            .'q=function(){if(!t)t=requestAnimationFrame(fit);};addEventListener("load",q);addEventListener("resize",q);addEventListener("nbar:shown",q);f.addEventListener("load",q,true);'
+            .'q=function(){if(!t)t=requestAnimationFrame(fit);};addEventListener("load",q);addEventListener("resize",q);f.addEventListener("load",q,true);'
             .'new MutationObserver(q).observe(w,{attributes:true,attributeFilter:["style","class"]});new MutationObserver(q).observe(f,{childList:true,subtree:true,characterData:true});window.ResizeObserver&&new ResizeObserver(q).observe(f);'
             .'document.fonts&&document.fonts.ready.then(q);})();</script>'
             .'<script src="/js/wa-float.js?v='.(@filemtime(public_path('js/wa-float.js')) ?: 1).'" defer></script>';   // ?v= حتى لا يبقى الملف القديم في كاش المتصفح بعد التحديث
