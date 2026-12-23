@@ -93,6 +93,13 @@ class StoreProductWeekTest extends TestCase
         $this->assertSame(1, substr_count($html, 'id="productWeek"'));
         $this->assertGreaterThan(strpos($html, 'id="t-brands"'), strpos($html, 'class="pw pw-mid pw-hero'));
 
+        // قسم جديد من صفحة الأقسام: قبل العلامات التجارية حتى لو «منتج الأسبوع» آخر الصفحة
+        $cat = DB::table('categories')->insertGetId(['name_ar' => 'ساعات', 'slug' => 'wk-watches', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        \App\Http\Controllers\Admin\HomeSectionController::syncCategory($cat, 'carousel', 'ساعات');
+        $order = DB::table('home_sections')->orderBy('sort_order')->orderBy('id')->get()->map(fn ($r) => $r->source === 'category' ? 'new' : $r->type)->all();
+        $this->assertSame(['new', 'brands', 'week'], array_slice($order, -3));
+        \App\Http\Controllers\Admin\HomeSectionController::syncCategory($cat, 'none', 'ساعات');
+
         // بعد بطاقات الأقسام مباشرة
         $types = array_column($before, 'type');
         $c = array_search('categories', $types, true);

@@ -120,6 +120,7 @@
     try {
       if (act === 'active') {
         const r = await Api.patch(`admin/home-sections/${s.id}/active`, { is_active: !s.is_active });
+        if (s.type === 'week') document.dispatchEvent(new CustomEvent('home:week', { detail: r.section }));   // dashboard-appmanage.js: نفس الزر
         Object.assign(s, r.section); render(); msg('✓ ' + r.message + (s.type === 'bundle' && !s.is_active ? ' توقف السعر الخاص لكمالياته.' : ''), 'ok');
       } else if (act === 'del') {
         if (!confirm(s.type === 'bundle' ? `حذف «${s.title}» من الصفحة الرئيسية؟ يتوقف السعر الخاص لكمالياته، والمنتجات نفسها لن تُحذف.` : s.type === 'tabs' ? `حذف ${s.title ? `تبويبات «${s.title}»` : 'تبويبات الأقسام'} من الصفحة الرئيسية؟ الأقسام والمنتجات نفسها لن تُحذف.` : s.type === 'deals' ? `حذف «بوكس العروض» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.` : s.type === 'categories' ? `حذف بلوك «${s.title}» من الصفحة الرئيسية؟ الأقسام نفسها لن تُحذف.` : `حذف «${s.title}» من الصفحة الرئيسية؟ المنتجات نفسها لن تُحذف.`)) { b.disabled = false; return; }

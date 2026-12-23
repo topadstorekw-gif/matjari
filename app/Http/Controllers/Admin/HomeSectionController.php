@@ -475,12 +475,11 @@ class HomeSectionController extends Controller
             DB::table('home_sections')->where('id', $existing->id)->update(['layout' => $layout, 'is_active' => true, 'updated_at' => now()]);
         } else {
             // في آخر الصفحة، وقبل العلامات التجارية إذا كانت هي آخر قسم
-            $last = DB::table('home_sections')->orderByDesc('sort_order')->orderByDesc('id')->first();
-            $order = $last ? $last->sort_order + 1 : 0;
-            if ($last && $last->type === 'brands') {
-                $order = $last->sort_order;
-                DB::table('home_sections')->where('id', $last->id)->increment('sort_order');
-            }
+            // (صف «منتج الأسبوع» للترتيب فقط: لا يُحسب آخر قسم، وإذا كان تحت يبقى تحت)
+            $last = DB::table('home_sections')->where('type', '!=', 'week')->orderByDesc('sort_order')->orderByDesc('id')->first();
+            $order = $last ? $last->sort_order + ($last->type === 'brands' ? 0 : 1) : 0;
+            DB::table('home_sections')->where('sort_order', '>=', $order)
+                ->where(fn ($q) => $q->where('type', 'week')->orWhere('id', $last?->type === 'brands' ? $last->id : 0))->increment('sort_order');
             DB::table('home_sections')->insert([
                 'type' => 'products', 'title' => $name, 'source' => 'category', 'category_id' => $categoryId, 'category_ids' => json_encode([$categoryId]),
                 'layout' => $layout, 'item_limit' => self::LAYOUT_LIMITS[$layout] ?? 12, 'show_link' => true, 'is_active' => true,

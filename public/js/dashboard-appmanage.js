@@ -174,6 +174,11 @@
   // عدّاد الوقت: موقّف = بدون عدّاد ولا نهاية، فحقل «ينتهي» يختفي
   function weekTimer(on) { tg($('amWeekTimer'), on); $('amWeekEndBox').hidden = !on; }
   $('amWeekTimer').addEventListener('click', () => weekTimer(!isOn($('amWeekTimer'))));
+  // أُوقف أو شُغّل من «واجهة المتجر»: نفس الإعداد، فلا يرجّعه الحفظ هنا للقيمة القديمة
+  document.addEventListener('home:week', e => {
+    if (!loaded) return;
+    tg($('amWeekOn'), e.detail.is_active); say('amWeekMsg', e.detail.is_active ? '● ظاهر الآن في التطبيق والمتجر' : '', e.detail.is_active ? 'ok' : '');
+  });
   // التغيير التلقائي: للشكل الأصفر فقط؛ موقّف = حقل الثواني يختفي
   function weekAuto(on) { tg($('amWeekAuto'), on); $('amWeekSecBox').hidden = !on; $('amWeekAutoBox').hidden = $('amWeekStyles').querySelector('input:checked')?.value !== 'hero'; }
   $('amWeekAuto').addEventListener('click', () => weekAuto(!isOn($('amWeekAuto'))));
