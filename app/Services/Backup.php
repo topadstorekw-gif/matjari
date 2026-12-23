@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Controllers\Systempos\PurchaseFileController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,6 +13,7 @@ use ZipArchive;
  * النسخ الاحتياطي والاستعادة: ملف ZIP واحد فيه
  * - database.sql: كل جداول قاعدة البيانات (بدون الجلسات والكاش)
  * - uploads/: كل الصور المرفوعة (المنتجات، الأقسام، الشعار…)
+ * - purchase-files/: مرفقات فواتير الشراء (صورة ورقة المورد أو PDF)
  * - manifest.json: معلومات النسخة ومفتاح التشفير APP_KEY (لتعمل كلمات المرور المحفوظة وروابط الفواتير بعد النقل)
  * يُستخدم من لوحة التحكم، ومن صفحة التركيب على سيرفر جديد (استعادة من نسخة)
  */
@@ -35,6 +37,20 @@ class Backup
         return $d;
     }
 
+    /** حجم الملفات التي تدخل النسخة: الصور ومرفقات فواتير الشراء */
+    public static function filesSize(): int
+    {
+        $s = array_sum(array_map('filesize', PurchaseFileController::files()));
+        $dir = public_path('uploads');
+        if (is_dir($dir)) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $f) {
+                $s += $f->isFile() ? $f->getSize() : 0;
+            }
+        }
+
+        return $s;
+    }
+
     /** النسخ الموجودة على السيرفر (الأحدث أولاً) */
     public static function list(): array
     {
@@ -43,7 +59,7 @@ class Backup
             $info = self::inspect($f);
             $out[] = ['name' => basename($f), 'size' => filesize($f), 'created_at' => $info['created_at'] ?? date('c', filemtime($f)),
                 'encrypted' => $info['encrypted'] ?? false, 'valid' => $info['valid'] ?? false, 'rows' => $info['rows'] ?? null,
-                'files' => $info['files'] ?? null, 'app_url' => $info['app_url'] ?? null, 'kind' => $info['kind'] ?? 'full',
+                'files' => $info['files'] ?? null, 'attachments' => $info['attachments'] ?? null, 'app_url' => $info['app_url'] ?? null, 'kind' => $info['kind'] ?? 'full',
             'auto' => str_starts_with(basename($f), 'matjari-auto-')];
         }
         usort($out, fn ($a, $b) => strcmp($b['created_at'], $a['created_at']));
@@ -115,13 +131,22 @@ class Backup
                 }
             }
         }
+        // مرفقات فواتير الشراء (خارج مجلد الموقع العام)
+        $attachments = 0;
+        foreach ($withUploads ? PurchaseFileController::files() : [] as $f) {
+            $rel = 'purchase-files/'.basename($f);
+            $zip->addFile($f, $rel);
+            $zip->setCompressionName($rel, ZipArchive::CM_STORE);
+            $secure($rel);
+            $attachments++;
+        }
         // مفتاح التشفير (مشفّر داخل النسخة إذا وضعت كلمة مرور)
         $zip->addFromString('secrets.json', json_encode(['app_key' => config('app.key')]));
         $secure('secrets.json');
         $info = [
             'app' => 'matjari', 'format' => 1, 'created_at' => now()->toIso8601String(),
             'app_url' => config('app.url'), 'version' => trim((string) @file_get_contents(public_path('version.txt'))) ?: null,
-            'tables' => $tables, 'rows' => $rows, 'files' => $files, 'encrypted' => $password !== null && $password !== '', 'kind' => $withUploads ? 'full' : 'data',
+            'tables' => $tables, 'rows' => $rows, 'files' => $files, 'attachments' => $attachments, 'encrypted' => $password !== null && $password !== '', 'kind' => $withUploads ? 'full' : 'data',
             'store' => app(Settings::class)->get('store')['name_ar'] ?? null,
         ];
         $zip->addFromString('info.json', json_encode($info, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
@@ -276,6 +301,18 @@ class Backup
                 $files++;
             }
         }
+        // مرفقات فواتير الشراء: أسماء ملفاتنا فقط (صورة أو PDF)
+        $attachments = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $entry = (string) $zip->getNameIndex($i);
+            $base = substr($entry, strlen('purchase-files/'));
+            if (! str_starts_with($entry, 'purchase-files/') || ! preg_match(PurchaseFileController::PATTERN, $base) || ! ($in = $zip->getStream($entry))) {
+                continue;
+            }
+            is_dir(PurchaseFileController::dir()) || mkdir(PurchaseFileController::dir(), 0755, true);
+            $attachments += file_put_contents(PurchaseFileController::dir().'/'.$base, $in) !== false ? 1 : 0;
+            fclose($in);
+        }
         $zip->close();
 
         // 4) تحديثات قاعدة البيانات (إذا كانت النسخة من إصدار أقدم)، وتنظيف الكاش
@@ -288,8 +325,14 @@ class Backup
             Artisan::call('cache:clear');
         } catch (\Throwable) {
         }
+        // نسخة R2 تُؤخذ وحالتها «جارٍ الرفع»: لا تبقى كذلك بعد الاستعادة
+        Settings::flushMemo();
+        $settings = app(Settings::class);
+        if ($settings->get(BackupR2::STATUS)['last_status'] === 'running') {
+            $settings->set(BackupR2::STATUS, ['last_status' => null]);
+        }
 
-        return ['statements' => $count, 'files' => $files, 'info' => $info];
+        return ['statements' => $count, 'files' => $files, 'attachments' => $attachments, 'info' => $info];
     }
 
     /** مفتاح Laravel صحيح فقط (base64: + 32 بايت) — لا أسطر جديدة ولا رموز تُحقن في .env */

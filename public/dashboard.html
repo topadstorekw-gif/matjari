@@ -1863,7 +1863,7 @@
 
         <div class="card bk-auto" id="bkAuto">
           <h3>النسخ التلقائي اليومي</h3>
-          <p class="s">كل يوم في الوقت اللي تختاره تنحفظ نسخة كاملة على السيرفر (قاعدة البيانات + الصور + الإعدادات)، والقديمة تنحذف تلقائياً. وتقدر يوصلك على بريدك رابط تحميلها، تحمّلها أو تتجاهلها.</p>
+          <p class="s">كل يوم في الوقت اللي تختاره تنحفظ نسخة كاملة على السيرفر (قاعدة البيانات + الصور + مرفقات فواتير الشراء + الإعدادات)، والقديمة تنحذف تلقائياً. وتقدر يوصلك على بريدك رابط تحميلها، تحمّلها أو تتجاهلها.</p>
           <div class="bk-status" id="bkAutoStatus"></div>
           <label class="chk-row"><input type="checkbox" id="baEnabled"> <span>نسخة يومية تلقائية على السيرفر (مع الصور)</span></label>
           <div class="form-grid">
@@ -1880,9 +1880,38 @@
             <button type="button" class="btn o" id="baRun">شغّل النسخ الآن</button><button type="button" class="btn" id="baSave">حفظ</button></div>
         </div>
 
+        <div class="card bk-auto" id="bkR2">
+          <h3>حفظ خارج السيرفر (Cloudflare R2)</h3>
+          <p class="s">بعد كل نسخة تلقائية تنرفع نسخة كاملة مشفّرة بكلمة مرور إلى حسابك في Cloudflare. لو تعطل السيرفر أو انخترق تبقى عندك. وإذا فشل الرفع يوصلك تنبيه على البريد.</p>
+          <div class="bk-status" id="r2Status"></div>
+          <label class="chk-row"><input type="checkbox" id="r2On"> <span>ارفع نسخة مشفّرة إلى R2 بعد كل نسخة تلقائية</span></label>
+          <div id="r2Box">
+            <details class="bk-r2-how"><summary>كيف أجيب البيانات من Cloudflare؟</summary>
+              <ol>
+                <li>في Cloudflare افتح <b dir="ltr">Storage &amp; databases → R2</b> وفعّله، ثم اضغط <b dir="ltr">Create bucket</b> واكتب اسم. لا تفتح له وصول عام (Public).</li>
+                <li>في صفحة R2 جنب <b dir="ltr">API Tokens</b> اضغط <b dir="ltr">Manage</b> ثم <b dir="ltr">Create Account API token</b>.</li>
+                <li>الصلاحية: <b dir="ltr">Object Read &amp; Write</b>، واختر <b dir="ltr">Apply to specific buckets only</b> وحدد الـ Bucket حقك فقط.</li>
+                <li>انسخ <b dir="ltr">Access Key ID</b> و<b dir="ltr">Secret Access Key</b> ورابط الـ <b dir="ltr">endpoint</b> هنا. المفتاح السري يظهر مرة وحدة بس.</li>
+                <li>لمنع حذف النسخ حتى لو انسرق المفتاح: افتح الـ Bucket ← <b dir="ltr">Settings → Bucket lock rules → Add rule</b> وحط نفس عدد أيام الاحتفاظ تحت.</li>
+              </ol></details>
+            <div class="form-grid">
+              <div class="fld"><label for="r2Endpoint">رابط الحساب (endpoint)</label><input class="fi ltr" id="r2Endpoint" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://….r2.cloudflarestorage.com"><small class="ferr" data-err="endpoint"></small></div>
+              <div class="fld"><label for="r2Bucket">اسم الـ Bucket</label><input class="fi ltr" id="r2Bucket" maxlength="63" autocomplete="off" spellcheck="false"><small class="ferr" data-err="bucket"></small></div>
+              <div class="fld"><label for="r2Key">Access Key ID</label><input class="fi ltr" id="r2Key" maxlength="128" autocomplete="off" spellcheck="false"><small class="ferr" data-err="access_key"></small></div>
+              <div class="fld"><label for="r2Secret">Secret Access Key</label><input class="fi ltr" id="r2Secret" type="password" maxlength="200" autocomplete="new-password"><small class="ferr" data-err="secret"></small></div>
+              <div class="fld"><label for="r2Pass">كلمة مرور تشفير النسخ</label><input class="fi ltr" id="r2Pass" type="password" maxlength="100" autocomplete="new-password"><small class="ferr" data-err="password"></small></div>
+              <div class="fld"><label for="r2Pass2">أعد كتابة كلمة المرور</label><input class="fi ltr" id="r2Pass2" type="password" maxlength="100" autocomplete="new-password"></div>
+              <div class="fld"><label for="r2Keep">الاحتفاظ بالنسخ في R2</label><select class="fi" id="r2Keep"><option value="7">آخر 7 أيام</option><option value="14">آخر 14 يوم</option><option value="30">آخر 30 يوم</option></select></div>
+            </div>
+            <p class="bk-warn">🔑 احفظ كلمة المرور في جوالك أو على ورقة، مو على السيرفر. بدونها ما تنفتح نسخ R2 أبداً، والمتجر ما يعرضها لك بعد الحفظ.</p>
+          </div>
+          <small class="ferr" data-err="r2"></small>
+          <div class="bk-foot"><span class="save-msg" id="r2Msg" role="status"></span><button type="button" class="btn" id="r2Save">حفظ</button></div>
+        </div>
+
         <div class="card">
           <h3>إنشاء نسخة احتياطية</h3>
-          <p class="s">تشمل المنتجات والأقسام والطلبات والعملاء والإعدادات وكل الصور المرفوعة. <span id="bkSizeHint"></span></p>
+          <p class="s">تشمل المنتجات والأقسام والطلبات والعملاء والإعدادات وكل الصور المرفوعة ومرفقات فواتير الشراء (صور وPDF). <span id="bkSizeHint"></span></p>
           <div class="bk-create">
             <div class="fld"><label for="bkPass">كلمة مرور للنسخة <span class="opt">(اختياري، يُنصح بها)</span></label>
               <input class="fi ltr" id="bkPass" type="password" autocomplete="new-password" maxlength="100" placeholder="6 أحرف على الأقل">

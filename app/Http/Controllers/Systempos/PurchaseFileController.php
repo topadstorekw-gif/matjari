@@ -16,11 +16,17 @@ class PurchaseFileController extends Base
 {
     public const MAX = 10;
 
-    private const PATTERN = '/^[a-f0-9]{32}\.(jpg|jpeg|png|webp|heic|pdf)$/';
+    public const PATTERN = '/^[a-f0-9]{32}\.(jpg|jpeg|png|webp|heic|pdf)$/';
 
     public static function dir(): string
     {
         return storage_path('app/purchase-files');
+    }
+
+    /** مسارات كل المرفقات المحفوظة (للنسخ الاحتياطي) */
+    public static function files(): array
+    {
+        return array_values(array_filter(glob(self::dir().'/*') ?: [], fn ($f) => is_file($f) && preg_match(self::PATTERN, basename($f))));
     }
 
     /** POST systempos/purchases/files {file} — رفع ملف (يُربط بالفاتورة بعدها عبر purchases/{id}/files) */

@@ -29,7 +29,51 @@
     st.push(`<div><span>النسخة الجاية</span><b>${a.enabled && a.next_run ? dt(a.next_run) : 'متوقف'}</b></div>`);
     if (a.email_enabled && !a.mail_ready) st.push('<div class="bad"><span>تنبيه</span><b>إعدادات البريد (SMTP) غير مضبوطة: الإعدادات ← البريد</b></div>');
     $('bkAutoStatus').innerHTML = st.join('');
+    drawR2(a);
   }
+
+  // ===== حفظ خارج السيرفر: Cloudflare R2 (المفتاح السري وكلمة المرور لا يرجعان من السيرفر) =====
+  let r2Timer = 0, r2Filled = false;
+  const r2Err = k => document.querySelector(`#bkR2 [data-err=${k}]`);
+  function r2Box() { $('r2Box').hidden = !$('r2On').checked; }
+  $('r2On').addEventListener('change', r2Box);
+  function fillR2(r) {
+    $('r2On').checked = !!r.enabled; $('r2Endpoint').value = r.host ? 'https://' + r.host : ''; $('r2Bucket').value = r.bucket || ''; $('r2Key').value = r.access_key || '';
+    $('r2Keep').value = String(r.keep_days ?? 7); $('r2Secret').value = $('r2Pass').value = $('r2Pass2').value = '';
+    $('r2Secret').placeholder = r.has_secret ? 'محفوظ — اتركه فارغاً' : ''; $('r2Pass').placeholder = r.has_password ? 'محفوظة — اتركها فارغة' : '8 أحرف على الأقل';
+    r2Box(); r2Filled = true;
+  }
+  function drawR2(a) {
+    const r = a.r2;
+    if (!r) return;
+    if (!r2Filled) fillR2(r);   // التحديث التلقائي للحالة لا يمسح ما يكتبه المالك
+    const st = [];
+    if (r.last_status === 'running') st.push('<div><span>R2</span><b><span class="pc-spin" aria-hidden="true"></span> جارٍ الرفع…</b></div>');
+    else if (r.last_status === 'error') st.push(`<div class="bad"><span>آخر رفع · ${dt(r.last_run)}</span><b>${esc(r.last_error)}</b></div>`);
+    if (r.last_ok) st.push(`<div class="good"><span>آخر نسخة وصلت R2</span><b>✓ ${dt(r.last_ok)} · ${size(r.last_size)}</b></div>`);
+    if (r.total_count) st.push(`<div><span>المحفوظ في R2</span><b>${r.total_count} نسخة · ${size(r.total_size)}</b></div>`);
+    if (r.enabled && !a.mail_ready) st.push('<div class="bad"><span>تنبيه الفشل ما يوصلك</span><b>إعدادات البريد (SMTP) غير مضبوطة: الإعدادات ← البريد</b></div>');
+    if (r.enabled && !a.enabled) st.push('<div class="bad"><span>تنبيه</span><b>فعّل النسخة اليومية فوق، الرفع يشتغل بعدها</b></div>');
+    if (!st.length) st.push(`<div><span>R2</span><b>${r.enabled ? 'أول رفع مع النسخة الجاية، أو اضغط «شغّل النسخ الآن»' : 'غير مفعّل'}</b></div>`);
+    $('r2Status').innerHTML = st.join('');
+    clearTimeout(r2Timer);
+    if (r.last_status === 'running') r2Timer = setTimeout(async () => {
+      if ($('backups').hidden) return;   // يكمل عند فتح القسم من جديد
+      try { drawR2((await Api.get('admin/backups')).auto); } catch { drawR2(a); }
+    }, 5000);
+  }
+  $('r2Save').addEventListener('click', async () => {
+    document.querySelectorAll('#bkR2 [data-err]').forEach(e => { e.textContent = ''; });
+    const b = $('r2Save'), on = $('r2On').checked; b.disabled = true; msg($('r2Msg'), on ? 'نجرّب الاتصال بـ R2…' : '');
+    try {
+      const r = await Api.put('admin/backups/r2', !on ? { enabled: false } : { enabled: true, endpoint: $('r2Endpoint').value.trim() || null, bucket: $('r2Bucket').value.trim() || null, access_key: $('r2Key').value.trim() || null,
+        secret: $('r2Secret').value.trim() || null, password: $('r2Pass').value || null, password_confirmation: $('r2Pass2').value || null, keep_days: +$('r2Keep').value });
+      r2Filled = false; drawR2(r.auto); msg($('r2Msg'), '✓ ' + r.message, 'ok');
+    } catch (e) {
+      if (e.fields) Object.entries(e.fields).forEach(([k, v]) => { (r2Err(k) || r2Err('r2')).textContent = [].concat(v)[0]; });
+      msg($('r2Msg'), e.fields ? '' : e.message, 'err');
+    } finally { b.disabled = false; }
+  });
   $('baSave').addEventListener('click', async () => {
     clearErr(); const b = $('baSave'); b.disabled = true;
     try {
@@ -58,7 +102,7 @@
     $('bkList').innerHTML = list.length ? list.map(b => `<li>
       <span class="bk-ico" aria-hidden="true">${b.encrypted ? '🔒' : '🗄️'}</span>
       <span class="bk-info"><b dir="ltr">${esc(b.name)}</b>${b.auto ? '<span class="bk-tag">تلقائية</span>' : ''}
-        <small>${dt(b.created_at)} · ${size(b.size)}${b.valid ? ` · ${b.rows ?? '?'} صف · ${b.files ?? 0} صورة` : ' · <span class="or-warn">ملف غير صالح</span>'}${b.encrypted ? ' · محمية بكلمة مرور' : ''}${b.app_url ? ' · من ' + esc(b.app_url.replace(/^https?:\/\//, '')) : ''}</small></span>
+        <small>${dt(b.created_at)} · ${size(b.size)}${b.valid ? ` · ${b.rows ?? '?'} صف · ${b.files ?? 0} صورة${b.attachments ? ` · ${b.attachments} مرفق فاتورة` : ''}` : ' · <span class="or-warn">ملف غير صالح</span>'}${b.encrypted ? ' · محمية بكلمة مرور' : ''}${b.app_url ? ' · من ' + esc(b.app_url.replace(/^https?:\/\//, '')) : ''}</small></span>
       <a class="btn o" href="/api/admin/backups/${encodeURIComponent(b.name)}/download" download data-dl="${esc(b.name)}">تنزيل</a>
       <button type="button" class="cbtn danger" data-del="${esc(b.name)}" aria-label="حذف النسخة" title="حذف">✕</button></li>`).join('')
       : '<li class="mut">لا توجد نسخ بعد. أنشئ أول نسخة بالأعلى.</li>';

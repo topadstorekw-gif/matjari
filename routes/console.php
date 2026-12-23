@@ -33,6 +33,7 @@ Artisan::command('backup:auto {--force}', function () {
     // يوجد cron: tick() بعد طلبات الزوار لا يشغّل النسخ
     \App\Services\BackupAuto::heartbeat();
     $auto = app(\App\Services\BackupAuto::class);
+    $auto->cloudStuck();
     if (! $this->option('force') && ! $auto->due()) {
         return $this->info('not due');
     }
@@ -44,7 +45,7 @@ Artisan::command('backup:auto {--force}', function () {
     } finally {
         \Illuminate\Support\Facades\Cache::forget('backup_auto.lock');
     }
-    $this->info('status: '.$r['last_status'].' '.($r['last_error'] ?? '').' email: '.($r['last_email'] ?? '-').' '.($r['last_email_error'] ?? ''));
+    $this->info('status: '.$r['last_status'].' '.($r['last_error'] ?? '').' email: '.($r['last_email'] ?? '-').' '.($r['last_email_error'] ?? '').' r2: '.(app(\App\Services\BackupR2::class)->status()['last_status'] ?? '-'));
 })->purpose('Daily automatic backup (server copy + encrypted data copy by email)');
 \Illuminate\Support\Facades\Schedule::command('backup:auto')->hourly();
 

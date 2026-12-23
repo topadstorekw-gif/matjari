@@ -5,8 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Backup;
 use App\Services\BackupAuto;
+use App\Services\BackupR2;
+use App\Services\R2;
+use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -83,21 +87,82 @@ class BackupController extends Controller
         return response()->json(['auto' => $auto->present(), 'message' => 'تم حفظ إعدادات النسخ التلقائي.']);
     }
 
-    /** POST /api/admin/backups/auto/run — تشغيل النسخ التلقائي الآن (وتجربة البريد) */
-    public function runAuto(Request $request, BackupAuto $auto): JsonResponse
+    /** PUT /api/admin/backups/r2 {enabled, endpoint, bucket, access_key, secret?, password?, password_confirmation?, keep_days} — الحفظ خارج السيرفر */
+    public function saveR2(Request $request, BackupR2 $r2, BackupAuto $auto, Settings $settings): JsonResponse
+    {
+        // إيقاف: نغيّر المفتاح فقط، والبيانات المحفوظة تبقى (حقول مخفية فيها خطأ لا تمنع الإيقاف)
+        if (! $request->validate(['enabled' => ['required', 'boolean']])['enabled']) {
+            $settings->set(BackupR2::KEY, ['enabled' => false]);
+            $this->log($request, 'backup.r2', ['enabled' => false]);
+
+            return response()->json(['auto' => $auto->present(), 'message' => 'تم الحفظ. الرفع إلى R2 متوقف.']);
+        }
+        $d = $request->validate([
+            'endpoint' => ['nullable', 'string', 'max:300'],
+            'bucket' => ['nullable', 'string', 'regex:/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/'],
+            'access_key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{16,128}$/'],
+            'secret' => ['nullable', 'string', 'max:200'],
+            'password' => ['nullable', 'string', 'min:8', 'max:100', 'confirmed'],
+            'keep_days' => ['required', 'integer', 'in:'.implode(',', BackupR2::KEEP)],
+        ], [
+            'bucket.regex' => 'اكتب اسم الـ Bucket مثل ما هو في Cloudflare (حروف إنجليزية صغيرة وأرقام وشرطة).',
+            'access_key.regex' => 'انسخ Access Key ID كاملاً من Cloudflare.',
+            'password.min' => 'كلمة المرور 8 أحرف على الأقل.', 'password.confirmed' => 'كلمتا المرور غير متطابقتين.',
+        ]);
+        $cur = $r2->config();
+        $was = $r2->present();
+        $host = R2::host((string) ($d['endpoint'] ?? ''));
+        $new = ['enabled' => true, 'host' => $host ?? '', 'bucket' => $d['bucket'] ?? '', 'access_key' => $d['access_key'] ?? '', 'keep_days' => $d['keep_days'],
+            'secret' => ! empty($d['secret']) ? Crypt::encryptString($d['secret']) : $cur['secret'],
+            'password' => ! empty($d['password']) ? Crypt::encryptString($d['password']) : $cur['password']];
+        $miss = array_filter([
+            'endpoint' => $host ? null : 'انسخ رابط الـ S3 API من Cloudflare (ينتهي بـ r2.cloudflarestorage.com).',
+            'bucket' => $new['bucket'] !== '' ? null : 'اكتب اسم الـ Bucket.',
+            'access_key' => $new['access_key'] !== '' ? null : 'اكتب Access Key ID.',
+            'secret' => ! empty($d['secret']) || $was['has_secret'] ? null : 'اكتب Secret Access Key.',
+            'password' => ! empty($d['password']) || $was['has_password'] ? null : 'اكتب كلمة مرور لتشفير النسخ.',
+        ]);
+        if ($miss) {
+            throw ValidationException::withMessages($miss);
+        }
+        try {
+            $r2->test($new);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['r2' => 'ما نجح الاتصال: '.$e->getMessage()]);
+        }
+        $settings->set(BackupR2::KEY, $new);
+        $this->log($request, 'backup.r2', ['enabled' => true, 'bucket' => $new['bucket']]);
+
+        return response()->json(['auto' => $auto->present(), 'message' => 'تم الاتصال بـ R2 وحفظ الإعدادات.']);
+    }
+
+    /** POST /api/admin/backups/auto/run — تشغيل النسخ التلقائي الآن (وتجربة البريد)؛ الرفع إلى R2 يكمل بعد الرد */
+    public function runAuto(Request $request, BackupAuto $auto, BackupR2 $r2): JsonResponse
     {
         if (! \Illuminate\Support\Facades\Cache::add('backup_auto.lock', 1, 3600)) {
             throw ValidationException::withMessages(['auto' => 'يوجد نسخ يعمل الآن، انتظر قليلاً.']);
         }
+        $cloud = false;
         try {
-            $r = $auto->run();
+            $r = $auto->run(false);
+            if ($cloud = $r2->enabled()) {
+                $r2->markRunning();
+                app()->terminating(function () use ($auto) {
+                    try {
+                        $auto->cloud();
+                    } finally {
+                        \Illuminate\Support\Facades\Cache::forget('backup_auto.lock');
+                    }
+                });
+            }
         } finally {
-            \Illuminate\Support\Facades\Cache::forget('backup_auto.lock');
+            $cloud || \Illuminate\Support\Facades\Cache::forget('backup_auto.lock');
         }
         $this->log($request, 'backup.auto_run', ['status' => $r['last_status'], 'email' => $r['last_email']]);
         $msg = $r['last_status'] === 'ok'
             ? 'تمت النسخة على السيرفر'.($r['last_email'] === 'ok' ? ' وأُرسل رابط التحميل إلى بريدك.' : '.')
             : 'حدثت مشكلة: '.($r['last_error'] ?: $r['last_email_error']);
+        $msg .= $cloud ? ' جارٍ الرفع إلى R2، تقدر تكمل شغلك.' : '';
 
         return response()->json($this->index()->getData(true) + ['message' => $msg, 'ok' => $r['last_status'] === 'ok']);
     }
@@ -166,7 +231,7 @@ class BackupController extends Controller
         }
 
         return response()->json([
-            'message' => 'تمت استعادة النسخة بنجاح ('.number_format($info['rows'] ?? 0).' صف، '.$result['files'].' صورة). سجّل الدخول من جديد بحساب المدير الموجود في النسخة.',
+            'message' => 'تمت استعادة النسخة بنجاح ('.number_format($info['rows'] ?? 0).' صف، '.$result['files'].' صورة'.($result['attachments'] ? '، '.$result['attachments'].' مرفق فاتورة شراء' : '').'). سجّل الدخول من جديد بحساب المدير الموجود في النسخة.',
             'safety' => $safety, 'relogin' => true,
         ]);
     }

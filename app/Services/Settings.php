@@ -75,6 +75,16 @@ class Settings
             'last_run' => null, 'last_status' => null, 'last_error' => null, 'last_name' => null, 'last_size' => null,
             'last_email' => null, 'last_email_error' => null,
         ],
+        // الحفظ خارج السيرفر في Cloudflare R2 (App\Services\BackupR2) — secret و password مشفّران
+        'backup_r2' => [
+            'enabled' => false, 'host' => '', 'bucket' => '', 'access_key' => '', 'secret' => '', 'password' => '',
+            'keep_days' => 7,
+        ],
+        // حالة الرفع في مفتاح منفصل: الرفع الطويل لا يكتب فوق إعدادات عدّلها المالك أثناءه
+        'backup_r2_status' => [
+            'last_run' => null, 'last_status' => null, 'last_error' => null, 'last_ok' => null, 'last_name' => null, 'last_size' => null,
+            'total_count' => null, 'total_size' => null,
+        ],
         // البريد الصادر (SMTP) لرسائل التفعيل واستعادة كلمة المرور
         'mail' => [
             'host' => '', 'port' => 587, 'encryption' => 'tls', 'username' => '',

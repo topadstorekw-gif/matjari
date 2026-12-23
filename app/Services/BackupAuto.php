@@ -13,6 +13,7 @@ use Throwable;
  * - كل يوم في الساعة المختارة (بتوقيت الكويت): نسخة كاملة بالصور على السيرفر باسم matjari-auto-*،
  *   وتُحذف النسخ التلقائية الأقدم من keep_days (النسخ اليدوية لا تُلمس).
  * - إن فُعّل البريد: نسخة البيانات فقط (بدون الصور) مشفّرة بكلمة مرور تُرسل مرفقاً إلى البريد.
+ * - إن فُعّل R2: نسخة كاملة مشفّرة تُرفع خارج السيرفر (BackupR2)، وتنبيه بالبريد إن فشل الرفع.
  * - التشغيل: cron (backup:auto كل ساعة) أو تلقائياً بعد أي طلب للموقع إذا حان وقتها (tick بعد إرسال الرد).
  */
 class BackupAuto
@@ -23,7 +24,7 @@ class BackupAuto
     public const MAX_EMAIL = 20 * 1024 * 1024;   // أكبر مرفق نرسله بالبريد
     public const KEEP = [7, 14, 30];
 
-    public function __construct(private Settings $settings, private Backup $backup, private StoreMailer $mailer) {}
+    public function __construct(private Settings $settings, private Backup $backup, private StoreMailer $mailer, private BackupR2 $r2) {}
 
     public function config(): array
     {
@@ -92,6 +93,7 @@ class BackupAuto
         Cache::put('backup_auto.next_check', time() + 600, 700);   // لا نعيد الفحص قبل 10 دقائق
         try {
             $self = app(self::class);
+            $self->cloudStuck();
             if ($self->due() && Cache::add('backup_auto.lock', 1, 3600)) {
                 try {
                     $self->run();
@@ -104,8 +106,8 @@ class BackupAuto
         }
     }
 
-    /** ينفّذ النسخ الآن: نسخة السيرفر + الحذف القديم + البريد. يرجع الحالة المحفوظة */
-    public function run(): array
+    /** ينفّذ النسخ الآن: نسخة السيرفر + الحذف القديم + البريد + R2 ($cloud=false: بدون R2، المستدعي يرفعها بعد الرد). يرجع الحالة المحفوظة */
+    public function run(bool $cloud = true): array
     {
         @set_time_limit(0);
         $c = $this->config();
@@ -114,7 +116,7 @@ class BackupAuto
 
         // 1) نسخة كاملة بالصور على السيرفر
         try {
-            $need = $this->uploadsSize() + 50 * 1024 * 1024;
+            $need = Backup::filesSize() + 50 * 1024 * 1024;
             $free = @disk_free_space(storage_path());
             if ($free !== false && $free < $need) {
                 throw new \RuntimeException('المساحة الفاضية في السيرفر لا تكفي لنسخة جديدة.');
@@ -148,7 +150,28 @@ class BackupAuto
         $this->settings->set(self::KEY, $res);
         Cache::forget('backup_auto.next_check');
 
+        // 3) النسخة الخارجية: بعد حفظ last_run، حتى لو توقف الرفع في نصفه لا تتكرر نسخة السيرفر كل ساعة
+        if ($cloud && $this->r2->enabled()) {
+            $this->cloud();
+        }
+
         return $this->settings->get(self::KEY);
+    }
+
+    /** رفع سابق انقطع قبل أن يكتمل: تنبيه بالبريد مرة واحدة (يُفحص كل ساعة مع الموعد) */
+    public function cloudStuck(): void
+    {
+        if ($err = $this->r2->failStuck()) {
+            $this->emailFailure($this->config(), $err, true);
+        }
+    }
+
+    /** يرفع نسخة R2، وينبّه بالبريد عند الفشل (حتى لو رابط التحميل بالبريد غير مفعّل) */
+    public function cloud(): void
+    {
+        if ($err = $this->r2->run()) {
+            $this->emailFailure($this->config(), $err, true);
+        }
     }
 
     /** يرسل رابط تحميل نسخة السيرفر الكاملة (يفتح لوحة التحكم ← النسخ الاحتياطي ويحمّلها للمالك فقط). يرجع رسالة الخطأ أو null */
@@ -190,7 +213,7 @@ class BackupAuto
     }
 
     /** تنبيه بالبريد إذا فشلت النسخة التلقائية. يرجع رسالة الخطأ أو null */
-    public function emailFailure(array $c, string $error): ?string
+    public function emailFailure(array $c, string $error, bool $cloud = false): ?string
     {
         $to = $this->recipient($c);
         if (! $to) {
@@ -204,12 +227,12 @@ class BackupAuto
             $date = now()->setTimezone(self::TZ)->format('Y-m-d H:i');
 
             return $this->mailer->send($to, new StoreEmail(
-                subjectLine: '⚠️ فشلت النسخة الاحتياطية — '.($store['name_ar'] ?? 'المتجر').' — '.$date,
-                heading: 'ما انحفظت نسخة اليوم',
+                subjectLine: ($cloud ? '⚠️ فشل رفع النسخة إلى R2 — ' : '⚠️ فشلت النسخة الاحتياطية — ').($store['name_ar'] ?? 'المتجر').' — '.$date,
+                heading: $cloud ? 'نسخة اليوم ما وصلت R2' : 'ما انحفظت نسخة اليوم',
                 lines: [
-                    'النسخة الاحتياطية التلقائية بتاريخ '.$date.' (بتوقيت الكويت) ما اكتملت.',
+                    ($cloud ? 'رفع النسخة خارج السيرفر (Cloudflare R2)' : 'النسخة الاحتياطية التلقائية').' بتاريخ '.$date.' (بتوقيت الكويت) ما اكتمل'.($cloud ? '.' : 'ت.'),
                     'السبب: '.($error !== '' ? $error : 'غير معروف').'.',
-                    'النسخ السابقة على السيرفر باقية. افتح لوحة التحكم ← النسخ الاحتياطي وجرّب «نسخة الآن».',
+                    ($cloud ? 'النسخ السابقة في R2 باقية' : 'النسخ السابقة على السيرفر باقية').'. افتح لوحة التحكم ← النسخ الاحتياطي وجرّب «شغّل النسخ الآن».',
                 ],
                 buttonText: 'فتح النسخ الاحتياطي',
                 buttonUrl: url('/dashboard').'#backups',
@@ -264,20 +287,8 @@ class BackupAuto
             'default_email' => $this->ownerEmail(),
             'mail_ready' => $this->mailer->configured(),
             'next_run' => ! empty($c['enabled']) ? ($this->due() ? now()->toIso8601String() : $next->toIso8601String()) : null,
+            'r2' => $this->r2->present(),
             'auto_count' => count(glob(Backup::dir().'/'.self::PREFIX.'-*.zip') ?: []),
         ];
-    }
-
-    private function uploadsSize(): int
-    {
-        $s = 0;
-        $dir = public_path('uploads');
-        if (is_dir($dir)) {
-            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $f) {
-                $s += $f->isFile() ? $f->getSize() : 0;
-            }
-        }
-
-        return $s;
     }
 }
