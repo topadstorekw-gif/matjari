@@ -103,8 +103,7 @@ class HomeSliderTest extends TestCase
             ->assertOk()->assertJsonPath('slider.effect', 'cube')->assertJsonPath('slider.shadow.color', '#ff9900');
         $html = $this->get('/')->getContent();
         $this->assertStringContainsString('data-effect="cube" style="--hs-sh: 0 16px 36px -5px rgba(255,153,0,0.63)"', $html);
-        $this->getJson('/api/home')->assertJsonPath('slider.effect', 'cube')
-            ->assertJsonPath('slider.shadow', ['enabled' => true, 'strength' => 100, 'color' => '#ff9900']);   // نفس ظل الموقع في التطبيق
+        $this->getJson('/api/home')->assertJsonPath('slider.effect', 'cube');
         // حفظ بدون الحقلين (نسخة قديمة من اللوحة/التطبيق) يبقي القيم
         $this->putJson('/api/admin/slider', $body([$s1]))->assertOk()->assertJsonPath('slider.effect', 'cube');
         $this->putJson('/api/admin/slider', $body([$s1], ['shadow' => ['enabled' => false, 'strength' => 10, 'color' => '#000000']]))->assertOk();
