@@ -1882,7 +1882,7 @@
 
         <div class="card bk-auto" id="bkR2">
           <h3>حفظ خارج السيرفر (Cloudflare R2)</h3>
-          <p class="s">بعد كل نسخة تلقائية تنرفع نسخة كاملة مشفّرة بكلمة مرور إلى حسابك في Cloudflare. لو تعطل السيرفر أو انخترق تبقى عندك. وإذا فشل الرفع يوصلك تنبيه على البريد.</p>
+          <p class="s">بعد كل نسخة تلقائية تنرفع نسخة كاملة مشفّرة بكلمة مرور إلى حسابك في Cloudflare. لو تعطل السيرفر تبقى عندك. ولحمايتها حتى من الاختراق فعّل قفل الحذف (الخطوة 5 تحت). وإذا فشل الرفع يوصلك تنبيه على البريد.</p>
           <div class="bk-status" id="r2Status"></div>
           <label class="chk-row"><input type="checkbox" id="r2On"> <span>ارفع نسخة مشفّرة إلى R2 بعد كل نسخة تلقائية</span></label>
           <div id="r2Box">
@@ -1892,7 +1892,7 @@
                 <li>في صفحة R2 جنب <b dir="ltr">API Tokens</b> اضغط <b dir="ltr">Manage</b> ثم <b dir="ltr">Create Account API token</b>.</li>
                 <li>الصلاحية: <b dir="ltr">Object Read &amp; Write</b>، واختر <b dir="ltr">Apply to specific buckets only</b> وحدد الـ Bucket حقك فقط.</li>
                 <li>انسخ <b dir="ltr">Access Key ID</b> و<b dir="ltr">Secret Access Key</b> ورابط الـ <b dir="ltr">endpoint</b> هنا. المفتاح السري يظهر مرة وحدة بس.</li>
-                <li>لمنع حذف النسخ حتى لو انسرق المفتاح: افتح الـ Bucket ← <b dir="ltr">Settings → Bucket lock rules → Add rule</b> وحط نفس عدد أيام الاحتفاظ تحت.</li>
+                <li><b>مهم:</b> بدون هالخطوة اللي يخترق السيرفر يقدر يمسح نسخ R2 بعد. لمنع الحذف: افتح الـ Bucket ← <b dir="ltr">Settings → Bucket lock rules → Add rule</b> وحط نفس عدد أيام الاحتفاظ تحت.</li>
               </ol></details>
             <div class="form-grid">
               <div class="fld"><label for="r2Endpoint">رابط الحساب (endpoint)</label><input class="fi ltr" id="r2Endpoint" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://….r2.cloudflarestorage.com"><small class="ferr" data-err="endpoint"></small></div>

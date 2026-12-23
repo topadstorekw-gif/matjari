@@ -217,6 +217,23 @@ class BackupR2Test extends TestCase
         $this->assertSame('error', app(BackupR2::class)->status()['last_status']);
     }
 
+    public function test_auto_backup_waits_for_new_request_after_restore(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $name = app(Backup::class)->create(null, false);
+        $this->made[] = Backup::dir().'/'.$name;
+        $this->partialMock(Backup::class, function ($m) {
+            $m->shouldReceive('create')->once()->andReturn('safety.zip');   // نسخة الأمان فقط
+            $m->shouldReceive('restore')->andReturn(['statements' => 1, 'files' => 0, 'attachments' => 2, 'info' => []]);
+        });
+        \Illuminate\Support\Facades\Cache::forget('backup_auto.next_check');
+        $r = $this->postJson('/api/admin/backups/restore', ['name' => $name, 'confirm' => 'استعادة'])->assertOk();
+        $this->assertStringContainsString('2 مرفق فاتورة شراء', $r->json('message'));
+        $this->assertTrue(app(BackupAuto::class)->due());
+        BackupAuto::check();   // نفس الطلب: لا يشغّل النسخ مع أن موعده حان
+        $this->assertNull(app(Settings::class)->get('backup_auto')['last_run']);
+    }
+
     public function test_lost_reply_after_complete_upload_is_success(): void
     {
         $this->made[] = $f = tempnam(sys_get_temp_dir(), 'r2t');

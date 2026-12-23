@@ -223,6 +223,8 @@ class BackupController extends Controller
             if ($key !== config('app.key')) {
                 Backup::writeAppKey($key);
             }
+            // هذا الطلب ما زال على المفتاح القديم: النسخ التلقائي ينتظر طلباً جديداً يقرأ المفتاح المستعاد
+            \Illuminate\Support\Facades\Cache::put('backup_auto.next_check', time() + 600, 700);
         } catch (RuntimeException $e) {
             throw ValidationException::withMessages(['restore' => $e->getMessage()]);
         } catch (\Throwable $e) {
