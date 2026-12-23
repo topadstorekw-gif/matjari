@@ -149,6 +149,7 @@
     weekTimer(w.timer !== false);
     // شكل البطاقة: نفس الاختيار للتطبيق (من 1.0.6) والمتجر
     ($('amWeekStyles').querySelector(`input[value="${w.style || 'classic'}"]`) || $('amWeekStyles').querySelector('input')).checked = true;
+    $('amWeekSec').value = w.seconds || 3; weekAuto(w.auto !== false);
     say('amWeekMsg', w.enabled ? (w.live ? '● ظاهر الآن في التطبيق والمتجر' : '⚠️ لا يظهر الآن (انتهى الوقت أو المنتج مخفي)') : '', w.enabled ? (w.live ? 'ok' : 'err') : '');
   }
   $('amWeekQ').addEventListener('input', () => {
@@ -173,10 +174,14 @@
   // عدّاد الوقت: موقّف = بدون عدّاد ولا نهاية، فحقل «ينتهي» يختفي
   function weekTimer(on) { tg($('amWeekTimer'), on); $('amWeekEndBox').hidden = !on; }
   $('amWeekTimer').addEventListener('click', () => weekTimer(!isOn($('amWeekTimer'))));
+  // التغيير التلقائي: للشكل الأصفر فقط؛ موقّف = حقل الثواني يختفي
+  function weekAuto(on) { tg($('amWeekAuto'), on); $('amWeekSecBox').hidden = !on; $('amWeekAutoBox').hidden = $('amWeekStyles').querySelector('input:checked')?.value !== 'hero'; }
+  $('amWeekAuto').addEventListener('click', () => weekAuto(!isOn($('amWeekAuto'))));
+  $('amWeekStyles').addEventListener('change', () => weekAuto(isOn($('amWeekAuto'))));
   $('amWeek').addEventListener('submit', async e => {
     e.preventDefault();
     try {
-      const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_ids: weekList.map(p => p.id), title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null, timer: isOn($('amWeekTimer')), style: $('amWeekStyles').querySelector('input:checked')?.value });
+      const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_ids: weekList.map(p => p.id), title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null, timer: isOn($('amWeekTimer')), auto: isOn($('amWeekAuto')), ...(isOn($('amWeekAuto')) && !$('amWeekAutoBox').hidden ? { seconds: Number($('amWeekSec').value) } : {}), style: $('amWeekStyles').querySelector('input:checked')?.value });
       errors($('amWeek'), {}); drawWeek(r.week); say('amWeekMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amWeek'), err); say('amWeekMsg', err.message, 'err'); }
   });

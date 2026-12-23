@@ -58,10 +58,12 @@ class StoreHomeController extends Controller
         ]));
         // بيانات /api/home مرة واحدة للطلب: الأجزاء من الخادم + نسخة داخل الصفحة لـ home.js (بدون طلب ثانٍ)
         $api = self::apiData();
-        $tpl = $this->homeBlocks(Seo::template('index'), $api['sections'] ?? null);
+        $tpl = $this->homeBlocks(Seo::template('index'), $api['sections'] ?? null, $api['product_week']['at'] ?? null);
         $tpl = $this->inlineHome($tpl, $api);
         // «منتج الأسبوع» تحت السلايدر (نفس اختيار لوحة التحكم ← التطبيق)
         $week = $api['product_week'] ? \App\Services\ProductWeek::html($api['product_week']) : '';
+        // مكانه من «واجهة المتجر»: بعد ما قبله من أجزاء الخادم (home.js يضعه في مكانه النهائي بين الأقسام)
+        [$week, $tpl] = $week === '' ? ['', $tpl] : $this->placeWeek($tpl, $week, $api);
         if ($slides || $week) {
             $tpl = str_replace('<main class="home">', '<main class="home">'."\n  ".($slides ? $slider->html($slides) : '').$week, $tpl);
         }
@@ -77,7 +79,7 @@ class StoreHomeController extends Controller
      * أجزاء الرئيسية من الخادم حسب «واجهة المتجر»: الجزء الموقّف لا يظهر أبداً (كان هيكل التحميل الرمادي يظهر لحظة ثم يختفي بعد js/home.js).
      * البنر الرئيسي يُرسم بمحتواه مباشرة، وبطاقات الأقسام/العلامات/صفوف المنتجات تُحذف إذا لا يوجد لها قسم مفعّل.
      */
-    private function homeBlocks(string $tpl, ?array $sections): string
+    private function homeBlocks(string $tpl, ?array $sections, ?int $weekAt = null): string
     {
         if (! is_array($sections)) {
             return $tpl;   // قبل تحديث قاعدة البيانات: التصميم كما هو
@@ -105,7 +107,7 @@ class StoreHomeController extends Controller
         $ci = array_search('categories', $types, true);
         if ($ci === false) {
             $replace('#\s*<!-- بطاقات الأقسام تحت البنر -->\s*<div class="acr-wrap">.*?</section>\s*</div>#su', '');
-        } elseif (! $heroOn || ($types[$ci - 1] ?? null) !== 'hero') {
+        } elseif (! $heroOn || ($types[$ci - 1] ?? null) !== 'hero' || $weekAt === $ci) {
             // بدون بنر فوقها: البطاقات لا تصعد فوق ما قبلها (كانت تغطي «منتج الأسبوع» لحظة التحميل) — نفس acr-solo في home.js
             $tpl = preg_replace('#<div class="acr-wrap">#u', '<div class="acr-wrap acr-solo">', $tpl, 1);
         }
@@ -129,8 +131,35 @@ class StoreHomeController extends Controller
     /** GET /api/home — نفس الرد لتطبيق الجوال و home.js (الأقسام بالترتيب ومنتجاتها + البنر + السلايدر + منتج الأسبوع) */
     public static function apiData(): array
     {
-        return \App\Http\Controllers\Admin\HomeSectionController::publicData() + ['hero' => app(Settings::class)->get('hero'), 'slider' => app(\App\Services\HomeSlider::class)->publicData(),
-            'product_week' => \App\Services\ProductWeek::publicData()];
+        $home = \App\Http\Controllers\Admin\HomeSectionController::publicData();
+        $week = \App\Services\ProductWeek::publicData();
+
+        return ['sections' => $home['sections'], 'hero' => app(Settings::class)->get('hero'), 'slider' => app(\App\Services\HomeSlider::class)->publicData(),
+            // at = كم قسماً قبله في sections (0 = أول الصفحة تحت السلايدر)
+            'product_week' => $week ? $week + ['at' => (int) ($home['week_at'] ?? 0)] : null];
+    }
+
+    /**
+     * «منتج الأسبوع» داخل صفحة الخادم: [ما يبقى أول الصفحة، القالب].
+     * أول الصفحة إذا لا يوجد قسم ظاهر قبله، وإلا بعد البنر أو بطاقات الأقسام، وإلا آخر الصفحة (تحت الشاشة الأولى فلا تقفز).
+     */
+    private function placeWeek(string $tpl, string $week, array $api): array
+    {
+        $before = array_column(array_slice($api['sections'] ?? [], 0, $api['product_week']['at']), 'type');
+        if (! self::heroOn($before, $api['hero'] ?? null)) {
+            $before = array_values(array_diff($before, ['hero']));
+        }
+        if (! $before) {
+            return [$week, $tpl];
+        }
+        $week = str_replace('<section class="pw', '<section class="pw pw-mid', $week);
+        $re = match (true) {
+            (bool) array_diff($before, ['hero', 'categories']) => '#</main>#',
+            in_array('categories', $before, true) => '#<div class="acr-wrap.*?</section>\s*</div>#su',
+            default => '#<section class="hero[ "].*?</section>#su',
+        };
+
+        return ['', preg_replace_callback($re, fn ($m) => $m[0] === '</main>' ? $week."\n</main>" : $m[0]."\n  ".$week, $tpl, 1)];
     }
 
     /** البنر يظهر: قسمه مفعّل + غير موقّف + فيه عنوان أو نص */

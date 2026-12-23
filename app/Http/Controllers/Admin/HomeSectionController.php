@@ -50,7 +50,13 @@ class HomeSectionController extends Controller
             $sections = DB::table('home_sections')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
             $active = DB::table('categories')->where('is_active', true)->pluck('name_ar', 'id');
             $slugs = DB::table('categories')->where('is_active', true)->pluck('slug', 'id');
+            $weekAt = null;
             foreach ($sections as $s) {
+                if ($s->type === 'week') {
+                    // «منتج الأسبوع»: مكانه فقط (عدد الأقسام قبله)، ولا يدخل القائمة حتى لا تتغير الأقسام في التطبيق
+                    $weekAt = count($out);
+                    continue;
+                }
                 if ($s->type === 'categories') {
                     $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)];
                     continue;
@@ -99,7 +105,7 @@ class HomeSectionController extends Controller
                 ];
             }
 
-            return ['sections' => $out];
+            return ['sections' => $out, 'week_at' => $weekAt];
         });
     }
 
@@ -251,12 +257,31 @@ class HomeSectionController extends Controller
     /** GET /api/admin/home-sections */
     public function index(): JsonResponse
     {
+        self::ensureWeek();
         $rows = DB::table('home_sections')->orderBy('sort_order')->orderBy('id')->get();
 
         return response()->json([
             'sections' => $rows->map(fn ($s) => $this->present($s)),
             'sources' => self::SOURCES,
         ]);
+    }
+
+    /**
+     * «منتج الأسبوع» في قائمة الأقسام: صف type=week للترتيب فقط (المنتجات والشكل في Settings app_week).
+     * يُنشأ أول الصفحة = مكانه قبل هذا الخيار (تحت السلايدر)، فلا يتغير شيء حتى ينقله المالك.
+     */
+    private static function ensureWeek(): void
+    {
+        if (DB::table('home_sections')->where('type', 'week')->exists()) {
+            return;
+        }
+        DB::transaction(function () {
+            $rows = DB::table('home_sections')->lockForUpdate()->get(['id', 'type', 'sort_order']);
+            if ($rows->contains('type', 'week')) {
+                return;
+            }
+            DB::table('home_sections')->insert(['type' => 'week', 'title' => 'منتج الأسبوع', 'sort_order' => (int) $rows->min('sort_order') - 1, 'created_at' => now(), 'updated_at' => now()]);
+        });
     }
 
     /** POST /api/admin/home-sections — قسم منتجات جديد */
@@ -369,8 +394,18 @@ class HomeSectionController extends Controller
     /** PATCH /api/admin/home-sections/{id}/active */
     public function toggle(Request $request, int $id): JsonResponse
     {
-        DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
-        $on = $request->validate(['is_active' => ['required', 'boolean']])['is_active'];
+        $s = DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
+        $on = (bool) $request->validate(['is_active' => ['required', 'boolean']])['is_active'];
+        if ($s->type === 'week') {
+            // نفس زر «تفعيل منتج الأسبوع» في التطبيق: تحكم وإحصاءات (إعداد واحد للمتجر والتطبيق)
+            if ($on && ! \App\Services\ProductWeek::publicData(['enabled' => true] + \App\Services\ProductWeek::cfg())) {
+                abort(422, 'اختر المنتجات ووقت النهاية أولاً من «التطبيق: تحكم وإحصاءات» ← منتج الأسبوع.');
+            }
+            app(\App\Services\Settings::class)->set('app_week', ['enabled' => $on]);
+            $this->touch($request, 'home.toggle', $id);
+
+            return response()->json(['section' => $this->find($id), 'message' => $on ? '«منتج الأسبوع» ظاهر في المتجر والتطبيق.' : 'تم إيقاف «منتج الأسبوع» في المتجر والتطبيق.']);
+        }
         DB::table('home_sections')->where('id', $id)->update(['is_active' => $on, 'updated_at' => now()]);
         $this->touch($request, 'home.toggle', $id);
 
@@ -382,6 +417,7 @@ class HomeSectionController extends Controller
     {
         DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
         $dir = $request->validate(['dir' => ['required', 'in:up,down,top,bottom']])['dir'];
+        self::ensureWeek();
         DB::transaction(function () use ($id, $dir) {
             $ids = DB::table('home_sections')->orderBy('sort_order')->orderBy('id')->lockForUpdate()->pluck('id')->all();
             $i = array_search($id, $ids);
@@ -643,6 +679,7 @@ class HomeSectionController extends Controller
         $count = match ($s->type) {
             'products', 'deals' => count(self::products($s)),
             'bundle' => count(\App\Services\Bundles::publicData($s)['items'] ?? []),   // الكماليات الظاهرة للعميل الآن
+            'week' => count(\App\Services\ProductWeek::publicData()['products'] ?? []),   // 0 = لا يظهر الآن
             'tabs' => count(self::tabs($s, DB::table('categories')->where('is_active', true)->pluck('name_ar', 'id'), DB::table('categories')->where('is_active', true)->pluck('slug', 'id'))),   // التبويبات الظاهرة
             default => null,
         };
@@ -654,7 +691,7 @@ class HomeSectionController extends Controller
             'category_ids' => $ids,
             'category_names' => array_values(array_filter(array_map(fn ($id) => $names[$id] ?? null, $ids))),
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
-            'is_active' => (bool) $s->is_active, 'products' => $count,
+            'is_active' => $s->type === 'week' ? ! empty(\App\Services\ProductWeek::cfg()['enabled']) : (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
             'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products' => self::productStyle($s), default => null },
             'deletable' => $this->deletable($s),

@@ -222,7 +222,11 @@
     const frag = document.createDocumentFragment();
     let rows = null;   // أقسام المنتجات المتتالية في حاوية واحدة (نفس المسافات)
     let cats = null;   // بلوكات «بطاقات الأقسام» المتتالية تُدمج في صف واحد (بطاقتان + بطاقة = 3 بجانب بعض)
-    r.sections.forEach(s => {
+    // «منتج الأسبوع» (رسمه الخادم) في مكانه من لوحة التحكم: at = كم قسماً قبله؛ 0 يبقى أول الصفحة تحت السلايدر
+    const week = document.getElementById('productWeek'), weekAt = r.product_week?.at || 0;
+    const putWeek = () => { rows = cats = null; week.classList.toggle('pw-mid', !!(frag.childElementCount)); frag.appendChild(week); };
+    r.sections.forEach((s, i) => {
+      if (week && weekAt && i === weekAt) putWeek();
       if (s.type !== 'categories') cats = null;
       if (s.type === 'deals') {
         rows = null;
@@ -278,6 +282,7 @@
       const view = s.view || s.layout;
       rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, viewCards(s.products, view), s.link, s.style));
     });
+    if (week && weekAt && weekAt >= r.sections.length) putWeek();
     // بطاقات الأقسام تتداخل مع البنر في التصميم: فقط البلوك الذي يأتي مباشرة بعد البنر
     frag.querySelectorAll('[data-block="categories"]').forEach(el => {
       el.classList.toggle('acr-solo', !(blocks.hero && el.previousElementSibling === blocks.hero));

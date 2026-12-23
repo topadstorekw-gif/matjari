@@ -9,7 +9,8 @@
     hero: ['البنر الرئيسي', 'الصورة الكبيرة أعلى الصفحة'],
     categories: ['بطاقات الأقسام', 'بطاقات تحت البنر، في كل بطاقة عنوان وأقسام بصورها'],
     brands: ['العلامات التجارية', 'غيّر شكلها، وحدد العلامات التي تظهر ورتّبها من زر التعديل'],
-    deals: ['بوكس العروض', 'المنتجات المخفّضة تلقائياً بخلفية ملوّنة']
+    deals: ['بوكس العروض', 'المنتجات المخفّضة تلقائياً بخلفية ملوّنة'],
+    week: ['منتج الأسبوع', 'المنتجات والشكل من «التطبيق: تحكم وإحصاءات»']
   };
   const ICON = {
     up: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
@@ -22,6 +23,7 @@
     categories: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
     brands: '<svg viewBox="0 0 24 24"><path d="M3 12V5h7l11 11-7 7z"/><circle cx="7.5" cy="9.5" r="1.3"/></svg>',
     deals: '<svg viewBox="0 0 24 24"><path d="m19 5-14 14"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>',
+    week: '<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>',
     bundle: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="9" height="18" rx="2"/><path d="M6.5 18h2M18 8.5v7M14.5 12h7"/></svg>',
     tabs: '<svg viewBox="0 0 24 24"><path d="M3 9V6a1 1 0 0 1 1-1h5v4M9 9h12v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9zM12 5h3M18 5h2"/></svg>',
     carousel: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="5" height="10" rx="1"/><rect x="9.5" y="7" width="5" height="10" rx="1"/><rect x="17" y="7" width="5" height="10" rx="1"/></svg>',
@@ -79,6 +81,7 @@
         <div class="cname">
           <b>${esc(name)}</b>
           <small>${detail}${prod || deals ? ` · ${s.products} ${s.products === 1 ? 'منتج ظاهر' : 'منتجات ظاهرة'}` : ''}${s.is_active ? '' : ' · <em>مخفي</em>'}</small>
+          ${s.type === 'week' && s.is_active && !s.products ? '<small class="hs-warn">⚠ انتهى وقت العرض أو لا توجد منتجات ظاهرة، لن يظهر للعملاء</small>' : ''}
           ${empty && s.is_active ? `<small class="hs-warn">⚠ ${bundle ? bundleWhy(s.bundle) : 'لا توجد منتجات ظاهرة'}، لن يظهر هذا القسم للعملاء</small>` : ''}
         </div>
         <div class="cact">

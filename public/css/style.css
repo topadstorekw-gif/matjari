@@ -5050,14 +5050,14 @@ main.product-page { overflow-x: clip; }
    البطاقة صفراء في النهار والليل (كل الألوان متغيرات). مقاسات البطاقة حسب عرضها هي (container) لا عرض الشاشة */
 .pwh {
   --pwh-y1: #ffe14d; --pwh-y2: #ffd814; --pwh-ink: #131921; --pwh-ink2: rgba(19, 25, 33, .74); --pwh-disc: #fff; --pwh-halo: rgba(255, 255, 255, .4);
-  --pwh-on: #fff; --pwh-red: #c7253e; --pwh-dot: #b9bec5; --pwh-dot-on: #131921; --pwh-btn: #fff; --pwh-btnl: #e3e6e6; --pwh-gap: 10px; --pwh-side: 12px;
+  --pwh-on: #fff; --pwh-red: #c7253e; --pwh-dot: #b9bec5; --pwh-dot-on: #131921; --pwh-btn: #fff; --pwh-btnl: #e3e6e6; --pwh-side: 12px; --pwh-gap: var(--pwh-side);
   padding: 0; margin-bottom: 10px;
 }
 .pwh-body { position: relative; }
 .pwh-track { display: flex; gap: var(--pwh-gap); padding: 0 var(--pwh-side); scroll-padding-inline: var(--pwh-side); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .pwh-track::-webkit-scrollbar { display: none; }
-.pwh-item { flex: 0 0 calc(100% - 16px); min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; container-type: inline-size; }
-.pwh-n1 .pwh-item { flex-basis: 100%; }
+/* بطاقة واحدة كاملة في الجوال والآيباد: الفراغ بين البطاقات = الهامش، فلا يظهر طرف التالية */
+.pwh-item { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; container-type: inline-size; }
 .pwh-card {
   position: relative; isolation: isolate; overflow: hidden; display: flex; height: 100%; min-height: 240px; padding: 18px; border-radius: 28px;
   background: linear-gradient(var(--pwh-y1), var(--pwh-y2)); color: var(--pwh-ink);
@@ -5145,17 +5145,21 @@ main.product-page { overflow-x: clip; }
   .pwh .pwh-pr b { font-size: 56px; }
 }
 @media (min-width: 700px) {
-  .pwh { --pwh-gap: 14px; --pwh-side: max(16px, 2vw); }
+  .pwh { --pwh-side: max(16px, 2vw); }
   .pwh:first-child { margin-top: 14px; }   /* بدون سلايدر فوقها: لا تلتصق بالهيدر */
-  .pwh-n2 .pwh-item { flex-basis: calc((100% - var(--pwh-gap)) / 2); }
-  .pwh-n3 .pwh-item, .pwh-n4 .pwh-item { flex-basis: calc((100% - var(--pwh-gap)) / 2.12); }
-  .pwh-n2 .pwh-dots, .pwh-n2 .pwh-ar { display: none; }
 }
+.pw-mid.pw { margin-block: 16px; }   /* بين الأقسام (مكانها من «واجهة المتجر») */
+@media (max-width: 768px) { .pw-mid.pw { margin-block: 10px; } }
 @media (min-width: 1200px) {
+  .pwh { --pwh-gap: 14px; }
+  .pwh-n2 .pwh-item { flex-basis: calc((100% - var(--pwh-gap)) / 2); }
+  .pwh-n2 .pwh-dots, .pwh-n2 .pwh-ar { display: none; }
   .pwh-n3 .pwh-item { flex-basis: calc((100% - 2 * var(--pwh-gap)) / 3); }
   .pwh-n4 .pwh-item { flex-basis: calc((100% - 2 * var(--pwh-gap)) / 3.1); }
   .pwh-n3 .pwh-dots, .pwh-n3 .pwh-ar { display: none; }
 }
+/* آيباد كبير بالعرض (لمس): ثلاث بطاقات كاملة بدون طرف الرابعة */
+@media (min-width: 1200px) and (hover: none) { .pwh-n4 { --pwh-gap: var(--pwh-side); } .pwh-n4 .pwh-item { flex-basis: calc((100% - 2 * var(--pwh-gap)) / 3); } }
 @media (prefers-reduced-motion: reduce) { .pwh-dots button::before, .pwh-btn svg { transition: none; } }
 
 /* ===== «كمّل جهازك» في الرئيسية (js/home.js ← bundle؛ app/Services/Bundles.php) =====

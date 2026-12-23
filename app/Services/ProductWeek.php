@@ -23,6 +23,15 @@ class ProductWeek
     /** شكل البطاقة (نفس القيمة للمتجر والتطبيق من 1.0.6): classic الأصلي، hero البطاقة الصفراء الكبيرة */
     public const STYLES = ['classic', 'hero'];
 
+    /** التغيير التلقائي للشكل الأصفر: أقل وأكثر ثواني */
+    public const SECONDS = [2, 30];
+
+    /** كل كم ثانية تتغير البطاقة (0 = التغيير التلقائي موقّف) */
+    public static function autoplay(array $c): int
+    {
+        return ($c['auto'] ?? true) === false ? 0 : max(self::SECONDS[0], min(self::SECONDS[1], (int) ($c['seconds'] ?? 3)));
+    }
+
     public static function style(?array $c = null): string
     {
         $s = ($c ?? self::cfg())['style'] ?? null;
@@ -82,9 +91,9 @@ class ProductWeek
         ];
     }
 
-    public static function publicData(): ?array
+    public static function publicData(?array $c = null): ?array
     {
-        $c = self::cfg();
+        $c ??= self::cfg();
         $ids = self::ids($c);
         if (empty($c['enabled']) || ! $ids) {
             return null;
@@ -100,6 +109,7 @@ class ProductWeek
             'title' => (string) ($c['title'] ?: 'منتج الأسبوع'),
             'note' => (string) ($c['note'] ?? ''),
             'style' => self::style($c),
+            'autoplay' => self::autoplay($c),
             'ends_at' => $ends?->toIso8601String(),
             'product' => $list[0],
             'products' => $list,
@@ -220,7 +230,7 @@ class ProductWeek
             ? '<div class="pwh-dots" role="group" aria-label="اختيار المنتج">'.implode('', array_map(fn ($i) => '<button type="button" aria-label="المنتج '.($i + 1).'"'.($i === 0 ? ' aria-current="true"' : '').'></button>', range(0, $n - 1))).'</div>'
             : '';
 
-        return '<section class="pw pw-hero pwh pwh-n'.min($n, 4).'" id="productWeek" aria-labelledby="pwTitle"'.($d['ends_at'] ? ' data-ends="'.e($d['ends_at']).'"' : '').'>'
+        return '<section class="pw pw-hero pwh pwh-n'.min($n, 4).'" id="productWeek" aria-labelledby="pwTitle"'.($n > 1 ? ' data-autoplay="'.(int) ($d['autoplay'] ?? 0).'"' : '').($d['ends_at'] ? ' data-ends="'.e($d['ends_at']).'"' : '').'>'
             .'<div class="pwh-body"><div class="pwh-track">'.$items.'</div>'.$nav.'</div>'.$dots.'</section>';
     }
 }

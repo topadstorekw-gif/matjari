@@ -469,7 +469,7 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .hs-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); border: 1px solid var(--line); font-size: 12px; font-weight: 800; flex: none; font-variant-numeric: tabular-nums; }
 .hs-ico { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--bbg); color: var(--b); }
 .hs-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
-.hs-ico.hero { background: var(--ybg); color: var(--y); }
+.hs-ico.hero, .hs-ico.week { background: var(--ybg); color: var(--y); }
 .hs-ico.brands { background: var(--gbg); color: var(--g); }
 .hs-ico.grid { background: #efe7fb; color: #6b3fc7; }
 .hs-warn { display: block; color: var(--y) !important; font-weight: 600; }
@@ -2543,6 +2543,7 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 /* منتج الأسبوع: شكل البطاقة */
 .am-wk-style { margin: 14px 0; padding: 0; }
 .am-wk-style .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+.am-wk-sec { max-width: 220px; margin-bottom: 16px; }
 .am-wk-style .psx { align-content: start; }
 .am-wk-style .psx img { aspect-ratio: auto; height: auto; }
 .am-wk-style .hint { display: block; margin-top: 8px; color: var(--mut); font-size: 12.5px; }

@@ -64,7 +64,7 @@
   addEventListener('resize', () => { if (track.clientWidth) go(index); });
   paint();
 
-  // الشكل الأصفر الكبير: بطاقة في الجوال وعدة بطاقات بجانب بعض في الشاشات الكبيرة ← النقاط حسب مواضع التمرير الفعلية
+  // الشكل الأصفر الكبير: بطاقة واحدة في الجوال والآيباد (تتغير تلقائياً أو بالسحب) وعدة بطاقات بجانب بعض في الشاشات الكبيرة ← النقاط حسب مواضع التمرير الفعلية
   function hero() {
     const track = box.querySelector('.pwh-track'), items = [...track.children];
     if (items.length < 2) return;
@@ -87,18 +87,40 @@
       dots.forEach((b, i) => { b.hidden = i >= stops.length; });
       box.classList.toggle('pwh-fit', stops.length < 2);
       paint();
+      restart();
     };
     const go = i => track.scrollTo({ left: -stops[Math.max(0, Math.min(stops.length - 1, i))], behavior: reduce.matches ? 'auto' : 'smooth' });
-    let raf = 0, w = innerWidth;
+    // التغيير التلقائي (بطاقة واحدة في الشاشة فقط، والثواني من لوحة التحكم؛ 0 = موقّف): يتوقف عند اللمس أو الماوس أو التركيز، وعند إخفاء الصفحة أو خروج القسم من الشاشة (مثل السلايدر)
+    const every = (Number(box.dataset.autoplay) || 0) * 1000;
+    let timer = null, hold = false, hover = false, focus = false, visible = false;
+    const stop = () => { clearInterval(timer); timer = null; };
+    function restart() {
+      stop();
+      if (!every || hold || hover || focus || !visible || document.hidden || reduce.matches || stops.length < items.length || items[0].offsetWidth < track.clientWidth * .6) return;
+      ready(index + 1);
+      timer = setInterval(() => { const i = (index + 1) % stops.length; go(i); ready(i + 1); }, every);
+    }
+    // صورة البطاقة القادمة تتحمّل قبل دورها حتى لا تظهر فارغة
+    const ready = i => { const img = items[i % items.length].querySelector('img'); if (img) img.loading = 'eager'; };
+    let raf = 0, w = innerWidth, back = 0;
     track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }, { passive: true });
-    prev.addEventListener('click', () => go(index - 1));
-    next.addEventListener('click', () => go(index + 1));
-    dots.forEach((b, i) => b.addEventListener('click', () => go(i)));
+    track.addEventListener('touchstart', () => { hold = true; clearTimeout(back); stop(); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(t => track.addEventListener(t, () => { clearTimeout(back); back = setTimeout(() => { hold = false; restart(); }, 1500); }, { passive: true }));
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; stop(); } });
+    box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = false; restart(); } });
+    box.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) { focus = true; stop(); } });
+    box.addEventListener('focusout', () => { focus = false; restart(); });
+    document.addEventListener('visibilitychange', restart);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; restart(); }, { threshold: .5 }).observe(box);
+    prev.addEventListener('click', () => { go(index - 1); restart(); });
+    next.addEventListener('click', () => { go(index + 1); restart(); });
+    dots.forEach((b, i) => b.addEventListener('click', () => { go(i); restart(); }));
     box.addEventListener('keydown', e => {
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(index + 1); }   // بالعربي: اليسار = التالي
       if (e.key === 'ArrowRight') { e.preventDefault(); go(index - 1); }
     });
-    addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; measure(); } });
+    // تدوير الشاشة: نبقى على نفس المنتج
+    addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; const i = index; measure(); track.scrollTo({ left: -stops[Math.min(i, stops.length - 1)], behavior: 'auto' }); } });
     measure();
   }
 })();

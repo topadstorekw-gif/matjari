@@ -2646,7 +2646,7 @@
         <div class="ap-grid">
           <form class="card" id="amWeek" novalidate>
             <h3>⭐ منتج الأسبوع في رئيسية التطبيق والمتجر</h3>
-            <div class="sw-row"><div><b id="lblAmWeek">تفعيل منتج الأسبوع</b><p>بطاقة كبيرة أعلى رئيسية التطبيق وتحت سلايدر المتجر فيها المنتج وسعره وعدّاد حتى نهاية العرض، وتختفي تلقائياً بعد الوقت.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblAmWeek" id="amWeekOn"></button></div>
+            <div class="sw-row"><div><b id="lblAmWeek">تفعيل منتج الأسبوع</b><p>بطاقة كبيرة أعلى رئيسية التطبيق وتحت سلايدر المتجر (تغيّر مكانها في المتجر من «واجهة المتجر») فيها المنتج وسعره وعدّاد حتى نهاية العرض، وتختفي تلقائياً بعد الوقت.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblAmWeek" id="amWeekOn"></button></div>
             <div class="fld"><label for="amWeekQ">المنتجات <span class="opt">(حتى 10 — أكثر من منتج يقلّبها العميل يمين ويسار)</span></label>
               <div class="am-wk-list" id="amWeekSel"><div class="am-wk-pick"><span class="hint">لم يُختر منتج</span></div></div>
               <input class="fi" id="amWeekQ" type="search" placeholder="ابحث باسم المنتج أو SKU لإضافته" autocomplete="off">
@@ -2661,6 +2661,10 @@
               </div>
               <small class="hint">يتغيّر الشكل في التطبيق والمتجر معاً (التطبيق من نسخة 1.0.6، والنسخ الأقدم تبقى على الكلاسيكي).</small>
             </fieldset>
+            <div id="amWeekAutoBox" hidden>
+              <div class="sw-row"><div><b id="lblAmWeekAuto">تغيير المنتج تلقائياً</b><p>للبطاقة الصفراء إذا اخترت أكثر من منتج: تتغير لحالها في متجرك على الجوال والآيباد، والعميل يقدر يمرر بيده. إيقاف: تتغير بالتمرير فقط.</p></div><button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblAmWeekAuto" id="amWeekAuto"></button></div>
+              <div class="fld am-wk-sec" id="amWeekSecBox"><label for="amWeekSec">تتغير كل كم ثانية</label><input class="fi" id="amWeekSec" name="seconds" type="number" inputmode="numeric" min="2" max="30" step="1" value="3"><small class="ferr"></small></div>
+            </div>
             <div class="sw-row"><div><b id="lblAmWeekTimer">عدّاد الوقت</b><p>تشغيل: يظهر عدّاد حتى وقت النهاية وتختفي البطاقة بعده. إيقاف: بدون عدّاد وتبقى البطاقة ظاهرة حتى توقفها.</p></div><button type="button" class="tg" role="switch" aria-checked="true" aria-labelledby="lblAmWeekTimer" id="amWeekTimer"></button></div>
             <div class="form-grid">
               <div class="fld"><label for="amWeekTitle">العنوان</label><input class="fi" id="amWeekTitle" name="title" maxlength="40" placeholder="منتج الأسبوع"><small class="ferr"></small></div>
