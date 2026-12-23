@@ -243,6 +243,29 @@ class HomeBundleTabsTest extends TestCase
         $this->deleteJson("/api/admin/home-sections/$id")->assertOk();
     }
 
+    public function test_tabs_view(): void
+    {
+        $c = DB::table('categories')->insertGetId(['slug' => 'c', 'name_ar' => 'c', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->product('p1', 5, 50, $c);
+        $this->actingAs($this->admin(), 'admin');
+        $base = ['type' => 'tabs', 'category_ids' => [$c]];
+
+        // تبويبات محفوظة قبل الخيار (config فارغ و layout الافتراضي carousel): تبقى شبكة
+        $old = DB::table('home_sections')->insertGetId(['type' => 'tabs', 'title' => '', 'category_ids' => json_encode([$c]), 'item_limit' => 8, 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame('carousel', DB::table('home_sections')->where('id', $old)->value('layout'));
+        $this->assertSame('grid', $this->section('tabs')['view']);
+        $this->deleteJson("/api/admin/home-sections/$old")->assertOk();
+
+        $this->postJson('/api/admin/home-sections', $base + ['view' => 'bento'])->assertStatus(422)->assertJsonPath('error.fields.view.0', 'طريقة العرض غير معروفة.');
+        $id = $this->postJson('/api/admin/home-sections', $base)->assertCreated()->assertJsonPath('section.view', 'grid')->json('section.id');
+        foreach (['carousel', 'grid', 'featured', 'list', 'spot'] as $v) {
+            $this->postJson("/api/admin/home-sections/$id", $base + ['view' => $v])->assertOk()->assertJsonPath('section.view', $v);
+            $this->assertSame($v, $this->section('tabs')['view']);
+        }
+        // تعديل بدون view يبقي المحفوظ
+        $this->postJson("/api/admin/home-sections/$id", $base + ['title' => 'جديد'])->assertOk()->assertJsonPath('section.view', 'spot');
+    }
+
     public function test_week_style(): void
     {
         $p = $this->product('week', 10);

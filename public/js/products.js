@@ -58,6 +58,14 @@ const Catalog = (function () {
   // style: شكل بطاقات المنتجات من لوحة التحكم (ps-<style>؛ classic أو فارغ = الشكل الأصلي)
   // طرق عرض القسم الجديدة (لوحة التحكم ← الأقسام ← «العرض في الصفحة الرئيسية»): .prow.pv.pv-<view>، بنفس بطاقات المنتج (شكل البطاقة ps-* لا يُطبَّق عليها)
   const VIEWS = ['featured', 'list', 'spot', 'circles', 'bento', 'band'];
+  // المنتجات فقط بدون العنوان (تُستخدم أيضاً داخل «تبويبات الأقسام» في home.js)
+  const rowBody = (layout, cards) => VIEWS.includes(layout) ? `<div class="pv-g">${cards}</div>` : layout === 'grid'
+        ? `<div class="prow-grid">${cards}</div>`
+        : `<div class="prow-scroll">
+        <button type="button" class="prow-arrow prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <div class="prow-track">${cards}</div>
+        <button type="button" class="prow-arrow next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      </div>`;
   function row(id, title, layout, cards, link, style) {
     const view = VIEWS.includes(layout);
     const ps = !view && /^[a-z]+$/.test(style || '') && style !== 'classic' ? ' ps-' + style : '';
@@ -66,13 +74,7 @@ const Catalog = (function () {
         <h2 id="t-${id}">${escH(title)}</h2>
         ${link ? `<a href="${escH(link)}" class="prow-all">عرض الكل${ARROW}</a>` : ''}
       </div>
-      ${view ? `<div class="pv-g">${cards}</div>` : layout === 'grid'
-        ? `<div class="prow-grid">${cards}</div>`
-        : `<div class="prow-scroll">
-        <button type="button" class="prow-arrow prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-        <div class="prow-track">${cards}</div>
-        <button type="button" class="prow-arrow next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-      </div>`}
+      ${rowBody(layout, cards)}
     </section>`;
   }
   // «عرض كبير متحرك»: منتج واحد في كل شريحة + أسهم ونقاط ومصغّرات (الصفحات عربية: التالي على اليسار)
@@ -109,14 +111,16 @@ const Catalog = (function () {
     scope.querySelectorAll('.prow-scroll:not([data-arrows])').forEach(box => {
       box.dataset.arrows = '1';
       const track = box.querySelector('.prow-track');
+      // أسهم الصف نفسه: البطاقات فيها أسهم تقليب صور بنفس الاسم (.pcg-nav.next)
+      const prev = box.querySelector('.prow-arrow.prev'), next = box.querySelector('.prow-arrow.next');
       const step = () => track.clientWidth * 0.8;
-      box.querySelector('.next').addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
-      box.querySelector('.prev').addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+      next.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+      prev.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
       const update = () => {
         const max = track.scrollWidth - track.clientWidth;
         const pos = Math.abs(track.scrollLeft);
-        box.querySelector('.prev').hidden = pos < 5;
-        box.querySelector('.next').hidden = pos > max - 5;
+        prev.hidden = pos < 5;
+        next.hidden = pos > max - 5;
       };
       track.addEventListener('scroll', update, { passive: true });
       // في الجوال يتغيّر ارتفاع الشاشة مع ظهور/اختفاء شريط المتصفح أثناء التمرير: نتجاهله ونحدّث مع تغيّر العرض فقط
@@ -157,5 +161,5 @@ const Catalog = (function () {
     track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
   }, true);
 
-  return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, arrows, VIEWS };
+  return { IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, arrows, VIEWS };
 })();

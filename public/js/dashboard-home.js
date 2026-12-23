@@ -56,7 +56,7 @@
   const noStock = p => !p.hidden && p.stock !== null && p.stock <= 0 && !p.preorder;
   function tabsDetail(s) {
     const n = s.category_names.length;
-    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
+    return `${n ? `<bdi>${esc(s.category_names.join('، '))}</bdi>` : 'بدون أقسام'} · حتى ${count(s.item_limit, 'منتج واحد', 'منتجين', 'منتجات', 'منتجاً')} لكل تبويب · ${LAYOUT_NAMES[s.view] || LAYOUT_NAMES.grid}${s.products && s.products < n ? ` · يظهر الآن ${s.products} من ${n}` : ''}`;
   }
 
   function render() {
@@ -714,6 +714,7 @@
     $('tbsTitle').value = s?.title || '';
     $('tbsLimit').value = s?.item_limit || 8;
     $('tbsLink').checked = s ? s.show_link : true;
+    $('tbsViews').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.view || 'grid'); });
     $('tbsSave').textContent = s ? 'حفظ التعديلات' : 'إضافة التبويبات';
     $('tbsCatQ').value = '';
     clearErrs(tbsDlg); dlgMsg('tbsMsg');
@@ -722,6 +723,8 @@
     tbsDlg.querySelector('.dlg-body').scrollTop = 0; $('tbsCats').scrollTop = 0;
   }
   $('hsAddTabs').addEventListener('click', () => openTabs(null));
+  // «منتج مميز + شبكة» مصمم لـ 7 منتجات (نفس نافذة قسم المنتجات)
+  $('tbsViews').addEventListener('change', e => { if (e.target.value === 'featured' && Number($('tbsLimit').value) > 7) $('tbsLimit').value = 7; });
   $('tbsForm').addEventListener('submit', async e => {
     e.preventDefault();
     clearErrs(tbsDlg);
@@ -729,7 +732,7 @@
     const btn = $('tbsSave');
     btn.disabled = true; dlgMsg('tbsMsg', 'جارٍ الحفظ…');
     try {
-      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked });
+      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: $('tbsViews').querySelector('input:checked')?.value || 'grid' });
       tbsDlg.close();
       await savedRow(r, !tbsSection);
     } catch (err) {

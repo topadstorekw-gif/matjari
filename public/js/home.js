@@ -141,11 +141,20 @@
     return w;
   }
 
-  // «أقسام بتبويبات» (tabs): أزرار أقسام فوق شبكة المنتجات؛ منتجات التبويب تُرسم عند فتحه أول مرة
+  // بطاقات المنتجات حسب طريقة العرض: تقليب الصور داخل البطاقة ليس للطرق الجديدة (عدا «منتج مميز + شبكة»)
+  // البطاقات الكبيرة تأخذ الصورة الأصلية، والباقي النسخة الصغيرة thumb (أسرع على الجوال)؛ صورة السلة تبقى الصغيرة (cartImg)
+  const viewCards = (products, view) => {
+    const noGal = Catalog.VIEWS.includes(view) && view !== 'featured';
+    const big = i => view === 'spot' || (view === 'featured' && i === 0) || (view === 'bento' && i % 6 === 0);
+    return (view === 'featured' ? products.slice(0, 7) : products).map((p, i) => Catalog.dbCard({ ...p, ...(noGal ? { images: null } : {}), ...(big(i) ? { thumb: null, images_thumb: null, cartImg: p.thumb || p.images_thumb?.[0] } : {}) })).join('');
+  };
+
+  // «أقسام بتبويبات» (tabs): أزرار أقسام فوق المنتجات؛ منتجات التبويب تُرسم عند فتحه أول مرة
+  // s.view = طريقة العرض (نفس تصاميم أقسام المنتجات): carousel | grid | featured | list | spot
   function tabs(s) {
     const list = s.tabs.filter(t => Array.isArray(t.products) && t.products.length);
     if (!list.length) return null;
-    const w = document.createElement('div'), id = i => `ctb${s.id}-${i}`;
+    const w = document.createElement('div'), id = i => `ctb${s.id}-${i}`, view = s.view || 'grid';
     w.className = 'rows-wrap ctb-wrap';
     w.innerHTML = `<section class="prow ctb" ${s.title ? `aria-labelledby="t-t${s.id}"` : 'aria-label="منتجات حسب القسم"'}>
       ${s.title ? `<div class="prow-head"><h2 id="t-t${s.id}">${esc(s.title)}</h2></div>` : ''}
@@ -155,12 +164,15 @@
     const bar = w.querySelector('.ctb-tabs'), btns = [...bar.children], panels = [...w.querySelectorAll('.ctb-panel')];
     const fill = i => {
       const t = list[i];
-      if (!panels[i].firstChild) panels[i].innerHTML = `<div class="prow-grid">${t.products.map(p => Catalog.dbCard(p)).join('')}</div>${t.link ? `<a class="ctb-all" href="${esc(t.link)}">عرض كل ${esc(t.name)}</a>` : ''}`;
+      if (!panels[i].firstChild) panels[i].innerHTML = `<div${Catalog.VIEWS.includes(view) ? ` class="pv pv-${view}"` : ''}>${Catalog.rowBody(view, viewCards(t.products, view))}</div>${t.link ? `<a class="ctb-all" href="${esc(t.link)}">عرض كل ${esc(t.name)}</a>` : ''}`;
     };
     const open = (i, focus) => {
       fill(i);
       btns.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
       panels.forEach((p, k) => { p.hidden = k !== i; });
+      // الأسهم والنقاط تُحسب بعد ظهور التبويب (المخفي عرضه صفر)
+      Catalog.arrows(panels[i]);
+      panels[i].querySelectorAll('.prow-track, .pv-g').forEach(t => t.dispatchEvent(new Event('scroll')));
       if (focus) btns[i].focus({ preventScroll: true });
       // الزر المختار يبقى ظاهراً في وسط الشريط (تمرير أفقي فقط)
       const a = btns[i].getBoundingClientRect(), b = bar.getBoundingClientRect();
@@ -262,11 +274,9 @@
         rows.className = 'rows-wrap';
         frag.appendChild(rows);
       }
-      // view = طريقة العرض الحقيقية (layout يبقى carousel/grid لتطبيق الجوال)؛ تقليب الصور داخل البطاقة فقط في «منتج مميز + شبكة»
-      const view = s.view || s.layout, noGal = Catalog.VIEWS.includes(view) && view !== 'featured';
-      // البطاقات الكبيرة تأخذ الصورة الأصلية، والباقي النسخة الصغيرة thumb (أسرع على الجوال)؛ صورة السلة تبقى الصغيرة (cartImg)
-      const big = i => view === 'spot' || (view === 'featured' && i === 0) || (view === 'bento' && i % 6 === 0);
-      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, (view === 'featured' ? s.products.slice(0, 7) : s.products).map((p, i) => Catalog.dbCard({ ...p, ...(noGal ? { images: null } : {}), ...(big(i) ? { thumb: null, images_thumb: null, cartImg: p.thumb || p.images_thumb?.[0] } : {}) })).join(''), s.link, s.style));
+      // view = طريقة العرض الحقيقية (layout يبقى carousel/grid لتطبيق الجوال)
+      const view = s.view || s.layout;
+      rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, viewCards(s.products, view), s.link, s.style));
     });
     // بطاقات الأقسام تتداخل مع البنر في التصميم: فقط البلوك الذي يأتي مباشرة بعد البنر
     frag.querySelectorAll('[data-block="categories"]').forEach(el => {

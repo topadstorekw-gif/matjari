@@ -1485,6 +1485,20 @@
               <small class="ferr" data-for="category_ids"></small>
               <small class="hint">كل قسم تبويب، ومعه منتجات أقسامه الفرعية. القسم المخفي أو الفارغ لا يظهر للعملاء.</small>
             </div>
+            <fieldset class="fld layout-pick layout-pick-3" id="tbsViews">
+              <legend>طريقة العرض</legend>
+              <label class="lp"><input type="radio" name="view" value="carousel">
+                <span class="lp-card"><span class="lp-art lp-carousel"><i></i><i></i><i></i><i class="cut"></i></span><b>متحرك</b><small>صف واحد يتحرك يميناً ويساراً</small></span></label>
+              <label class="lp"><input type="radio" name="view" value="grid" checked>
+                <span class="lp-card"><span class="lp-art lp-grid"><i></i><i></i><i></i><i></i></span><b>ثابت</b><small>شبكة، منتجين في كل صف على الجوال</small></span></label>
+              <label class="lp"><input type="radio" name="view" value="featured">
+                <span class="lp-card"><span class="lp-art lp-featured"><i class="b"></i><i></i><i></i><i></i><i></i></span><b>منتج مميز + شبكة</b><small>منتج كبير والباقي حوله</small></span></label>
+              <label class="lp"><input type="radio" name="view" value="list">
+                <span class="lp-card"><span class="lp-art lp-list"><i></i><i></i><i></i></span><b>قائمة مرقّمة</b><small>سطور بأرقام وزر إضافة</small></span></label>
+              <label class="lp"><input type="radio" name="view" value="spot">
+                <span class="lp-card"><span class="lp-art lp-spot"><i class="b"></i><i class="t"></i></span><b>عرض كبير متحرك</b><small>منتج واحد كبير مع أسهم</small></span></label>
+              <small class="ferr" data-for="view"></small>
+            </fieldset>
             <div class="form-grid">
               <div class="fld">
                 <label for="tbsLimit">عدد المنتجات في كل تبويب</label>
