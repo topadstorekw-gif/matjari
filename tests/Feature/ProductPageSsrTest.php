@@ -74,6 +74,22 @@ class ProductPageSsrTest extends TestCase
             array_keys($this->getJson('/api/products/rich')->assertOk()->json('product')));
     }
 
+    public function test_google_gets_the_product_own_image_as_primary(): void
+    {
+        $page = function (string $slug): ?array {
+            preg_match_all('#<script type="application/ld\+json">(.*?)</script>#su', $this->get('/p/'.$slug)->assertOk()->getContent(), $m);
+
+            return collect($m[1])->map(fn ($j) => json_decode($j, true, 512, JSON_THROW_ON_ERROR))->firstWhere('@type', 'WebPage');
+        };
+        $this->product('primary');
+        $this->product('no-image', [], [], []);
+
+        $w = $page('primary');
+        $this->assertSame(url('/p/primary'), $w['url']);
+        $this->assertSame(['@type' => 'ImageObject', 'url' => url('/uploads/a.webp'), 'contentUrl' => url('/uploads/a.webp')], $w['primaryImageOfPage']);
+        $this->assertNull($page('no-image'));
+    }
+
     public function test_single_image_out_of_stock_and_preorder(): void
     {
         app(Settings::class)->set('features', ['back_in_stock' => true]);

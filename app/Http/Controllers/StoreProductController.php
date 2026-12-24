@@ -163,6 +163,9 @@ class StoreProductController extends Controller
             '<meta name="twitter:card" content="summary_large_image">',
             '<script type="application/ld+json">'.$json($schema).'</script>',
             '<script type="application/ld+json">'.$json(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $crumbs]).'</script>',
+            // الصورة المفضلة لنتيجة جوجل: حتى لا يختار صورة منتج من «الأكثر مبيعاً» أو «يشترون أيضاً»
+            $images ? '<script type="application/ld+json">'.$json(['@context' => 'https://schema.org', '@type' => 'WebPage', '@id' => $url, 'url' => $url, 'name' => $d['name'],
+                'primaryImageOfPage' => ['@type' => 'ImageObject', 'url' => $images[0], 'contentUrl' => $images[0]]]).'</script>' : null,
             // «المنتج الخارق»: الأسئلة الشائعة تظهر في جوجل
             ($faq = \App\Services\SuperProduct::faq($d['super'])) ? '<script type="application/ld+json">'.$json(['@context' => 'https://schema.org', '@type' => 'FAQPage',
                 'mainEntity' => array_map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]], $faq)]).'</script>' : null,
