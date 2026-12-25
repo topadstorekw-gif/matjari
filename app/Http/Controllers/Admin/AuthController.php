@@ -13,10 +13,13 @@ use App\Services\OneTimeCodes;
 use App\Services\Settings;
 use App\Services\StoreMailer;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 
 /**
  * تسجيل دخول المدير: الدخول، التحقق بخطوتين، الخروج، بيانات المدير الحالي
@@ -27,6 +30,8 @@ class AuthController extends Controller
     private const DUMMY_HASH = '$2y$12$s/Lemi.uoqVAoJCoRtsmW.3FAHVBOg0g3sY2LdOQv.Ar/OswqSCCu';
 
     private const PENDING_KEY = 'admin_2fa_pending';   // مدير أدخل كلمة المرور وينتظر الرمز
+
+    private const RESET_KEY = 'admin_reset';   // مدير فتح رابط الاستعادة من بريده ويختار كلمة مرور جديدة
 
     public function __construct(private OneTimeCodes $codes, private AdminDevices $devices, private StoreMailer $mailer) {}
 
@@ -138,17 +143,82 @@ class AuthController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** POST /api/admin/auth/forgot  { email }  — نفس الرد دائماً حتى لا نكشف هل البريد مسجل */
+    /** POST /api/admin/auth/forgot  { email, gate }  — نفس الرد للبريد المسجل وغير المسجل، إلا إذا تعطّل الإرسال نفسه فنقول ذلك بوضوح */
     public function forgot(Request $request): JsonResponse
     {
-        $email = trim((string) $request->input('email'));
+        $email = mb_strtolower(trim(\App\Support\Input::str($request->input('email'))));
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return $this->error('اكتب بريداً إلكترونياً صحيحاً.', 422);
         }
-        // TODO: إرسال رابط الاستعادة بعد ربط خدمة البريد
-        Log::info("[استعادة كلمة المرور] طلب للبريد {$email}");
+        // مثل الدخول: فقط من صفحة الدخول الصحيحة (الرابط السري إن وُجد)
+        if (! AdminGate::check(\App\Support\Input::str($request->input('gate')))) {
+            return $this->error('حدّث الصفحة وحاول مرة أخرى.', 403);
+        }
+        if (! $this->mailer->configured()) {
+            return $this->error('إعدادات البريد (SMTP) غير مضبوطة في المتجر، فلا يمكن إرسال الرابط.', 503);
+        }
+        $key = 'admin-forgot:'.sha1($email);
+        if (RateLimiter::tooManyAttempts($key, 1)) {
+            return $this->error('انتظر '.RateLimiter::availableIn($key).' ثانية قبل طلب رابط جديد.', 429);
+        }
+        RateLimiter::hit($key, 60);
 
-        return response()->json(['ok' => true, 'message' => 'إذا كان البريد مسجلاً ستصلك رسالة خلال دقائق.']);
+        $admin = Admin::where('email', $email)->where('is_active', true)->first();
+        if ($admin && $this->sendResetLink($request, $admin) !== null) {
+            RateLimiter::clear($key);
+
+            return $this->error('تعذّر إرسال البريد الآن. تأكد من إعدادات البريد (SMTP) ثم حاول مرة أخرى.', 503);
+        }
+
+        return response()->json(['ok' => true, 'message' => 'إذا كان هذا بريد حساب المدير، سيصلك رابط تغيير كلمة المرور خلال دقائق. تحقق أيضاً من الرسائل غير المرغوبة (Spam).']);
+    }
+
+    /** GET /{gate}/reset/{id}  رابط الاستعادة في البريد (موقّع، ساعة واحدة): نتحقق منه ثم نفتح نموذج كلمة المرور الجديدة */
+    public function resetLink(Request $request, string $gate, int $id): RedirectResponse
+    {
+        abort_unless(AdminGate::check($gate), 404);   // لا نكشف الرابط السري لأحد
+
+        $admin = Admin::where('id', $id)->where('is_active', true)->first();
+        $h = \App\Support\Input::str($request->query('h'));
+        if (! $admin || ! $request->hasValidSignature() || ! hash_equals(self::resetHash($admin), $h)) {
+            return redirect('/'.$gate.'?reset=invalid');
+        }
+        $request->session()->put(self::RESET_KEY, ['id' => $admin->id, 'h' => $h, 'until' => now()->addMinutes(20)->timestamp]);
+
+        return redirect('/'.$gate.'?reset=1');
+    }
+
+    /** POST /api/admin/auth/reset  { password, password_confirmation } — بعد فتح رابط البريد، ولا يسجّل الدخول تلقائياً */
+    public function reset(Request $request): JsonResponse
+    {
+        $r = $request->session()->get(self::RESET_KEY);
+        $admin = $r && $r['until'] >= now()->timestamp ? Admin::where('id', $r['id'])->where('is_active', true)->first() : null;
+        // البصمة تتغيّر مع كلمة المرور: الرابط يعمل مرة واحدة حتى لو فُتح على أكثر من جهاز
+        if (! $admin || ! hash_equals(self::resetHash($admin), $r['h'])) {
+            $request->session()->forget(self::RESET_KEY);
+
+            return $this->error('انتهت صلاحية الرابط. اطلب رابطاً جديداً من «نسيت كلمة المرور؟».', 410);
+        }
+        $d = $request->validate(['password' => ['required', 'string', 'min:8', 'max:100', 'confirmed', 'regex:/[A-Za-z]/', 'regex:/\d/']], [
+            'password.required' => 'اكتب كلمة المرور الجديدة.',
+            'password.min' => 'كلمة المرور الجديدة 8 أحرف على الأقل.', 'password.max' => 'كلمة المرور طويلة جداً.',
+            'password.confirmed' => 'تأكيد كلمة المرور غير مطابق.', 'password.regex' => 'كلمة المرور يجب أن تحتوي حروفاً إنجليزية وأرقاماً إنجليزية (0-9).',
+        ]);
+
+        // نفس ما يحدث عند تغييرها من الإعدادات ← الأمان: كل الأجهزة الأخرى تخرج (جلسات الويب: SessionFresh)
+        $admin->password = $d['password'];
+        $admin->setRememberToken(\Illuminate\Support\Str::random(60));
+        $admin->save();
+        $this->devices->forget($admin, null, true, $request);
+        \App\Services\MobileSessions::revokeOthers($admin->id);
+        $request->session()->forget(self::RESET_KEY);
+        // من أخطأ في كلمة المرور قبل الاستعادة لا ينتظر ليدخل بالجديدة
+        foreach (array_filter([$admin->email, $admin->username]) as $login) {
+            LoginThrottle::clear(LoginThrottle::key('admin', $login, $request));
+        }
+        Log::warning('[أمان] تغيير كلمة مرور المدير من رابط الاستعادة', ['admin' => $admin->id, 'ip' => $request->ip()]);
+
+        return response()->json(['ok' => true, 'message' => 'تم تغيير كلمة المرور بنجاح. سجّل دخولك بكلمة المرور الجديدة.']);
     }
 
     /** POST /api/admin/auth/logout */
@@ -385,6 +455,7 @@ class AuthController extends Controller
         Auth::guard('admin')->login($admin, $remember);
         $request->session()->regenerate();   // رقم جلسة جديد بعد الدخول
         $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);   // الدخول بكلمة المرور يلغي «جهاز الكاشير»
+        $request->session()->forget(self::RESET_KEY);   // ومن دخل بكلمة مروره لا يحتاج رابط استعادة فتحه قبلها
         $admin->forceFill(['last_login_at' => now()])->save();
         AdminLock::fresh($request);
 
@@ -432,6 +503,39 @@ class AuthController extends Controller
         }
 
         return null;
+    }
+
+    /** يرسل رابط تغيير كلمة المرور على بريد المدير. يرجع null عند النجاح أو رسالة الخطأ */
+    private function sendResetLink(Request $request, Admin $admin): ?string
+    {
+        $store = app(Settings::class)->get('store')['name_ar'] ?? 'متجري';
+        $url = URL::temporarySignedRoute('admin.reset', now()->addMinutes(60), ['gate' => AdminGate::path(), 'id' => $admin->id, 'h' => self::resetHash($admin)]);
+        $device = AdminDevices::describe((string) $request->userAgent());
+        $when = now()->timezone('Asia/Kuwait')->format('Y-m-d h:i A');
+        $err = $this->mailer->send($admin->email, new StoreEmail(
+            subjectLine: "استعادة كلمة مرور لوحة التحكم | {$store}",
+            heading: 'استعادة كلمة مرور لوحة التحكم',
+            lines: ["مرحباً {$admin->name}،", 'طلبتَ تغيير كلمة مرور لوحة تحكم المتجر. اضغط الزر لاختيار كلمة مرور جديدة.'],
+            buttonText: 'اختيار كلمة مرور جديدة',
+            buttonUrl: $url,
+            after: [
+                'الرابط صالح لمدة ساعة واحدة ويعمل مرة واحدة فقط.',
+                "الجهاز: {$device} · IP: {$request->ip()} · {$when}",
+                '⚠️ إذا لم تكن أنت، تجاهل هذه الرسالة ولا تُعطِ الرابط لأحد. كلمة مرورك تبقى كما هي.',
+            ],
+            storeName: $store, storeUrl: url('/'), preheader: 'رابط اختيار كلمة مرور جديدة للوحة التحكم',
+        ));
+        if ($err !== null) {
+            Log::error('[استعادة كلمة المرور] تعذّر إرسال رابط لوحة التحكم', ['admin' => $admin->id, 'error' => $err]);
+        }
+
+        return $err;
+    }
+
+    /** بصمة كلمة المرور الحالية والبريد داخل رابط الاستعادة: أي تغيير فيهما يلغي الرابط */
+    private static function resetHash(Admin $admin): string
+    {
+        return hash_hmac('sha256', 'admin-reset|'.$admin->id.'|'.$admin->email.'|'.$admin->password, (string) config('app.key'));
     }
 
     /** to••••@gmail.com */

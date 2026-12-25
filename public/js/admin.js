@@ -10,12 +10,15 @@
   const GATE = location.pathname.replace(/^\/+|\/+$/g, '');
   try { localStorage.setItem('mj-admin-gate', '/' + GATE); } catch (e) {}
 
-  // إذا كان المدير مسجلاً بالفعل، افتح لوحة التحكم مباشرة
-  api('me').then(goDashboard).catch(() => {});
+  // رابط الاستعادة من البريد يرجع هنا: ?reset=1 نموذج كلمة المرور الجديدة، و ?reset=invalid رابط منتهي
+  const RESET = new URLSearchParams(location.search).get('reset');
+
+  // إذا كان المدير مسجلاً بالفعل، افتح لوحة التحكم مباشرة (إلا إذا جاء من رابط الاستعادة)
+  if (!RESET) api('me').then(goDashboard).catch(() => {});
 
   // ===== التنقل بين الشاشات =====
   function go(name) {
-    ['login', 'otp', 'forgot'].forEach(k => { $('v-' + k).hidden = k !== name; });
+    ['login', 'otp', 'forgot', 'reset'].forEach(k => { $('v-' + k).hidden = k !== name; });
     const first = document.querySelector('#v-' + name + ' input');
     if (first) first.focus();
   }
@@ -154,11 +157,41 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { showMsg('e3', 'اكتب بريداً إلكترونياً صحيحاً.'); $('fe').focus(); return; }
     busy($('b3'), 'جارٍ الإرسال…', async () => {
       try {
-        const r = await api('forgot', { email: v });
+        const r = await api('forgot', { email: v, gate: GATE });
         showMsg('e3', r.message, true);
       } catch (err) { showMsg('e3', err.message); }
     });
   });
+
+  // ===== 4) كلمة مرور جديدة من رابط البريد =====
+  const cleanUrl = () => history.replaceState(null, '', location.pathname);
+  $('v-reset').addEventListener('submit', e => {
+    e.preventDefault();
+    clearMsg('e4');
+    const a = $('np').value, b = $('np2').value;
+    if (a.length < 8 || !/[A-Za-z]/.test(a) || !/\d/.test(a)) { showMsg('e4', 'كلمة المرور 8 أحرف على الأقل، وفيها حروف إنجليزية وأرقام إنجليزية (0-9).'); $('np').focus(); return; }
+    if (a !== b) { showMsg('e4', 'تأكيد كلمة المرور غير مطابق.'); $('np2').focus(); return; }
+    busy($('b4'), 'جارٍ الحفظ…', async () => {
+      try {
+        const r = await api('reset', { password: a, password_confirmation: b });
+        $('v-reset').reset();
+        cleanUrl();
+        go('login');
+        showMsg('e1', r.message, true);
+      } catch (err) {
+        if (err.status !== 410) { showMsg('e4', err.message); return; }
+        cleanUrl();
+        go('forgot');
+        showMsg('e3', err.message);
+      }
+    });
+  });
+  if (RESET === '1') go('reset');
+  else if (RESET) {
+    cleanUrl();
+    go('forgot');
+    showMsg('e3', 'انتهت صلاحية الرابط أو استُخدم من قبل. اطلب رابطاً جديداً.');
+  }
 
   // ===== الوضع الليلي / النهاري =====
   try { const t = localStorage.getItem('admin-theme'); if (t) root.dataset.theme = t; } catch (e) {}

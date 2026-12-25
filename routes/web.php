@@ -101,6 +101,7 @@ Route::prefix('api')->group(function () {
             Route::post('verify', [AdminAuth::class, 'verify']);
             Route::post('resend', [AdminAuth::class, 'resend']);
             Route::post('forgot', [AdminAuth::class, 'forgot']);
+            Route::post('reset', [AdminAuth::class, 'reset']);
         });
         Route::post('logout', [AdminAuth::class, 'logout']);
         Route::get('me', [AdminAuth::class, 'me'])->middleware('auth:admin');
@@ -225,6 +226,10 @@ Route::prefix('api')->group(function () {
     Route::any('{any}', fn () => response()->json(['error' => ['message' => 'المسار غير موجود.']], 404))
         ->where('any', '(?!mobile(/|$)).*');
 });
+
+// رابط استعادة كلمة مرور المدير من البريد (موقّع): يفتح نموذج كلمة المرور الجديدة في صفحة الدخول نفسها
+Route::get('{gate}/reset/{id}', [AdminAuth::class, 'resetLink'])->where(['gate' => '[a-z0-9][a-z0-9_-]{4,63}', 'id' => '[0-9]{1,18}'])
+    ->middleware('throttle:30,1,adminreset')->name('admin.reset');
 
 // صفحة دخول لوحة التحكم: /admin أو الرابط السري الذي يختاره المالك (أي رابط آخر = الصفحة غير موجودة)
 Route::get('{gate}', function (string $gate) {

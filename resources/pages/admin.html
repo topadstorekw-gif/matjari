@@ -91,6 +91,19 @@
           <button type="button" class="lnk back" data-go="login">‹ رجوع لتسجيل الدخول</button>
         </form>
 
+        <!-- 4) كلمة مرور جديدة (بعد فتح الرابط من البريد) -->
+        <form class="view" id="v-reset" hidden novalidate>
+          <h1>كلمة مرور جديدة</h1>
+          <p class="sub">اختر كلمة مرور جديدة للوحة التحكم: 8 أحرف على الأقل، فيها حروف إنجليزية وأرقام إنجليزية (0-9).</p>
+          <label for="np">كلمة المرور الجديدة</label>
+          <input type="password" id="np" class="ltr" maxlength="100" autocomplete="new-password">
+          <label for="np2">تأكيد كلمة المرور</label>
+          <input type="password" id="np2" class="ltr" maxlength="100" autocomplete="new-password">
+          <div class="msg" id="e4" role="alert"></div>
+          <button class="go" id="b4">حفظ كلمة المرور</button>
+          <button type="button" class="lnk back" data-go="login">‹ رجوع لتسجيل الدخول</button>
+        </form>
+
       </div>
 
       <div class="foot">
