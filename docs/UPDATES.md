@@ -16,6 +16,14 @@
   - القاعدة: لا تُظهر رسالة نجاح لعملية لم تُنفَّذ، ورابط الدخول السري لا يظهر لمن لا يعرفه (الرابط الخاطئ = 404).
   - الملفات: Admin\AuthController (forgot/resetLink/reset)، routes/web.php، resources/pages/admin.html، public/js/admin.js، AdminPasswordResetTest
 
+### التحديثات والميزات
+
+- **اختيار خط المتجر** (`HASH`)
+  - الوصف: واجهة المتجر ← إعدادات أخرى ← «الخطوط»: الحالي (خط جهاز العميل) أو Cairo أو IBM Plex Sans Arabic أو Almarai. يتغير في كل صفحات المتجر و/links وصفحة 404. اللوحة والفواتير والبريد لا تتغير، وخط التطبيق مستقل (font_style في التطبيق: تحكم وإحصاءات). بدون migration.
+  - كيف يعمل: appearance.font (Site::FONTS) ← Seo::fontTags يضيف `<style id="storeFont">` من الخادم بخط اسمه StoreFont مع preload. الملفات من الموقع نفسه في public/fonts (رخصة OFL)، والمتصفح يحمّل الخط المختار فقط.
+  - القاعدة: هذه الخطوط أطول من خط الجهاز، فارتفاع السطر محدد داخل storeFont حتى لا تكبر الأزرار ولا تنقص نقاط «ي» في اسم المتجر. لإضافة خط جديد: Site::FONTS و Seo::FONT_FILES و FN في dashboard-home.js و @font-face المعاينة في dashboard.css.
+  - الملفات: Seo.php، Site.php، Settings.php، SettingsController::saveAppearance، dashboard.html (#fnCard)، dashboard-home.js، dashboard.css، public/fonts/almarai-*.woff2، StoreFontTest
+
 ## 24 ديسمبر 2026
 
 ### المشاكل والإصلاحات

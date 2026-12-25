@@ -1246,8 +1246,14 @@
             <button type="button" class="btn" id="ppSave">حفظ صفوف صفحة المنتج</button>
           </div>
         </div>
-        <!-- تبويب «إعدادات أخرى»: الهيدر، الأقسام، الشريط السفلي، نافذة الدخول، السلة الجانبية، صفحة السلة، إتمام الطلب (js/dashboard-home.js، PUT admin/appearance) -->
+        <!-- تبويب «إعدادات أخرى»: الخطوط، الهيدر، الأقسام، الشريط السفلي، نافذة الدخول، السلة الجانبية، صفحة السلة، إتمام الطلب (js/dashboard-home.js، PUT admin/appearance) -->
         <div id="sfOther">
+          <section class="card" id="fnCard" aria-labelledby="fnTitle">
+            <h3 id="fnTitle">🔤 الخطوط</h3>
+            <p class="s">خط الكتابة في كل صفحات المتجر على الجوال والتابلت والكمبيوتر. اختر الخط ثم اضغط «حفظ الخط». لوحة التحكم والفواتير لا تتغير، وخط التطبيق له خيار مستقل في «التطبيق: تحكم وإحصاءات».</p>
+            <fieldset class="ps-pick fn-pick"><div class="ps-grid" id="fnStyles" role="radiogroup" aria-label="خط المتجر"></div></fieldset>
+            <div class="ppd-foot"><button type="button" class="btn" id="fnSave" disabled>حفظ الخط</button><span class="save-msg" id="fnMsg" role="status"></span></div>
+          </section>
           <section class="card" id="hdCard" aria-labelledby="hdTitle">
             <h3 id="hdTitle">🧭 شكل الهيدر (أعلى الصفحة)</h3>
             <p class="s">شكل الشريط العلوي في كل صفحات المتجر على الجوال والتابلت والكمبيوتر. في الصورة: الجوال فوق والكمبيوتر تحت. كل الأشكال تدعم الوضع الليلي.</p>

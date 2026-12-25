@@ -37,6 +37,8 @@ class Settings
             'cart_style' => 'classic',
             'checkout_style' => 'classic',
             'minicart_style' => 'classic',
+            // خط المتجر: Site::FONTS (default = خط جهاز العميل)
+            'font' => 'default',
         ],
         'store' => [
             'name_ar' => 'متجري',

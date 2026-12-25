@@ -59,6 +59,16 @@ class Site
         return (bool) (app(Settings::class)->get('appearance')['nbar_hide'] ?? false);
     }
 
+    /** خط المتجر (لوحة التحكم ← واجهة المتجر ← إعدادات أخرى ← الخطوط): default = خط جهاز العميل، والملفات في Seo::FONT_FILES */
+    public const FONTS = ['default', 'cairo', 'plex', 'almarai'];
+
+    public static function font(): string
+    {
+        $f = app(Settings::class)->get('appearance')['font'] ?? 'default';
+
+        return in_array($f, self::FONTS, true) ? $f : 'default';
+    }
+
     /** رابط واتساب المتجر: رقم واتساب الفوتر أو جوال المتجر */
     public static function whatsappUrl(): ?string
     {

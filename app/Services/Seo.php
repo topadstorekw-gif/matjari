@@ -149,6 +149,41 @@ class Seo
         return '<style id="ftColor">'.$css.'</style>';
     }
 
+    /**
+     * خط المتجر (Site::FONTS): [الملف في public/fonts، الوزن، حروفه (null = كلها)، يُحمَّل مبكراً].
+     * كلها داخل الموقع برخصة OFL (بدون Google Fonts)، والمتصفح يحمّل الخط المختار فقط.
+     */
+    private const FONT_FILES = [
+        'cairo' => [['cairo', '300 900', null, true]],
+        'plex' => [['ibmplex-arabic-regular', '400', null, true], ['ibmplex-arabic-bold', '700', null, true]],
+        'almarai' => [
+            ['almarai-arabic-regular', '400', self::ARABIC, true], ['almarai-latin-regular', '400', self::LATIN, false],
+            ['almarai-arabic-bold', '700', self::ARABIC, true], ['almarai-latin-bold', '700', self::LATIN, false],
+        ],
+    ];
+
+    private const ARABIC = 'U+060C,U+0615,U+061B,U+061F,U+0621-063A,U+0640-0658,U+0660-0671,U+0674,U+0679,U+067E,U+0686,U+0688,U+0691,U+0698,U+06A1,U+06A4,U+06A9,U+06AF,U+06BA,U+06BE,U+06C0-06C3,U+06CC,U+06D2-06D4,U+06F0-06F9,U+FB51-FEFC';
+
+    private const LATIN = 'U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212';
+
+    /** خط المتجر من لوحة التحكم (appearance.font) لكل صفحات المتجر و/links وصفحة 404 — اللوحة والفواتير والبريد لا تتأثر */
+    public static function fontTags(string $html): array
+    {
+        $files = self::FONT_FILES[Site::font()] ?? null;
+        if (! $files || ! (str_contains($html, 'css/style.css') || str_contains($html, 'css/links.css') || str_contains($html, 'class="nf-body"'))) {
+            return [];
+        }
+        $pre = $css = '';
+        foreach ($files as [$file, $weight, $range, $early]) {
+            $pre .= $early ? '<link rel="preload" href="/fonts/'.$file.'.woff2" as="font" type="font/woff2" crossorigin>' : '';
+            $css .= '@font-face{font-family:StoreFont;src:url(/fonts/'.$file.'.woff2) format("woff2");font-weight:'.$weight.';font-display:swap'.($range ? ';unicode-range:'.$range : '').'}';
+        }
+
+        // الحقول لا ترث خط الصفحة تلقائياً، و.sp-* = المنتج الخارق (له خطه إذا بقي المتجر على خط الجهاز)
+        // ارتفاع السطر: هذه الخطوط أطول من خط الجهاز، وبدونه تكبر الأزرار (Cairo) وتنقص نقاط «ي» في اسم المتجر على الجوال
+        return [$pre, '<style id="storeFont">'.$css.'body,body.bl,.nf-body,input,select,textarea,.sp-wrap,.sp-bar,.sp-dot{font-family:StoreFont,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}body{line-height:1.4}.site-header .logo-text{line-height:1.6;margin-block:-.3em}</style>'];
+    }
+
     /** «عصري»: js/product-modern.js بعد product-questions.js — بنفس ?v= اللي يضيفه build.sh (مرة واحدة) */
     public static function modernScript(string $html): string
     {
@@ -178,6 +213,7 @@ class Seo
             ...self::darkTags($html),
             self::oldPriceTag($html),
             self::footerColorTag($html),
+            ...self::fontTags($html),
             $has('name="robots"') ? null : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">',
             $has('name="theme-color"') ? null : '<meta name="theme-color" content="#131921">',
             $icon && ! $has('rel="icon"') ? '<link rel="icon" href="'.e($icon).'">' : null,

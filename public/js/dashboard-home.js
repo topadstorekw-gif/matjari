@@ -860,6 +860,16 @@
     });
     return { box, btn, say, key, dv, paint };
   });
+  // خط المتجر (Site::FONTS) — PUT admin/appearance {font}، والمعاينة نص مكتوب بالخط نفسه
+  const FN = [['default', 'الحالي (خط جهاز العميل)', 'system-ui, -apple-system'], ['cairo', 'Cairo', 'AMCairo'], ['plex', 'IBM Plex Sans Arabic', 'AMPlex'], ['almarai', 'Almarai', 'AMAlmarai']];
+  $('fnStyles').innerHTML = FN.map(([v, t, f], i) => `<label class="psx"><input type="radio" name="fnstyle" value="${v}"><span class="fn-s" style="font-family:${f}, sans-serif" aria-hidden="true">أحدث الأجهزة<small>السعر 129.900 د.ك</small></span><span>${i ? i + '. ' : ''}<bdi>${t}</bdi></span></label>`).join('');
+  const fnSay = (t, type) => { $('fnMsg').textContent = t || ''; $('fnMsg').className = 'save-msg ' + (type || ''); };
+  $('fnStyles').addEventListener('change', () => { if (canEdit) { $('fnSave').disabled = false; fnSay('اضغط «حفظ الخط».'); } });
+  $('fnSave').addEventListener('click', async () => {
+    $('fnSave').disabled = true; fnSay('جارٍ الحفظ…');
+    try { fnSay('✓ ' + (await Api.put('admin/appearance', { font: $('fnStyles').querySelector('input:checked')?.value || 'default' })).message, 'ok'); }
+    catch (e) { $('fnSave').disabled = false; fnSay(e.message, 'err'); }
+  });
   // شريط تبويبات واجهة المتجر: «الأقسام والتصميم» و«إعدادات أخرى» (#storefront/other)
   function sfTab(k) {
     k = k === 'other' ? 'other' : 'main';
@@ -886,6 +896,9 @@
         if (h.dv) { h.paint(a.per_device && a.per_device[h.key]); h.dv.querySelectorAll('input').forEach(x => { x.disabled = !canEdit; }); }
         h.btn.disabled = true; h.say('');
       });
+      ($('fnStyles').querySelector(`input[value="${a.font || 'default'}"]`) || $('fnStyles').querySelector('input')).checked = true;
+      $('fnStyles').querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
+      $('fnSave').disabled = true; fnSay('');
       wfShow(a.wa_size || 100); $('wfSize').disabled = !canEdit;
     } catch (e) { toggles[0].say(e.message, 'err'); }
   }

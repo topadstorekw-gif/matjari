@@ -555,6 +555,12 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 #storefront:not(.sf-other) > #sfOther { display: none; }
 #sfOther { display: grid; gap: 16px; }
 #sfOther > .card { margin: 0; }
+/* الخطوط (#fnStyles): معاينة كل خط بنص مكتوب فيه — الخطوط نفسها AMCairo و AMPlex و AMAlmarai تحت */
+.fn-pick { margin: 12px 0; padding: 0; }
+.fn-pick .ps-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.fn-pick .fn-s { display: grid; align-content: center; gap: 2px; min-height: 104px; padding: 12px 8px; border-radius: 6px; background: #f3f4f5; color: #0f1111; font-size: 18px; line-height: 1.6; }
+.fn-pick .fn-s small { font-size: 13.5px; font-weight: 400; color: #565959; }
+@media (max-width: 480px) { .fn-pick .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .fn-pick .fn-s { font-size: 15.5px; padding: 10px 6px; } .fn-pick .fn-s small { font-size: 12.5px; } }
 .hn-pick { margin: 12px 0; padding: 0; }
 .hn-pick .ps-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .hn-pick .psx img { aspect-ratio: auto; height: auto; object-fit: contain; background: #e9edf0; }
@@ -1923,6 +1929,10 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 @font-face { font-family: AMCairo; src: url(../fonts/cairo.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: AMPlex; src: url(../fonts/ibmplex-arabic-regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: AMPlex; src: url(../fonts/ibmplex-arabic-bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: AMAlmarai; src: url(../fonts/almarai-arabic-regular.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+060C,U+0615,U+061B,U+061F,U+0621-063A,U+0640-0658,U+0660-0671,U+0674,U+0679,U+067E,U+0686,U+0688,U+0691,U+0698,U+06A1,U+06A4,U+06A9,U+06AF,U+06BA,U+06BE,U+06C0-06C3,U+06CC,U+06D2-06D4,U+06F0-06F9,U+FB51-FEFC; }
+@font-face { font-family: AMAlmarai; src: url(../fonts/almarai-latin-regular.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212; }
+@font-face { font-family: AMAlmarai; src: url(../fonts/almarai-arabic-bold.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+060C,U+0615,U+061B,U+061F,U+0621-063A,U+0640-0658,U+0660-0671,U+0674,U+0679,U+067E,U+0686,U+0688,U+0691,U+0698,U+06A1,U+06A4,U+06A9,U+06AF,U+06BA,U+06BE,U+06C0-06C3,U+06CC,U+06D2-06D4,U+06F0-06F9,U+FB51-FEFC; }
+@font-face { font-family: AMAlmarai; src: url(../fonts/almarai-latin-bold.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212; }
 .am-fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 10px 0 6px; }
 .am-font { border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 12px; cursor: pointer; text-align: start; font: inherit; color: #0f1111; transition: border-color .15s, box-shadow .15s; }
 .am-font span { display: block; font-size: 18px; font-weight: 700; line-height: 1.6; background: #f7f8f8; border-radius: 8px; padding: 10px; }
