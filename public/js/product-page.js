@@ -466,8 +466,28 @@
   const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
   rows.innerHTML = skelRow();
   if (typeof Api === 'undefined') { rows.innerHTML = ''; return; }
+  // صور المنتجات الأخرى تنحط بعد أول حركة من العميل (تمرير/لمس/ماوس/كيبورد) أو إذا كان الصف ظاهراً في الشاشة.
+  // جوجل لا يحرّك الصفحة ويرسمها بشاشة طويلة جداً، فلا يبقى أمامه إلا صورة المنتج نفسه: كان يعرض في نتيجة البحث صورة منتج
+  // من «الأكثر مبيعاً» رغم primaryImageOfPage. الأسماء والروابط والأسعار في الصفحة من البداية، والمكان محجوز فلا تتحرك البطاقات
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  let held = [], awake = false;
+  const showImgs = () => { awake = true; held.forEach(([img, attr, v]) => img.setAttribute(attr, v)); held = []; };
+  ['touchstart', 'pointerdown', 'pointermove', 'wheel', 'keydown'].forEach(t => addEventListener(t, showImgs, { once: true, passive: true, capture: true }));
+  addEventListener('scroll', showImgs, { once: true, passive: true });   // بدون capture: سحب صف داخل الصفحة لا يُحسب
+  const holdImgs = () => {
+    if (awake || scrollY > 0 || !window.IntersectionObserver) return;
+    // src = الصورة الظاهرة، data-src = باقي صور البطاقة عند تفعيل «تقليب الصور»
+    rows.querySelectorAll('img[src]:not([src^="data:"]), img[data-src]').forEach(img => {
+      const attr = img.hasAttribute('data-src') ? 'data-src' : 'src';
+      held.push([img, attr, img.getAttribute(attr)]);
+      if (attr === 'src') img.src = BLANK; else img.removeAttribute(attr);
+    });
+    const io = new IntersectionObserver(list => { if (list.some(e => e.isIntersecting) && innerHeight < 3000) { io.disconnect(); showImgs(); } });
+    io.observe(rows);
+  };
   Api.get(`products/${x.id}/blocks`).then(r => {
     rows.innerHTML = r.blocks.map(b => Catalog.row('pb-' + b.id, b.title, b.layout, b.products.map(Catalog.dbCard).join(''), null, b.style)).join('');
     Catalog.arrows(rows);
+    holdImgs();
   }).catch(() => { rows.innerHTML = ''; });
 })();

@@ -90,6 +90,20 @@ class ProductPageSsrTest extends TestCase
         $this->assertNull($page('no-image'));
     }
 
+    public function test_other_products_images_stay_out_of_the_page_google_reads(): void
+    {
+        $this->product('mine');
+        $this->product('other', [], [], ['uploads/other-product.webp']);
+
+        // HTML من الخادم: صور المنتج نفسه فقط
+        $html = $this->get('/p/mine')->assertOk()->getContent();
+        $this->assertStringContainsString('uploads/a.webp', $html);
+        $this->assertStringNotContainsString('other-product.webp', $html);
+
+        // صفوف «الأكثر مبيعاً» و«يشترون أيضاً» بالجافاسكربت: صورها محجوزة إلى أن يتحرك العميل (بعد رسم الصفوف والأسهم مباشرة)
+        $this->assertMatchesRegularExpression('#Catalog\.arrows\(rows\);\s*holdImgs\(\);#', (string) file_get_contents(public_path('js/product-page.js')));
+    }
+
     public function test_single_image_out_of_stock_and_preorder(): void
     {
         app(Settings::class)->set('features', ['back_in_stock' => true]);
