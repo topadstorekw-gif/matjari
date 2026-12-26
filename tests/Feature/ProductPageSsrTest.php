@@ -101,7 +101,10 @@ class ProductPageSsrTest extends TestCase
         $this->assertStringNotContainsString('other-product.webp', $html);
 
         // صفوف «الأكثر مبيعاً» و«يشترون أيضاً» بالجافاسكربت: صورها محجوزة إلى أن يتحرك العميل (بعد رسم الصفوف والأسهم مباشرة)
-        $this->assertMatchesRegularExpression('#Catalog\.arrows\(rows\);\s*holdImgs\(\);#', (string) file_get_contents(public_path('js/product-page.js')));
+        $js = (string) file_get_contents(public_path('js/product-page.js'));
+        $this->assertMatchesRegularExpression('#Catalog\.arrows\(rows\);\s*holdImgs\(\);#', $js);
+        // حركة ماوس مسافتها صفر (يرسلها المتصفح بدون شاشة من نفسه) لا تُحسب حركة عميل
+        $this->assertStringContainsString('if (e.movementX === 0 && e.movementY === 0) return;', $js);
     }
 
     public function test_single_image_out_of_stock_and_preorder(): void

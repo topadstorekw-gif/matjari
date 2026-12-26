@@ -472,7 +472,10 @@
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   let held = [], awake = false;
   const showImgs = () => { awake = true; held.forEach(([img, attr, v]) => img.setAttribute(attr, v)); held = []; };
-  ['touchstart', 'pointerdown', 'pointermove', 'wheel', 'keydown'].forEach(t => addEventListener(t, showImgs, { once: true, passive: true, capture: true }));
+  ['touchstart', 'pointerdown', 'wheel', 'keydown'].forEach(t => addEventListener(t, showImgs, { once: true, passive: true, capture: true }));
+  // المتصفح بدون شاشة (مثل اللي يرسم الصفحات لمحركات البحث) يرسل حركة ماوس من نفسه مسافتها صفر: ليست عميلاً
+  const onMove = e => { if (e.movementX === 0 && e.movementY === 0) return; removeEventListener('pointermove', onMove, true); showImgs(); };
+  addEventListener('pointermove', onMove, { passive: true, capture: true });
   addEventListener('scroll', showImgs, { once: true, passive: true });   // بدون capture: سحب صف داخل الصفحة لا يُحسب
   const holdImgs = () => {
     if (awake || scrollY > 0 || !window.IntersectionObserver) return;
