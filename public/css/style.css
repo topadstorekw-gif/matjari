@@ -1205,7 +1205,7 @@ body.auth-open { overflow: hidden; }
 body.cart-open { overflow: hidden; }
 .cart-drawer {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 260;
-  width: min(420px, max(83vw, 300px)); /* أقل من 300 تنزحم الكمية والسعر */
+  width: min(420px, max(87vw, 300px)); /* أقل من 300 تنزحم الكمية والسعر */
   background: #fff; color: var(--text);
   display: flex; flex-direction: column;
   box-shadow: 8px 0 30px rgba(0,0,0,.25);
@@ -3680,7 +3680,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
    نفس محتوى النافذة (main.js) بطريقة عرض مختلفة لكل شكل ===== */
 
 /* 1) قائمة جانبية: لوحة تدخل من اليمين بطول الشاشة، وكل قسم سطر بصورة صغيرة وسهم */
-.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, max(79vw, 260px)); height: 100dvh; max-height: none; border-radius: 0; transform: none; }
+.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, max(83vw, 260px)); height: 100dvh; max-height: none; border-radius: 0; transform: none; }
 .dr-list .drawer-body { padding: 6px 0 14px; background: #fff; }
 .dr-list .cat-grid { display: flex; flex-direction: column; gap: 0; }
 .dr-list .cat-card { flex-direction: row; align-items: center; gap: 12px; padding: 9px 16px; border: 0; border-bottom: 1px solid #eef0f0; border-radius: 0; background: #fff; text-align: start; }

@@ -109,8 +109,8 @@ class CartAuthStylesTest extends TestCase
     public function test_side_windows_leave_part_of_the_phone_visible(): void
     {
         $css = file_get_contents(public_path('css/style.css'));
-        $this->assertMatchesRegularExpression('/^\.drawer\.dr-list \{[^}]*width: min\(400px, max\(79vw, 260px\)\);/m', $css);
-        $this->assertMatchesRegularExpression('/^\.cart-drawer \{[^}]*width: min\(420px, max\(83vw, 300px\)\);/m', $css);
+        $this->assertMatchesRegularExpression('/^\.drawer\.dr-list \{[^}]*width: min\(400px, max\(83vw, 260px\)\);/m', $css);
+        $this->assertMatchesRegularExpression('/^\.cart-drawer \{[^}]*width: min\(420px, max\(87vw, 300px\)\);/m', $css);
         $this->assertMatchesRegularExpression('/^\.cd-row \{[^}]*flex-wrap: wrap;/m', $css);
         $this->assertStringContainsString('body:not([class*="mc-"]) .cd-actions { display: flex; flex-wrap: wrap; }', $css);
         $this->assertStringContainsString("@media (pointer: coarse) {\n  .drawer-body { scrollbar-width: none; }\n  .drawer-body::-webkit-scrollbar { display: none; }\n}", $css);
