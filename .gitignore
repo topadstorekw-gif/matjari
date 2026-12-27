@@ -2,3 +2,4 @@ srv.log
 snap.cjs
 __pycache__
 chk.cjs chk_fixed_1.png chk_fixed_2.png chk_live_1.png chk_live_2.png
+t_*
