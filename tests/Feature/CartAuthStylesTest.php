@@ -56,4 +56,15 @@ class CartAuthStylesTest extends TestCase
         $this->assertStringNotContainsString('mc-float', $cart);
         $this->assertStringContainsString('<main class="cart-page">', $cart);
     }
+
+    /** سفاري الآيفون: الكيبورد يغطي النافذة الثابتة ولا يصغّر الصفحة، فنرفعها فوقه بـ visualViewport (كل الأشكال) */
+    public function test_auth_window_stays_above_phone_keyboard(): void
+    {
+        $js = file_get_contents(public_path('js/main.js'));
+        $this->assertStringContainsString("vv.addEventListener('resize'", $js);
+        $this->assertStringContainsString("modal.addEventListener('focusin'", $js);
+        $css = file_get_contents(public_path('css/style.css'));
+        $this->assertStringContainsString('.auth-overlay.kb { padding-top: var(--kb-top) !important; padding-bottom: var(--kb) !important; }', $css);
+        $this->assertStringContainsString('.auth-overlay.kb .auth-modal { max-height: 100%; }', $css);
+    }
 }

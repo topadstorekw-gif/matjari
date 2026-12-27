@@ -3916,6 +3916,9 @@ body.drawer-open .drawer.dr-chips { transform: none; }
   .au-top .btn-primary { justify-self: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { .auth-overlay[class*="au-"] .auth-modal { transition: none; } }
+/* الكيبورد مفتوح (main.js): النافذة في الجزء الظاهر فوقه، بأي شكل */
+.auth-overlay.kb { padding-top: var(--kb-top) !important; padding-bottom: var(--kb) !important; }
+.auth-overlay.kb .auth-modal { max-height: 100%; }
 
 /* ===================================================================
    أشكال صفحة السلة — Site::CART_STYLES (الكلاس ct-<style> على main.cart-page في صفحة السلة فقط)

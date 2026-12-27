@@ -387,6 +387,41 @@ if (authOverlay) {
   });
 }
 
+// الكيبورد في الجوال (سفاري خصوصاً) يغطي الصفحة ولا يصغّرها، فتختفي الخانة وراه.
+// نحصر النافذة في الجزء الظاهر فوقه، ونُظهر الخانة النشطة حتى لو كان مفتوحاً من قبل
+if (authOverlay && window.visualViewport) {
+  const vv = window.visualViewport;
+  const modal = authOverlay.querySelector('.auth-modal');
+  let low = Infinity; // أقل ارتفاع ظاهر وصلنا له: نرجع للخانة فقط لما يصغر أكثر، حتى لا نسحب النافذة من إصبع العميل
+  const showField = () => {
+    const f = document.activeElement;
+    low = vv.height;
+    if (!modal.contains(f) || !f.matches('input')) return;
+    const r = f.getBoundingClientRect(), m = modal.getBoundingClientRect();
+    const end = Math.min(m.bottom, vv.offsetTop + vv.height);
+    const gap = Math.max(0, Math.min(70, (end - m.top - r.height) / 2)); // 70: شريط «تعبئة جهة الاتصال» فوق الكيبورد، وأقل إذا المكان ضيق (الجوال بالعرض)
+    const up = Math.min(40, gap);
+    if (r.bottom + gap > end) modal.scrollTop += r.bottom + gap - end;
+    else if (r.top - up < m.top) modal.scrollTop -= m.top + up - r.top;
+  };
+  // true = الكيبورد مفتوح والنافذة انحسبت
+  const place = () => {
+    const h = authOverlay.clientHeight;
+    const zoom = authOverlay.clientWidth / vv.width; // تكبير بالإصبعين: يصغّر العرض والارتفاع معاً، والكيبورد الارتفاع فقط
+    const keyboard = authOverlay.classList.contains('open') && vv.height > 60 && h - vv.height * zoom > 120; // 120: أكبر من شريط المتصفح
+    if (keyboard && zoom >= 1.05) return false; // مكبّر: تبقى في مكانها
+    authOverlay.classList.toggle('kb', keyboard);
+    if (!keyboard) { low = Infinity; return false; }
+    const top = Math.max(0, vv.offsetTop);
+    authOverlay.style.setProperty('--kb-top', top + 'px');
+    authOverlay.style.setProperty('--kb', Math.max(0, h - top - vv.height) + 'px');
+    return true;
+  };
+  vv.addEventListener('resize', () => { if (place() && vv.height < low - 20) showField(); });
+  vv.addEventListener('scroll', place);
+  modal.addEventListener('focusin', () => requestAnimationFrame(() => { if (place()) showField(); }));
+}
+
 // صفحة الحساب: account.html#register تفتح تبويب إنشاء حساب
 if (pageBox) {
   const fromHash = () => switchTab(pageBox, location.hash === '#register' ? 'register' : 'login', false);
@@ -480,7 +515,7 @@ document.querySelectorAll('.auth-form').forEach(form => {
 // ===== حسابات العملاء: الدخول، إنشاء حساب، التفعيل، استعادة كلمة المرور =====
 const CustomerAuth = (function () {
   const escT = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const say = (form, text, type) => { const m = form.querySelector('.form-msg'); m.innerHTML = text; m.className = 'form-msg show ' + (type || 'bad'); };
+  const say = (form, text, type) => { const m = form.querySelector('.form-msg'); m.innerHTML = text; m.className = 'form-msg show ' + (type || 'bad'); if (m.closest('.auth-overlay.kb')) m.scrollIntoView({ block: 'nearest' }); };
   const busy = (form, on, label) => {
     const b = form.querySelector('[type=submit]');
     if (on) { b.dataset.label = b.textContent; b.disabled = true; b.innerHTML = `<span class="pc-spin" aria-hidden="true"></span>${label}`; }
