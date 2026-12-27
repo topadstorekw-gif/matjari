@@ -9,7 +9,7 @@
 
 ### التحديثات والميزات
 
-- **سجل التحديثات يعرض آخر 5 فقط** (`COMMIT`)
+- **سجل التحديثات يعرض آخر 5 فقط** (`86b294b`)
   - الوصف: صفحة السجل كانت تعرض كل المداخل (أكثر من 260) فصارت طويلة. الآن آخر 5 لكل خيار (الكل، المتجر، التطبيق). بدون migration.
   - القاعدة: لا تحذف المداخل القديمة من resources/changelog.json. السجل الكامل هناك، و Updater يقارن به ما هو جديد. لتغيير العدد: ChangelogController::SHOW.
   - الملفات: Admin\ChangelogController، dashboard-changelog.js، dashboard.html، ChangelogTest
