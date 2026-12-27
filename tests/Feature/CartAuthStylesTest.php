@@ -94,9 +94,17 @@ class CartAuthStylesTest extends TestCase
                 continue;
             }
             $seen++;
-            $this->assertDoesNotMatchRegularExpression('/\btransition: (?!none)|\banimation: (?!none)|\bscale\(/', $body, trim($selector));
+            $this->assertDoesNotMatchRegularExpression('/\btransition: (?!none|visibility 0s \.3s;)|\banimation: (?!none)|\bscale\(/', $body, trim($selector));
         }
         $this->assertGreaterThan(20, $seen);
+        // التعتيم يختفي فوراً لكنه يستقبل الضغط 0.3 ثانية، حتى لا تروح ضغطة الإغلاق المزدوجة للصفحة وراه. وأقصر من مؤقت main.js
+        foreach (['.drawer-overlay', '.cart-overlay', '.auth-overlay'] as $dim) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote($dim, '/').' \{[^}]*visibility: hidden; transition: visibility 0s \.3s;/m', $css);
+        }
+        foreach (['body.drawer-open .drawer-overlay', '.cart-overlay.open', '.auth-overlay.open'] as $open) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote($open, '/').' \{[^}]*visibility: visible; transition: none; \}/m', $css);
+        }
+        $this->assertStringContainsString('bye = setTimeout(clear, 320)', file_get_contents(public_path('js/main.js')));
     }
 
     /** الأقسام والسلة ثلاثة أرباع شاشة الجوال، والأقسام بدون شريط تمرير على اللمس */
@@ -106,6 +114,7 @@ class CartAuthStylesTest extends TestCase
         $this->assertMatchesRegularExpression('/^\.drawer\.dr-list \{[^}]*width: min\(400px, max\(75vw, 260px\)\);/m', $css);
         $this->assertMatchesRegularExpression('/^\.cart-drawer \{[^}]*width: min\(420px, max\(75vw, 300px\)\);/m', $css);
         $this->assertMatchesRegularExpression('/^\.cd-row \{[^}]*flex-wrap: wrap;/m', $css);
+        $this->assertStringContainsString('body:not([class*="mc-"]) .cd-actions { display: flex; flex-wrap: wrap; }', $css);
         $this->assertStringContainsString("@media (pointer: coarse) {\n  .drawer-body { scrollbar-width: none; }\n  .drawer-body::-webkit-scrollbar { display: none; }\n}", $css);
     }
 }

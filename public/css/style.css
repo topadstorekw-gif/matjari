@@ -160,12 +160,14 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .icon-btn svg { width: 26px; height: 26px; }
 
 /* النوافذ الثلاث (الأقسام، السلة، الدخول) تظهر وتختفي فوراً بدون أي حركة، بطلب المالك بعد ما جرّب الانزلاق والتلاشي على جواله.
-   لا تضف لها transition ولا animation */
+   لا تضف لها transition ولا animation.
+   إلا visibility 0s .3s على التعتيم: يختفي عن العين فوراً، ويبقى 0.3 ثانية يستقبل الضغط، وإلا ضغطة إغلاق مزدوجة تروح للصفحة وراه
+   (تفتح السلة أو صفحة منتج). وهي أقصر من مؤقت clear في main.js (320 جزء) */
 
 /* ===== نافذة الأقسام (Popup) ===== */
 .drawer-overlay {
   position: fixed; inset: 0; background: rgba(15,17,17,.6);
-  opacity: 0; visibility: hidden; z-index: 90;
+  opacity: 0; visibility: hidden; transition: visibility 0s .3s; z-index: 90;
 }
 .drawer {
   position: fixed; z-index: 100;
@@ -180,7 +182,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   transform: translate(-50%, -50%);
 }
 body.drawer-open { overflow: hidden; }
-body.drawer-open .drawer-overlay { opacity: 1; visibility: visible; }
+body.drawer-open .drawer-overlay { opacity: 1; visibility: visible; transition: none; }
 body.drawer-open .drawer { opacity: 1; visibility: visible; }
 
 .drawer-head {
@@ -268,7 +270,7 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; }
   .cat-img img { inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); }
   .cat-name { font-size: 11.5px; padding: 6px 3px; font-weight: 600; }
 }
-@media (prefers-reduced-motion: reduce) { .drawer, .drawer-overlay, .cat-card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cat-card { transition: none; } }
 
 /* أقسام فرعية داخل نافذة الأقسام */
 .drawer-back { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; margin-inline-end: 4px; flex: none; }
@@ -914,9 +916,9 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; }
   position: fixed; inset: 0; z-index: 200;
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
-  visibility: hidden;
+  visibility: hidden; transition: visibility 0s .3s;
 }
-.auth-overlay.open { visibility: visible; }
+.auth-overlay.open { visibility: visible; transition: none; }
 /* التعتيم لحاله حتى يكمّل تحت آخر الصفحة على الجوال */
 .auth-overlay::before { content: ""; position: absolute; z-index: -2; inset: 0; background: rgba(15,17,17,.6); opacity: 0; }
 .auth-overlay.open::before { opacity: 1; }
@@ -1159,7 +1161,6 @@ body.auth-open { overflow: hidden; }
   }
   .auth-modal { padding: 32px 20px 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .auth-overlay, .auth-modal { transition: none; } }
 
 /* الحسابات متوقفة من لوحة التحكم */
 .auth-off { text-align: center; padding: 18px 12px; border-radius: 10px; background: #f7f8f8; border: 1px solid #e3e6e6; }
@@ -1199,9 +1200,9 @@ body.auth-open { overflow: hidden; }
 /* ===== السلة (تُفتح من جهة اليسار) ===== */
 .cart-overlay {
   position: fixed; inset: 0; z-index: 250; background: rgba(15,17,17,.55);
-  opacity: 0; visibility: hidden;
+  opacity: 0; visibility: hidden; transition: visibility 0s .3s;
 }
-.cart-overlay.open { opacity: 1; visibility: visible; }
+.cart-overlay.open { opacity: 1; visibility: visible; transition: none; }
 body.cart-open { overflow: hidden; }
 .cart-drawer {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 260;
@@ -1264,6 +1265,9 @@ body.cart-open { overflow: hidden; }
 .cd-total { font-size: 20px; direction: ltr; font-variant-numeric: tabular-nums; }
 .cd-note { font-size: 12px; color: #565959; margin: 4px 0 12px; }
 .cd-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* الشكل الكلاسيكي أضيق على الجوال: لو العميل مكبّر الخط، الزران يصيرون فوق بعض بدل ما ينقص طرف زر الدفع */
+body:not([class*="mc-"]) .cd-actions { display: flex; flex-wrap: wrap; }
+body:not([class*="mc-"]) .cd-btn { flex: 1 1 calc(50% - 4px); }
 .cd-btn {
   height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 14px; white-space: nowrap; padding: 0 10px; transition: background .15s;
@@ -1283,7 +1287,7 @@ body.cart-open { overflow: hidden; }
 .cd-full:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
 .cart-drawer.is-empty .cd-full { display: none; }
 .cd-btn:focus-visible, .cd-close:focus-visible, .cd-del:focus-visible, .cd-qty button:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .cart-drawer, .cart-overlay, .cd-item { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cd-item { transition: none; } }
 
 /* ===== صفحة سلة المشتريات ===== */
 .cart-page { flex: 1; }
