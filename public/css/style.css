@@ -2777,13 +2777,16 @@ body.site-closed { overflow: hidden; }
 
 /* بطاقات التحميل حتى تصل المنتجات من قاعدة البيانات */
 .pc-skel { pointer-events: none; }
-.pc-skel .pc-img, .pc-skel .pc-body i, .skel-box { display: block; background: linear-gradient(90deg, #eef0f0 25%, #f7f8f8 50%, #eef0f0 75%); background-size: 200% 100%; animation: skel 1.2s ease-in-out infinite; border-radius: 8px; }
+/* اللمعة طبقة تتحرك بـ transform (أنعم من تحريك الخلفية، وما تعيد الرسم) */
+.pc-skel .pc-img, .pc-skel .pc-body i, .skel-box { display: block; position: relative; overflow: hidden; background: #e9ecee; border-radius: 8px; }
+.pc-skel .pc-img::before, .pc-skel .pc-body i::before, .skel-box::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, #f8fafa 50%, transparent 80%); animation: skel 1.1s linear infinite; }
 .pc-skel .pc-img { aspect-ratio: 1; }
 .pc-skel .pc-body i { height: 12px; margin: 10px 0 0; }
 .pc-skel .pc-body i.s { width: 50%; height: 16px; }
-@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes skel { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .pc-skel .pc-img::before, .pc-skel .pc-body i::before, .skel-box::before { animation: none; } }
 /* نافذة الأقسام المقفلة: بطاقات التحميل فيها بدون حركة (لا إعادة رسم مستمرة ولا استهلاك للبطارية) */
-body:not(.drawer-open) .drawer .skel-box { animation: none; }
+body:not(.drawer-open) .drawer .skel-box::before { animation: none; }
 /* صفحات القوائم (القسم/العروض/البحث/العلامات): الفوتر وما بعد الشبكة يظهران بعد رسم المنتجات، وفي كل الصفحات الفوتر يظهر بعد ما يكتمل محتواه من js/main.js — لا يظهر بنص الشاشة ثم ينزل أو يكبر */
 body:has(#cgGrid > .pc-skel, #spGrid > .pc-skel) .site-footer, .sp-layout:has(#cgGrid > .pc-skel, #spGrid > .pc-skel) ~ *, body:has(#bpGrid > .skel-box) .site-footer,
 html:not(.site-fail) .site-footer:has(#ftMid:empty) { display: none; }

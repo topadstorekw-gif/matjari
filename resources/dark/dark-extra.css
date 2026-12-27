@@ -143,3 +143,6 @@ main.pp-modern, .ppm-bar {
 @supports (-webkit-touch-callout: none) {
   :root { --pi-b: #fff; --pi-t: rgba(0, 25, 55, .165); --pi-c: rgba(0, 25, 55, .165); --pi-w: rgba(0, 25, 55, .165); }
 }
+/* مربعات التحميل: رمادي يبان على البطاقة الداكنة، ولمعة خفيفة */
+.pc-skel .pc-img, .pc-skel .pc-body i, .skel-box, .drawer .cat-skel .skel-box.skel-box { background: #242a31; }
+.pc-skel .pc-img::before, .pc-skel .pc-body i::before, .skel-box::before { background: linear-gradient(100deg, transparent 20%, #313840 50%, transparent 80%); }

@@ -539,7 +539,7 @@ html, body { background: #181c21 !important }
 .co-fail-list li span { color: #f06d4c }
 .ac-pill.st-on_hold { background: #1d1037; color: #8b6fcd }
 .inv-logo.has-img { background: #d5d9de }
-.pc-skel .pc-img, .pc-skel .pc-body i, .skel-box { background: linear-gradient(90deg, #14181c 25%, #161a1f 50%, #14181c 75%) }
+.pc-skel .pc-img, .pc-skel .pc-body i, .skel-box { background: #13171b }
 .cat-none { color: #c6cad0 }
 .cg-deals .cg-img { border-color: #733726 }
 .cg-deals .cg-img svg { stroke: #e58157 }
@@ -958,3 +958,6 @@ main.pp-modern, .ppm-bar {
 @supports (-webkit-touch-callout: none) {
   :root { --pi-b: #fff; --pi-t: rgba(0, 25, 55, .165); --pi-c: rgba(0, 25, 55, .165); --pi-w: rgba(0, 25, 55, .165); }
 }
+/* مربعات التحميل: رمادي يبان على البطاقة الداكنة، ولمعة خفيفة */
+.pc-skel .pc-img, .pc-skel .pc-body i, .skel-box, .drawer .cat-skel .skel-box.skel-box { background: #242a31; }
+.pc-skel .pc-img::before, .pc-skel .pc-body i::before, .skel-box::before { background: linear-gradient(100deg, transparent 20%, #313840 50%, transparent 80%); }

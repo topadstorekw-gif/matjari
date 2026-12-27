@@ -15,7 +15,10 @@
   const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
   // window.__HOME__ = بيانات /api/home داخل الصفحة من الخادم (بدون انتظار طلب ثانٍ)، وإلا نجلبها كالسابق
   const inline = window.__HOME__ && typeof window.__HOME__ === 'object' ? window.__HOME__ : null;
-  if (!root.hasAttribute('data-empty') && !inline) root.innerHTML = skelRow() + skelRow();   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
+  // بطلب المالك: المربعات تظهر نص ثانية حتى لو البيانات جاهزة. إلا عند الرجوع من صفحة ثانية، حتى يرجع العميل لنفس مكانه
+  const back = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
+  const hold = inline && !back ? 500 : 0;
+  if (!root.hasAttribute('data-empty') && (!inline || hold)) root.innerHTML = skelRow() + skelRow();   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
   root.setAttribute('aria-busy', 'true');
 
   // شكل البطاقات من لوحة التحكم (classic = التصميم الأصلي)
@@ -218,7 +221,7 @@
   }
 
   // 2) ترتيب الصفحة وأقسامها من لوحة التحكم
-  (inline ? Promise.resolve(inline) : Api.get('home')).then(r => {
+  (hold ? new Promise(ok => setTimeout(ok, hold, inline)) : inline ? Promise.resolve(inline) : Api.get('home')).then(r => {
     hero(r.hero);
     if (!Array.isArray(r.sections)) { fail(); return; }
     Object.values(blocks).forEach(el => el?.remove());
