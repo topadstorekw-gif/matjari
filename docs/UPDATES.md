@@ -9,7 +9,7 @@
 
 ### المشاكل والإصلاحات
 
-- **خيار تشغيل وإيقاف مربعات التحميل في الرئيسية** (`COMMIT`)
+- **خيار تشغيل وإيقاف مربعات التحميل في الرئيسية** (`32806a6`)
   - الطلب: خيار في لوحة التحكم. المكان: واجهة المتجر ← إعدادات أخرى (#hlCard)، والمفتاح appearance.home_loading (افتراضي true).
   - الطريقة: عند الإيقاف يضيف الخادم data-quick على ‎#productRows فلا ينتظر home.js نصف ثانية. مربعات بقية الصفحات (تحميل حقيقي) لا تتأثر.
   - الملفات: Settings، Admin\SettingsController، StoreHomeController، js/home.js، dashboard.html، js/dashboard-home.js، HomeLoadingTest
