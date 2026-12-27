@@ -30,6 +30,8 @@ class Settings
             'wa_float' => true,
             // شريط الشحن أعلى المتجر (App\Services\ShipBar)
             'ship_bar' => true,
+            // مربعات التحميل نصف ثانية في الرئيسية (js/home.js)
+            'home_loading' => true,
             // شكل نافذة الأقسام: Site::DRAWER_STYLES
             'drawer_style' => 'classic',
             // نافذة الدخول، صفحة السلة، إتمام الطلب، السلة الجانبية: Site::AUTH_STYLES …

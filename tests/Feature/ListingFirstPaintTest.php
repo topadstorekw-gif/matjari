@@ -131,7 +131,7 @@ class ListingFirstPaintTest extends TestCase
         $this->assertStringContainsString('body:not(.drawer-open) .drawer .skel-box::before { animation: none; }', $css);
         // اللمعة طبقة تتحرك بـ transform، والرئيسية تعرض المربعات نصف ثانية إلا عند الرجوع
         $this->assertStringContainsString('@keyframes skel { from { transform: translateX(100%); } to { transform: translateX(-100%); } }', $css);
-        $this->assertStringContainsString('const hold = inline && !back ? 500 : 0;', file_get_contents(public_path('js/home.js')));
+        $this->assertStringContainsString("const hold = inline && !back && !root.hasAttribute('data-quick') ? 500 : 0;", file_get_contents(public_path('js/home.js')));
         $this->assertStringContainsString('body:has(#cgGrid > .pc-skel, #spGrid > .pc-skel) .site-footer', $css);
         $this->assertStringContainsString('html:not(.site-fail) .site-footer:has(#ftMid:empty)', $css);
 

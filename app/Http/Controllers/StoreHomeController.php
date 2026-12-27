@@ -60,6 +60,10 @@ class StoreHomeController extends Controller
         $api = self::apiData();
         $tpl = $this->homeBlocks(Seo::template('index'), $api['sections'] ?? null, $api['product_week']['at'] ?? null);
         $tpl = $this->inlineHome($tpl, $api);
+        // إيقاف مربعات التحميل (واجهة المتجر ← إعدادات أخرى): home.js يعرض المنتجات مباشرة
+        if (! (app(Settings::class)->get('appearance')['home_loading'] ?? true)) {
+            $tpl = str_replace('id="productRows"', 'id="productRows" data-quick', $tpl);
+        }
         // «منتج الأسبوع» تحت السلايدر (نفس اختيار لوحة التحكم ← التطبيق)
         $week = $api['product_week'] ? \App\Services\ProductWeek::html($api['product_week']) : '';
         // مكانه من «واجهة المتجر»: بعد ما قبله من أجزاء الخادم (home.js يضعه في مكانه النهائي بين الأقسام)

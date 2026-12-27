@@ -17,7 +17,7 @@
   const inline = window.__HOME__ && typeof window.__HOME__ === 'object' ? window.__HOME__ : null;
   // بطلب المالك: المربعات تظهر نص ثانية حتى لو البيانات جاهزة. إلا عند الرجوع من صفحة ثانية، حتى يرجع العميل لنفس مكانه
   const back = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
-  const hold = inline && !back ? 500 : 0;
+  const hold = inline && !back && !root.hasAttribute('data-quick') ? 500 : 0;   // data-quick = أوقفها التاجر من لوحة التحكم
   if (!root.hasAttribute('data-empty') && (!inline || hold)) root.innerHTML = skelRow() + skelRow();   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
   root.setAttribute('aria-busy', 'true');
 
