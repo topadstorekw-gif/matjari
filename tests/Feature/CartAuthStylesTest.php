@@ -94,25 +94,23 @@ class CartAuthStylesTest extends TestCase
                 continue;
             }
             $seen++;
-            $this->assertDoesNotMatchRegularExpression('/\btransition: (?!none|visibility 0s \.3s;)|\banimation: (?!none)|\bscale\(/', $body, trim($selector));
+            $this->assertDoesNotMatchRegularExpression('/\btransition: (?!none)|\banimation: (?!none)|\bscale\(/', $body, trim($selector));
         }
         $this->assertGreaterThan(20, $seen);
-        // التعتيم يختفي فوراً لكنه يستقبل الضغط 0.3 ثانية، حتى لا تروح ضغطة الإغلاق المزدوجة للصفحة وراه. وأقصر من مؤقت main.js
-        foreach (['.drawer-overlay', '.cart-overlay', '.auth-overlay'] as $dim) {
-            $this->assertMatchesRegularExpression('/^'.preg_quote($dim, '/').' \{[^}]*visibility: hidden; transition: visibility 0s \.3s;/m', $css);
+        // ولا طبقة شفافة تبقى بعد الإغلاق: سفاري 26 يظهر محتوى الصفحة فوق الهيدر وتحت الشريط السفلي. الضغطة المزدوجة يمنعها main.js
+        $this->assertStringNotContainsString('visibility 0s .3s', $css);
+        $js = file_get_contents(public_path('js/main.js'));
+        foreach (['!now && e.timeStamp - last.at < 300', "addEventListener('mousedown', guard, true)", "addEventListener('click', guard, true)"] as $guard) {
+            $this->assertStringContainsString($guard, $js);
         }
-        foreach (['body.drawer-open .drawer-overlay', '.cart-overlay.open', '.auth-overlay.open'] as $open) {
-            $this->assertMatchesRegularExpression('/^'.preg_quote($open, '/').' \{[^}]*visibility: visible; transition: none; \}/m', $css);
-        }
-        $this->assertStringContainsString('bye = setTimeout(clear, 320)', file_get_contents(public_path('js/main.js')));
     }
 
-    /** الأقسام والسلة ثلاثة أرباع شاشة الجوال، والأقسام بدون شريط تمرير على اللمس */
-    public function test_side_windows_take_three_quarters_of_the_phone(): void
+    /** عرض الأقسام والسلة على الجوال، والأقسام بدون شريط تمرير على اللمس */
+    public function test_side_windows_leave_part_of_the_phone_visible(): void
     {
         $css = file_get_contents(public_path('css/style.css'));
-        $this->assertMatchesRegularExpression('/^\.drawer\.dr-list \{[^}]*width: min\(400px, max\(75vw, 260px\)\);/m', $css);
-        $this->assertMatchesRegularExpression('/^\.cart-drawer \{[^}]*width: min\(420px, max\(75vw, 300px\)\);/m', $css);
+        $this->assertMatchesRegularExpression('/^\.drawer\.dr-list \{[^}]*width: min\(400px, max\(79vw, 260px\)\);/m', $css);
+        $this->assertMatchesRegularExpression('/^\.cart-drawer \{[^}]*width: min\(420px, max\(83vw, 300px\)\);/m', $css);
         $this->assertMatchesRegularExpression('/^\.cd-row \{[^}]*flex-wrap: wrap;/m', $css);
         $this->assertStringContainsString('body:not([class*="mc-"]) .cd-actions { display: flex; flex-wrap: wrap; }', $css);
         $this->assertStringContainsString("@media (pointer: coarse) {\n  .drawer-body { scrollbar-width: none; }\n  .drawer-body::-webkit-scrollbar { display: none; }\n}", $css);

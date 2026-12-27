@@ -20,6 +20,22 @@ document.querySelectorAll('[data-close-drawer]').forEach(el =>
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') body.classList.remove('drawer-open');
 });
+// النوافذ (الأقسام، السلة، الدخول) تختفي فوراً، فالضغطة الثانية من ضغطة إغلاق مزدوجة كانت تروح للي وراها: تفتح السلة أو صفحة منتج.
+// نتجاهل أي ضغطة في نفس المكان خلال 0.3 ثانية من الإغلاق. بدون طبقة شفافة: تخرّب ألوان سفاري فوق الهيدر وتحت الشريط السفلي (style.css)
+(function () {
+  const open = () => body.classList.contains('drawer-open') || !!document.querySelector('.cart-drawer.open, .auth-overlay.open');
+  let last = null; // آخر ضغطة والنافذة مفتوحة. إذا ما عادت مفتوحة بعدها فهي اللي أغلقتها (بدون مؤقت: الجوال البطيء يسبقه بالضغطة الثانية)
+  const guard = e => {
+    if (!e.detail) return; // من لوحة المفاتيح أو من الكود
+    const now = open();
+    if (last && !now && e.timeStamp - last.at < 300 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 40) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    } else if (e.type === 'click') last = now ? { at: e.timeStamp, x: e.clientX, y: e.clientY } : null;
+  };
+  addEventListener('mousedown', guard, true); // تنشيط خانة الكتابة (والكيبورد معها) يصير هنا قبل click
+  addEventListener('click', guard, true);
+})();
 
 // ===== نافذة الأقسام من قاعدة البيانات (رئيسية ← فرعية ← ...) =====
 (function () {

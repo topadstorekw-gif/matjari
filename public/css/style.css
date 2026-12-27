@@ -160,14 +160,13 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .icon-btn svg { width: 26px; height: 26px; }
 
 /* النوافذ الثلاث (الأقسام، السلة، الدخول) تظهر وتختفي فوراً بدون أي حركة، بطلب المالك بعد ما جرّب الانزلاق والتلاشي على جواله.
-   لا تضف لها transition ولا animation.
-   إلا visibility 0s .3s على التعتيم: يختفي عن العين فوراً، ويبقى 0.3 ثانية يستقبل الضغط، وإلا ضغطة إغلاق مزدوجة تروح للصفحة وراه
-   (تفتح السلة أو صفحة منتج). وهي أقصر من مؤقت clear في main.js (320 جزء) */
+   لا تضف لها transition ولا animation، ولا تترك طبقة شفافة على الشاشة بعد الإغلاق (ولا لحظة): سفاري 26 يلوّن ما فوق الهيدر وتحت الشريط السفلي
+   بلون أول عنصر ثابت يلقاه عند الحافة، وإذا لقاه شفافاً بان محتوى الصفحة فوق الهيدر وتحت الشريط. ضغطة الإغلاق المزدوجة يمنعها main.js */
 
 /* ===== نافذة الأقسام (Popup) ===== */
 .drawer-overlay {
   position: fixed; inset: 0; background: rgba(15,17,17,.6);
-  opacity: 0; visibility: hidden; transition: visibility 0s .3s; z-index: 90;
+  opacity: 0; visibility: hidden; z-index: 90;
 }
 .drawer {
   position: fixed; z-index: 100;
@@ -182,7 +181,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   transform: translate(-50%, -50%);
 }
 body.drawer-open { overflow: hidden; }
-body.drawer-open .drawer-overlay { opacity: 1; visibility: visible; transition: none; }
+body.drawer-open .drawer-overlay { opacity: 1; visibility: visible; }
 body.drawer-open .drawer { opacity: 1; visibility: visible; }
 
 .drawer-head {
@@ -916,9 +915,9 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; }
   position: fixed; inset: 0; z-index: 200;
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
-  visibility: hidden; transition: visibility 0s .3s;
+  visibility: hidden;
 }
-.auth-overlay.open { visibility: visible; transition: none; }
+.auth-overlay.open { visibility: visible; }
 /* التعتيم لحاله حتى يكمّل تحت آخر الصفحة على الجوال */
 .auth-overlay::before { content: ""; position: absolute; z-index: -2; inset: 0; background: rgba(15,17,17,.6); opacity: 0; }
 .auth-overlay.open::before { opacity: 1; }
@@ -1200,13 +1199,13 @@ body.auth-open { overflow: hidden; }
 /* ===== السلة (تُفتح من جهة اليسار) ===== */
 .cart-overlay {
   position: fixed; inset: 0; z-index: 250; background: rgba(15,17,17,.55);
-  opacity: 0; visibility: hidden; transition: visibility 0s .3s;
+  opacity: 0; visibility: hidden;
 }
-.cart-overlay.open { opacity: 1; visibility: visible; transition: none; }
+.cart-overlay.open { opacity: 1; visibility: visible; }
 body.cart-open { overflow: hidden; }
 .cart-drawer {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 260;
-  width: min(420px, max(75vw, 300px)); /* ثلاثة أرباع الجوال مثل نافذة الأقسام. أقل من 300 تنزحم الكمية والسعر */
+  width: min(420px, max(83vw, 300px)); /* أقل من 300 تنزحم الكمية والسعر */
   background: #fff; color: var(--text);
   display: flex; flex-direction: column;
   box-shadow: 8px 0 30px rgba(0,0,0,.25);
@@ -3681,7 +3680,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
    نفس محتوى النافذة (main.js) بطريقة عرض مختلفة لكل شكل ===== */
 
 /* 1) قائمة جانبية: لوحة تدخل من اليمين بطول الشاشة، وكل قسم سطر بصورة صغيرة وسهم */
-.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, max(75vw, 260px)); height: 100dvh; max-height: none; border-radius: 0; transform: none; }
+.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, max(79vw, 260px)); height: 100dvh; max-height: none; border-radius: 0; transform: none; }
 .dr-list .drawer-body { padding: 6px 0 14px; background: #fff; }
 .dr-list .cat-grid { display: flex; flex-direction: column; gap: 0; }
 .dr-list .cat-card { flex-direction: row; align-items: center; gap: 12px; padding: 9px 16px; border: 0; border-bottom: 1px solid #eef0f0; border-radius: 0; background: #fff; text-align: start; }
