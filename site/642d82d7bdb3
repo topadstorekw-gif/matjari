@@ -1,0 +1,205 @@
+// بطاقة المنتج المشتركة بين صفحات المتجر — كل المنتجات من قاعدة البيانات فقط (لا توجد منتجات تجريبية)
+const Catalog = (function () {
+  // صورة بديلة لمنتج بدون صورة
+  const NO_IMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f3f4f4"/><path d="M30 66l14-18 10 12 8-9 12 15z" fill="#d5d9d9"/><circle cx="62" cy="38" r="6" fill="#d5d9d9"/></svg>');
+  const IMG = { placeholder: NO_IMG };
+
+  const fmt = n => Number(n).toFixed(3);
+  // السعر بأسلوب أمازون: الرقم الكبير والفلوس أصغر
+  const priceHtml = n => {
+    const [whole, fils] = fmt(n).split('.');
+    return `<span class="pc-price"><span class="pc-cur">د.ك</span><span class="pc-whole">${whole}</span><span class="pc-fils">.${fils}</span></span>`;
+  };
+  const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // سفاري يرسم الصورة متأخرة عن البطاقة عند النزول (وحتى لو كانت محمّلة من قبل): sync = تُرسم معها. للنسخ المصغّرة فقط لأنها خفيفة
+  const sync = u => String(u || '').includes('-thumb.') ? ' decoding="sync"' : '';
+
+  // المنتجات المعروضة في الصفحة (لزر «أضف إلى السلة»)
+  const byId = {};
+
+  // بطاقة منتج من قاعدة البيانات
+  function dbCard(p) {
+    const id = 'db-' + p.id;
+    // صورة السلة/السلة الجانبية/الدفع تُعرض صغيرة ← النسخة الصغيرة thumb إن وجدت
+    byId[id] = { id, canonical: id, name: p.name, img: p.cartImg || p.thumb || p.images_thumb?.[0] || p.image || NO_IMG, price: p.price, old: p.old, stock: p.stock, preorder: p.stock === 0 && !!p.preorder };
+    const url = '/p/' + encodeURIComponent(p.slug);
+    const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
+    // تقليب صور المنتج داخل البطاقة (نفس مفتاح التطبيق في لوحة التحكم ← التطبيق: تحكم وإحصاءات ← data-cg على <html> من الخادم)
+    const gal = document.documentElement.hasAttribute('data-cg') && Array.isArray(p.images) && p.images.length > 1 ? p.images : null;
+    const alt = escH(p.alt || p.name);
+    const media = gal
+      ? `<a href="${url}" class="pc-img pc-gal at-start">
+        <span class="pcg-track">${gal.map((u, i) => `<span class="pcg-s"><img ${i ? 'data-src' : 'src'}="${escH(p.images_thumb?.[i] || u)}" alt="${alt}" loading="lazy"${sync(p.images_thumb?.[i] || u)} draggable="false"></span>`).join('')}</span>
+        <span class="pcg-dots" aria-hidden="true">${gal.map((u, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
+        <span class="pcg-nav prev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+        <span class="pcg-nav next" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></span>
+      </a>`
+      : `<a href="${url}" class="pc-img">
+        <img src="${escH(p.thumb || p.image || NO_IMG)}" alt="${alt}" loading="lazy"${sync(p.thumb || p.image)}>
+      </a>`;
+    return `<article class="pc" data-id="${id}">
+      ${media}
+      <div class="pc-body">
+        <a href="${url}" class="pc-name">${escH(p.name)}</a>
+        <div class="pc-prices">
+          ${off ? `<span class="pc-off">-${off}%</span>` : ''}
+          ${priceHtml(p.price)}
+        </div>
+        ${p.old ? `<div class="pc-old">السعر السابق: <s>${fmt(p.old)} د.ك</s></div>` : ''}
+        ${p.stock === 0 && p.preorder ? '<span class="pc-stock low">حجز مسبق</span>' : p.stock === 0 ? '<span class="pc-stock out">نفد من المخزون</span>' : p.stock <= (window.LOW_MAX || 5) ? `<span class="pc-stock low">${p.stock === 1 ? 'آخر قطعة' : `آخر ${p.stock} قطع`}</span>` : ''}
+        ${p.stock === 0 && p.preorder ? '<button type="button" class="pc-add" data-pre="1">احجز الآن</button>' : p.stock === 0 ? '<button type="button" class="pc-add" disabled>غير متوفر</button>' : '<button type="button" class="pc-add">أضف إلى السلة</button>'}
+      </div>
+    </article>`;
+  }
+
+  // بطاقات تحميل (رمادية) تظهر حتى تصل المنتجات من قاعدة البيانات
+  const skeleton = n => Array.from({ length: n }, () => `<article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article>`).join('');
+
+  // صف منتجات: متحرك (تمرير) أو شبكة
+  const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
+  // style: شكل بطاقات المنتجات من لوحة التحكم (ps-<style>؛ classic أو فارغ = الشكل الأصلي)
+  // طرق عرض القسم الجديدة (لوحة التحكم ← الأقسام ← «العرض في الصفحة الرئيسية»): .prow.pv.pv-<view>، بنفس بطاقات المنتج (شكل البطاقة ps-* لا يُطبَّق عليها)
+  const VIEWS = ['featured', 'list', 'spot', 'circles', 'bento', 'band'];
+  // المنتجات فقط بدون العنوان (تُستخدم أيضاً داخل «تبويبات الأقسام» في home.js)
+  const rowBody = (layout, cards) => VIEWS.includes(layout) ? `<div class="pv-g">${cards}</div>` : layout === 'grid'
+        ? `<div class="prow-grid">${cards}</div>`
+        : `<div class="prow-scroll">
+        <button type="button" class="prow-arrow prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <div class="prow-track">${cards}</div>
+        <button type="button" class="prow-arrow next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      </div>`;
+  // كلاس شكل البطاقات للصف (يبدأ بمسافة)، وفارغ للكلاسيكي ولطرق العرض الجديدة
+  const psClass = (layout, style) => !VIEWS.includes(layout) && /^[a-z]+$/.test(style || '') && style !== 'classic' ? ' ps-' + style : '';
+  function row(id, title, layout, cards, link, style) {
+    const view = VIEWS.includes(layout), ps = psClass(layout, style);
+    return `<section class="prow${ps}${view ? ' pv pv-' + layout : ''}" aria-labelledby="t-${id}">
+      <div class="prow-head">
+        <h2 id="t-${id}">${escH(title)}</h2>
+        ${link ? `<a href="${escH(link)}" class="prow-all">عرض الكل${ARROW}</a>` : ''}
+      </div>
+      ${rowBody(layout, cards)}
+    </section>`;
+  }
+  // «عرض كبير متحرك»: منتج واحد في كل شريحة + أسهم ونقاط ومصغّرات (الصفحات عربية: التالي على اليسار)
+  function spots(scope) {
+    scope.querySelectorAll('.pv-spot:not([data-pv])').forEach(sec => {
+      sec.dataset.pv = '1';
+      const g = sec.querySelector('.pv-g'), cards = [...g.children];
+      if (cards.length < 2) return;
+      const src = c => c.querySelector('.pc-img img')?.getAttribute('src') || '';
+      sec.insertAdjacentHTML('beforeend', `<div class="pv-th">${cards.map((c, i) => `<button type="button" class="pv-tb${i ? '' : ' on'}" aria-label="المنتج ${i + 1}"><img src="${escH(src(c))}" alt="" loading="lazy"${sync(src(c))}></button>`).join('')}</div>
+        <div class="pv-nav"><button type="button" class="pv-ar prev" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <span class="pv-dots" aria-hidden="true">${cards.map((c, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
+        <button type="button" class="pv-ar next" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`);
+      const rtl = getComputedStyle(g).direction === 'rtl';
+      const pos = () => Math.max(0, Math.min(cards.length - 1, Math.round(Math.abs(g.scrollLeft) / (g.clientWidth || 1))));
+      const go = i => g.scrollTo({ left: (rtl ? -1 : 1) * Math.max(0, Math.min(cards.length - 1, i)) * g.clientWidth, behavior: 'smooth' });
+      const sync = () => {
+        const i = pos();
+        sec.querySelectorAll('.pv-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+        sec.querySelectorAll('.pv-tb').forEach((b, k) => b.classList.toggle('on', k === i));
+        sec.querySelector('.pv-ar.prev').disabled = i === 0;
+        sec.querySelector('.pv-ar.next').disabled = i === cards.length - 1;
+      };
+      sec.querySelector('.pv-ar.prev').addEventListener('click', () => go(pos() - 1));
+      sec.querySelector('.pv-ar.next').addEventListener('click', () => go(pos() + 1));
+      sec.querySelectorAll('.pv-tb').forEach((b, k) => b.addEventListener('click', () => go(k)));
+      g.addEventListener('scroll', sync, { passive: true });
+      sync();
+    });
+  }
+  // أسهم التمرير (الديسكتوب). في الصفحات العربية «التالي» يحرّك المحتوى لليسار
+  function arrows(scope) {
+    spots(scope);
+    scope.querySelectorAll('.prow-scroll:not([data-arrows])').forEach(box => {
+      box.dataset.arrows = '1';
+      const track = box.querySelector('.prow-track');
+      // أسهم الصف نفسه: البطاقات فيها أسهم تقليب صور بنفس الاسم (.pcg-nav.next)
+      const prev = box.querySelector('.prow-arrow.prev'), next = box.querySelector('.prow-arrow.next');
+      const step = () => track.clientWidth * 0.8;
+      next.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+      prev.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+      const update = () => {
+        const max = track.scrollWidth - track.clientWidth;
+        const pos = Math.abs(track.scrollLeft);
+        prev.hidden = pos < 5;
+        next.hidden = pos > max - 5;
+      };
+      track.addEventListener('scroll', update, { passive: true });
+      // في الجوال يتغيّر ارتفاع الشاشة مع ظهور/اختفاء شريط المتصفح أثناء التمرير: نتجاهله ونحدّث مع تغيّر العرض فقط
+      let w = innerWidth, raf = 0;
+      window.addEventListener('resize', () => {
+        if (innerWidth === w || raf) return;
+        w = innerWidth;
+        raf = requestAnimationFrame(() => { raf = 0; update(); });
+      });
+      update();
+    });
+  }
+
+  // تقليب الصور: النقاط تتبع السحب، والأسهم (للماوس فقط) تقلّب بدون فتح المنتج
+  function galPos(track) {
+    const w = track.clientWidth || 1, n = track.children.length;
+    return Math.max(0, Math.min(n - 1, Math.round(Math.abs(track.scrollLeft) / w)));
+  }
+  function galSync(track) {
+    const box = track.parentElement, i = galPos(track), n = track.children.length;
+    box.querySelectorAll('.pcg-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    box.classList.toggle('at-start', i === 0);
+    box.classList.toggle('at-end', i === n - 1);
+  }
+  // الصور المخفية (data-src) تُحمَّل عند أول تفاعل مع البطاقة فقط (مرور/لمس/تركيز/سحب/أسهم) — قبل بدء السحب حتى لا تظهر شريحة فارغة
+  function galLoad(box) {
+    box.querySelectorAll('img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+  }
+  const galWake = e => { const b = e.target.closest && e.target.closest('.pc-gal'); if (b) galLoad(b); };
+  ['pointerover', 'pointerdown', 'touchstart', 'focusin'].forEach(t => document.addEventListener(t, galWake, { capture: true, passive: true }));
+  document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('pcg-track')) { galLoad(t.parentElement); galSync(t); } }, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.pcg-nav'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    galLoad(b.parentElement);
+    const track = b.parentElement.querySelector('.pcg-track');
+    // الصفحات عربية: الصورة التالية على اليسار
+    track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
+  }, true);
+
+  return { sync, IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
+})();
+
+/* آيفون وآيباد: صف ينسحب يمين ويسار (overflow auto) يرسمه سفاري كطبقة مستقلة، ولا يبدأ رسمها إلا لحظة دخوله الشاشة،
+   فيظهر عنوان القسم وتحته فراغ عند النزول السريع. الحل: الصف خارج الشاشة وأثناء النزول جزء عادي من الصفحة (تُرسم مقدماً)،
+   ويصير قابلاً للسحب (rs-on) وهو ظاهر أول ما تبطئ الصفحة أو تقف. التصميم في style.css (html[data-rs]). باقي الأجهزة بدون تغيير */
+(() => {
+  if (!window.IntersectionObserver || !window.CSS || !CSS.supports('-webkit-touch-callout', 'none')) return;
+  const ROWS = '.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ctb-tabs, .pv-spot .pv-g, .pv-circles .pv-g, .pv-band .pv-g';
+  const known = new WeakSet(), shown = new Set();
+  let timer = 0, raf = 0, y0 = scrollY, t0 = 0;
+  const wake = () => shown.forEach(el => el.classList.add('rs-on'));
+  const calm = () => { clearTimeout(timer); timer = setTimeout(wake, 90); };
+  // آخر الانزلاق بطيء ويطول: لا ننتظر الوقوف التام حتى لا تضيع أول سحبة على الصف (السرعة px/ms كل 50ms)
+  const onScroll = () => {
+    calm();
+    const t = performance.now(), dt = t - t0;
+    if (dt < 50) return;
+    if (dt < 200 && Math.abs(scrollY - y0) / dt < .4) wake();
+    y0 = scrollY; t0 = t;
+  };
+  const io = new IntersectionObserver(list => {
+    list.forEach(({ target, isIntersecting }) => {
+      if (isIntersecting) shown.add(target);
+      else { shown.delete(target); target.classList.remove('rs-on'); }
+    });
+    calm();
+  });
+  const find = () => {
+    raf = 0;
+    document.querySelectorAll(ROWS).forEach(el => { if (!known.has(el)) { known.add(el); io.observe(el); } });
+  };
+  document.documentElement.setAttribute('data-rs', '');
+  addEventListener('scroll', onScroll, { passive: true });
+  // الأقسام تُضاف بعد فتح الصفحة
+  new MutationObserver(() => { raf = raf || requestAnimationFrame(find); }).observe(document.documentElement, { childList: true, subtree: true });
+  find();
+})();

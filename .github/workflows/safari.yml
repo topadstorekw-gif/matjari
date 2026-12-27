@@ -1,0 +1,39 @@
+# اختبار مؤقت: نافذة الدخول على سفاري آيفون افتراضي (لا يلمس المتجر ولا يرفع شي)
+name: Safari keyboard test
+on:
+  push:
+    branches: [claude/safari-keyboard-test]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          xcodebuild -version; brew list xcodegen >/dev/null 2>&1 || brew install --quiet xcodegen
+          xcrun simctl list devices available | grep -E "^--|iPhone" | head -40
+      - name: Boot
+        run: |
+          mkdir -p /tmp/shots; : > /tmp/marks.txt; : > /tmp/probe.jsonl; cp ports.txt /tmp/ports.txt
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']; L=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].endswith('Pro Max')]
+          L.sort(key=lambda a:a[0]); print(L[-1][1]['udid']); print(L[-1],file=sys.stderr)")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b
+          (nohup python3 server.py $(cut -d' ' -f2 ports.txt | paste -sd, -) > /tmp/server.log 2>&1 &); sleep 2; cat /tmp/server.log
+      - name: Build
+        run: |
+          cd xc && xcodegen && xcodebuild build-for-testing -project SafariKB.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath dd -quiet
+      - name: Test
+        run: |
+          (nohup xcrun simctl io $UDID recordVideo --codec h264 --force /tmp/shots/video.mp4 > /tmp/shots/video.log 2>&1 & echo $! > /tmp/vid.pid); sleep 3; date +%s%3N > /tmp/shots/vstart.txt || true
+          cd xc && (xcodebuild test-without-building -project SafariKB.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath dd 2>&1 | grep -E "MARK|error|Test Case|failed|passed" | head -120) || true
+          kill -INT $(cat /tmp/vid.pid) || true; sleep 5; cp /tmp/marks.txt /tmp/probe.jsonl /tmp/shots/; ls -la /tmp/shots | head -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: /tmp/shots, retention-days: 3 }
