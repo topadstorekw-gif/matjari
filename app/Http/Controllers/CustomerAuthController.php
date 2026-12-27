@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Mail\StoreEmail;
 use App\Models\Customer;
 use App\Services\Activity;
+use App\Services\CodeQuota;
 use App\Services\Settings;
+use App\Services\SiteUrl;
 use App\Services\StoreMailer;
 use App\Services\WhatsApp;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -29,6 +30,11 @@ use Illuminate\Validation\ValidationException;
  */
 class CustomerAuthController extends Controller
 {
+    /** أقصى كلمات مرور خاطئة للحساب الواحد في الساعة من كل الأجهزة والشبكات */
+    public const LOGIN_HOURLY = 30;
+
+    private const PHONE_OK = 'wa_phone_ok';
+
     public function __construct(private Settings $settings, private StoreMailer $mailer) {}
 
     private function guard()
@@ -101,6 +107,7 @@ class CustomerAuthController extends Controller
         if ($signup = \App\Services\CustomerInfo::capture($request)) {
             $customer->forceFill($signup)->save();
         }
+        $this->confirmPhone($request, $customer);   // فتح الحساب بعد رمز واتساب صحيح لنفس الرقم
         \App\Services\CustomerInfo::logEvent($request, $customer->id, 'register');   // سجل الدخول في «معلومات العميل»
 
         if (! $needVerify) {
@@ -151,9 +158,18 @@ class CustomerAuthController extends Controller
         $customer = $email !== ''
             ? Customer::where('email', $email)->first()
             : Customer::where('phone_country', strtoupper($data['phone_country'] ?? 'KW'))->where('phone', $phone)->first();
+        // حد ثانٍ للحساب نفسه من كل الأجهزة والشبكات (بالبريد أو الجوال). الحساب غير الموجود له نفس الرد
+        $accKey = $customer ? self::loginKey($customer) : 'cust-login-acc:'.sha1($email ?: $phone);
+        if (RateLimiter::tooManyAttempts($accKey, self::LOGIN_HOURLY)) {
+            $min = max(1, (int) ceil(RateLimiter::availableIn($accKey) / 60));
+            Activity::log('login_failed', $email !== '' ? Activity::maskEmail($email) : '***'.substr($phone, -3), null, null, ['reason' => 'locked'], $customer?->id);
+
+            return $this->fail("محاولات كثيرة على هذا الحساب. حاول بعد {$min} دقيقة، أو استخدم «نسيت كلمة المرور».", 429);
+        }
 
         if (! $customer || ! Hash::check($data['password'], $customer->password)) {
             RateLimiter::hit($key, 15 * 60);
+            RateLimiter::hit($accKey, 3600);
             Activity::log('login_failed', $email !== '' ? Activity::maskEmail($email) : '***'.substr($phone, -3), null, null,
                 ['reason' => $customer ? 'wrong_password' : 'no_account'], $customer?->id);
 
@@ -171,6 +187,7 @@ class CustomerAuthController extends Controller
             ]], 403);
         }
         RateLimiter::clear($key);
+        $this->confirmPhone($request, $customer);
         $this->loginNow($request, $customer, (bool) ($data['remember'] ?? false));
         Activity::log('login', null, null, null, [], $customer->id);
         \App\Services\CustomerInfo::logEvent($request, $customer->id, 'login', 'password');
@@ -206,6 +223,9 @@ class CustomerAuthController extends Controller
         if (RateLimiter::tooManyAttempts($key, 1)) {
             return $this->fail('انتظر '.RateLimiter::availableIn($key).' ثانية قبل إعادة الإرسال.', 429);
         }
+        if ($full = CodeQuota::email($email)) {
+            return $this->fail($full, 429);
+        }
         RateLimiter::hit($key, 60);
         $c = Customer::where('email', $email)->first();
         Activity::log('password_reset_request', Activity::maskEmail($email), null, null, [], $c?->id);
@@ -224,23 +244,31 @@ class CustomerAuthController extends Controller
         if (RateLimiter::tooManyAttempts($key, 1)) {
             return $this->fail('انتظر '.RateLimiter::availableIn($key).' ثانية قبل طلب رابط جديد.', 429);
         }
+        if ($full = CodeQuota::email($email)) {
+            return $this->fail($full, 429);
+        }
         RateLimiter::hit($key, 60);
         $c = Customer::where('email', $email)->first();
         if ($c && $c->status === 'active') {
-            $store = $this->store();
-            $url = URL::temporarySignedRoute('customer.reset', now()->addMinutes(60), ['id' => $c->id, 'h' => $this->passHash($c)]);
-            $this->mailer->send($c->email, new StoreEmail(
-                subjectLine: "استعادة كلمة المرور | {$store['name']}",
-                heading: 'استعادة كلمة المرور',
-                lines: ["مرحباً {$this->firstName($c)}،", 'طلبت تغيير كلمة المرور لحسابك. اضغط الزر لاختيار كلمة مرور جديدة.'],
-                buttonText: 'اختيار كلمة مرور جديدة',
-                buttonUrl: $url,
-                after: ['الرابط صالح لمدة ساعة واحدة ويعمل مرة واحدة فقط.', 'إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.'],
-                storeName: $store['name'], storeUrl: $store['url'], preheader: 'رابط اختيار كلمة مرور جديدة لحسابك',
-            ));
+            $this->sendResetLink($c);
         }
 
         return response()->json(['message' => 'إذا كان البريد مسجّلاً لدينا، ستصلك رسالة فيها رابط لاختيار كلمة مرور جديدة.']);
+    }
+
+    public function sendResetLink(Customer $c): void
+    {
+        $store = $this->store();
+        $url = SiteUrl::signed('customer.reset', now()->addMinutes(60), ['id' => $c->id, 'h' => $this->passHash($c)]);
+        $this->mailer->send($c->email, new StoreEmail(
+            subjectLine: "استعادة كلمة المرور | {$store['name']}",
+            heading: 'استعادة كلمة المرور',
+            lines: ["مرحباً {$this->firstName($c)}،", 'طلبت تغيير كلمة المرور لحسابك. اضغط الزر لاختيار كلمة مرور جديدة.'],
+            buttonText: 'اختيار كلمة مرور جديدة',
+            buttonUrl: $url,
+            after: ['الرابط صالح لمدة ساعة واحدة ويعمل مرة واحدة فقط.', 'إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.'],
+            storeName: $store['name'], storeUrl: $store['url'], preheader: 'رابط اختيار كلمة مرور جديدة لحسابك',
+        ));
     }
 
     /**
@@ -262,11 +290,20 @@ class CustomerAuthController extends Controller
         if (RateLimiter::tooManyAttempts($ipKey, 5)) {
             return $this->fail('طلبات كثيرة. حاول بعد '.ceil(RateLimiter::availableIn($ipKey) / 60).' دقيقة.', 429);
         }
+        if ($full = CodeQuota::whatsapp($phone)) {
+            return $this->fail($full, 429);
+        }
         RateLimiter::hit($key, 60);
         RateLimiter::hit($ipKey, 30 * 60);
 
         $c = Customer::where('phone_country', $country)->where('phone', $phone)->first();
-        if ($c && $c->status === 'active') {
+        if ($c && $c->status === 'active' && ! $c->phone_verified_at) {
+            // الرقم لم يتأكد أنه لصاحب الحساب: الرابط يذهب لبريد الحساب بدل الرمز (والرد نفسه)
+            if (! CodeQuota::email($c->email)) {
+                $this->sendResetLink($c);
+            }
+            Activity::log('password_reset_request', 'عن طريق الجوال (رابط على البريد)', null, null, ['via' => 'email'], $c->id);
+        } elseif ($c && $c->status === 'active') {
             $code = (string) random_int(100000, 999999);
             Cache::put($this->otpKey($country, $phone), ['id' => $c->id, 'hash' => Hash::make($code), 'tries' => 0, 'exp' => now()->addMinutes(10)->timestamp], now()->addMinutes(10));
             $dial = (string) DB::table('countries')->where('code', $country)->value('dial_code');
@@ -274,11 +311,15 @@ class CustomerAuthController extends Controller
             $err = $wa->send('+'.$dial.$phone, 'otp', ['code' => $code, 'store' => $store, 'name' => $this->firstName($c)], [$code]);
             if ($err) {
                 Log::warning('[reset_whatsapp] تعذّر إرسال رمز الاستعادة للعميل '.$c->id.': '.$err);
+            } else {
+                CodeQuota::whatsappSent();
             }
             Activity::log('password_reset_request', 'عن طريق واتساب', null, null, ['via' => 'whatsapp'], $c->id);
         }
 
-        return response()->json(['message' => 'إذا كان الرقم مسجّلاً لدينا، سيصلك رمز من 6 أرقام على واتساب خلال لحظات.']);
+        return response()->json(['message' => $this->mailer->configured()
+            ? 'إذا كان الرقم مسجّلاً لدينا، سيصلك خلال لحظات رمز من 6 أرقام على واتساب، أو رابط على بريدك المسجّل.'
+            : 'إذا كان الرقم مسجّلاً ومؤكداً لدينا، سيصلك خلال لحظات رمز من 6 أرقام على واتساب. إذا لم يصلك تواصل مع المتجر.']);
     }
 
     /**
@@ -336,6 +377,9 @@ class CustomerAuthController extends Controller
         if (RateLimiter::tooManyAttempts($ipKey, 5)) {
             return $this->fail('طلبات كثيرة. حاول بعد '.ceil(RateLimiter::availableIn($ipKey) / 60).' دقيقة.', 429);
         }
+        if ($full = CodeQuota::whatsapp($phone)) {
+            return $this->fail($full, 429);
+        }
         RateLimiter::hit($key, 60);
         RateLimiter::hit($ipKey, 30 * 60);
 
@@ -347,9 +391,11 @@ class CustomerAuthController extends Controller
         $err = $wa->send('+'.$dial.$phone, $event, ['code' => $code, 'store' => $this->store()['name'], 'name' => $c ? $this->firstName($c) : ''], [$code]);
         if ($err) {
             Log::warning('[login_whatsapp] تعذّر إرسال رمز الدخول: '.$err);
+            CodeQuota::whatsappFailed($phone);
 
             return $this->fail('تعذّر إرسال الرمز على واتساب. تأكد أن الرقم عليه واتساب، أو سجّل دخولك بكلمة المرور.', 502);
         }
+        CodeQuota::whatsappSent();
 
         return response()->json(['message' => 'أرسلنا رمزاً من 6 أرقام على واتساب إلى رقمك.', 'expires_in' => 600]);
     }
@@ -381,6 +427,8 @@ class CustomerAuthController extends Controller
             throw ValidationException::withMessages(['code' => 'الرمز غير صحيح. تبقّى '.$left.' محاولات.']);
         }
         $c = ! empty($r['id']) ? Customer::find($r['id']) : null;
+        // الرمز الصحيح يثبت أن الرقم مع صاحب هذا الجهاز: يُحفظ في جلسته لفتح الحساب أو لأول دخول بكلمة المرور
+        $request->session()->put(self::PHONE_OK, ['phone' => $country.'|'.$phone, 'until' => now()->addMinutes(30)->timestamp]);
         if (! $c) {
             // رقم غير مسجّل: الرقم تأكد أنه للعميل ← صفحة فتح حساب بالرقم معبّأ
             if (\App\Services\DeletedAccounts::blockedFor($country, $phone, null)) {
@@ -402,6 +450,14 @@ class CustomerAuthController extends Controller
                 'code' => 'unverified', 'email' => $c->email,
             ]], 403);
         }
+        if (! $c->phone_verified_at) {
+            // الجوال كُتب في الحساب ولم يتأكد أنه لصاحبه: نطلب كلمة المرور مرة واحدة، وبعدها الدخول بواتساب عادي
+            return response()->json(['error' => [
+                'message' => 'رقمك صحيح ✓ ولحماية حسابك سجّل دخولك الآن بكلمة المرور مرة واحدة فقط، وبعدها يعمل الدخول بواتساب. إذا نسيتها استخدم «نسيت كلمة المرور»، وإذا لم يكن الحساب لك تواصل مع المتجر.',
+                'code' => 'password_once',
+            ]], 403);
+        }
+        $request->session()->forget(self::PHONE_OK);
         $this->loginNow($request, $c, (bool) $request->boolean('remember'));
         Activity::log('login', 'عن طريق واتساب', null, null, ['via' => 'whatsapp'], $c->id);
         \App\Services\CustomerInfo::logEvent($request, $c->id, 'login', 'whatsapp');
@@ -485,6 +541,7 @@ class CustomerAuthController extends Controller
             $c->forceFill(['email_verified_at' => now()])->save();   // فتح رابط البريد يثبت ملكيته (رمز واتساب لا يثبت البريد)
         }
         $request->session()->forget('customer_reset');
+        RateLimiter::clear(self::loginKey($c));   // من أخطأ كثيراً قبل الاستعادة يدخل بالجديدة مباشرة
         // لا نسجّل دخوله تلقائياً: يدخل بنفسه بكلمة المرور الجديدة
         Activity::log('password_reset', ($r['via'] ?? 'email') === 'whatsapp' ? 'عن طريق واتساب' : 'عن طريق البريد', null, null, [], $c->id);
 
@@ -496,7 +553,7 @@ class CustomerAuthController extends Controller
     public function sendVerification(Customer $c): ?string
     {
         $store = $this->store();
-        $url = URL::temporarySignedRoute('customer.verify', now()->addHours(48), ['id' => $c->id, 'h' => sha1($c->email)]);
+        $url = SiteUrl::signed('customer.verify', now()->addHours(48), ['id' => $c->id, 'h' => sha1($c->email)]);
 
         return $this->mailer->send($c->email, new StoreEmail(
             subjectLine: "فعّل حسابك في {$store['name']}",
@@ -520,6 +577,24 @@ class CustomerAuthController extends Controller
             buttonUrl: $store['url'],
             storeName: $store['name'], storeUrl: $store['url'], preheader: 'حسابك جاهز، ابدأ التسوّق الآن',
         ));
+    }
+
+    public static function loginKey(Customer $c): string
+    {
+        return 'cust-login-acc:c'.$c->id;
+    }
+
+    /** كلمة المرور صحيحة (أو حساب جديد) ورمز واتساب صحيح لنفس الرقم في نفس الجلسة = الجوال لصاحب الحساب */
+    private function confirmPhone(Request $request, Customer $c): void
+    {
+        $ok = $request->session()->get(self::PHONE_OK);
+        if (! is_array($ok) || $ok['until'] < now()->timestamp || $ok['phone'] !== $c->phone_country.'|'.$c->phone) {
+            return;
+        }
+        $request->session()->forget(self::PHONE_OK);
+        if (! $c->phone_verified_at) {
+            $c->forceFill(['phone_verified_at' => now()])->save();
+        }
     }
 
     private function loginNow(Request $request, Customer $c, bool $remember): void
@@ -549,7 +624,7 @@ class CustomerAuthController extends Controller
 
     private function store(): array
     {
-        return ['name' => $this->settings->get('store')['name_ar'] ?? 'متجري', 'url' => url('/')];
+        return ['name' => $this->settings->get('store')['name_ar'] ?? 'متجري', 'url' => SiteUrl::to('/')];
     }
 
     private function fail(string $msg, int $status): JsonResponse

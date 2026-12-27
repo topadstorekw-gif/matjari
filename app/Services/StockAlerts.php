@@ -48,10 +48,10 @@ class StockAlerts
             $img = DB::table('product_images')->where('product_id', $p->id)->orderBy('sort_order')->orderBy('id')->value('url');
             $data = [
                 'name' => $p->name_ar, 'price' => (float) $p->price, 'old' => $p->compare_at_price !== null ? (float) $p->compare_at_price : null,
-                'url' => url('/p/'.rawurlencode($p->slug)), 'image' => $img ? url('/'.ltrim($img, '/')) : null,
+                'url' => SiteUrl::to('/p/'.rawurlencode($p->slug)), 'image' => $img ? SiteUrl::to('/'.ltrim($img, '/')) : null,
             ];
             foreach (DB::table('stock_alerts')->where('product_id', $p->id)->orderBy('id')->limit(500)->get() as $a) {
-                $err = $this->mailer->send($a->email, new BackInStockEmail($data, $store, url('/')));
+                $err = $this->mailer->send($a->email, new BackInStockEmail($data, $store, SiteUrl::to('/')));
                 if (! $err) {
                     DB::table('stock_alerts')->where('id', $a->id)->delete();   // إشعار واحد فقط
                     $sent++;

@@ -81,7 +81,7 @@ class HealthCheckFixesTest extends TestCase
     {
         $this->actingAs($this->admin(), 'admin');
         $this->postJson(self::API.'/cashiers', ['name' => 'سارة', 'pin' => '1234', 'role' => 'cashier'])->assertOk();
-        $this->postJson(self::API.'/cashiers', ['name' => 'مدير', 'pin' => '4321', 'role' => 'manager'])->assertOk();
+        $this->postJson(self::API.'/cashiers', ['name' => 'مدير', 'pin' => '432100', 'role' => 'manager'])->assertOk();
         $this->putJson(self::API.'/settings', ['pin' => ['required' => true]])->assertOk();
         $this->getJson('/api/admin/orders')->assertOk();   // قبل دخول أي كاشير: عادي
 
@@ -94,7 +94,7 @@ class HealthCheckFixesTest extends TestCase
         $this->postJson(self::API.'/pin/logout', [], ['X-POS-User' => $tok])->assertOk();
         $this->getJson('/api/admin/orders')->assertForbidden();
         // المدير برمزه يرجع الجهاز طبيعي
-        $this->postJson(self::API.'/pin/login', ['pin' => '4321'])->assertOk()->assertJsonPath('pos_device', false);
+        $this->postJson(self::API.'/pin/login', ['pin' => '432100'])->assertOk()->assertJsonPath('pos_device', false);
         $this->getJson('/api/admin/orders')->assertOk();
         // «PIN إلزامي» مطفي = لا قفل حتى لو دخل كاشير
         $this->postJson(self::API.'/pin/login', ['pin' => '1234'])->assertOk();

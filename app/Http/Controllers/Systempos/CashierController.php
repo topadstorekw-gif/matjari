@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Systempos;
 
+use App\Http\Middleware\PosRemember;
+use App\Services\Systempos\PinGuard;
 use App\Services\Systempos\PosConfig;
 use App\Services\Systempos\Sales;
 use Illuminate\Http\JsonResponse;
@@ -41,6 +43,17 @@ class CashierController extends Base
         // المدير بالـ PIN يحتاج حساب المالك/المدير (حتى لا يرفع موظف صلاحياته)
         if ($d['role'] === 'manager' && $request->user('admin')->role !== 'owner') {
             throw ValidationException::withMessages(['role' => 'دور «مدير» يضيفه المالك فقط.']);
+        }
+        // المشرف والمدير يفتحان أكثر من البيع: رمزهما 6 أرقام، ورفع الصلاحية يحتاج رمزاً جديداً (الرموز القديمة تبقى تعمل)
+        $rank = array_flip(array_keys(self::ROLES));
+        $was = empty($d['id']) ? null : DB::table('pos_users')->where('id', $d['id'])->value('role');
+        if (in_array($d['role'], PinGuard::STRONG, true)) {
+            if (! empty($d['pin']) && strlen($d['pin']) !== 6) {
+                throw ValidationException::withMessages(['pin' => 'رمز المشرف والمدير 6 أرقام.']);
+            }
+            if (empty($d['pin']) && $rank[$d['role']] > ($rank[$was] ?? 0)) {
+                throw ValidationException::withMessages(['pin' => 'اكتب رمزاً جديداً من 6 أرقام لهذه الصلاحية.']);
+            }
         }
         if (! empty($d['pin'])) {
             foreach (DB::table('pos_users')->when($d['id'] ?? null, fn ($q, $id) => $q->where('id', '!=', $id))->pluck('pin_hash') as $h) {
@@ -85,9 +98,11 @@ class CashierController extends Base
                 break;
             }
         }
-        if (! $found) {
+        // بعد رموز خاطئة كثيرة في اليوم يتوقف رمز المشرف والمدير (PinGuard) بنفس رد الرمز الخاطئ
+        if (! $found || PinGuard::blocked($this->adminId($request), $found->role)) {
             \Illuminate\Support\Facades\RateLimiter::hit($tries, 15 * 60);
             Sales::activity('pin.failed', null, null, [], $this->ctx($request), false);
+            PinGuard::fail($this->adminId($request), $this->ctx($request));
 
             throw ValidationException::withMessages(['pin' => 'رمز غير صحيح.']);
         }
@@ -107,9 +122,13 @@ class CashierController extends Base
         Sales::activity('pin.login', 'pos_user', $found->id, ['name' => $found->name], ['pos_user_id' => $found->id] + $this->ctx($request));
         // جهاز الكاشير: الكاشير/المشرف يقفل باقي لوحة التحكم لهذه الجلسة، والمدير برمزه يفتحها
         if ($request->hasSession()) {
-            in_array($found->role, ['cashier', 'supervisor'], true)
-                ? $request->session()->put(\App\Http\Middleware\PosDeviceLock::KEY, $found->role)
-                : $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);
+            if (in_array($found->role, ['cashier', 'supervisor'], true)) {
+                $request->session()->put(\App\Http\Middleware\PosDeviceLock::KEY, $found->role);
+                PosRemember::hold($request);   // والقفل يبقى حتى بعد انتهاء الجلسة
+            } else {
+                $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);
+                PosRemember::release($request);
+            }
         }
 
         return response()->json(['token' => $token, 'user' => ['id' => $found->id, 'name' => $found->name, 'role' => $found->role, 'role_label' => self::ROLES[$found->role]],
@@ -137,8 +156,10 @@ class CashierController extends Base
             throw ValidationException::withMessages(['password' => 'كلمة المرور غير صحيحة.']);
         }
         PosConfig::set(['pin' => ['required' => false]]);
+        PinGuard::clear();
         if ($request->hasSession()) {
             $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);
+            PosRemember::release($request);
         }
         Sales::activity('pin.reset', null, null, [], $this->ctx($request));
         \Illuminate\Support\Facades\Log::warning('[أمان] إيقاف رمز الكاشير الإلزامي من شاشة القفل (نسيان الرمز)', ['admin' => $admin->id, 'ip' => $request->ip()]);

@@ -11,6 +11,7 @@ use App\Services\AdminLock;
 use App\Services\LoginThrottle;
 use App\Services\OneTimeCodes;
 use App\Services\Settings;
+use App\Services\SiteUrl;
 use App\Services\StoreMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\URL;
 
 /**
  * تسجيل دخول المدير: الدخول، التحقق بخطوتين، الخروج، بيانات المدير الحالي
@@ -225,6 +225,7 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         Auth::guard('admin')->logout();
+        \App\Http\Middleware\PosRemember::forget($request);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -235,6 +236,9 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         $admin = $request->user('admin');
+        if ($admin->role === 'owner' && ! \App\Http\Middleware\PosDeviceLock::on($request)) {
+            SiteUrl::learn($request);   // عنوان المتجر الذي يستخدمه المالك (وليس جهاز الكاشير بحسابه) = عنوان الروابط داخل الرسائل
+        }
 
         return response()->json(['admin' => $admin->toPublic(), 'lock' => AdminLock::state($request, $admin),
             'pos_device' => \App\Http\Middleware\PosDeviceLock::on($request)]);
@@ -455,9 +459,14 @@ class AuthController extends Controller
         Auth::guard('admin')->login($admin, $remember);
         $request->session()->regenerate();   // رقم جلسة جديد بعد الدخول
         $request->session()->forget(\App\Http\Middleware\PosDeviceLock::KEY);   // الدخول بكلمة المرور يلغي «جهاز الكاشير»
+        \App\Http\Middleware\PosRemember::forget($request);
         $request->session()->forget(self::RESET_KEY);   // ومن دخل بكلمة مروره لا يحتاج رابط استعادة فتحه قبلها
         $admin->forceFill(['last_login_at' => now()])->save();
         AdminLock::fresh($request);
+        if ($admin->role === 'owner') {
+            SiteUrl::learn($request);
+            \App\Services\Systempos\PinGuard::clear();   // دخول المالك بكلمة مروره يرجّع رمز المشرف والمدير بعد إيقافه
+        }
 
         return response()->json(['twoFactor' => false, 'admin' => $admin->toPublic()]);
     }
@@ -493,7 +502,7 @@ class AuthController extends Controller
                 "الجهاز: {$device} · IP: {$request->ip()} · {$when}",
                 '⚠️ إذا لم تكن أنت، لا تُعطِ الرمز لأحد وغيّر كلمة مرور لوحة التحكم فوراً.',
             ],
-            storeName: $store, storeUrl: url('/'), preheader: "رمز الدخول: {$code}", code: $code,
+            storeName: $store, storeUrl: SiteUrl::to('/'), preheader: "رمز الدخول: {$code}", code: $code,
         ));
         if ($err !== null) {
             // البريد لم يُرسل: نكتب الرمز في سجل الموقع (storage/logs) حتى لا يُقفل صاحب المتجر خارج لوحته
@@ -509,7 +518,7 @@ class AuthController extends Controller
     private function sendResetLink(Request $request, Admin $admin): ?string
     {
         $store = app(Settings::class)->get('store')['name_ar'] ?? 'متجري';
-        $url = URL::temporarySignedRoute('admin.reset', now()->addMinutes(60), ['gate' => AdminGate::path(), 'id' => $admin->id, 'h' => self::resetHash($admin)]);
+        $url = SiteUrl::signed('admin.reset', now()->addMinutes(60), ['gate' => AdminGate::path(), 'id' => $admin->id, 'h' => self::resetHash($admin)]);
         $device = AdminDevices::describe((string) $request->userAgent());
         $when = now()->timezone('Asia/Kuwait')->format('Y-m-d h:i A');
         $err = $this->mailer->send($admin->email, new StoreEmail(
@@ -523,7 +532,7 @@ class AuthController extends Controller
                 "الجهاز: {$device} · IP: {$request->ip()} · {$when}",
                 '⚠️ إذا لم تكن أنت، تجاهل هذه الرسالة ولا تُعطِ الرابط لأحد. كلمة مرورك تبقى كما هي.',
             ],
-            storeName: $store, storeUrl: url('/'), preheader: 'رابط اختيار كلمة مرور جديدة للوحة التحكم',
+            storeName: $store, storeUrl: SiteUrl::to('/'), preheader: 'رابط اختيار كلمة مرور جديدة للوحة التحكم',
         ));
         if ($err !== null) {
             Log::error('[استعادة كلمة المرور] تعذّر إرسال رابط لوحة التحكم', ['admin' => $admin->id, 'error' => $err]);

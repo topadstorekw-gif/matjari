@@ -200,7 +200,7 @@
   const DETAIL = ['product', 'purchase', 'supplier'];
   const TOP = { product: 'products', purchase: 'purchases', supplier: 'suppliers' };
   const FULL = new Set();   // شاشات بدون عنوان علوي (شاشة البيع)
-  const allowed = n => (!n.can || S.can[n.can]) && (!S.pinUser || S.pinUser.role !== 'cashier' || n.cashier);
+  const allowed = n => (!n.can || S.can[n.can]) && (!S.pinUser || S.pinUser.role !== 'cashier' || n.cashier) && (!n.mgr || S.pinUser?.role !== 'supervisor');
   // عناصر «نقطة البيع» في القائمة الجانبية للوحة (ثابتة في dashboard.html): نُخفي غير المسموح
   function buildNav() {
     $$('[data-pos]').forEach(b => { const n = NAV.find(x => x.id === b.dataset.pos); if (n) b.hidden = !allowed(n); });

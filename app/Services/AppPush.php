@@ -491,6 +491,6 @@ class AppPush
 
     private function absolute(string $path): string
     {
-        return str_starts_with($path, 'http') ? $path : url('/'.ltrim($path, '/'));
+        return str_starts_with($path, 'http') ? $path : SiteUrl::to('/'.ltrim($path, '/'));
     }
 }

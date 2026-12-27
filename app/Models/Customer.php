@@ -13,6 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property string $phone_country
  * @property string $phone
  * @property ?\Illuminate\Support\Carbon $email_verified_at
+ * @property ?\Illuminate\Support\Carbon $phone_verified_at  تأكد أن الجوال لصاحب الحساب (الدخول والاستعادة بواتساب)
  * @property string $status active | blocked
  */
 class Customer extends Authenticatable
@@ -26,6 +27,7 @@ class Customer extends Authenticatable
         return [
             'password' => 'hashed',
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
     }

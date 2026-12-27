@@ -9,6 +9,7 @@ use App\Models\Customer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -122,7 +123,11 @@ class CustomerController extends Controller
             throw ValidationException::withMessages(['phone' => 'رقم الجوال مسجّل لعميل آخر.']);
         }
         $before = $c->only(['full_name', 'email', 'phone_country', 'phone']);
-        $c->update($d);
+        $c->fill($d);
+        if ($c->isDirty(['phone', 'phone_country'])) {
+            $c->phone_verified_at = null;   // رقم جديد: يتأكد عند أول دخول للعميل بكلمة مروره
+        }
+        $c->save();
         $this->log($request, 'customer.update', $id, ['before' => $before, 'after' => $d]);
 
         return response()->json($this->show($id)->getData(true) + ['message' => 'تم حفظ بيانات العميل.']);
@@ -176,10 +181,17 @@ class CustomerController extends Controller
 
     private function sendReset(Request $request, Customer $c, CustomerAuthController $auth): string
     {
-        // نفس رسالة «نسيت كلمة المرور» للعميل
-        $r = $auth->forgot(Request::create('/', 'POST', ['email' => $c->email]));
+        // نفس رسالة «نسيت كلمة المرور» للعميل ومرة كل دقيقة، لكن خارج حده اليومي (العميل قد يطلب مساعدة المتجر بعد أن يصله)
+        $key = 'cust-forgot:'.Str::lower($c->email);
+        if (RateLimiter::tooManyAttempts($key, 1)) {
+            return 'أُرسل رابط قبل قليل. انتظر دقيقة ثم حاول مرة أخرى.';
+        }
+        RateLimiter::hit($key, 60);
+        if ($c->status === 'active') {
+            $auth->sendResetLink($c);
+        }
 
-        return $r->getStatusCode() === 429 ? 'أُرسل رابط قبل قليل. انتظر دقيقة ثم حاول مرة أخرى.' : 'تم إرسال رابط اختيار كلمة مرور جديدة إلى بريد العميل.';
+        return 'تم إرسال رابط اختيار كلمة مرور جديدة إلى بريد العميل.';
     }
 
     private function row(object $c, ?object $stats): array

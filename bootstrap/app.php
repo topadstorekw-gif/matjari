@@ -28,9 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->append(\App\Http\Middleware\StoreSeo::class);
         // حظر عناوين IP المحظورة + تتبع نشاط العملاء (بعد بدء الجلسة لمعرفة العميل والمدير)
-        $middleware->web(append: [\App\Http\Middleware\SessionFresh::class, \App\Http\Middleware\BlockIps::class, \App\Http\Middleware\TrackActivity::class, \App\Http\Middleware\CaptureSource::class]);
+        $middleware->web(append: [\App\Http\Middleware\PosRemember::class, \App\Http\Middleware\SessionFresh::class, \App\Http\Middleware\BlockIps::class, \App\Http\Middleware\TrackActivity::class, \App\Http\Middleware\CaptureSource::class]);
         // فحص الجلسة (كلمة المرور تغيّرت / المدير موقوف) قبل auth:admin و auth:customer
         $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: \App\Http\Middleware\SessionFresh::class);
+        // وقبله: جهاز الكاشير الذي انتهت جلسته يرجع داخلاً في وضع الكاشير
+        $middleware->prependToPriorityList(before: \App\Http\Middleware\SessionFresh::class, prepend: \App\Http\Middleware\PosRemember::class);
         // من يفتح صفحة محمية بدون دخول يُحوَّل لصفحة دخول المدير
         $middleware->redirectGuestsTo('/');
         // كوكي نوع الجهاز يكتبه المتصفح نفسه (Site::DEVICE_COOKIE) فلا يُشفَّر

@@ -295,7 +295,8 @@
     btn.disabled = true;
     settingsMsg('جارٍ الحفظ…');
     try {
-      const r = await Api.put('admin/settings', payload);
+      const r = await AskOwnerPass(p => Api.put('admin/settings', { ...payload, ...p }), 'تغيير إعدادات البريد');
+      if (!r) { settingsMsg('لم يُحفظ شيء: تغيير إعدادات البريد يحتاج كلمة مرورك.', 'err'); return; }
       fillSettings(r);
       settingsMsg('✓ ' + r.message, 'ok');
     } catch (err) {
@@ -309,6 +310,44 @@
       settingsMsg(err.message, 'err');
     } finally { btn.disabled = false; }
   });
+
+  // ===== كلمة مرور المالك لتعديل حساس (ربط البريد وواتساب) =====
+  // run({}) يرسل الطلب، وإذا طلب الخادم كلمة المرور نسألها ونعيده مع current_password. يرجع null إذا ألغى المالك
+  const passDlg = document.createElement('dialog');
+  passDlg.className = 'dlg dlg-sm';
+  passDlg.innerHTML = `<form method="dialog" novalidate><div class="dlg-head"><h3></h3></div>
+    <div class="dlg-body"><p>اكتب كلمة مرور دخولك للوحة التحكم للتأكيد.</p>
+      <div class="fld"><label for="ownPass">كلمة المرور</label><input class="fi" id="ownPass" type="password" autocomplete="current-password" dir="ltr"><small class="ferr"></small></div></div>
+    <div class="dlg-foot"><button type="button" class="btn o" data-no>إلغاء</button><button type="submit" class="btn">تأكيد</button></div></form>`;
+  document.body.appendChild(passDlg);
+  function askPass(title, error) {
+    return new Promise(res => {
+      const inp = passDlg.querySelector('#ownPass'), fld = inp.closest('.fld');
+      passDlg.querySelector('h3').textContent = title;
+      inp.value = '';
+      const err = t => { fld.classList.toggle('invalid', !!t); fld.querySelector('.ferr').textContent = t || ''; };
+      err(error);
+      const done = v => { inp.value = ''; passDlg.close(); res(v); };
+      passDlg.querySelector('form').onsubmit = e => { e.preventDefault(); if (inp.value) done(inp.value); else { err('اكتب كلمة المرور.'); inp.focus(); } };
+      passDlg.querySelector('[data-no]').onclick = () => done(null);
+      passDlg.oncancel = e => { e.preventDefault(); done(null); };
+      passDlg.showModal();
+      inp.focus();
+    });
+  }
+  window.AskOwnerPass = async function (run, title) {
+    let extra = {}, error = '';
+    for (;;) {
+      try { return await run(extra); }
+      catch (err) {
+        if (err.code !== 'password_required' && err.code !== 'password_wrong') throw err;
+        error = err.code === 'password_wrong' ? err.message : '';
+      }
+      const p = await askPass(title, error);
+      if (p === null) return null;
+      extra = { current_password: p };
+    }
+  };
 
   // ===== البريد الإلكتروني =====
   function fillMail(m) {

@@ -46,7 +46,16 @@ class OrderNumber
         return (string) ($o->order_number ?: $o->id);
     }
 
-    /** يبحث عن طلب برقمه (ويقبل الأرقام القديمة M-1001 للروابط المرسلة سابقاً) */
+    /** رقم قديم من النوع M-1001 */
+    public static function isOld(string $number): bool
+    {
+        return (bool) preg_match('/^M-?\d+$/i', trim($number));
+    }
+
+    /**
+     * يبحث عن طلب برقمه. الأرقام القديمة M-1001 تبقى للروابط المرسلة سابقاً فقط (معها مفتاح الرابط أو حساب صاحب الطلب)؛
+     * أي صفحة تفتح الطلب بالرقم وحده ترفضها بـ isOld أولاً.
+     */
     public static function find(string $number): ?object
     {
         $number = trim($number);

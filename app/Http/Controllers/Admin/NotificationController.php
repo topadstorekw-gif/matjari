@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\AdminPush;
+use App\Services\OwnerConfirm;
 use App\Services\Settings;
 use App\Services\WhatsApp;
 use Illuminate\Http\JsonResponse;
@@ -91,6 +92,10 @@ class NotificationController extends Controller
             'tpl_merchant.required' => 'اكتب نص الرسالة.', 'tpl_placed.required' => 'اكتب نص الرسالة.', 'tpl_status.required' => 'اكتب نص الرسالة.',
         ]);
         $cur = $this->settings->get('notifications');
+        // ربط واتساب (المزود والرابط والحساب والمفاتيح): يغيّره المالك فقط وبكلمة مروره. باقي الإشعارات كما هي
+        if ($this->linkChanged($d, $cur) && ($no = OwnerConfirm::check($request, 'إعدادات ربط واتساب'))) {
+            return $no;
+        }
         // التوكن: فارغ = بدون تغيير
         foreach (['ultramsg_token', 'meta_token', 'evo_key'] as $k) {
             $d[$k] = ($d[$k] ?? '') !== '' ? Crypt::encryptString(trim($d[$k])) : $cur[$k];
@@ -116,6 +121,21 @@ class NotificationController extends Controller
         return response()->json($this->publicCfg($request) + ['message' => 'تم حفظ إعدادات الإشعارات.']);
     }
 
+    private function linkChanged(array $d, array $cur): bool
+    {
+        foreach (['ultramsg_token', 'meta_token', 'evo_key'] as $k) {
+            if (($d[$k] ?? '') !== '') {
+                return true;
+            }
+        }
+        $norm = fn (array $x) => [
+            (string) $x['provider'], rtrim(trim((string) ($x['evo_url'] ?? '')), '/'), trim((string) ($x['evo_instance'] ?? '')) ?: 'topad',
+            trim((string) ($x['ultramsg_instance'] ?? '')), trim((string) ($x['meta_phone_id'] ?? '')),
+        ];
+
+        return $norm($d) !== $norm($cur);
+    }
+
     /** GET /api/admin/notifications/evolution — حالة ربط رقم واتساب في Evolution API */
     public function evoStatus(): JsonResponse
     {
@@ -132,6 +152,10 @@ class NotificationController extends Controller
         if (! $this->evoReady()) {
             return response()->json(['error' => ['message' => 'احفظ رابط Evolution API والمفتاح أولاً.']], 422);
         }
+        // رسائل المتجر كلها تخرج من الرقم المربوط: للمالك فقط وبكلمة مروره
+        if ($no = OwnerConfirm::check($request, 'ربط رقم واتساب')) {
+            return $no;
+        }
         $r = app(WhatsApp::class)->evoConnect();
         if (isset($r['error'])) {
             return response()->json(['error' => ['message' => $r['error']]], 422);
@@ -145,6 +169,9 @@ class NotificationController extends Controller
     {
         if (! $this->evoReady()) {
             return response()->json(['error' => ['message' => 'Evolution API غير مضبوط.']], 422);
+        }
+        if ($no = OwnerConfirm::check($request, 'فصل رقم واتساب')) {
+            return $no;
         }
         if ($err = app(WhatsApp::class)->evoLogout()) {
             return response()->json(['error' => ['message' => $err]], 422);

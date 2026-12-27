@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -47,10 +48,15 @@ class CustomerAccountController extends Controller
             throw ValidationException::withMessages(['phone' => 'رقم الجوال مسجّل في حساب آخر.']);
         }
         $changed = array_keys(array_diff_assoc($data, $c->only(array_keys($data))));
-        $c->update($data);
+        $newPhone = (bool) array_intersect(['phone', 'phone_country'], $changed);
+        $c->fill($data);
+        if ($newPhone) {
+            $c->phone_verified_at = null;   // رقم جديد: الدخول برمز واتساب يحتاج كلمة المرور أول مرة
+        }
+        $c->save();
         \App\Services\Activity::log('profile_update', $changed ? implode('، ', array_map(fn ($k) => ['full_name' => 'الاسم', 'phone' => 'الجوال', 'phone_country' => 'دولة الجوال'][$k] ?? $k, $changed)) : null);
 
-        return response()->json(['customer' => $c->toPublic(), 'message' => 'تم حفظ معلوماتك.']);
+        return response()->json(['customer' => $c->toPublic(), 'message' => 'تم حفظ معلوماتك.'.($newPhone ? ' أول دخول بواتساب على الرقم الجديد يحتاج كلمة المرور.' : '')]);
     }
 
     /** PUT /api/account/password */
@@ -69,9 +75,7 @@ class CustomerAccountController extends Controller
             'password.letters' => 'كلمة المرور يجب أن تحتوي على حرف واحد على الأقل.',
             'password.numbers' => 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل.',
         ]);
-        if (! Hash::check($data['current_password'], $c->password)) {
-            throw ValidationException::withMessages(['current_password' => 'كلمة المرور الحالية غير صحيحة.']);
-        }
+        $this->checkPassword($c, $data['current_password'], 'current_password', 'كلمة المرور الحالية غير صحيحة.');
         $c->forceFill(['password' => $data['password']])->save();
         // تسجيل الخروج من الأجهزة الأخرى
         Auth::guard('customer')->logoutOtherDevices($data['password']);
@@ -79,6 +83,20 @@ class CustomerAccountController extends Controller
         \App\Services\Activity::log('password_change');
 
         return response()->json(['message' => 'تم تغيير كلمة المرور.']);
+    }
+
+    /** كلمة المرور داخل الحساب: نفس عدّاد المحاولات الخاطئة لتسجيل الدخول */
+    private function checkPassword(Customer $c, string $password, string $field, string $wrong): void
+    {
+        $key = CustomerAuthController::loginKey($c);
+        if (RateLimiter::tooManyAttempts($key, CustomerAuthController::LOGIN_HOURLY)) {
+            throw ValidationException::withMessages([$field => 'محاولات كثيرة. حاول بعد قليل، أو استخدم «نسيت كلمة المرور؟».']);
+        }
+        if (! Hash::check($password, $c->password)) {
+            RateLimiter::hit($key, 3600);
+
+            throw ValidationException::withMessages([$field => $wrong]);
+        }
     }
 
     /** DELETE /api/account — حذف الحساب نهائياً (الطلبات السابقة تبقى في سجلات المتجر) */
@@ -89,9 +107,7 @@ class CustomerAccountController extends Controller
             'password.required' => 'اكتب كلمة المرور لتأكيد الحذف.',
             'confirm.*' => 'اكتب كلمة «حذف» للتأكيد.',
         ]);
-        if (! Hash::check($data['password'], $c->password)) {
-            throw ValidationException::withMessages(['password' => 'كلمة المرور غير صحيحة.']);
-        }
+        $this->checkPassword($c, $data['password'], 'password', 'كلمة المرور غير صحيحة.');
         \App\Services\Activity::log('account_delete', $c->full_name, null, null, [], $c->id);
         $reviewed = \App\Support\Has::table('reviews')
             ? DB::table('reviews')->where('customer_id', $c->id)->where('status', 'approved')->pluck('product_id') : collect();

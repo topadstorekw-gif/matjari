@@ -25,7 +25,7 @@ class WhatsAppEvolutionTest extends TestCase
 
         return $this->putJson('/api/admin/notifications', array_merge($cfg, [
             'whatsapp_enabled' => true, 'provider' => 'evolution',
-            'evo_url' => 'http://127.0.0.1:8080/', 'evo_key' => 'k-123', 'evo_instance' => '',
+            'evo_url' => 'http://127.0.0.1:8080/', 'evo_key' => 'k-123', 'evo_instance' => '', 'current_password' => 'x12345678',
         ], $over));
     }
 
@@ -78,7 +78,7 @@ class WhatsAppEvolutionTest extends TestCase
         });
 
         $this->getJson('/api/admin/notifications/evolution')->assertOk()->assertJson(['state' => 'missing']);
-        $this->postJson('/api/admin/notifications/evolution/connect')->assertOk()->assertJson(['qr' => 'data:image/png;base64,AAA', 'state' => 'connecting']);
+        $this->postJson('/api/admin/notifications/evolution/connect', ['current_password' => 'x12345678'])->assertOk()->assertJson(['qr' => 'data:image/png;base64,AAA', 'state' => 'connecting']);
         $this->assertStringContainsString('غير مربوط', (string) app(WhatsApp::class)->send('+96551234567', 'merchant', ['number' => '123456']));
 
         $state = 'open';   // مسح الرمز من الجوال
@@ -87,7 +87,7 @@ class WhatsAppEvolutionTest extends TestCase
         $this->assertSame('96551234567', $sent[0]['number']);
         $this->assertStringContainsString('123456', $sent[0]['text']);
 
-        $this->postJson('/api/admin/notifications/evolution/logout')->assertOk();
+        $this->postJson('/api/admin/notifications/evolution/logout', ['current_password' => 'x12345678'])->assertOk();
         $this->getJson('/api/admin/notifications/evolution')->assertJson(['state' => 'close']);
     }
 
@@ -96,7 +96,7 @@ class WhatsAppEvolutionTest extends TestCase
         $a = $this->owner();
         $this->save($a)->assertOk();
         Http::fake(['*' => Http::response(['response' => ['message' => 'Unauthorized']], 401)]);
-        $this->postJson('/api/admin/notifications/evolution/connect')->assertStatus(422)->assertJsonPath('error.message', 'مفتاح Evolution API غير صحيح.');
+        $this->postJson('/api/admin/notifications/evolution/connect', ['current_password' => 'x12345678'])->assertStatus(422)->assertJsonPath('error.message', 'مفتاح Evolution API غير صحيح.');
 
         $staff = Admin::create(['name' => 'S', 'email' => 's@x.com', 'password' => bcrypt('x12345678'), 'role' => 'staff', 'is_active' => true]);
         $this->actingAs($staff, 'admin')->postJson('/api/admin/notifications/evolution/connect')->assertForbidden();

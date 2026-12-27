@@ -7,6 +7,7 @@ use App\Mail\StoreEmail;
 use App\Services\OrderNumber;
 use App\Services\OrderRequests;
 use App\Services\Settings;
+use App\Services\SiteUrl;
 use App\Services\StoreMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -98,7 +99,7 @@ class ReturnController extends Controller
                 $lines[] = $r->admin_note;
             }
             $err = app(StoreMailer::class)->send($o->customer_email, new StoreEmail($title, $title, $lines, 'عرض الطلب',
-                url(app(\App\Http\Controllers\OrderController::class)->viewUrl($o)), [], $store['name_ar'] ?? 'متجري', url('/')));
+                SiteUrl::to(app(\App\Http\Controllers\OrderController::class)->viewUrl($o)), [], $store['name_ar'] ?? 'متجري', SiteUrl::root()));
             if (! $err) {
                 $sent[] = 'البريد';
             }

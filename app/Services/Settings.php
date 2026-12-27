@@ -542,12 +542,12 @@ class Settings
         return $out;
     }
 
-    /** رابط كامل لشعار المتجر (للبريد)، أو null */
+    /** رابط كامل لشعار المتجر (للبريد) على عنوان المتجر، أو null */
     public function logoUrl(bool $small = true): ?string
     {
         $store = $this->get('store');
         $path = $small ? ($store['logo_small'] ?: $store['logo']) : ($store['logo'] ?: $store['logo_small']);
 
-        return $path ? url('/'.ltrim($path, '/')) : null;
+        return $path ? SiteUrl::to($path) : null;
     }
 }

@@ -22,8 +22,9 @@ class PosDeviceLock
         if (! $request->hasSession() || ! $request->session()->has(self::KEY) || ! self::active()) {
             return $next($request);
         }
-        $path = $request->path();
-        $media = str_starts_with($path, 'api/admin/media') && in_array($request->method(), ['GET', 'HEAD', 'POST'], true);
+        $path = $request->decodedPath();
+        // الصور: عرض المكتبة ورفع صورة للمنتج فقط (بدون حذف أو نقل أو مجلدات)
+        $media = $path === 'api/admin/media' && in_array($request->method(), ['GET', 'HEAD', 'POST'], true);
         if (str_starts_with($path, 'api/admin/systempos/') || $path === 'api/admin/systempos' || $media) {
             return $next($request);
         }

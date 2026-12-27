@@ -34,6 +34,7 @@ class AppWeekErrorsTest extends TestCase
         $this->putJson('/api/admin/notifications', array_merge($cfg, [
             'whatsapp_enabled' => true, 'provider' => 'evolution', 'evo_url' => 'http://127.0.0.1:8080', 'evo_key' => 'k-1', 'evo_instance' => 'topad',
             'merchant_whatsapp' => true, 'merchant_push' => false, 'merchant_numbers' => ['96550000001'],
+            'current_password' => 'x12345678',
         ]))->assertOk();
 
         $sent = [];

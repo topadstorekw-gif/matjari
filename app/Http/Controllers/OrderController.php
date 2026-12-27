@@ -114,7 +114,8 @@ class OrderController extends Controller
         $origin = \App\Services\OrderOrigin::capture($request, $source, $deviceId);   // IP والجهاز ومن أين جاء العميل (للمدير فقط)
         // حماية من الطلبات الوهمية (الدفع عند الاستلام يحجز المخزون): بدون حساب، الرقم أو الجهاز الواحد
         // لا يتجاوز 3 طلبات لم تتأكد بعد خلال 24 ساعة (و10 لنفس الـ IP لأن شبكات الجوال تشترك بعنوان واحد)
-        if (! $customer && ($why = $this->tooManyOpen($d['phone'], $deviceId, $origin['client_ip'] ?? null))) {
+        // والعميل المسجّل لا يتجاوز 5
+        if ($why = $customer ? $this->customerTooManyOpen($customer->id) : $this->tooManyOpen($d['phone'], $deviceId, $origin['client_ip'] ?? null)) {
             return $this->fail('too_many_orders', $why, [], 429);
         }
         // بيانات حساب محذوف حظره المدير (الحسابات المحذوفة): الجوال أو البريد
@@ -340,6 +341,10 @@ class OrderController extends Controller
             return response()->json(['error' => ['message' => 'الطلب غير موجود أو الرابط غير صحيح.']], 404);
         }
         if (! OrderAccess::allowed($o)) {
+            if (OrderNumber::isOld($n)) {
+                OrderAccess::openedOldLink((int) $o->id);
+            }
+
             return response()->json(['error' => ['code' => 'order_link_expired', 'number' => OrderNumber::of($o),
                 'message' => 'لحماية بياناتك، رابط الطلب يعمل 24 ساعة فقط. سجّل دخولك أو أدخل الجوال أو البريد المستخدم في الطلب.']], 403);
         }
@@ -525,6 +530,16 @@ class OrderController extends Controller
     public const OPEN_LIMIT = 3;
 
     public const OPEN_LIMIT_IP = 10;
+
+    public const OPEN_LIMIT_CUSTOMER = 5;
+
+    /** نفس حد الضيف للعميل المسجّل، بحسابه */
+    private function customerTooManyOpen(int $customerId): ?string
+    {
+        $n = DB::table('orders')->where('customer_id', $customerId)->whereIn('status', ['new', 'on_hold'])->where('created_at', '>=', now()->subDay())->count();
+
+        return $n >= self::OPEN_LIMIT_CUSTOMER ? 'عندك '.self::OPEN_LIMIT_CUSTOMER.' طلبات للحين ما تأكدت. انتظر تأكيدها أو تواصل معنا.' : null;
+    }
 
     /** سبب الرفض إن كان للضيف طلبات كثيرة لم تتأكد بعد (new / on_hold) خلال آخر 24 ساعة، وإلا null */
     private function tooManyOpen(string $phone, ?int $deviceId, ?string $ip): ?string

@@ -589,7 +589,7 @@ class PurchaseController extends Base
         return $this->summary($p, (int) $items->sum('qty'), $paid) + [
             'notes' => $p->notes, 'created_by' => $p->created_by_name, 'supplier_phone' => $sup->phone ?? null,
             'attachments' => PurchaseFileController::present($p),
-            'share_url' => $p->share_key ? url('/po/'.$p->share_key) : null,
+            'share_url' => $p->share_key ? \App\Services\SiteUrl::to('/po/'.$p->share_key) : null,
             'extras' => json_decode($p->extras ?? '[]', true) ?: [],
             'items' => $items->map(fn ($i) => [
                 'id' => (int) $i->id, 'product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name, 'image' => $i->image,

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * من يستطيع فتح رابط الطلب (/order?n=&k=) وفاتورته PDF:
@@ -39,6 +40,25 @@ class OrderAccess
         $grants = session(self::KEY, []);
 
         return isset($grants[$id]) && $grants[$id] > time();
+    }
+
+    /**
+     * فتح رابطاً قديماً برقم M-… ومفتاحه صحيح: صفحة الطلب تطلب الجوال أو البريد بنفس الرقم القديم (OrderTrackController::lookup).
+     * في الكاش وليس في الجلسة: طلبات الصفحة المتزامنة تكتب الجلسة فوق بعضها فتضيع العلامة.
+     */
+    public static function openedOldLink(int $id): void
+    {
+        Cache::put(self::oldLinkKey($id), true, 3600);
+    }
+
+    public static function hasOldLink(int $id): bool
+    {
+        return Cache::get(self::oldLinkKey($id)) === true;
+    }
+
+    private static function oldLinkKey(int $id): string
+    {
+        return 'order-old-link:'.sha1(session()->getId()).':'.$id;
     }
 
     /** إذن مؤقت لهذه الطلبات في جلسة المتصفح (بعد التحقق بالجوال أو البريد) */

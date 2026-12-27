@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Systempos;
 
 use App\Services\External;
+use App\Services\SiteUrl;
 use App\Services\Systempos\PosConfig;
 use App\Services\Systempos\Sales;
 use App\Services\WhatsApp;
@@ -339,6 +340,7 @@ class SaleController extends Base
     public function whatsapp(Request $request, int $id, WhatsApp $wa): JsonResponse
     {
         $sale = Sales::present($id);
+        $sale['receipt_url'] = SiteUrl::of($sale['receipt_url']);
         $phone = Sales::phone($request->input('phone')) ?? ($sale['customer']['phone'] ?? null);
         $phone || throw \Illuminate\Validation\ValidationException::withMessages(['phone' => 'اكتب رقم جوال العميل.']);
         $cfg = PosConfig::get()['receipt'];
@@ -388,6 +390,7 @@ class SaleController extends Base
     /** إرسال رسالة الشكر (+ فواتير PDF اختيارياً) — مشتركة بين الفاتورة والعميل */
     public static function sendThanks(WhatsApp $wa, string $phone, ?string $name, float $amount, string $status, array $sales, string $paper): array
     {
+        $sales = array_map(fn ($s) => ['receipt_url' => SiteUrl::of($s['receipt_url'])] + $s, $sales);
         $store = Sales::receiptStore();
         $text = WhatsApp::fill(PosConfig::get()['wa']['paid'] ?? "تم استلام مبلغ {amount} د.ك\n{status}\nشكراً لك", [
             'name' => $name ?: 'عميلنا العزيز', 'amount' => number_format($amount, 3), 'status' => $status, 'store' => $store['name']]);

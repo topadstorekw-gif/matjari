@@ -32,7 +32,7 @@ class PasswordResetWhatsAppTest extends TestCase
         DB::table('currencies')->insertOrIgnore(['code' => 'KWD', 'name_ar' => 'دينار', 'rate_per_kwd' => 1, 'symbol' => 'د.ك', 'decimals' => 3]);
         DB::table('countries')->insertOrIgnore(['code' => 'KW', 'name_ar' => 'الكويت', 'name_en' => 'Kuwait', 'dial_code' => '965', 'phone_length' => 8, 'phone_pattern' => '^[4569]\\d{7}$', 'currency_code' => 'KWD']);
         Customer::forceCreate(['full_name' => 'سالم', 'email' => 'a@x.com', 'phone_country' => 'KW', 'phone' => '51234567',
-            'password' => 'Old-pass1', 'email_verified_at' => null, 'status' => 'active']);
+            'password' => 'Old-pass1', 'email_verified_at' => null, 'phone_verified_at' => now(), 'status' => 'active']);
     }
 
     private function code(): string
@@ -59,7 +59,7 @@ class PasswordResetWhatsAppTest extends TestCase
     public function test_unknown_number_is_generic_and_sends_nothing(): void
     {
         $this->postJson('/api/account/forgot-phone', ['phone' => '59999999', 'phone_country' => 'KW'])->assertOk()
-            ->assertJsonPath('message', 'إذا كان الرقم مسجّلاً لدينا، سيصلك رمز من 6 أرقام على واتساب خلال لحظات.');
+            ->assertJsonPath('message', 'إذا كان الرقم مسجّلاً ومؤكداً لدينا، سيصلك خلال لحظات رمز من 6 أرقام على واتساب. إذا لم يصلك تواصل مع المتجر.');
         $this->assertSame([], $this->sent);
     }
 

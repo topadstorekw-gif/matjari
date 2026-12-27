@@ -412,7 +412,7 @@
     if (!alive()) return;
     topBtn(`${I.plus}<span>كاشير</span>`, () => cashierForm(null, d));
     v.innerHTML = `<div class="card"><p class="small">${d.pin.required ? '✅ رمز PIN <b>إلزامي</b>: كل من يفتح نقطة البيع يدخل رمزه.' : 'رمز PIN اختياري الآن — فعّله من الإعدادات ليصبح إلزامياً.'} الخروج التلقائي بعد ${int(d.pin.idle_minutes)} دقيقة.</p>
-      <p class="small muted">«كاشير» يرى البيع والفواتير والعملاء والوردية فقط ولا يرى التكلفة. «مشرف» يقدر يلغي الفواتير ويتجاوز البيع بأقل من التكلفة. «مدير» كل شيء (للمالك فقط).</p></div>
+      <p class="small muted">«كاشير» يرى البيع والفواتير والعملاء والوردية فقط ولا يرى التكلفة. «مشرف» يقدر يلغي الفواتير ويتجاوز البيع بأقل من التكلفة، ولا يفتح الإعدادات والكاشيرية. «مدير» كل شيء (للمالك فقط).</p></div>
       ${d.cashiers.length ? `<div class="list">${d.cashiers.map(c => `<button class="li" data-c="${c.id}"><span class="th">${esc(c.name.charAt(0))}</span><span class="tx"><b>${esc(c.name)} ${c.is_active ? '' : '<span class="badge">موقوف</span>'}</b>
         <small><span>${esc(c.role_label)}</span>${c.admin ? `<span>مربوط بـ ${esc(c.admin)}</span>` : ''}${c.last_login_at ? `<span>آخر دخول ${dt(c.last_login_at)}</span>` : ''}</small></span></button>`).join('')}</div>` : emptyState('لا يوجد كاشيرية. أضف كاشيراً برمز من 4–6 أرقام.', X.shield)}
       <div class="row" style="margin-top:12px"><button class="btn o" data-go="activity">${X.log} سجل النشاط</button></div>`;
@@ -420,7 +420,7 @@
   }
   function cashierForm(c, d) {
     const s = sheet({ title: c ? 'تعديل ' + c.name : 'كاشير جديد', body: `<form class="f">${fl('الاسم', `<input name="name" required maxlength="100" value="${esc(c?.name || '')}">`)}
-      ${fl(c ? 'رمز جديد (اتركه فارغاً للإبقاء)' : 'الرمز PIN', `<input name="pin" inputmode="numeric" pattern="\\d{4,6}" maxlength="6" autocomplete="off" ${c ? '' : 'required'}>`, 'من 4 إلى 6 أرقام، لا يتكرر بين الكاشيرية')}
+      ${fl(c ? 'رمز جديد (اتركه فارغاً للإبقاء)' : 'الرمز PIN', `<input name="pin" inputmode="numeric" pattern="\\d{4,6}" maxlength="6" autocomplete="off" ${c ? '' : 'required'}>`, 'من 4 إلى 6 أرقام (المشرف والمدير 6 أرقام)، لا يتكرر بين الكاشيرية')}
       ${fl('الصلاحية', `<select name="role">${Object.entries(d.roles).map(([k, l]) => `<option value="${k}" ${k === (c?.role || 'cashier') ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
       ${fl('مربوط بحساب لوحة التحكم (اختياري)', `<select name="admin_id"><option value="">—</option>${d.admins.map(a => `<option value="${a.id}" ${a.id == c?.admin_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>`)}
       ${tgl('is_active', 'مفعّل', '', c ? c.is_active : true)}</form>`, foot: '<button class="btn" data-ok>حفظ</button>' });

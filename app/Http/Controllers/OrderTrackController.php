@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Mail\StoreEmail;
 use App\Services\Activity;
+use App\Services\CodeQuota;
 use App\Services\OrderAccess;
 use App\Services\OrderNumber;
 use App\Services\Settings;
+use App\Services\SiteUrl;
 use App\Services\StoreMailer;
 use App\Services\WhatsApp;
 use Carbon\CarbonImmutable;
@@ -29,6 +31,9 @@ class OrderTrackController extends Controller
 {
     private const NOT_FOUND = 'لم نجد طلباً بهذه البيانات. تأكد من رقم الطلب والجوال أو البريد المستخدم في الطلب.';
 
+    /** أقصى محاولات خاطئة لرقم الطلب مع نفس الجوال أو البريد خلال 24 ساعة */
+    public const LOOKUP_DAILY = 20;
+
     public function __construct(private Settings $settings) {}
 
     /** POST /api/track-order/lookup {order, contact} */
@@ -39,7 +44,7 @@ class OrderTrackController extends Controller
             'contact' => ['required', 'string', 'max:150'],
         ], ['order.*' => 'اكتب رقم الطلب.', 'contact.*' => 'اكتب رقم الجوال أو البريد الإلكتروني المستخدم في الطلب.']);
 
-        // المحاولات الخاطئة فقط تُحسب: 10 كل 15 دقيقة لكل IP
+        // المحاولات الخاطئة فقط تُحسب: 10 كل 15 دقيقة لكل IP، و20 في اليوم لنفس الجوال أو البريد من أي مكان
         $ipKey = 'track-lookup:'.$request->ip();
         if (RateLimiter::tooManyAttempts($ipKey, 10)) {
             return $this->fail('محاولات كثيرة. حاول بعد '.ceil(RateLimiter::availableIn($ipKey) / 60).' دقيقة.', 429);
@@ -48,10 +53,20 @@ class OrderTrackController extends Controller
         if (! $contact) {
             return $this->fail('اكتب رقم جوال صحيح (8 أرقام على الأقل) أو بريداً إلكترونياً صحيحاً.', 422);
         }
+        $contactKey = 'track-lookup-to:'.sha1($contact['type'] === 'phone' ? substr($contact['value'], -8) : $contact['value']);
+        if (RateLimiter::tooManyAttempts($contactKey, self::LOOKUP_DAILY)) {
+            return $this->fail('محاولات كثيرة بهذه البيانات اليوم. استخدم خيار رمز التحقق على الجوال أو البريد، أو تواصل معنا.', 429);
+        }
 
-        $o = OrderNumber::find(trim(ltrim(trim($d['order']), '#')));
+        $number = trim(ltrim(trim($d['order']), '#'));
+        $o = OrderNumber::find($number);
+        // الرقم القديم فقط لمن فتح رابط الطلب نفسه في هذه الجلسة، ونفس الرد سواء وُجد الطلب أو لا
+        if (OrderNumber::isOld($number) && (! $o || ! OrderAccess::hasOldLink((int) $o->id))) {
+            return $this->fail('هذا رقم قديم. اكتب رقم الطلب الجديد المكوّن من 6 أرقام، أو استخدم خيار رمز التحقق على الجوال أو البريد.', 422);
+        }
         if (! $o || ! $this->matches($o, $contact)) {
             RateLimiter::hit($ipKey, 15 * 60);
+            RateLimiter::hit($contactKey, 24 * 3600);
 
             return $this->fail(self::NOT_FOUND, 404);
         }
@@ -85,6 +100,9 @@ class OrderTrackController extends Controller
         if (RateLimiter::tooManyAttempts($ipKey, 5)) {
             return $this->fail('طلبات كثيرة. حاول بعد '.ceil(RateLimiter::availableIn($ipKey) / 60).' دقيقة.', 429);
         }
+        if ($full = $phone ? CodeQuota::whatsapp($contact['value']) : CodeQuota::email($contact['value'])) {
+            return $this->fail($full, 429);
+        }
         RateLimiter::hit($key, 60);
         RateLimiter::hit($ipKey, 30 * 60);
 
@@ -104,11 +122,13 @@ class OrderTrackController extends Controller
                     heading: 'رمز تتبع طلباتك',
                     lines: ['استخدم هذا الرمز في صفحة «تتبع طلبك» لعرض طلباتك وفواتيرها:'],
                     after: ['الرمز صالح لمدة 10 دقائق.', 'لا تشارك هذا الرمز مع أي أحد. إذا لم تطلبه تجاهل هذه الرسالة.'],
-                    storeName: $store, storeUrl: url('/'), preheader: "رمز التحقق: {$code}", code: $code,
+                    storeName: $store, storeUrl: SiteUrl::to('/'), preheader: "رمز التحقق: {$code}", code: $code,
                 ));
             }
             if ($err) {
                 Log::warning('[track] تعذّر إرسال رمز التتبع ('.$contact['type'].'): '.$err);
+            } elseif ($phone) {
+                CodeQuota::whatsappSent();
             }
         }
 

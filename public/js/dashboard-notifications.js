@@ -71,7 +71,11 @@
       tpl_merchant: $('ntTMerchant').value, tpl_placed: $('ntTPlaced').value, tpl_status: $('ntTStatus').value
     };
     const btn = $('ntSave'); btn.disabled = true; msg($('ntMsg'), 'جارٍ الحفظ…');
-    try { const r = await Api.put('admin/notifications', body); fill(r); msg($('ntMsg'), '✓ ' + r.message, 'ok'); }
+    try {
+      const r = await AskOwnerPass(p => Api.put('admin/notifications', { ...body, ...p }), 'تغيير ربط واتساب');
+      if (r) { fill(r); msg($('ntMsg'), '✓ ' + r.message, 'ok'); }
+      else msg($('ntMsg'), 'لم يُحفظ شيء: تغيير ربط واتساب يحتاج كلمة مرورك.', 'err');
+    }
     catch (err) {
       Object.entries(err.fields || {}).forEach(([k, v]) => {
         const el = form.querySelector(`[data-err="${k.split('.')[0]}"]`); if (el) el.textContent = [].concat(v)[0];
@@ -91,7 +95,7 @@
   });
 
   // ===== Evolution API: ربط رقم واتساب بمسح QR =====
-  let evoTimer = null, evoQrAt = 0;
+  let evoTimer = null, evoQrAt = 0, evoPass = {};   // evoPass: كلمة المرور لتجديد الرمز أثناء الربط فقط (تُمسح بعده)
   const EVO_ST = {
     open: '<span class="pill p-ok">مربوط ✓</span> الرسائل تُرسل من رقم المتجر',
     connecting: '<span class="pill p-pr">بانتظار مسح الرمز</span>',
@@ -100,6 +104,7 @@
     unset: '<span class="mut">احفظ الرابط والمفتاح أولاً</span>'
   };
   function evoStop() { clearTimeout(evoTimer); evoTimer = null; }
+  const evoPost = (path, title) => AskOwnerPass(async p => { const use = p.current_password ? p : evoPass; const r = await Api.post(path, use); evoPass = use; return r; }, title);
   function evoShow(st, message) {
     $('ntEvoState').innerHTML = EVO_ST[st] || `<span class="pill p-x">خطأ</span> ${esc(message || '')}`;
     const open = st === 'open';
@@ -107,6 +112,7 @@
     $('ntEvoConnect').hidden = open || st === 'unset';
     $('ntEvoConnect').textContent = st === 'connecting' ? 'تحديث الرمز' : 'ربط رقم واتساب';
     if (open || st !== 'connecting') $('ntEvoQr').hidden = true;
+    if (open) evoPass = {};
     if (open && evoQrAt) { msg($('ntEvoMsg'), '✓ تم ربط رقم واتساب بنجاح.', 'ok'); evoQrAt = 0; }
   }
   async function evoStatus() {
@@ -126,7 +132,8 @@
     if (dirty) { msg($('ntEvoMsg'), 'احفظ الإعدادات أولاً ثم اربط الرقم.', 'err'); return; }
     const b = $('ntEvoConnect'); b.disabled = true; if (!silent) msg($('ntEvoMsg'), 'جارٍ تجهيز الرمز…');
     try {
-      const r = await Api.post('admin/notifications/evolution/connect');
+      const r = await evoPost('admin/notifications/evolution/connect', 'ربط رقم واتساب');
+      if (!r) { evoQrAt = 0; msg($('ntEvoMsg'), 'ربط رقم واتساب يحتاج كلمة مرورك.', 'err'); return; }
       if (r.state === 'open') { evoShow('open'); msg($('ntEvoMsg'), '✓ الرقم مربوط بالفعل.', 'ok'); return; }
       if (r.qr) {
         $('ntEvoImg').src = r.qr.startsWith('data:') ? r.qr : 'data:image/png;base64,' + r.qr;
@@ -139,10 +146,14 @@
   $('ntEvoConnect').addEventListener('click', () => evoConnect(false));
   $('ntEvoLogout').addEventListener('click', async () => {
     if (!confirm('فصل رقم واتساب عن المتجر؟ ستتوقف الرسائل التلقائية حتى تربطه من جديد.')) return;
-    try { const r = await Api.post('admin/notifications/evolution/logout'); evoShow('close'); msg($('ntEvoMsg'), r.message, 'ok'); }
+    try {
+      const r = await evoPost('admin/notifications/evolution/logout', 'فصل رقم واتساب');
+      evoPass = {};
+      if (r) { evoShow('close'); msg($('ntEvoMsg'), r.message, 'ok'); }
+    }
     catch (e) { msg($('ntEvoMsg'), e.message, 'err'); }
   });
-  document.addEventListener('dash:view', e => { if (e.detail !== 'notifications') evoStop(); });
+  document.addEventListener('dash:view', e => { if (e.detail !== 'notifications') { evoStop(); evoPass = {}; } });
 
   // ===== إشعارات الجوال (Web Push) على هذا الجهاز =====
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

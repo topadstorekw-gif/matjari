@@ -76,7 +76,7 @@ class DeliveryFeedback
         $title = "😞 تقييم توصيل سيئ — الطلب {$num}";
         $note = trim((string) $o->delivery_note);
         $body = $o->customer_name.' · '.$o->customer_phone.($note !== '' ? ' — «'.mb_substr($note, 0, 140).'»' : '');
-        $link = url('/dashboard#orders/'.$o->id);
+        $link = SiteUrl::to('/dashboard#orders/'.$o->id);
         $log = fn (string $action, array $d) => DB::table('audit_log')->insert([
             'admin_id' => null, 'action' => $action, 'entity' => 'order', 'entity_id' => $o->id,
             'details' => json_encode($d + ['kind' => 'delivery_bad', 'status' => $o->status], JSON_UNESCAPED_UNICODE), 'ip' => null, 'created_at' => now(),

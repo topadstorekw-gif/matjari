@@ -33,7 +33,7 @@ class AccountProtectionTest extends TestCase
     private function customer(string $phone = '50000001', string $email = 'c@x.com'): Customer
     {
         return Customer::forceCreate(['full_name' => 'سالم أحمد', 'email' => $email, 'phone_country' => 'KW', 'phone' => $phone,
-            'password' => 'Pass-1234', 'email_verified_at' => now(), 'status' => 'active']);
+            'password' => 'Pass-1234', 'email_verified_at' => now(), 'phone_verified_at' => now(), 'status' => 'active']);
     }
 
     private function order(array $over = []): int

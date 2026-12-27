@@ -100,11 +100,11 @@ class SecurityHardeningTest extends TestCase
     {
         $this->actingAs(Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
         $api = '/api/admin/systempos';
-        $this->postJson($api.'/cashiers', ['name' => 'سارة', 'pin' => '1234', 'role' => 'supervisor'])->assertOk();
+        $this->postJson($api.'/cashiers', ['name' => 'سارة', 'pin' => '123456', 'role' => 'supervisor'])->assertOk();
         for ($i = 0; $i < 5; $i++) {
             $this->postJson($api.'/pin/login', ['pin' => '9999'])->assertStatus(422)->assertJsonPath('error.fields.pin.0', 'رمز غير صحيح.');
         }
-        $this->postJson($api.'/pin/login', ['pin' => '1234'])->assertStatus(422)->assertJsonPath('error.fields.pin.0', 'محاولات خاطئة كثيرة. حاول بعد 15 دقيقة.');
+        $this->postJson($api.'/pin/login', ['pin' => '123456'])->assertStatus(422)->assertJsonPath('error.fields.pin.0', 'محاولات خاطئة كثيرة. حاول بعد 15 دقيقة.');
     }
 
     public function test_backup_key_and_env_injection_blocked(): void

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\StoreEmail;
+use App\Services\OwnerConfirm;
 use App\Services\Settings;
 use App\Services\Site;
 use App\Services\StoreMailer;
@@ -44,6 +45,18 @@ class SettingsController extends Controller
         unset($m['password']);
 
         return $m;
+    }
+
+    /** هل تغيّر ربط البريد (الخادم أو الحساب أو كلمة المرور أو بريد المرسل)؟ اسم المرسل وحده لا يُحسب */
+    private function mailChanged(array $m): bool
+    {
+        $cur = $this->settings->get('mail');
+        $norm = fn (array $x) => [
+            trim((string) ($x['host'] ?? '')), (int) ($x['port'] ?? 587) ?: 587, (string) ($x['encryption'] ?? 'tls'),
+            trim((string) ($x['username'] ?? '')), trim((string) ($x['from_address'] ?? '')),
+        ];
+
+        return ($m['password'] ?? '') !== '' || $norm($m) !== $norm($cur);
     }
 
     /** POST /api/admin/settings/test-mail — رسالة تجريبية للتأكد من إعدادات البريد */
@@ -228,6 +241,12 @@ class SettingsController extends Controller
             '*.boolean' => 'قيمة غير صحيحة.',
         ]);
 
+        // ربط البريد: يغيّره المالك فقط وبكلمة مروره (نفس القيم المحفوظة = بدون تغيير، فتُحفظ باقي الإعدادات عادي)
+        $mailChanged = isset($data['mail']) && $this->mailChanged($data['mail']);
+        if ($mailChanged && ($no = OwnerConfirm::check($request, 'إعدادات البريد (SMTP)'))) {
+            return $no;
+        }
+
         $before = ['store' => $this->settings->get('store'), 'customer_accounts' => $this->settings->get('customer_accounts')];
 
         // الشحن: دولة واحدة على الأقل، وفي الكويت طريقة توصيل واحدة على الأقل
@@ -333,7 +352,7 @@ class SettingsController extends Controller
             'admin_id' => $request->user('admin')->id,
             'action' => 'settings.update',
             'entity' => 'settings',
-            'details' => json_encode(['before' => $before, 'after' => ['store' => $store, 'customer_accounts' => $accounts]], JSON_UNESCAPED_UNICODE),
+            'details' => json_encode(['before' => $before, 'after' => ['store' => $store, 'customer_accounts' => $accounts]] + ($mailChanged ? ['mail_changed' => true] : []), JSON_UNESCAPED_UNICODE),
             'ip' => $request->ip(),
             'created_at' => now(),
         ]);

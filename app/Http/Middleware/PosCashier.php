@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - الجلسة تنتهي بعد عدم الاستخدام (pin.idle_minutes) — الخروج التلقائي
  * - إذا كان «PIN إلزامي» مفعّلاً: كل الواجهات تحتاج كاشير (إلا boot و pin/*)
  * - دور «كاشير» يقتصر على البيع والعملاء والورديات وفحص السعر
+ * - دور «مشرف» لا يصل للكاشيرية ورموزهم ولا يحفظ إعدادات نقطة البيع
  */
 class PosCashier
 {
@@ -27,7 +28,7 @@ class PosCashier
         if (! Inventory::complete()) {
             return $next($request);
         }
-        $path = preg_replace('#^.*?systempos/#', '', $request->path());
+        $path = preg_replace('#^.*?systempos/#', '', $request->decodedPath());   // نفس المسار الذي يطابقه Laravel (بعد فك %xx)
         $user = null;
         $token = (string) $request->header('X-POS-User', '');
         $cfg = PosConfig::get();
@@ -55,6 +56,10 @@ class PosCashier
         // الحذف ممنوع للكاشير والمشرف الفاتحين برمزهم (حتى لو الجهاز داخل بحساب المالك) — إلا حذف الفاتورة المعلّقة
         if ($user && in_array($user->role, ['cashier', 'supervisor'], true) && self::deletes($request, $path)) {
             return response()->json(['error' => ['message' => 'الحذف للمالك فقط.', 'code' => 'pin_no_delete']], 403);
+        }
+        // الكاشيرية ورموزهم وحفظ إعدادات نقطة البيع: للمدير والمالك
+        if ($user && $user->role === 'supervisor' && ($path === 'cashiers' || str_starts_with($path, 'cashiers/') || ($path === 'settings' && ! $request->isMethodSafe()))) {
+            return response()->json(['error' => ['message' => 'هذه الصفحة للمدير والمالك فقط.', 'code' => 'supervisor_forbidden']], 403);
         }
         if ($user && $user->role === 'cashier') {
             $ok = false;

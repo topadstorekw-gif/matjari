@@ -200,10 +200,10 @@ class BackupAuto
                     'تقدر تحمّلها لجهازك من الزر تحت، أو تتجاهل هالرسالة وتبقى النسخة على السيرفر '.$days.' أيام.',
                 ],
                 buttonText: 'تحميل النسخة',
-                buttonUrl: url('/dashboard').'#backups/'.rawurlencode($name),
+                buttonUrl: SiteUrl::to('/dashboard').'#backups/'.rawurlencode($name),
                 after: ['الرابط يفتح لوحة التحكم ويحمّل النسخة فقط إذا كنت داخل بحساب المالك.', 'حمّل نسخة لجهازك كل فترة: إذا تعطل السيرفر تبقى عندك.'],
                 storeName: $store['name_ar'] ?? 'متجري',
-                storeUrl: url('/'),
+                storeUrl: SiteUrl::to('/'),
             ));
         } catch (Throwable $e) {
             report($e);
@@ -235,10 +235,10 @@ class BackupAuto
                     ($cloud ? 'النسخ السابقة في R2 باقية' : 'النسخ السابقة على السيرفر باقية').'. افتح لوحة التحكم ← النسخ الاحتياطي وجرّب «شغّل النسخ الآن».',
                 ],
                 buttonText: 'فتح النسخ الاحتياطي',
-                buttonUrl: url('/dashboard').'#backups',
+                buttonUrl: SiteUrl::to('/dashboard').'#backups',
                 after: [],
                 storeName: $store['name_ar'] ?? 'متجري',
-                storeUrl: url('/'),
+                storeUrl: SiteUrl::to('/'),
             ));
         } catch (Throwable $e) {
             report($e);

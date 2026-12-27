@@ -253,5 +253,5 @@
   // ===== تسجيل الشاشات =====
   P.view('expenses', Expenses); P.view('settings', Settings);
   P.nav([{ id: 'expenses', label: 'المصاريف', ic: X.receipt, can: 'see_cost' }], 'labels');
-  P.nav([{ id: 'settings', label: 'الإعدادات', ic: X.gear, can: 'see_cost' }]);
+  P.nav([{ id: 'settings', label: 'الإعدادات', ic: X.gear, can: 'see_cost', mgr: true }]);   // mgr: لا تظهر للمشرف (الكاشيرية ورموزهم داخلها)
 })();

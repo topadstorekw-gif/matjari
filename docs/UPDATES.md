@@ -5,6 +5,20 @@
 
 سجل تطبيق المتجر وتطبيق الإدارة في `docs/UPDATES.md` داخل مستودع كل واحد. ما قبل 21 ديسمبر في CLAUDE.md و resources/changelog.json.
 
+## 27 ديسمبر 2026
+
+### التحديثات والميزات
+
+- **تأكيدات وحدود جديدة لحماية المتجر والعملاء** (`COMMIT`)
+  - الوصف: قواعد أوضح لتتبع الطلب، روابط الرسائل، إعدادات البريد وواتساب، رموز الكاشير، وحسابات العملاء. فيه migration واحد آمن: 2027_01_22_000001 (يعبّئ phone_verified_at للعملاء الحاليين، بدون أي تغيير آخر).
+  - تتبع الطلب: صفحة التتبع تقبل رقم الطلب من 6 أرقام فقط، و20 محاولة غير صحيحة في اليوم لكل جوال أو بريد. الطلبات القديمة من رابطها أو برمز التحقق أو من الحساب.
+  - روابط الرسائل: App\Services\SiteUrl. عنوان المتجر يُحفظ من دخول المالك للوحة التحكم (Settings site_url)، وكل رابط داخل بريد أو واتساب أو إشعار يُبنى عليه. إذا تغيّر الدومين (APP_URL) يُستخدم الجديد مباشرة، ثم يتحدث مع أول فتح للوحة من المالك.
+  - البريد وواتساب: App\Services\OwnerConfirm. تغيير بيانات الربط (وربط الرقم وفصله) للمالك مع current_password في نفس الطلب، والرد code: owner_only أو password_required أو password_wrong أو password_locked. القيم غير المتغيرة تمر بدون كلمة مرور. في اللوحة: AskOwnerPass(run, title) في dashboard.js.
+  - نقطة البيع: رمز المشرف والمدير الجديد 6 أرقام. الكاشيرية وحفظ الإعدادات للمدير والمالك (supervisor_forbidden). PinGuard يوقف رموز المشرف والمدير بعد 30 رمزاً خاطئاً في اليوم على نفس الحساب، ويرجعها دخول المالك بكلمة مروره، والكاشير يكمل البيع. PosRemember: «تذكرني» على جهاز الكاشير يرجّع الجهاز لشاشة نقطة البيع بعد انتهاء الجلسة.
+  - حسابات العملاء: الدخول والاستعادة بواتساب للجوال المؤكد (phone_verified_at). يتأكد عند أول دخول بكلمة المرور بعد رمز واتساب، أو عند التسجيل بعد الرمز، ويرجع غير مؤكد عند تغيير الرقم (من العميل أو من اللوحة). الاستعادة بجوال غير مؤكد تصل رابطاً على البريد. 30 محاولة دخول في الساعة لكل حساب، و8 رموز واتساب و10 رسائل بريد لكل عميل في اليوم، و100 رمز في الساعة للمتجر (CodeQuota)، و5 طلبات بانتظار التأكيد في اليوم لكل عميل مسجّل.
+  - القاعدة: أي رابط جديد داخل رسالة يمر على SiteUrl وليس url() مباشرة. أي رمز تحقق جديد يمر على CodeQuota. أي مقارنة لمسار الطلب داخل Middleware تكون بـ decodedPath().
+  - الملفات: SiteUrl، OwnerConfirm، CodeQuota، Systempos\PinGuard، Middleware\PosRemember و PosCashier و PosDeviceLock، OrderAccess، OrderNotifier، Settings::logoUrl، OrderTrackController، CustomerAuthController، CustomerAccountController، OrderController، Admin\SettingsController و NotificationController و AuthController، Systempos\CashierController، dashboard.js، dashboard-notifications.js، pos/core.js و money.js و sales.js، SafetyRulesTest
+
 ## 26 ديسمبر 2026
 
 ### المشاكل والإصلاحات

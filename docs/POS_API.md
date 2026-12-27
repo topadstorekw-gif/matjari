@@ -157,13 +157,14 @@
 - الرأس `X-POS-User: <token>` بعد الدخول، .
 - إذا كان «PIN إلزامي» مفعّلاً: كل الواجهات (إلا `boot` و `pin/*`) ترجع `423` و `code: "pin_required"` ← اعرض شاشة الرمز.
 - دور `cashier` يُسمح له فقط بـ: `sell/*`, `sales*`, `customers*`, `products/lookup`, `search`؛ وباقي المسارات `403`. الكاشير لا يرى `cost` أبداً.
+- دور `supervisor`: كل نقطة البيع عدا `cashiers*` وحفظ `settings` ← `403` و `code: "supervisor_forbidden"`.
 
 | الطلب | الوصف |
 |---|---|
 | `GET pin/status` | `{required, idle_minutes, has_cashiers, user}` |
 | `POST pin/login {pin, device?}` | `{token, user{id,name,role,role_label}, idle_minutes}` — 5 محاولات خاطئة = قفل مؤقت |
 | `POST pin/logout` | إنهاء الجلسة |
-| `GET cashiers` / `POST cashiers {id?, name, pin?, role cashier\|supervisor\|manager, is_active, admin_id?}` | مالك/مدير (مدير = المالك فقط) |
+| `GET cashiers` / `POST cashiers {id?, name, pin?, role cashier\|supervisor\|manager, is_active, admin_id?}` | مالك/مدير (مدير = المالك فقط). الرمز: الكاشير 4 إلى 6 أرقام، المشرف والمدير 6 أرقام، ورفع الدور يحتاج رمزاً جديداً |
 | `GET activity?alerts=1&action=&pos_user_id=&from=&to=&page=` | سجل العمليات |
 
 ## البيع (المرحلة 3)
