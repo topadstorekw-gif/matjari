@@ -63,14 +63,19 @@ class CartAuthStylesTest extends TestCase
         $js = file_get_contents(public_path('js/main.js'));
         $this->assertStringContainsString("vv.addEventListener('resize'", $js);
         $this->assertStringContainsString("modal.addEventListener('focusin'", $js);
+        // ثابتة من فوق على الجوال: الكيبورد يزيد مسافة داخلها فقط ولا يغيّر مكانها
         $css = file_get_contents(public_path('css/style.css'));
-        $this->assertStringContainsString('.auth-overlay.kb { padding-top: var(--kb-top) !important; padding-bottom: var(--kb) !important; }', $css);
-        $this->assertStringContainsString('.auth-overlay.kb .auth-modal { max-height: 100%; }', $css);
-        // ثابتة: السحب لا يحرّك الصفحة وراها، والتركيز لا يخلي سفاري يسحبها، ولا فراغ تحتها
-        $this->assertStringContainsString("authOverlay.addEventListener('touchmove'", $js);
+        $this->assertStringContainsString('align-items: flex-start; padding-top: calc(var(--kb-top, 0px) + var(--au-y)) !important; }', $css);
+        $this->assertStringContainsString('.auth-overlay.kb .auth-modal::after { content: ""; display: block; height: var(--kb); }', $css);
+        $this->assertStringNotContainsString('padding-bottom: var(--kb)', $css);
+        // سفاري ما يسحب الصفحة: نركّز بدون سحب ونوقف تركيزه الثاني بعدنا، والسحب بالإصبع لا يحرّك الصفحة وراها
+        $this->assertStringContainsString('e.target.focus({ preventScroll: true });', $js);
+        $this->assertStringContainsString('if (IOS) e.preventDefault();', $js);
         $this->assertStringContainsString('e.relatedTarget.focus({ preventScroll: true })', $js);
-        $this->assertStringContainsString('.auth-overlay.kb::before {', $css);
-        $this->assertStringContainsString('.auth-overlay:is(.kb, .kb-move):is(.au-sheet, .au-full)::after {', $css);
-        $this->assertStringContainsString('.auth-overlay:is(.kb, .kb-move):is(.au-sheet, .au-full)::after { background:', file_get_contents(public_path('css/dark.css')));
+        $this->assertStringContainsString("authOverlay.addEventListener('touchmove'", $js);
+        // ولا فراغ تحتها
+        $this->assertStringContainsString('.auth-overlay::before {', $css);
+        $this->assertStringContainsString('.auth-overlay:is(.au-sheet, .au-full)::after {', $css);
+        $this->assertStringContainsString('.auth-overlay:is(.au-sheet, .au-full)::after { background:', file_get_contents(public_path('css/dark.css')));
     }
 }

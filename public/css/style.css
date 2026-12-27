@@ -3916,15 +3916,26 @@ body.drawer-open .drawer.dr-chips { transform: none; }
   .au-top .btn-primary { justify-self: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { .auth-overlay[class*="au-"] .auth-modal { transition: none; } }
-/* الكيبورد مفتوح (main.js): النافذة في الجزء الظاهر فوقه، بأي شكل */
-.auth-overlay.kb { padding-top: var(--kb-top) !important; padding-bottom: var(--kb) !important; }
-.auth-overlay.kb .auth-modal { max-height: 100%; }
+/* الجوال والتابلت: النافذة ثابتة من فوق بأي شكل، فلا الكيبورد ولا التبديل بين الدخول وفتح الحساب يحرّكها (main.js) */
 .auth-modal { overscroll-behavior: contain; }
-/* تحت النافذة لين آخر الشاشة: التعتيم يكمّل ورا الكيبورد، والورقة والشاشة الكاملة تكمّل بلونها فلا يبين فراغ */
-.auth-overlay.kb::before { content: ""; position: absolute; z-index: -2; top: 100%; left: 0; right: 0; height: 100vh; background: rgba(15,17,17,.6); }
-.auth-overlay:is(.kb, .kb-move):is(.au-sheet, .au-full)::after { content: ""; position: absolute; z-index: -1; top: calc(100% - var(--kb) - 40px); right: 0; width: 100%; height: calc(100vh + var(--kb)); background: #fff; }
-@media (min-width: 769px) { .auth-overlay:is(.kb, .kb-move).au-sheet::after { width: 460px; } }
-.auth-overlay:is(.kb, .kb-move).au-sheet .auth-modal { box-shadow: none; }
+@media (pointer: coarse) {
+  .auth-overlay { --au-y: clamp(12px, 3vh, 40px); align-items: flex-start; padding-top: calc(var(--kb-top, 0px) + var(--au-y)) !important; }
+  .auth-modal { max-height: calc(100dvh - 2 * var(--au-y)); }
+  .auth-overlay.kb .auth-modal::after { content: ""; display: block; height: var(--kb); }
+  .auth-overlay.kb.au-sheet .auth-modal { box-shadow: none; }
+  .au-full, .au-top { padding-top: var(--kb-top, 0px) !important; }
+  /* تحت آخر الصفحة (ورا الكيبورد وشريط سفاري): التعتيم يكمّل، والورقة والشاشة الكاملة تكمّل بلونها فلا يبين فراغ */
+  .auth-overlay::before { content: ""; position: absolute; z-index: -2; top: 100%; left: 0; right: 0; height: 100vh; background: rgba(15,17,17,.6); }
+  .auth-overlay:is(.au-sheet, .au-full)::after { content: ""; position: absolute; z-index: -1; top: calc(100% - 1px); right: 0; width: 100%; height: 100vh; background: #fff; }
+}
+@media (pointer: coarse) and (max-width: 768px) {
+  .au-sheet { align-items: stretch; }
+  .au-sheet .auth-modal { max-height: none; }
+}
+@media (pointer: coarse) and (min-width: 769px) {
+  .au-sheet { align-items: stretch; padding-top: var(--kb-top, 0px) !important; }
+  .auth-overlay.au-sheet::after { width: 460px; }
+}
 
 /* ===================================================================
    أشكال صفحة السلة — Site::CART_STYLES (الكلاس ct-<style> على main.cart-page في صفحة السلة فقط)

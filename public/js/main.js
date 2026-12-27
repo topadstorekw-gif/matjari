@@ -218,9 +218,17 @@ document.querySelectorAll('.ship-flags').forEach(el => {
 });
 
 // ===== حقل الجوال مع قائمة رمز الدولة =====
-// نافذة الدخول فوق الكيبورد وبدون تكبير: نركّز الخانة بدون ما يسحب سفاري الصفحة، و showField يُظهرها
+// نافذة الدخول على الجوال: سفاري يسحب الصفحة ليوسّط أي خانة تتركّز، إلا مع preventScroll. نركّزها به، و showField يُظهرها
 const pinched = () => !!window.visualViewport && document.documentElement.clientWidth / visualViewport.width >= 1.05;
-const focusField = f => f?.focus({ preventScroll: f.type !== 'checkbox' && !!f.closest('.auth-overlay.kb') && !pinched() });
+const onTouch = () => !pinched() && matchMedia('(pointer: coarse)').matches;
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const focusField = f => {
+  if (!f) return;
+  const box = f.type !== 'checkbox' && onTouch() && f.closest('.auth-overlay');
+  f.focus({ preventScroll: !!box });
+  if (box && box.classList.contains('kb')) authShow(f, 70, true); // فوراً: ينتقل مع التبويب بنفس اللحظة، ويظهر الخطأ حتى لو كانت هي النشطة أصلاً
+};
+let authKb = () => {}, authShow = () => {}; // يعبّيها جزء الكيبورد تحت: حساب المسافة، وإظهار عنصر داخل النافذة
 
 function initPhoneField(wrap) {
   const input = wrap.querySelector('input');
@@ -326,9 +334,9 @@ function switchTab(box, tab, focus = true) {
   if (focus) {
     const first = box.querySelector(`.auth-form[data-form="${tab}"] .field:not([hidden]) input`), modal = box.closest('.auth-modal');
     if (modal) modal.scrollTop = 0;
-    // الكيبورد مفتوح: ننتقل فوراً، التأخير ينزّله ويطلّعه فتهتز النافذة. ولو النافذة توها تنفتح ما تقبل التركيز، نعيده بعد لحظة
+    // الكيبورد مفتوح: ننتقل فوراً، التأخير ينزّله ويطلّعه. ولو النافذة توها تنفتح ما تقبل التركيز، نعيده بعد لحظة
     if (first?.closest('.auth-overlay.kb')) focusField(first);
-    if (document.activeElement !== first) setTimeout(() => first && first.focus({ preventScroll: !!modal && !pinched() && matchMedia('(pointer: coarse)').matches }), 60);
+    if (document.activeElement !== first) setTimeout(() => focusField(first), 60);
   }
 }
 document.querySelectorAll('.auth-box').forEach(box => {
@@ -365,6 +373,7 @@ function openAuth(tab = 'login') {
     authOverlay.classList.add('open');
     authOverlay.setAttribute('aria-hidden', 'false');
     body.classList.add('auth-open');
+    authKb(true);
     switchTab(authOverlay.querySelector('.auth-box'), tab);
   } else if (pageBox) {
     switchTab(pageBox, tab);
@@ -380,6 +389,8 @@ function closeAuth() {
   authOverlay.setAttribute('aria-hidden', 'true');
   body.classList.remove('auth-open');
   document.querySelectorAll('.phone-field.cc-open').forEach(w => w.classList.remove('cc-open'));
+  if (authOverlay.contains(document.activeElement)) document.activeElement.blur(); // ينزل الكيبورد معها
+  authKb();
   if (lastFocus) lastFocus.focus();
 }
 document.querySelectorAll('[data-open-auth]').forEach(el =>
@@ -390,8 +401,8 @@ document.querySelectorAll('[data-close-auth]').forEach(el => el.addEventListener
 if (authOverlay) {
   authOverlay.addEventListener('click', e => {
     if (e.target !== authOverlay) return;
-    // الأبيض تحت الورقة (فوق الكيبورد) شكله منها، فما يغلقها
-    if (authOverlay.matches('.kb:is(.au-sheet, .au-full)') && e.clientY >= authOverlay.querySelector('.auth-modal').getBoundingClientRect().bottom) return;
+    // الأبيض تحت الورقة شكله منها، فما يغلقها
+    if (authOverlay.matches('.au-sheet, .au-full') && e.clientY >= authOverlay.querySelector('.auth-modal').getBoundingClientRect().bottom) return;
     closeAuth();
   });
   document.addEventListener('keydown', e => {
@@ -399,75 +410,115 @@ if (authOverlay) {
   });
 }
 
-// الكيبورد في الجوال (سفاري خصوصاً) يغطي الصفحة ولا يصغّرها، فتختفي الخانة وراه.
-// نحصر النافذة في الجزء الظاهر فوقه، ونُظهر الخانة النشطة حتى لو كان مفتوحاً من قبل
+// الكيبورد في الجوال (سفاري خصوصاً) يغطي الصفحة ولا يصغّرها. النافذة ثابتة من فوق (style.css) ولا تلحقه أبداً:
+// نزيد مسافة آخر المحتوى بقدر ما يغطي منها، ونمرّر المحتوى فقط إذا كانت الخانة وراه. ما نحرّك النافذة نفسها مع الكيبورد
 if (authOverlay && window.visualViewport) {
   const vv = window.visualViewport;
   const modal = authOverlay.querySelector('.auth-modal');
-  let low = Infinity; // أقل ارتفاع ظاهر وصلنا له: نرجع للخانة فقط لما يصغر أكثر، حتى لا نسحب النافذة من إصبع العميل
+  const isOpen = () => authOverlay.classList.contains('open'), hasKb = () => authOverlay.classList.contains('kb');
   const isField = f => !!f && f.matches?.('input:not([type=checkbox])') && modal.contains(f);
-  const zoomed = () => authOverlay.clientWidth / vv.width; // تكبير بالإصبعين: يصغّر العرض والارتفاع معاً، والكيبورد الارتفاع فقط
-  const showField = () => {
-    const f = document.activeElement;
-    low = vv.height;
-    if (!isField(f)) return;
-    const move = modal.getBoundingClientRect().top - modal.offsetTop; // النافذة وسط حركتها: نحسب مكانها النهائي
-    const r = f.getBoundingClientRect(), top = r.top - move, bottom = r.bottom - move;
-    const mTop = modal.offsetTop, end = Math.min(mTop + modal.offsetHeight, vv.offsetTop + vv.height);
-    const gap = Math.max(0, Math.min(70, (end - mTop - r.height) / 2)); // 70: شريط «تعبئة جهة الاتصال» فوق الكيبورد، وأقل إذا المكان ضيق (الجوال بالعرض)
-    const up = Math.min(40, gap);
-    if (bottom + gap > end) modal.scrollTop += bottom + gap - end;
-    else if (top - up < mTop) modal.scrollTop -= mTop + up - top;
+  const calm = () => !modal.animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let low = Infinity; // أقل ارتفاع ظاهر وصلنا له: نرجع للخانة فقط لما يصغر أكثر، حتى لا نسحب المحتوى من إصبع العميل
+  let pad = 0, wide = 0, topAt = 0, bye = 0;
+  let drop = []; // حركة نزول المحتوى بعد الكيبورد
+  // المسافة: إذا النافذة تنتهي فوق الكيبورد (تابلت) ما نطوّلها. وإذا جزء منها وراه تأخذ كامل طولها، والمغطى منه يصير مسافة يتمرر فيها المحتوى
+  const fit = grow => {
+    const max = parseFloat(getComputedStyle(modal).maxHeight), seen = vv.offsetTop + vv.height - modal.offsetTop;
+    const full = max || modal.offsetHeight, own = max ? Math.min(max, modal.scrollHeight + modal.offsetHeight - modal.clientHeight - pad) : full;
+    const need = own > seen + 1 ? Math.max(0, Math.round(full - seen)) : 0;
+    if (grow ? need > pad : need !== pad) authOverlay.style.setProperty('--kb', (pad = need) + 'px');
   };
-  // true = الكيبورد مفتوح والنافذة انحسبت
-  let at = [0, 0], glide = null, fill = null;
-  const place = () => {
-    const h = authOverlay.clientHeight, zoom = zoomed(), was = authOverlay.classList.contains('kb');
-    const keyboard = authOverlay.classList.contains('open') && vv.height > 60 && h - vv.height * zoom > 120; // 120: أكبر من شريط المتصفح
-    if (keyboard && zoom >= 1.05) return false; // مكبّر: تبقى في مكانها
-    if (!keyboard) low = Infinity;
-    if (!keyboard && !was) return false;
-    const top = Math.max(0, Math.round(vv.offsetTop)), kb = Math.max(0, Math.round(h - top - vv.height));
-    if (keyboard && was && Math.abs(top - at[0]) < 2 && Math.abs(kb - at[1]) < 2) return true; // فرق أقل من بكسلين: لا نحرّكها
-    const from = modal.getBoundingClientRect().top;
-    at = [top, kb];
-    authOverlay.classList.toggle('kb', keyboard);
-    authOverlay.style.setProperty('--kb-top', top + 'px');
-    authOverlay.style.setProperty('--kb', kb + 'px');
-    // تنزلق لمكانها الجديد بدل ما تقفز، ولو تغيّر المكان وسط الحركة تكمل من مكانها في الوقت الباقي
-    const dy = from - modal.offsetTop, left = glide?.playState === 'running' ? 200 - glide.currentTime : 200;
-    glide?.cancel(); fill?.cancel();
-    const go = authOverlay.classList.contains('open') && Math.abs(dy) > 4 && left > 16 && !!modal.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    authOverlay.classList.toggle('kb-move', go); // اللون تحت الورقة (::after) ينزلق معها ويبقى لين تستقر
-    if (go) {
-      const kf = [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opt = { duration: left, easing: 'cubic-bezier(.2,.8,.2,1)' };
-      const g = glide = modal.animate(kf, opt);
-      fill = authOverlay.animate(kf, { ...opt, pseudoElement: '::after' });
-      g.onfinish = () => { if (glide === g) authOverlay.classList.remove('kb-move'); };
+  // يمرّر محتوى النافذة لين يظهر العنصر فوق الكيبورد. below 70: شريط «تعبئة جهة الاتصال»، وأقل إذا المكان ضيق (الجوال بالعرض)
+  authShow = (el, below = 12, now = false) => {
+    if (hasKb()) fit(true);
+    // النافذة وسط انزلاق الفتح، أو محتواها وسط النزول بعد الكيبورد: نحسب المكان النهائي
+    const kid = [...modal.children].find(c => c.contains(el)), slide = kid ? new DOMMatrix(getComputedStyle(kid).transform).m42 : 0;
+    const move = modal.getBoundingClientRect().top - modal.offsetTop + slide;
+    const r = el.getBoundingClientRect(), top = r.top - move, bottom = r.bottom - move;
+    const from = Math.max(modal.offsetTop, vv.offsetTop), end = Math.min(modal.offsetTop + modal.offsetHeight, vv.offsetTop + vv.height);
+    const gap = Math.max(0, Math.min(below, (end - from - r.height) / 2)), up = Math.min(40, gap);
+    const by = bottom + gap > end ? bottom + gap - end : top - up < from ? top - up - from : 0;
+    if (Math.abs(by) >= 1) modal.scrollTo({ top: modal.scrollTop + by, behavior: now || calm() ? 'instant' : 'smooth' });
+  };
+  // أندرويد فوراً: كروم يسحب الصفحة بعد لحظة إذا الخانة ما زالت وراء الكيبورد
+  const showField = () => { low = vv.height; if (isField(document.activeElement)) authShow(document.activeElement, 70, !IOS); };
+  // لو سفاري سحب الصفحة رغم كل شي: ترجع النافذة لأعلى الجزء الظاهر
+  const setTop = (to, glide) => {
+    const by = topAt - to;
+    if (!by) return;
+    topAt = to;
+    authOverlay.style.setProperty('--kb-top', to + 'px');
+    if (glide && Math.abs(by) > 2 && !calm()) modal.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+  };
+  const clear = () => { authOverlay.classList.remove('kb'); low = Infinity; pad = 0; setTop(0); };
+  authKb = opening => {
+    clearTimeout(bye);
+    if (!isOpen()) { bye = setTimeout(clear, 320); return; } // تنغلق: نرجّع كل شي بعد ما تختفي، فلا يقفز محتواها قدام العميل
+    if (opening === true) clear();
+    if (!onTouch() || vv.height < 60) return;
+    if (authOverlay.clientHeight - vv.height >= 120) { // 120: أكبر من شريط المتصفح
+      drop.forEach(a => a.cancel());
+      drop = [];
+      if (wide !== authOverlay.clientWidth) { wide = authOverlay.clientWidth; low = Infinity; } // لف الجوال
+      if (opening === true) setTop(Math.max(0, Math.round(vv.offsetTop))); // انفتحت والكيبورد طالع من خانة في الصفحة
+      if (!hasKb()) { pad = 0; authOverlay.style.setProperty('--kb', '0px'); authOverlay.classList.add('kb'); }
+      fit(low !== Infinity); // شريط الاقتراحات يطلع ويختفي: نبقى على الأكبر
+      if (vv.height < low - 20) showField();
+      return;
     }
-    return keyboard;
+    if (!hasKb()) return;
+    // نزل الكيبورد: نشيل المسافة، ولو كان المحتوى مرفوعاً ينزل بهدوء والنافذة مكانها
+    const at = modal.scrollTop;
+    clear();
+    const by = at - modal.scrollTop;
+    if (by < 2 || calm()) return;
+    const kf = [{ transform: `translateY(${-by}px)` }, { transform: 'none' }], opt = { duration: 220, easing: 'ease-out' };
+    drop = [...modal.children].map(el => el.animate(kf, opt));
+    drop.push(modal.animate(kf, { ...opt, pseudoElement: '::before' }));
   };
+  vv.addEventListener('resize', authKb);
   let settle = 0;
-  vv.addEventListener('resize', () => { if (place() && vv.height < low - 20) showField(); });
-  vv.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(place, 80); }); // بعد ما يستقر سفاري، لا مع كل حركة
-  modal.addEventListener('focusin', () => requestAnimationFrame(() => { if (place()) showField(); }));
-  // سفاري يسحب الصفحة كلها لأي خانة تُضغط فتهتز النافذة: نركّز الخانة بدون سحب، و showField يُظهرها
+  vv.addEventListener('scroll', () => { // بعد ما يستقر سفاري، لا مع كل حركة
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      const to = Math.max(0, Math.round(vv.offsetTop));
+      if (to === topAt || !isOpen() || !onTouch() || !hasKb()) return;
+      setTop(to, true);
+      showField();
+    }, 80);
+  });
+  // تغيّر طول المحتوى والكيبورد مفتوح (تبويب، لوحة، رسالة خطأ)
+  if (window.ResizeObserver) new ResizeObserver(() => { if (isOpen() && hasKb() && onTouch()) fit(); }).observe(authOverlay.querySelector('.auth-box'));
+  modal.addEventListener('focusin', () => requestAnimationFrame(() => {
+    if (!onTouch()) return;
+    if (hasKb()) showField();
+    else if (isField(document.activeElement)) authShow(document.activeElement, 0); // بدون كيبورد: فقط إذا كانت خارج النافذة
+  }));
   modal.addEventListener('mousedown', e => {
-    if (isField(e.target) && e.target !== document.activeElement && !pinched() && matchMedia('(pointer: coarse)').matches) e.target.focus({ preventScroll: true });
+    if (!onTouch()) return;
+    if (isField(e.target)) {
+      e.target.focus({ preventScroll: true });
+      // سفاري يعيد تركيزها بعدنا بدون preventScroll فيسحب الصفحة، فنوقف إعادته.
+      // ثمنه: أول ضغطة على خانة فيها نص والكيبورد نازل تحط المؤشر آخر النص، والضغطة الثانية تحركه
+      if (IOS) e.preventDefault();
+    } else if (isField(document.activeElement) && e.target.closest('button, a, label, input') && !e.target.closest('.cc-btn, .cc-list')) {
+      e.preventDefault(); // زر أو تبويب: ما ينزّل الكيبورد ثم يطلّعه. وضغط مكان فاضي ينزّله مثل العادة
+    }
   });
-  modal.addEventListener('focusout', e => {
-    if (authOverlay.classList.contains('kb') && !pinched() && isField(e.relatedTarget)) e.relatedTarget.focus({ preventScroll: true });
-  });
+  // أسهم الكيبورد (التالي / السابق)
+  modal.addEventListener('focusout', e => { if (onTouch() && isField(e.relatedTarget)) e.relatedTarget.focus({ preventScroll: true }); });
   // ضغط عنوان الخانة يركّزها بسحب الصفحة أيضاً
   modal.addEventListener('click', e => {
-    const f = authOverlay.classList.contains('kb') && !pinched() && e.target.closest('label[for]')?.control;
+    const f = onTouch() && e.target.closest('label[for]')?.control;
     if (isField(f)) { e.preventDefault(); focusField(f); }
   });
+  // راح لتطبيق ثاني (واتساب مثلاً) ورجع: سفاري يعيد تركيز الخانة بنفسه ويسحب الصفحة، فننزّل الكيبورد قبل ما يطلع
+  if (IOS) document.addEventListener('visibilitychange', () => { if (document.hidden && isField(document.activeElement)) document.activeElement.blur(); });
   // السحب خارج النافذة، أو وهي كلها ظاهرة، كان يحرّك الصفحة وراها وهي معها
   let sx = 0, sy = 0;
   authOverlay.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   authOverlay.addEventListener('touchmove', e => {
-    if (e.touches.length > 1 || !e.cancelable || zoomed() > 1.05) return;
+    if (e.touches.length > 1 || !e.cancelable || pinched()) return;
     if (isField(e.target) && Math.abs(e.touches[0].clientX - sx) > Math.abs(e.touches[0].clientY - sy)) return; // سحب بالعرض داخل الخانة: نص طويل أو تحديد
     if (!modal.contains(e.target) || modal.scrollHeight <= modal.clientHeight) e.preventDefault();
   }, { passive: false });
@@ -566,7 +617,7 @@ document.querySelectorAll('.auth-form').forEach(form => {
 // ===== حسابات العملاء: الدخول، إنشاء حساب، التفعيل، استعادة كلمة المرور =====
 const CustomerAuth = (function () {
   const escT = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const say = (form, text, type) => { const m = form.querySelector('.form-msg'); m.innerHTML = text; m.className = 'form-msg show ' + (type || 'bad'); if (m.closest('.auth-overlay.kb')) m.scrollIntoView({ block: 'nearest' }); };
+  const say = (form, text, type) => { const m = form.querySelector('.form-msg'); m.innerHTML = text; m.className = 'form-msg show ' + (type || 'bad'); if (m.closest('.auth-overlay.kb')) authShow(m, 12, true); };
   const busy = (form, on, label) => {
     const b = form.querySelector('[type=submit]');
     if (on) { b.dataset.label = b.textContent; b.disabled = true; b.innerHTML = `<span class="pc-spin" aria-hidden="true"></span>${label}`; }
