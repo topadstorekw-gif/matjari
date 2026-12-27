@@ -66,5 +66,11 @@ class CartAuthStylesTest extends TestCase
         $css = file_get_contents(public_path('css/style.css'));
         $this->assertStringContainsString('.auth-overlay.kb { padding-top: var(--kb-top) !important; padding-bottom: var(--kb) !important; }', $css);
         $this->assertStringContainsString('.auth-overlay.kb .auth-modal { max-height: 100%; }', $css);
+        // ثابتة: السحب لا يحرّك الصفحة وراها، والتركيز لا يخلي سفاري يسحبها، ولا فراغ تحتها
+        $this->assertStringContainsString("authOverlay.addEventListener('touchmove'", $js);
+        $this->assertStringContainsString('e.relatedTarget.focus({ preventScroll: true })', $js);
+        $this->assertStringContainsString('.auth-overlay.kb::before {', $css);
+        $this->assertStringContainsString('.auth-overlay:is(.kb, .kb-move):is(.au-sheet, .au-full)::after {', $css);
+        $this->assertStringContainsString('.auth-overlay:is(.kb, .kb-move):is(.au-sheet, .au-full)::after { background:', file_get_contents(public_path('css/dark.css')));
     }
 }

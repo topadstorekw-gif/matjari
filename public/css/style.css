@@ -3919,6 +3919,12 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 /* الكيبورد مفتوح (main.js): النافذة في الجزء الظاهر فوقه، بأي شكل */
 .auth-overlay.kb { padding-top: var(--kb-top) !important; padding-bottom: var(--kb) !important; }
 .auth-overlay.kb .auth-modal { max-height: 100%; }
+.auth-modal { overscroll-behavior: contain; }
+/* تحت النافذة لين آخر الشاشة: التعتيم يكمّل ورا الكيبورد، والورقة والشاشة الكاملة تكمّل بلونها فلا يبين فراغ */
+.auth-overlay.kb::before { content: ""; position: absolute; z-index: -2; top: 100%; left: 0; right: 0; height: 100vh; background: rgba(15,17,17,.6); }
+.auth-overlay:is(.kb, .kb-move):is(.au-sheet, .au-full)::after { content: ""; position: absolute; z-index: -1; top: calc(100% - var(--kb) - 40px); right: 0; width: 100%; height: calc(100vh + var(--kb)); background: #fff; }
+@media (min-width: 769px) { .auth-overlay:is(.kb, .kb-move).au-sheet::after { width: 460px; } }
+.auth-overlay:is(.kb, .kb-move).au-sheet .auth-modal { box-shadow: none; }
 
 /* ===================================================================
    أشكال صفحة السلة — Site::CART_STYLES (الكلاس ct-<style> على main.cart-page في صفحة السلة فقط)

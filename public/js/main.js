@@ -218,6 +218,10 @@ document.querySelectorAll('.ship-flags').forEach(el => {
 });
 
 // ===== حقل الجوال مع قائمة رمز الدولة =====
+// نافذة الدخول فوق الكيبورد وبدون تكبير: نركّز الخانة بدون ما يسحب سفاري الصفحة، و showField يُظهرها
+const pinched = () => !!window.visualViewport && document.documentElement.clientWidth / visualViewport.width >= 1.05;
+const focusField = f => f?.focus({ preventScroll: f.type !== 'checkbox' && !!f.closest('.auth-overlay.kb') && !pinched() });
+
 function initPhoneField(wrap) {
   const input = wrap.querySelector('input');
   let current = COUNTRIES.find(c => c.code === wrap.dataset.default) || COUNTRIES[0];
@@ -263,7 +267,7 @@ function initPhoneField(wrap) {
     setCountry(COUNTRIES.find(c => c.code === li.dataset.code));
     toggle(false);
     wrap.closest('.field')?.classList.remove('invalid');
-    input.focus();
+    focusField(input);
   });
   list.addEventListener('keydown', e => {
     const items = [...list.children].filter(li => !li.hidden);
@@ -320,8 +324,11 @@ function switchTab(box, tab, focus = true) {
   box.querySelector('.auth-title').textContent = TAB_TEXT[tab][0];
   box.querySelector('.auth-sub').textContent = TAB_TEXT[tab][1];
   if (focus) {
-    const first = box.querySelector(`.auth-form[data-form="${tab}"] .field:not([hidden]) input`);
-    setTimeout(() => first && first.focus(), 60);
+    const first = box.querySelector(`.auth-form[data-form="${tab}"] .field:not([hidden]) input`), modal = box.closest('.auth-modal');
+    if (modal) modal.scrollTop = 0;
+    // الكيبورد مفتوح: ننتقل فوراً، التأخير ينزّله ويطلّعه فتهتز النافذة. ولو النافذة توها تنفتح ما تقبل التركيز، نعيده بعد لحظة
+    if (first?.closest('.auth-overlay.kb')) focusField(first);
+    if (document.activeElement !== first) setTimeout(() => first && first.focus({ preventScroll: !!modal && !pinched() && matchMedia('(pointer: coarse)').matches }), 60);
   }
 }
 document.querySelectorAll('.auth-box').forEach(box => {
@@ -341,7 +348,7 @@ document.querySelectorAll('.method-link').forEach(link => {
       f.classList.remove('invalid');
     });
     form.querySelectorAll('.method-link').forEach(l => { l.hidden = l.dataset.methodTo === to; });
-    form.querySelector(`[data-method-field="${to}"] input`).focus();
+    focusField(form.querySelector(`[data-method-field="${to}"] input`));
   });
 });
 
@@ -381,7 +388,12 @@ document.querySelectorAll('[data-open-auth]').forEach(el =>
 );
 document.querySelectorAll('[data-close-auth]').forEach(el => el.addEventListener('click', closeAuth));
 if (authOverlay) {
-  authOverlay.addEventListener('click', e => { if (e.target === authOverlay) closeAuth(); });
+  authOverlay.addEventListener('click', e => {
+    if (e.target !== authOverlay) return;
+    // الأبيض تحت الورقة (فوق الكيبورد) شكله منها، فما يغلقها
+    if (authOverlay.matches('.kb:is(.au-sheet, .au-full)') && e.clientY >= authOverlay.querySelector('.auth-modal').getBoundingClientRect().bottom) return;
+    closeAuth();
+  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && authOverlay.classList.contains('open')) closeAuth();
   });
@@ -393,33 +405,72 @@ if (authOverlay && window.visualViewport) {
   const vv = window.visualViewport;
   const modal = authOverlay.querySelector('.auth-modal');
   let low = Infinity; // أقل ارتفاع ظاهر وصلنا له: نرجع للخانة فقط لما يصغر أكثر، حتى لا نسحب النافذة من إصبع العميل
+  const isField = f => !!f && f.matches?.('input:not([type=checkbox])') && modal.contains(f);
+  const zoomed = () => authOverlay.clientWidth / vv.width; // تكبير بالإصبعين: يصغّر العرض والارتفاع معاً، والكيبورد الارتفاع فقط
   const showField = () => {
     const f = document.activeElement;
     low = vv.height;
-    if (!modal.contains(f) || !f.matches('input')) return;
-    const r = f.getBoundingClientRect(), m = modal.getBoundingClientRect();
-    const end = Math.min(m.bottom, vv.offsetTop + vv.height);
-    const gap = Math.max(0, Math.min(70, (end - m.top - r.height) / 2)); // 70: شريط «تعبئة جهة الاتصال» فوق الكيبورد، وأقل إذا المكان ضيق (الجوال بالعرض)
+    if (!isField(f)) return;
+    const move = modal.getBoundingClientRect().top - modal.offsetTop; // النافذة وسط حركتها: نحسب مكانها النهائي
+    const r = f.getBoundingClientRect(), top = r.top - move, bottom = r.bottom - move;
+    const mTop = modal.offsetTop, end = Math.min(mTop + modal.offsetHeight, vv.offsetTop + vv.height);
+    const gap = Math.max(0, Math.min(70, (end - mTop - r.height) / 2)); // 70: شريط «تعبئة جهة الاتصال» فوق الكيبورد، وأقل إذا المكان ضيق (الجوال بالعرض)
     const up = Math.min(40, gap);
-    if (r.bottom + gap > end) modal.scrollTop += r.bottom + gap - end;
-    else if (r.top - up < m.top) modal.scrollTop -= m.top + up - r.top;
+    if (bottom + gap > end) modal.scrollTop += bottom + gap - end;
+    else if (top - up < mTop) modal.scrollTop -= mTop + up - top;
   };
   // true = الكيبورد مفتوح والنافذة انحسبت
+  let at = [0, 0], glide = null, fill = null;
   const place = () => {
-    const h = authOverlay.clientHeight;
-    const zoom = authOverlay.clientWidth / vv.width; // تكبير بالإصبعين: يصغّر العرض والارتفاع معاً، والكيبورد الارتفاع فقط
+    const h = authOverlay.clientHeight, zoom = zoomed(), was = authOverlay.classList.contains('kb');
     const keyboard = authOverlay.classList.contains('open') && vv.height > 60 && h - vv.height * zoom > 120; // 120: أكبر من شريط المتصفح
     if (keyboard && zoom >= 1.05) return false; // مكبّر: تبقى في مكانها
+    if (!keyboard) low = Infinity;
+    if (!keyboard && !was) return false;
+    const top = Math.max(0, Math.round(vv.offsetTop)), kb = Math.max(0, Math.round(h - top - vv.height));
+    if (keyboard && was && Math.abs(top - at[0]) < 2 && Math.abs(kb - at[1]) < 2) return true; // فرق أقل من بكسلين: لا نحرّكها
+    const from = modal.getBoundingClientRect().top;
+    at = [top, kb];
     authOverlay.classList.toggle('kb', keyboard);
-    if (!keyboard) { low = Infinity; return false; }
-    const top = Math.max(0, vv.offsetTop);
     authOverlay.style.setProperty('--kb-top', top + 'px');
-    authOverlay.style.setProperty('--kb', Math.max(0, h - top - vv.height) + 'px');
-    return true;
+    authOverlay.style.setProperty('--kb', kb + 'px');
+    // تنزلق لمكانها الجديد بدل ما تقفز، ولو تغيّر المكان وسط الحركة تكمل من مكانها في الوقت الباقي
+    const dy = from - modal.offsetTop, left = glide?.playState === 'running' ? 200 - glide.currentTime : 200;
+    glide?.cancel(); fill?.cancel();
+    const go = authOverlay.classList.contains('open') && Math.abs(dy) > 4 && left > 16 && !!modal.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    authOverlay.classList.toggle('kb-move', go); // اللون تحت الورقة (::after) ينزلق معها ويبقى لين تستقر
+    if (go) {
+      const kf = [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opt = { duration: left, easing: 'cubic-bezier(.2,.8,.2,1)' };
+      const g = glide = modal.animate(kf, opt);
+      fill = authOverlay.animate(kf, { ...opt, pseudoElement: '::after' });
+      g.onfinish = () => { if (glide === g) authOverlay.classList.remove('kb-move'); };
+    }
+    return keyboard;
   };
+  let settle = 0;
   vv.addEventListener('resize', () => { if (place() && vv.height < low - 20) showField(); });
-  vv.addEventListener('scroll', place);
+  vv.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(place, 80); }); // بعد ما يستقر سفاري، لا مع كل حركة
   modal.addEventListener('focusin', () => requestAnimationFrame(() => { if (place()) showField(); }));
+  // سفاري يسحب الصفحة كلها لأي خانة تُضغط فتهتز النافذة: نركّز الخانة بدون سحب، و showField يُظهرها
+  modal.addEventListener('mousedown', e => {
+    if (isField(e.target) && e.target !== document.activeElement && !pinched() && matchMedia('(pointer: coarse)').matches) e.target.focus({ preventScroll: true });
+  });
+  modal.addEventListener('focusout', e => {
+    if (authOverlay.classList.contains('kb') && !pinched() && isField(e.relatedTarget)) e.relatedTarget.focus({ preventScroll: true });
+  });
+  // ضغط عنوان الخانة يركّزها بسحب الصفحة أيضاً
+  modal.addEventListener('click', e => {
+    const f = authOverlay.classList.contains('kb') && !pinched() && e.target.closest('label[for]')?.control;
+    if (isField(f)) { e.preventDefault(); focusField(f); }
+  });
+  // السحب خارج النافذة، أو وهي كلها ظاهرة، كان يحرّك الصفحة وراها وهي معها
+  let sx = 0, sy = 0;
+  authOverlay.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  authOverlay.addEventListener('touchmove', e => {
+    if (e.touches.length > 1 || !e.cancelable || zoomed() > 1.05) return;
+    if (isField(e.target) && Math.abs(e.touches[0].clientX - sx) > Math.abs(e.touches[0].clientY - sy)) return; // سحب بالعرض داخل الخانة: نص طويل أو تحديد
+    if (!modal.contains(e.target) || modal.scrollHeight <= modal.clientHeight) e.preventDefault();
+  }, { passive: false });
 }
 
 // صفحة الحساب: account.html#register تفتح تبويب إنشاء حساب
@@ -492,7 +543,7 @@ function validateForm(form) {
     form.querySelector('.terms-err').classList.toggle('show', !terms.checked);
     if (!terms.checked && !firstBad) firstBad = terms;
   }
-  if (firstBad) firstBad.focus();
+  focusField(firstBad);
   return !firstBad;
 }
 
@@ -537,7 +588,7 @@ const CustomerAuth = (function () {
     if (!p) { p = document.createElement('div'); p.className = 'auth-panel'; box.appendChild(p); }
     box.classList.add('panel-on');
     p.innerHTML = html;
-    p.querySelector('input, button')?.focus();
+    focusField(p.querySelector('input, button'));
     return p;
   }
   function closePanel(box) { box.classList.remove('panel-on'); box.querySelector('.auth-panel')?.remove(); }
@@ -683,7 +734,7 @@ const CustomerAuth = (function () {
         const lf = box.querySelector('.auth-form[data-form="login"]');
         const em = lf?.querySelector('#loginEmail');
         if (em && r.email && !em.closest('.field')?.hidden) em.value = r.email;
-        if (lf) { say(lf, '✓ ' + escT(r.message), 'ok'); setTimeout(() => lf.querySelector('#loginPass')?.focus(), 60); }
+        if (lf) { say(lf, '✓ ' + escT(r.message), 'ok'); setTimeout(() => focusField(lf.querySelector('#loginPass')), 60); }
       } catch (err) { say(f, escT(err.message)); busy(f, false); }
     });
   }

@@ -738,6 +738,7 @@ html, body { background: #181c21 !important }
 .au-full .auth-tabs { border-bottom: 1px solid #2d353f }
 .au-line .auth-tabs { border-bottom: 1px solid #2d353f }
 .au-banner .auth-tabs { background: #181c21 }
+.auth-overlay:is(.kb, .kb-move):is(.au-sheet, .au-full)::after { background: #181c21 }
 .ct-cards .cbox-head, .ct-cards .cbox-title { background: #181c21 }
 .ct-cards .citem { background: #181c21 }
 .ct-cards .cart-empty, .ct-cards .cart-subline:not(:empty) { background: #181c21 }
