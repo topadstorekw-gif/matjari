@@ -4,7 +4,7 @@
   if (!$('clList')) return;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const day = d => { const t = new Date(d + 'T12:00:00'); return isNaN(t) ? d : t.toLocaleDateString('ar-KW', { year: 'numeric', month: 'long', day: 'numeric' }); };
-  let entries = null, filter = 'all';
+  let entries = null, show = 5, filter = 'all';   // show: كم تحديث يظهر (السجل الكامل في GitHub)
 
   function card(e, latestApp) {
     const app = e.type === 'app';
@@ -30,7 +30,7 @@
   function draw() {
     if (!entries) return;
     const latestApp = (entries.find(e => e.type === 'app') || {}).id;
-    const list = entries.filter(e => filter === 'all' || e.type === filter);
+    const list = entries.filter(e => filter === 'all' || e.type === filter).slice(0, show);
     $('clList').innerHTML = list.length ? list.map(e => card(e, latestApp)).join('') : '<p class="mut">لا توجد تحديثات.</p>';
   }
 
@@ -102,7 +102,7 @@
 
   async function load() {
     updater();
-    try { entries = (await Api.get('admin/changelog')).entries || []; draw(); }
+    try { const r = await Api.get('admin/changelog'); show = r.show || show; entries = r.entries || []; draw(); }
     catch (e) { $('clList').innerHTML = `<p class="ferr">${esc(e.message)}</p>`; }
   }
 

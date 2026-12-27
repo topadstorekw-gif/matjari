@@ -268,7 +268,7 @@
 - **سجل التحديثات (مهم لكل محادثة):** لوحة التحكم ← «سجل التحديثات» (#changelog، public/js/dashboard-changelog.js، Admin\ChangelogController ← GET admin/changelog)
   يقرأ resources/changelog.json. **مع كل تحديث للمتجر أو للتطبيق أضف مدخلاً في أول entries**: {id, date YYYY-MM-DD, type store|app, version (للتطبيق),
   title, items[] (بلغة بسيطة للمالك), migration (true إذا يحتاج «تحديث الآن»), needs?, built (للتطبيق: false حتى تُبنى النسخة ثم true), ask (للتطبيق: نص الطلب
-  الجاهز لبناء النسخة)، commit}. الأحدث أولاً (اختبار ChangelogTest يتحقق). تحديثات التطبيق تُكتب هنا أيضاً (في مستودع المتجر) لأن المالك يراها في اللوحة.
+  الجاهز لبناء النسخة)، commit}. الأحدث أولاً (اختبار ChangelogTest يتحقق). اللوحة تعرض آخر 5 فقط (ChangelogController::SHOW)، والملف يبقى كاملاً. تحديثات التطبيق تُكتب هنا أيضاً (في مستودع المتجر) لأن المالك يراها في اللوحة.
 - دفعة ديسمبر 2026 (migration questions_returns_preorder):
   أسئلة المنتجات: جدول product_questions، ProductQuestionController (GET/POST api/products/{id}/questions، السؤال للعميل المسجّل، 5 أسئلة معلقة كحد)،
   Admin\QuestionController + public/js/dashboard-questions.js (#questions)، public/js/product-questions.js في صفحة المنتج، features.questions.
