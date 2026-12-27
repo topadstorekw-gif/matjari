@@ -159,10 +159,19 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; }
 .icon-btn svg { width: 26px; height: 26px; }
 
+/* حركة النوافذ الثلاث (الأقسام، السلة، الدخول): الفتح ينطلق بهدوء ويستقر، والإغلاق يبدأ ناعماً.
+   المنحنى القديم كان يقطع 41% من الشاشة في أول صورة فيبان متقطعاً. واللي ينزلق من الطرف يبقى غير شفاف: التعتيم وحده يتلاشى،
+   ويوقف بعد الحافة بمسافة ظله، وإلا بقي الظل شريطاً على طرف الشاشة ثم اختفى فجأة.
+   إغلاق الدخول أقصر من مؤقت التنظيف في main.js (320 جزء) */
+:root { --win-in: .42s cubic-bezier(.3, .3, .1, 1); --win-out: .3s cubic-bezier(.4, 0, .4, 1); --win-fade: .2s ease; --win-dim: .3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer-overlay, .cart-drawer, .cart-overlay, .auth-overlay, .auth-overlay::before, .auth-overlay::after, .auth-modal { transition: none !important; }
+}
+
 /* ===== نافذة الأقسام (Popup) ===== */
 .drawer-overlay {
   position: fixed; inset: 0; background: rgba(15,17,17,.6);
-  opacity: 0; visibility: hidden; transition: .25s; z-index: 90;
+  opacity: 0; visibility: hidden; transition: opacity var(--win-dim), visibility var(--win-dim); z-index: 90;
 }
 .drawer {
   position: fixed; z-index: 100;
@@ -175,11 +184,11 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   display: flex; flex-direction: column;
   opacity: 0; visibility: hidden;
   transform: translate(-50%, -50%) scale(.94);
-  transition: opacity .25s, transform .25s, visibility .25s;
+  transition: transform var(--win-out), opacity var(--win-fade), visibility var(--win-out);
 }
 body.drawer-open { overflow: hidden; }
 body.drawer-open .drawer-overlay { opacity: 1; visibility: visible; }
-body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); transition: transform var(--win-in), opacity var(--win-fade), visibility 0s; }
 
 .drawer-head {
   background: var(--header-bg); color: #fff;
@@ -906,12 +915,14 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; transform: translate
 
 .auth-overlay {
   position: fixed; inset: 0; z-index: 200;
-  background: rgba(15,17,17,.6);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
-  opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s;
+  visibility: hidden; transition: visibility var(--win-out);
 }
-.auth-overlay.open { opacity: 1; visibility: visible; }
+.auth-overlay.open { visibility: visible; transition: visibility 0s; }
+/* التعتيم لحاله، حتى لا تصير النافذة شفافة معه وهي تتحرك */
+.auth-overlay::before { content: ""; position: absolute; z-index: -2; inset: 0; background: rgba(15,17,17,.6); opacity: 0; transition: opacity var(--win-dim); }
+.auth-overlay.open::before { opacity: 1; }
 body.auth-open { overflow: hidden; }
 
 .auth-modal {
@@ -922,9 +933,9 @@ body.auth-open { overflow: hidden; }
   border-radius: 14px;
   padding: 36px 32px 28px;
   box-shadow: 0 20px 50px rgba(0,0,0,.35);
-  transform: scale(.94); transition: transform .2s;
+  opacity: 0; transform: scale(.94); transition: transform var(--win-out), opacity var(--win-fade);
 }
-.auth-overlay.open .auth-modal { transform: none; }
+.auth-overlay.open .auth-modal { opacity: 1; transform: none; transition: transform var(--win-in), opacity var(--win-fade); }
 
 .auth-close {
   position: absolute; top: 12px; left: 12px;
@@ -1191,7 +1202,7 @@ body.auth-open { overflow: hidden; }
 /* ===== السلة (تُفتح من جهة اليسار) ===== */
 .cart-overlay {
   position: fixed; inset: 0; z-index: 250; background: rgba(15,17,17,.55);
-  opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s;
+  opacity: 0; visibility: hidden; transition: opacity var(--win-dim), visibility var(--win-dim);
 }
 .cart-overlay.open { opacity: 1; visibility: visible; }
 body.cart-open { overflow: hidden; }
@@ -1202,10 +1213,10 @@ body.cart-open { overflow: hidden; }
   display: flex; flex-direction: column;
   box-shadow: 8px 0 30px rgba(0,0,0,.25);
   padding-top: env(safe-area-inset-top, 0px);
-  transform: translateX(-100%); visibility: hidden;
-  transition: transform .32s cubic-bezier(.2,.8,.2,1), visibility .32s;
+  transform: translateX(calc(-100% - 45px)); visibility: hidden;
+  transition: transform var(--win-out), opacity var(--win-fade), visibility var(--win-out);
 }
-.cart-drawer.open { transform: none; visibility: visible; }
+.cart-drawer.open { transform: none; visibility: visible; transition: transform var(--win-in), opacity var(--win-fade), visibility 0s; }
 
 .cd-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -3670,7 +3681,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
    نفس محتوى النافذة (main.js) بطريقة عرض مختلفة لكل شكل ===== */
 
 /* 1) قائمة جانبية: لوحة تدخل من اليمين بطول الشاشة، وكل قسم سطر بصورة صغيرة وسهم */
-.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, 88vw); height: 100dvh; max-height: none; border-radius: 0; transform: translateX(100%); }
+.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, 88vw); height: 100dvh; max-height: none; border-radius: 0; opacity: 1; transform: translateX(calc(100% + 60px)); }
 body.drawer-open .drawer.dr-list { transform: none; }
 .dr-list .drawer-body { padding: 6px 0 14px; background: #fff; }
 .dr-list .cat-grid { display: flex; flex-direction: column; gap: 0; }
@@ -3693,7 +3704,7 @@ body.drawer-open .drawer.dr-list { transform: none; }
 .dr-circles .cat-name { min-height: 0; padding: 0; border: 0; background: none; font-size: 14px; }
 
 /* 3) ورقة من الأسفل: تطلع من أسفل الشاشة بمقبض، وكل قسم زر عريض بصورة صغيرة */
-.drawer.dr-sheet { top: auto; bottom: 0; left: 50%; width: min(920px, 100%); max-height: 82dvh; border-radius: 22px 22px 0 0; transform: translate(-50%, 100%); }
+.drawer.dr-sheet { top: auto; bottom: 0; left: 50%; width: min(920px, 100%); max-height: 82dvh; border-radius: 22px 22px 0 0; opacity: 1; transform: translate(-50%, calc(100% + 40px)); }
 body.drawer-open .drawer.dr-sheet { transform: translate(-50%, 0); }
 .dr-sheet .drawer-head { position: relative; padding: 20px 16px 8px; background: #fff; color: #0f1111; }
 .dr-sheet .drawer-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; border-radius: 9px; background: #d5d9d9; transform: translateX(-50%); }
@@ -3732,7 +3743,7 @@ body.drawer-open .drawer.dr-full { transform: none; }
 .dr-tiles .cat-name small { color: var(--dr-t-sub); }
 
 /* 6) شرائح من الأعلى: تنزل من أعلى الشاشة بعرضها، وكل قسم شريحة دائرية فيها صورة صغيرة واسم */
-.drawer.dr-chips { top: 0; left: 0; width: 100%; max-height: 85dvh; border-radius: 0 0 20px 20px; transform: translateY(-100%); }
+.drawer.dr-chips { top: 0; left: 0; width: 100%; max-height: 85dvh; border-radius: 0 0 20px 20px; opacity: 1; transform: translateY(calc(-100% - 80px)); }
 body.drawer-open .drawer.dr-chips { transform: none; }
 .dr-chips .drawer-head { padding: 10px max(16px, calc((100% - 1100px) / 2)); }
 .dr-chips .drawer-body { padding: 16px max(16px, calc((100% - 1100px) / 2)) 22px; background: #fff; }
@@ -3796,7 +3807,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
   .au-sheet { justify-content: flex-start; align-items: stretch; padding: 0; }
   .au-sheet .auth-modal {
     max-width: 460px; max-height: none; height: 100%; border-radius: 0; padding: 64px 36px 32px;
-    transform: translateX(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1);
+    opacity: 1; transform: translateX(calc(100% + 60px));
   }
   .au-sheet .auth-modal::before { display: none; }
   .au-sheet .auth-close { top: 16px; left: auto; right: 16px; border: 1px solid #e3e6e6; border-radius: 10px; }
@@ -3808,7 +3819,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
   .au-sheet .auth-modal {
     max-width: none; max-height: 92dvh; border-radius: 22px 22px 0 0;
     padding: 26px 18px calc(22px + env(safe-area-inset-bottom, 0px));
-    transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1);
+    opacity: 1; transform: translateY(calc(100% + 40px));
   }
 }
 
@@ -3841,7 +3852,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 .au-full .auth-modal {
   max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none;
   padding: 72px 20px calc(32px + env(safe-area-inset-bottom, 0px));
-  transform: translateY(24px); transition: transform .25s;
+  transform: translateY(24px);
 }
 .au-full .auth-box { width: min(420px, 100%); margin: 0 auto; }
 .au-full .auth-close {
@@ -3892,7 +3903,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 .au-top { align-items: flex-start; padding: 0 !important; }
 .au-top .auth-modal {
   max-width: 780px; border-radius: 0 0 20px 20px; padding: calc(26px + env(safe-area-inset-top, 0px)) 30px 26px;
-  transform: translateY(-100%); transition: transform .3s cubic-bezier(.2,.8,.2,1);
+  opacity: 1; transform: translateY(calc(-100% - 80px));
 }
 .au-top .auth-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
 .au-top .auth-box > * { grid-column: 1 / -1; }
@@ -3925,8 +3936,13 @@ body.drawer-open .drawer.dr-chips { transform: none; }
   .auth-overlay.kb.au-sheet .auth-modal { box-shadow: none; }
   .au-full, .au-top { padding-top: var(--kb-top, 0px) !important; }
   /* تحت آخر الصفحة (ورا الكيبورد وشريط سفاري): التعتيم يكمّل، والورقة والشاشة الكاملة تكمّل بلونها فلا يبين فراغ */
-  .auth-overlay::before { content: ""; position: absolute; z-index: -2; top: 100%; left: 0; right: 0; height: 100vh; background: rgba(15,17,17,.6); }
+  .auth-overlay::before { bottom: -100vh; }
   .auth-overlay:is(.au-sheet, .au-full)::after { content: ""; position: absolute; z-index: -1; top: calc(100% - 1px); right: 0; width: 100%; height: 100vh; background: #fff; }
+  /* وتتحرك مع النافذة كأنها قطعة منها */
+  .auth-overlay.au-full::after { opacity: 0; transform: translateY(24px); transition: transform var(--win-out), opacity var(--win-fade); }
+  .auth-overlay.open.au-full::after { opacity: 1; transform: none; transition: transform var(--win-in), opacity var(--win-fade); }
+  .auth-overlay.au-sheet::after { height: 100%; transform: translateY(calc(100% + 40px - var(--kb-top, 0px) - var(--au-y))); transition: transform var(--win-out); }
+  .auth-overlay.open.au-sheet::after { transform: none; transition: transform var(--win-in); }
 }
 @media (pointer: coarse) and (max-width: 768px) {
   .au-sheet { align-items: stretch; }
@@ -3935,6 +3951,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 @media (pointer: coarse) and (min-width: 769px) {
   .au-sheet { align-items: stretch; padding-top: var(--kb-top, 0px) !important; }
   .auth-overlay.au-sheet::after { width: 460px; }
+  .auth-overlay.au-sheet:not(.open)::after { transform: translateX(calc(100% + 60px)); }
 }
 
 /* ===================================================================
@@ -4231,7 +4248,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
    full شاشة كاملة، float بطاقة عائمة والمنتجات بطاقات، tiles مربعات عمودين
    =================================================================== */
 /* من اليمين */
-.mc-right .cart-drawer { left: auto; right: 0; transform: translateX(100%); box-shadow: -8px 0 30px rgba(0,0,0,.25); }
+.mc-right .cart-drawer { left: auto; right: 0; transform: translateX(calc(100% + 45px)); box-shadow: -8px 0 30px rgba(0,0,0,.25); }
 .mc-right .cd-head { background: #fff; color: var(--text); border-bottom: 1px solid #e3e6e6; }
 .mc-right .cd-count { color: #565959; }
 .mc-right .cd-close { color: #565959; border: 1px solid #e3e6e6; border-radius: 10px; }
@@ -4248,7 +4265,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 /* ورقة من الأسفل */
 .mc-sheet .cart-drawer {
   top: auto; bottom: 0; left: 0; right: 0; margin-inline: auto; width: min(560px, 100%); max-height: 86dvh;
-  border-radius: 22px 22px 0 0; padding-top: 0; transform: translateY(100%); box-shadow: 0 -10px 34px rgba(0,0,0,.25);
+  border-radius: 22px 22px 0 0; padding-top: 0; transform: translateY(calc(100% + 45px)); box-shadow: 0 -10px 34px rgba(0,0,0,.25);
 }
 .mc-sheet .cd-head { background: transparent; color: var(--text); padding-top: 22px; position: relative; }
 .mc-sheet .cd-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 9px; background: #d5d9dd; }
@@ -4264,7 +4281,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 .mc-modal .cart-drawer {
   top: 50%; bottom: auto; left: 50%; width: min(760px, calc(100% - 24px)); max-height: min(660px, calc(100dvh - 40px));
   border-radius: 18px; padding-top: 0; opacity: 0; transform: translate(-50%, -46%) scale(.96);
-  transition: transform .25s, opacity .25s, visibility .25s; box-shadow: 0 24px 60px rgba(0,0,0,.35);
+  box-shadow: 0 24px 60px rgba(0,0,0,.35);
 }
 .mc-modal .cart-drawer.open { opacity: 1; transform: translate(-50%, -50%); }
 .mc-modal .cd-head { background: #fff; color: var(--text); border-bottom: 1px solid #e3e6e6; padding: 16px 20px; }
@@ -4294,7 +4311,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 }
 
 /* شاشة كاملة */
-.mc-full .cart-drawer { width: 100%; transform: translateY(30px); opacity: 0; transition: transform .28s, opacity .28s, visibility .28s; box-shadow: none; }
+.mc-full .cart-drawer { width: 100%; transform: translateY(30px); opacity: 0; box-shadow: none; }
 .mc-full .cart-drawer.open { opacity: 1; }
 .mc-full .cd-head, .mc-full .cd-body, .mc-full .cd-foot { padding-inline: max(16px, calc((100% - 980px) / 2)); }
 .mc-full .cd-head { padding-block: 18px; }
@@ -4329,7 +4346,7 @@ body.drawer-open .drawer.dr-chips { transform: none; }
 /* بطاقة عائمة */
 .mc-float .cart-drawer {
   top: 12px; bottom: 12px; left: 12px; width: min(420px, calc(100% - 24px)); border-radius: 20px; overflow: hidden;
-  padding-top: 0; transform: translateX(calc(-100% - 24px));
+  padding-top: 0; transform: translateX(calc(-100% - 60px));
 }
 .mc-float .cd-head { background: #fff; color: var(--text); padding: 18px 18px 10px; }
 .mc-float .cd-head h2 { font-size: 22px; font-weight: 800; }

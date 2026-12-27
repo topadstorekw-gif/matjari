@@ -78,4 +78,21 @@ class CartAuthStylesTest extends TestCase
         $this->assertStringContainsString('.auth-overlay:is(.au-sheet, .au-full)::after {', $css);
         $this->assertStringContainsString('.auth-overlay:is(.au-sheet, .au-full)::after { background:', file_get_contents(public_path('css/dark.css')));
     }
+
+    /** النوافذ الثلاث تفتح وتغلق بنفس المنحنى الهادئ، واللي تنزلق من الطرف تبقى غير شفافة وهي تتحرك */
+    public function test_windows_move_smoothly(): void
+    {
+        $css = file_get_contents(public_path('css/style.css'));
+        $this->assertStringContainsString(':root { --win-in: .42s cubic-bezier(.3, .3, .1, 1); --win-out: .3s cubic-bezier(.4, 0, .4, 1);', $css);
+        foreach (['body.drawer-open .drawer', '.cart-drawer.open', '.auth-overlay.open .auth-modal'] as $open) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote($open, '/').' \{[^}]*transition: transform var\(--win-in\)/m', $css);
+        }
+        // التعتيم طبقة لحالها، فلا تصير نافذة الدخول شفافة معه
+        $this->assertStringContainsString('.auth-overlay.open::before { opacity: 1; }', $css);
+        foreach (['.drawer.dr-list {', '.drawer.dr-sheet {', '.drawer.dr-chips {'] as $slide) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote($slide, '/').'[^}]*opacity: 1;/m', $css);
+        }
+        // إغلاق الدخول ينتهي قبل ما ينظّف main.js مكان الكيبورد
+        $this->assertStringContainsString('bye = setTimeout(clear, 320)', file_get_contents(public_path('js/main.js')));
+    }
 }
