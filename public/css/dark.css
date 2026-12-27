@@ -738,9 +738,6 @@ html, body { background: #181c21 !important }
 .au-full .auth-tabs { border-bottom: 1px solid #2d353f }
 .au-line .auth-tabs { border-bottom: 1px solid #2d353f }
 .au-banner .auth-tabs { background: #181c21 }
-@media (pointer: coarse) {
-.auth-overlay:is(.au-sheet, .au-full)::after { background: #181c21 }
-}
 .ct-cards .cbox-head, .ct-cards .cbox-title { background: #181c21 }
 .ct-cards .citem { background: #181c21 }
 .ct-cards .cart-empty, .ct-cards .cart-subline:not(:empty) { background: #181c21 }
@@ -885,6 +882,7 @@ main.product-page .pd-main { background: #d5d9de; }
 /* أشكال نافذة الدخول وصفحة السلة: الفاتورة الورقية بلون داكن، ومقبض الورقة ظاهر */
 .ct-receipt { --ct-rc: #1e242b; --ct-rl: #4a535e; }
 .au-sheet .auth-modal::before { background: #3a4452; }
+.auth-overlay { --au-ext: #181c21; } /* تكملة نافذة الدخول تحت آخر الصفحة: نفس لون النافذة */
 .au-banner .auth-tabs { background: #252c35; }
 @media (max-width: 768px) { .ct-cards .citem .ci-qty { background: #262d36; } }
 .ck-split { --ck-pane: #161b21; }

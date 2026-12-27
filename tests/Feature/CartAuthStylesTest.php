@@ -75,23 +75,26 @@ class CartAuthStylesTest extends TestCase
         $this->assertStringContainsString("authOverlay.addEventListener('touchmove'", $js);
         // ولا فراغ تحتها
         $this->assertStringContainsString('.auth-overlay::before {', $css);
-        $this->assertStringContainsString('.auth-overlay:is(.au-sheet, .au-full)::after {', $css);
-        $this->assertStringContainsString('.auth-overlay:is(.au-sheet, .au-full)::after { background:', file_get_contents(public_path('css/dark.css')));
+        $this->assertStringContainsString('--au-more: 0 10vh 0 var(--au-ext), 0 20vh 0 var(--au-ext), 0 30vh 0 var(--au-ext), 0 40vh 0 var(--au-ext), 0 50vh 0 var(--au-ext), 0 60vh 0 var(--au-ext), 0 70vh 0 var(--au-ext), 0 80vh 0 var(--au-ext), 0 90vh 0 var(--au-ext); }', $css);
+        $this->assertStringContainsString('.auth-overlay.au-sheet .auth-modal { box-shadow: var(--au-more),', $css);
+        $this->assertStringContainsString('.auth-overlay.au-full .auth-modal { box-shadow: var(--au-more); }', $css);
+        $this->assertStringContainsString('.auth-overlay { --au-ext: #181c21; }', file_get_contents(public_path('css/dark.css')));
     }
 
-    /** النوافذ الثلاث تفتح وتغلق بنفس المنحنى الهادئ، واللي تنزلق من الطرف تبقى غير شفافة وهي تتحرك */
+    /** النوافذ الثلاث تظهر في مكانها بتلاشٍ وحركة 26 نقطة (اختيار المالك من جواله)، ولا تنزلق من برا الشاشة */
     public function test_windows_move_smoothly(): void
     {
         $css = file_get_contents(public_path('css/style.css'));
-        $this->assertStringContainsString(':root { --win-in: .42s cubic-bezier(.3, .3, .1, 1); --win-out: .3s cubic-bezier(.4, 0, .4, 1);', $css);
+        $this->assertStringContainsString(':root { --win-go: 26px; --win-in: .26s cubic-bezier(.2, .6, .2, 1); --win-out: .18s ease-out; --win-fade: .18s ease-out; --win-dim: .3s ease; }', $css);
         foreach (['body.drawer-open .drawer', '.cart-drawer.open', '.auth-overlay.open .auth-modal'] as $open) {
             $this->assertMatchesRegularExpression('/^'.preg_quote($open, '/').' \{[^}]*transition: transform var\(--win-in\)/m', $css);
         }
-        // التعتيم طبقة لحالها، فلا تصير نافذة الدخول شفافة معه
+        // التعتيم طبقة لحالها
         $this->assertStringContainsString('.auth-overlay.open::before { opacity: 1; }', $css);
-        foreach (['.drawer.dr-list {', '.drawer.dr-sheet {', '.drawer.dr-chips {'] as $slide) {
-            $this->assertMatchesRegularExpression('/^'.preg_quote($slide, '/').'[^}]*opacity: 1;/m', $css);
+        foreach (['.drawer.dr-list {', '.drawer.dr-sheet {', '.drawer.dr-chips {', '.mc-right .cart-drawer {', '.au-top .auth-modal {'] as $slide) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote($slide, '/').'[^}]*transform: [^;]*var\(--win-go\)/m', $css);
         }
+        $this->assertDoesNotMatchRegularExpression('/^\s*\.(drawer|cart-drawer|mc-\w+ \.cart-drawer|au-\w+ \.auth-modal)[^}]*translate[XY]?\([^;]*100%/m', $css);
         // إغلاق الدخول ينتهي قبل ما ينظّف main.js مكان الكيبورد
         $this->assertStringContainsString('bye = setTimeout(clear, 320)', file_get_contents(public_path('js/main.js')));
     }

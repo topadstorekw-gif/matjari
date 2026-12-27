@@ -67,6 +67,7 @@ main.product-page .pd-main { background: #d5d9de; }
 /* أشكال نافذة الدخول وصفحة السلة: الفاتورة الورقية بلون داكن، ومقبض الورقة ظاهر */
 .ct-receipt { --ct-rc: #1e242b; --ct-rl: #4a535e; }
 .au-sheet .auth-modal::before { background: #3a4452; }
+.auth-overlay { --au-ext: #181c21; } /* تكملة نافذة الدخول تحت آخر الصفحة: نفس لون النافذة */
 .au-banner .auth-tabs { background: #252c35; }
 @media (max-width: 768px) { .ct-cards .citem .ci-qty { background: #262d36; } }
 .ck-split { --ck-pane: #161b21; }
