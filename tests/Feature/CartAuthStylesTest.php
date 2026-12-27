@@ -98,4 +98,14 @@ class CartAuthStylesTest extends TestCase
         }
         $this->assertGreaterThan(20, $seen);
     }
+
+    /** الأقسام والسلة ثلاثة أرباع شاشة الجوال، والأقسام بدون شريط تمرير على اللمس */
+    public function test_side_windows_take_three_quarters_of_the_phone(): void
+    {
+        $css = file_get_contents(public_path('css/style.css'));
+        $this->assertMatchesRegularExpression('/^\.drawer\.dr-list \{[^}]*width: min\(400px, max\(75vw, 260px\)\);/m', $css);
+        $this->assertMatchesRegularExpression('/^\.cart-drawer \{[^}]*width: min\(420px, max\(75vw, 300px\)\);/m', $css);
+        $this->assertMatchesRegularExpression('/^\.cd-row \{[^}]*flex-wrap: wrap;/m', $css);
+        $this->assertStringContainsString("@media (pointer: coarse) {\n  .drawer-body { scrollbar-width: none; }\n  .drawer-body::-webkit-scrollbar { display: none; }\n}", $css);
+    }
 }
