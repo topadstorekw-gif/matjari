@@ -81,21 +81,21 @@ class CartAuthStylesTest extends TestCase
         $this->assertStringContainsString('.auth-overlay { --au-ext: #181c21; }', file_get_contents(public_path('css/dark.css')));
     }
 
-    /** النوافذ الثلاث تظهر في مكانها بتلاشٍ وحركة 26 نقطة (اختيار المالك من جواله)، ولا تنزلق من برا الشاشة */
-    public function test_windows_move_smoothly(): void
+    /** النوافذ الثلاث (الأقسام، السلة، الدخول) تظهر وتختفي فوراً بدون أي حركة، بطلب المالك */
+    public function test_windows_open_without_motion(): void
     {
         $css = file_get_contents(public_path('css/style.css'));
-        $this->assertStringContainsString(':root { --win-go: 26px; --win-in: .26s cubic-bezier(.2, .6, .2, 1); --win-out: .18s ease-out; --win-fade: .18s ease-out; --win-dim: .3s ease; }', $css);
-        foreach (['body.drawer-open .drawer', '.cart-drawer.open', '.auth-overlay.open .auth-modal'] as $open) {
-            $this->assertMatchesRegularExpression('/^'.preg_quote($open, '/').' \{[^}]*transition: transform var\(--win-in\)/m', $css);
+        $this->assertStringNotContainsString('--win-', $css);
+        // أي قاعدة على النافذة نفسها أو تعتيمها: لا transition ولا animation ولا تصغير
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', preg_replace('~/\*.*?\*/~s', '', $css), $rules, PREG_SET_ORDER);
+        $seen = 0;
+        foreach ($rules as [, $selector, $body]) {
+            if (! preg_match('/(\.drawer|\.cart-drawer|\.auth-modal|\.auth-overlay|\.drawer-overlay|\.cart-overlay)(\.[\w-]+)*(::before)?\s*(,|$)/', trim($selector))) {
+                continue;
+            }
+            $seen++;
+            $this->assertDoesNotMatchRegularExpression('/\btransition: (?!none)|\banimation: (?!none)|\bscale\(/', $body, trim($selector));
         }
-        // التعتيم طبقة لحالها
-        $this->assertStringContainsString('.auth-overlay.open::before { opacity: 1; }', $css);
-        foreach (['.drawer.dr-list {', '.drawer.dr-sheet {', '.drawer.dr-chips {', '.mc-right .cart-drawer {', '.au-top .auth-modal {'] as $slide) {
-            $this->assertMatchesRegularExpression('/^'.preg_quote($slide, '/').'[^}]*transform: [^;]*var\(--win-go\)/m', $css);
-        }
-        $this->assertDoesNotMatchRegularExpression('/^\s*\.(drawer|cart-drawer|mc-\w+ \.cart-drawer|au-\w+ \.auth-modal)[^}]*translate[XY]?\([^;]*100%/m', $css);
-        // إغلاق الدخول ينتهي قبل ما ينظّف main.js مكان الكيبورد
-        $this->assertStringContainsString('bye = setTimeout(clear, 320)', file_get_contents(public_path('js/main.js')));
+        $this->assertGreaterThan(20, $seen);
     }
 }
