@@ -18,6 +18,13 @@ RewriteRule ^ %1 [L,R=301]
 RewriteRule ^(account|brands|cart|checkout|dashboard|order|search)\.html$ /$1 [R=301,L]
 RewriteRule ^index\.html$ / [R=301,L]
 
+# ملفات المتجر برقم إصدار (?v=) من static.php حتى تنحفظ في جوال العميل (الخادم لا يعطي ملفات js مدة حفظ).
+# ملفات اللوحة ونقطة البيع خارجها كما كانت
+RewriteCond %{DOCUMENT_ROOT}/static.php -f
+RewriteCond %{QUERY_STRING} ^v=[0-9]+$
+RewriteCond %{REQUEST_URI} !^/js/(dashboard|media-library|sortable|editor-tools)
+RewriteRule ^((js|css)/[a-z0-9-]+\.(js|css))$ static.php?f=$1 [QSA,L]
+
 # أي رابط ليس ملفاً أو مجلداً موجوداً يذهب إلى index.php
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
