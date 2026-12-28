@@ -532,6 +532,7 @@
   };
   Api.get(`products/${x.id}/blocks`).then(r => {
     rows.innerHTML = r.blocks.map(b => Catalog.row('pb-' + b.id, b.title, b.layout, b.products.map(Catalog.dbCard).join(''), null, b.style)).join('');
+    r.blocks.forEach((b, i) => rows.children[i].classList.toggle('w-full', b.width === 'full'));   // عرض الصف من لوحة التحكم (.w-full في style.css)
     Catalog.arrows(rows);
     holdImgs();
   }).catch(() => { rows.innerHTML = ''; });

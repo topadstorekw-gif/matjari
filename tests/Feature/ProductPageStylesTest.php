@@ -36,4 +36,27 @@ class ProductPageStylesTest extends TestCase
         // صف جديد بدون style = كلاسيكي
         $this->putJson('/api/admin/product-page', ['blocks' => [$row, ['id' => null, 'type' => 'on_sale'] + $row]])->assertOk()->assertJsonPath('blocks.1.style', 'classic');
     }
+
+    /** عرض الصف Box / Full (blocks[].width): box لا يُرسل، والحفظ بدون width يبقي السابق */
+    public function test_row_width(): void
+    {
+        foreach (['w1', 'w2'] as $s) {
+            $id = DB::table('products')->insertGetId(['slug' => $s, 'name_ar' => $s, 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('product_variants')->insert(['product_id' => $id, 'sku' => $s, 'price' => 5, 'stock_qty' => 3, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $this->actingAs(\App\Models\Admin::create(['name' => 'A', 'email' => 'w@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        $row = ['id' => 'neww', 'type' => 'new_arrivals', 'title' => 'جديد', 'layout' => 'grid', 'limit' => 6, 'enabled' => true];
+        $save = fn (array $x) => $this->putJson('/api/admin/product-page', ['blocks' => [$row + $x]]);
+        $get = fn () => $this->getJson("/api/products/$id/blocks")->assertOk()->json('blocks.0');
+
+        $save([])->assertOk()->assertJsonPath('blocks.0.width', 'box');
+        $box = $get();
+        $this->assertArrayNotHasKey('width', $box);
+        $save(['width' => 'full'])->assertOk()->assertJsonPath('blocks.0.width', 'full');
+        $this->assertEquals($box + ['width' => 'full'], $get());
+        $save([])->assertOk()->assertJsonPath('blocks.0.width', 'full');
+        $save(['width' => 'wide'])->assertStatus(422);
+        $save(['width' => 'box'])->assertOk();
+        $this->assertEquals($box, $get());
+    }
 }

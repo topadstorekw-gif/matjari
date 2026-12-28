@@ -51,6 +51,10 @@
             <option value="scroll"${b.layout === 'scroll' ? ' selected' : ''}>متحرك</option>
             <option value="grid"${b.layout === 'grid' ? ' selected' : ''}>ثابت (شبكة)</option>
           </select>
+          <label class="pp-limit" title="عرض الصف في الجوال والتابلت"><small>العرض</small><select class="fi pp-width" data-f="width"${canEdit ? '' : ' disabled'}>
+            <option value="box">Box</option>
+            <option value="full"${b.width === 'full' ? ' selected' : ''}>Full width</option>
+          </select></label>
           ${b.type === 'manual' ? '' : `<label class="pp-limit"><small>العدد</small><input class="fi ltr" type="number" min="2" max="24" data-f="limit" value="${b.limit}"${canEdit ? '' : ' disabled'}></label>`}
           <button type="button" class="pp-style" data-act="style" title="تغيير شكل بطاقات المنتجات"${canEdit ? '' : ' disabled'}><img src="images/ps/${esc(b.style || 'classic')}.webp?v=2" alt="" width="48" height="47"><span><small>الشكل</small>${esc(styleName(b.style))}</span></button>
           <button type="button" class="tg${b.enabled ? ' on' : ''}" role="switch" aria-checked="${b.enabled}" data-act="toggle" aria-label="إظهار الصف"${canEdit ? '' : ' disabled'}></button>
@@ -78,7 +82,7 @@
   $('ppAdd').addEventListener('click', () => {
     if (!canEdit) return;
     const type = $('ppType').value;
-    blocks.push({ id: '', type, title: types[type], layout: 'scroll', limit: 10, enabled: true, style: 'classic', product_ids: [] });
+    blocks.push({ id: '', type, title: types[type], layout: 'scroll', limit: 10, enabled: true, style: 'classic', width: 'box', product_ids: [] });
     render(); changed();
     $('ppList').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -128,7 +132,7 @@
     if (!canEdit) return;
     const btn = $('ppSave'); btn.disabled = true; msg('جارٍ الحفظ…');
     try {
-      const r = await Api.put('admin/product-page', { blocks: blocks.map(b => ({ id: b.id || null, type: b.type, title: b.title, layout: b.layout, limit: Math.max(2, Math.min(24, parseInt(b.limit, 10) || 10)), enabled: !!b.enabled, style: b.style || 'classic', product_ids: b.product_ids || [] })) });
+      const r = await Api.put('admin/product-page', { blocks: blocks.map(b => ({ id: b.id || null, type: b.type, title: b.title, layout: b.layout, limit: Math.max(2, Math.min(24, parseInt(b.limit, 10) || 10)), enabled: !!b.enabled, style: b.style || 'classic', width: b.width || 'box', product_ids: b.product_ids || [] })) });
       blocks = r.blocks; products = r.products || {}; dirty = false; render();
       msg('✓ ' + r.message, 'ok');
     } catch (err) {

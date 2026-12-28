@@ -5421,12 +5421,13 @@ html[data-rs] :is(.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ct
 
 /* ===== عرض القسم Full (واجهة المتجر ← تعديل القسم؛ الكلاس w-full من home.js والخادم) =====
    الجوال والتابلت فقط: خلفية القسم من طرف الشاشة لطرفها بزوايا مستقيمة، ومحتواه يحتفظ بحشوته الداخلية. الكمبيوتر يبقى Box.
-   --hp = نفس حشوة ‎.rows-wrap بالضبط (وليس 100vw: يحسب معه شريط التمرير). «شريط بعرض الشاشة» (pv-band) كامل من نفسه */
+   --hp = نفس حشوة ‎.rows-wrap و ‎.cpg-wrap‎ (صفوف صفحة المنتج) بالضبط (وليس 100vw: يحسب معه شريط التمرير). «شريط بعرض الشاشة» (pv-band) كامل من نفسه */
 @media (max-width: 1024px), (pointer: coarse) and (max-width: 1400px) {
-  .home { --hp: max(16px, 2vw); }
-  .rows-wrap > .w-full:not(.pv-band) { margin-inline: calc(-1 * var(--hp)); border-radius: 0; border-inline-width: 0; }
+  .home, .product-page { --hp: max(16px, 2vw); }
+  :is(.rows-wrap, .pd-rows) > .w-full:not(.pv-band) { margin-inline: calc(-1 * var(--hp)); border-radius: 0; border-inline-width: 0; }
   .ctb.w-full :is(.prow-head, .ctb-tabs) { border-radius: 0; }
   .acr-wrap.w-full { padding-inline: 0; }
   .acr-wrap.w-full :is(.ac, .ctl-t) { border-radius: 0; }
 }
-@media (max-width: 768px) { .home { --hp: 10px; } }
+@media (max-width: 768px) { .home, .product-page { --hp: 10px; } }
+@media (max-width: 699px) { main.pp-modern { --hp: calc(13 * var(--u)); } }

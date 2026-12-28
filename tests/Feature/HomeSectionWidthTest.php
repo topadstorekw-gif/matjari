@@ -90,7 +90,7 @@ class HomeSectionWidthTest extends TestCase
     public function test_full_width_is_for_phones_and_tablets_only(): void
     {
         $css = file_get_contents(public_path('css/style.css'));
-        $at = strpos($css, '.rows-wrap > .w-full');
+        $at = strpos($css, ':is(.rows-wrap, .pd-rows) > .w-full');
         $this->assertNotFalse($at);
         $this->assertStringContainsString('@media (max-width: 1024px), (pointer: coarse) and (max-width: 1400px)', substr($css, $at - 200, 200));
     }

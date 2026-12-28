@@ -44,15 +44,17 @@ class ProductPageController extends Controller
             'blocks.*.product_ids' => ['nullable', 'array', 'max:24'],
             'blocks.*.product_ids.*' => ['integer'],
             'blocks.*.style' => ['nullable', Rule::in(HomeSectionController::PRODUCT_STYLES)],
+            'blocks.*.width' => ['nullable', Rule::in(HomeSectionController::WIDTHS)],
         ], [
             'blocks.*.style.in' => 'شكل بطاقات المنتجات غير معروف.',
+            'blocks.*.width.in' => 'عرض الصف غير معروف.',
             'blocks.max' => 'الحد الأقصى 12 صفاً.',
             'blocks.*.title.max' => 'العنوان طويل جداً (60 حرفاً كحد أقصى).',
             'blocks.*.limit.*' => 'عدد المنتجات بين 2 و 24.',
             'blocks.*.product_ids.max' => 'الحد الأقصى 24 منتجاً في الصف.',
         ]);
         $existing = DB::table('products')->whereIn('id', collect($d['blocks'])->pluck('product_ids')->flatten()->filter()->all() ?: [0])->pluck('id')->all();
-        // شكل البطاقات: بدون style يبقى شكل الصف السابق (نفس id)
+        // شكل البطاقات وعرض الصف: بدون style أو width يبقى السابق (نفس id)
         $prev = collect(ProductBlocks::config())->keyBy('id')->all();
         $blocks = array_map(fn ($b) => [
             'id' => preg_match('/^[a-z0-9]{2,20}$/', (string) ($b['id'] ?? '')) ? $b['id'] : Str::lower(Str::random(8)),
@@ -62,6 +64,7 @@ class ProductPageController extends Controller
             'limit' => (int) $b['limit'],
             'enabled' => (bool) $b['enabled'],
             'style' => $b['style'] ?? ($prev[$b['id'] ?? '']['style'] ?? 'classic'),
+            'width' => $b['width'] ?? ($prev[$b['id'] ?? '']['width'] ?? 'box'),
             'product_ids' => $b['type'] === 'manual' ? array_values(array_intersect(array_map('intval', $b['product_ids'] ?? []), $existing)) : [],
         ], $d['blocks']);
         $this->settings->set('product_page', ['blocks' => $blocks]);

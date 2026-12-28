@@ -1204,6 +1204,7 @@ tr.click:hover td { background: var(--soft); }
 #ppStyleDlg { width: min(940px, calc(100% - 24px)); }
 .pp-limit small { color: var(--mut); font-size: 12px; }
 .pp-limit .fi { width: 64px; }
+.pp-limit .pp-width { width: auto; }
 .pp-hint { display: block; color: var(--mut); font-size: 12px; margin: 6px 0 0; padding-inline-start: 34px; }
 .pp-manual { margin-top: 10px; padding-inline-start: 34px; }
 .pp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

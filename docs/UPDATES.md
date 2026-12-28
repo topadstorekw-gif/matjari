@@ -9,6 +9,11 @@
 
 ### المشاكل والإصلاحات
 
+- **عرض صفوف أسفل صفحة المنتج: Box أو Full width** (`COMMIT`)
+  - الطلب: نفس خيار أقسام الرئيسية لكل صف أسفل المنتج.
+  - الطريقة: ‎product_page.blocks[].width‎، ونفس الكلاس ‎.w-full‎ (‎.pd-rows > .w-full‎). box لا يُرسل للمتجر ولا للتطبيق.
+  - القاعدة: ‎--hp‎ لصفحة المنتج = حشوة ‎.cpg-wrap‎، والتصميم modern تحت 700px حشوته ‎13 * --u‎ وله سطر خاص. أي تصميم جديد يغيّر الحشوة يحتاج نفس السطر.
+  - الملفات: Admin\ProductPageController، ProductBlocks، js/product-page.js، css/style.css، js/dashboard-product-page.js، css/dashboard.css، dashboard.html، ProductPageStylesTest
 - **عرض كل قسم في الرئيسية: Box أو Full width** (`18c9010`)
   - الطلب: خيار لكل قسم عند إضافته أو تعديله، ومتوافق مع الجوال والتابلت.
   - الطريقة: ‎home_sections.config.width = full‎ (بدون migration). box لا يُحفظ ولا يُرسل، فرد ‎/api/home‎ للأقسام الحالية وللتطبيق كما هو. home.js والخادم يضعان ‎.w-full‎ على القسم، وتنسيقه آخر style.css.
