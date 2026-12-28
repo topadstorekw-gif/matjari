@@ -81,7 +81,7 @@ class CartAuthStylesTest extends TestCase
         $this->assertStringContainsString('.auth-overlay { --au-ext: #181c21; }', file_get_contents(public_path('css/dark.css')));
     }
 
-    /** نافذة الدخول بدون أي حركة، والأقسام والسلة بحركة واحدة فقط (مقاسة من أمازون)، بطلب المالك */
+    /** الأقسام والسلة والدخول بحركة واحدة فقط (مقاسة من أمازون)، بطلب المالك */
     public function test_windows_motion(): void
     {
         $css = file_get_contents(public_path('css/style.css'));
@@ -92,6 +92,9 @@ class CartAuthStylesTest extends TestCase
             '.drawer-overlay, .cart-overlay { position: fixed; inset: 0; opacity: .105; visibility: hidden; transition: opacity .25s ease-in-out, visibility 0s .25s; }',
             'body.drawer-open .drawer-overlay, .cart-overlay.open { opacity: 1; visibility: visible; transition: opacity .25s ease-in-out, visibility 0s; }',
         ];
+        array_push($motion, 'visibility: hidden; transition: visibility 0s .25s;', '.auth-overlay.open { visibility: visible; transition: visibility 0s; }',
+            'opacity: 0; transition: opacity .25s ease-in-out;', 'transform: var(--off); transition: transform .25s ease-in-out;',
+            '@media (prefers-reduced-motion: reduce) and (pointer: coarse) { .auth-overlay, .auth-overlay.open, .auth-overlay::before, .auth-modal { transition: none; } }');
         foreach ($motion as $rule) {
             $this->assertSame(1, substr_count($plain, $rule), $rule);
             $plain = str_replace($rule, '', $plain);
@@ -110,15 +113,27 @@ class CartAuthStylesTest extends TestCase
             }
         }
         $this->assertGreaterThan(20, $seen);
+        // «تقليل الحركة» يوقفها على الجوال فقط (ويندوز يطفّي تأثيرات الحركة في أجهزة كثيرة)
+        $this->assertStringContainsString("@media (prefers-reduced-motion: reduce) and (pointer: coarse) {\n  .drawer, .cart-drawer,", $css);
         // كل شكل له مكان خارج الشاشة
         foreach (['dr-list', 'dr-sheet', 'dr-full', 'dr-chips'] as $style) {
             $this->assertMatchesRegularExpression('/^\.drawer\.'.$style.' \{[^}]*--on: [^;]+; --off: [^;]+;/m', $css);
         }
-        // الضغطة الثانية من ضغطة إغلاق مزدوجة يمنعها main.js
+        // الضغطة الثانية من ضغطة إغلاق مزدوجة يمنعها main.js، والكيبورد يطلع بعد ما تقف نافذة الدخول
         $js = file_get_contents(public_path('js/main.js'));
+        $this->assertStringContainsString('? 60 : 270); // الحركة 250 في style.css', $js);
         foreach (['now !== last.open && e.timeStamp - last.at < 300', "addEventListener('mousedown', guard, true)", "addEventListener('click', guard, true)"] as $guard) {
             $this->assertStringContainsString($guard, $js);
         }
+    }
+
+    /** معرض صور المنتج: المجاورة ملاصقة للحالية، ولا تتلاشى الأولى قبل ما تجي الثانية */
+    public function test_product_photo_viewer_has_no_empty_gap(): void
+    {
+        $js = file_get_contents(public_path('js/product-page.js'));
+        $viewer = substr($js, strpos($js, '// التنقل بين الصور مثل معرض الجوال'), 4000);
+        $this->assertStringContainsString('[lbImg, lbNext] = [lbNext, lbImg];', $viewer);
+        $this->assertStringNotContainsString('opacity', $viewer);
     }
 
     /** الهيدر الأساسي في الجوال: الكلمات تحت الأيقونات، والأشكال الثانية ما تتأثر */

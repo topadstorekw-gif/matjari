@@ -247,12 +247,13 @@
         <button type="button" class="lb-btn" data-z="in" aria-label="تكبير"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
     </div>
-    <div class="lb-stage"><img alt="" draggable="false"></div>
+    <div class="lb-stage"><img alt="" draggable="false"><img alt="" draggable="false" hidden></div>
     <button type="button" class="lb-btn lb-nav lb-prev" aria-label="الصورة السابقة"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     <button type="button" class="lb-btn lb-nav lb-next" aria-label="الصورة التالية"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
     <div class="lb-thumbs">${imgs.map((src, i) => `<button type="button" data-i="${i}" aria-label="الصورة ${i + 1}"><img src="${d.thumbs[i] || src}" alt=""></button>`).join('')}</div>`;
   document.body.appendChild(lb);
-  const stage = lb.querySelector('.lb-stage'), lbImg = stage.querySelector('img');
+  const stage = lb.querySelector('.lb-stage');
+  let [lbImg, lbNext] = stage.querySelectorAll('img');   // الحالية، والمجاورة
   const MAX = 4;
   let li = 0, scale = 1, tx = 0, ty = 0, lastFocus = null;
   lb.querySelectorAll('.lb-nav, .lb-count').forEach(el => { el.hidden = single; });
@@ -273,6 +274,8 @@
   }
   // التكبير حول نقطة معينة (مكان الإصبع أو الماوس)
   function zoomTo(s, cx, cy, anim) {
+    lbSettle();
+    lbNext.hidden = true;
     s = Math.min(MAX, Math.max(1, s));
     const r = stage.getBoundingClientRect();
     const px = (cx ?? r.left + r.width / 2) - (r.left + r.width / 2);
@@ -283,48 +286,74 @@
     if (scale === 1) tx = ty = 0;
     apply(anim);
   }
-  // التنقل بين الصور: الصورة الحالية تنزلق وتختفي، ثم الجديدة تدخل بهدوء من الجهة الأخرى
+  // التنقل بين الصور مثل معرض الجوال: المجاورة ملاصقة للحالية وتمشي معها، فلا يصير بينهما فراغ. صورتان تتبادلان الدور
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const tf = x => `translate(${x}px, 0px) scale(1)`;
-  let slideToken = 0;
+  const at = x => `translate(${x}px, 0px) scale(1)`;
+  const wide = () => stage.clientWidth + 16;
+  let slideToken = 0, sliding = null, shown = 0;   // shown: الظاهرة فعلاً (li تسبقها إذا الجديدة لسه تتحمّل)
   function lbMeta() {
-    lbImg.alt = alts[li] || `${p.name} - الصورة ${li + 1}`;
+    lbImg.alt = lbNext.alt = alts[li] || `${p.name} - الصورة ${li + 1}`;
     lb.querySelector('.lb-count').textContent = `${li + 1} / ${imgs.length}`;
     lb.querySelectorAll('.lb-thumbs button').forEach((b, j) => { b.classList.toggle('on', j === li); b.setAttribute('aria-current', j === li); });
     lb.querySelector('.lb-thumbs .on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }
+  const lbNear = () => { if (ahead) { pic(li + 1); pic(li - 1); } };
+  const setSrc = (el, src) => { if (el.getAttribute('src') !== src || (el.complete && !el.naturalWidth)) el.src = src; };
+  // يجهّز المجاورة في الطرف اللي تدخل منه. في الواجهة العربية: «التالي» تدخل من اليسار والحالية تخرج يميناً
+  function lbSide(i, dir, dx) {
+    setSrc(lbNext, imgs[(i + imgs.length) % imgs.length]);
+    lbNext.hidden = false;
+    lbNext.style.transition = 'none';
+    lbNext.style.transform = at(dx - dir * wide());
+  }
+  function lbSettle() { if (sliding) sliding(); }   // حركة شغالة: تنتهي الآن
   async function lbShow(i, dir) {
+    lbSettle();
     li = (i + imgs.length) % imgs.length;
     const token = ++slideToken;
     lbMeta();
-    pic(li);   // تتحمّل أثناء خروج الصورة الحالية
     if (!dir || calm.matches) {
       scale = 1; tx = ty = 0;
-      lbImg.src = imgs[li];
+      lbNext.hidden = true;
+      setSrc(lbImg, imgs[li]);
+      shown = li;
       apply(false);
+      lbNear();
       return;
     }
-    // في الواجهة العربية: «التالي» تدخل من اليسار والحالية تخرج يميناً
-    const dist = Math.min(120, stage.clientWidth * 0.18);
-    const from = lbImg.style.transform || tf(0);
-    lbImg.getAnimations().forEach(a => a.cancel());
+    const dx = scale === 1 ? new DOMMatrix(getComputedStyle(lbImg).transform).m41 : 0;
+    lbSide(li, dir, dx);
+    if (!lbNext.complete || !lbNext.naturalWidth) {   // ما وصلت من الشبكة: الحالية تبقى ظاهرة لين تجهز
+      lbNext.hidden = true;
+      if (scale === 1) apply(true);
+      await pic(li);
+      await lbNext.decode().catch(() => {});
+      if (token !== slideToken || lb.hidden) return;
+      lbNext.hidden = false;
+    }
+    const x = scale === 1 ? new DOMMatrix(getComputedStyle(lbImg).transform).m41 : 0;
+    const from = scale === 1 ? at(x) : lbImg.style.transform;
     lbImg.style.transition = 'none';
-    await lbImg.animate([{ transform: from, opacity: 1 }, { transform: tf(dir * dist), opacity: 0 }],
-      { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished.catch(() => {});
-    if (token !== slideToken) return;
-    lbImg.src = imgs[li];
-    try { await lbImg.decode(); } catch (e) { /* تُعرض حتى لو فشل التحميل المسبق */ }
-    if (token !== slideToken) return;
-    scale = 1; tx = ty = 0;
-    apply(false);
-    lbImg.getAnimations().forEach(a => a.cancel());
-    lbImg.animate([{ transform: tf(-dir * dist), opacity: 0 }, { transform: tf(0), opacity: 1 }],
-      { duration: 380, easing: 'cubic-bezier(.22,.8,.3,1)' });
+    const opt = { duration: 280, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' };
+    const out = lbImg.animate([{ transform: from }, { transform: at(dir * wide()) }], opt);
+    const inn = lbNext.animate([{ transform: at(x - dir * wide()) }, { transform: at(0) }], opt);
+    const done = sliding = () => {
+      if (sliding !== done) return;
+      sliding = null;
+      shown = li;
+      [lbImg, lbNext] = [lbNext, lbImg];
+      scale = 1; tx = ty = 0;
+      apply(false);
+      lbNext.hidden = true;
+      out.cancel(); inn.cancel();
+      lbNear();
+    };
+    inn.onfinish = done;
   }
   function lbOpen(i) {
     lastFocus = document.activeElement;
     main.classList.remove('zooming');
-    lbImg.decoding = 'sync';   // لا تظهر صورة الفتحة السابقة لحظة
+    lbImg.decoding = lbNext.decoding = 'sync';   // لا تظهر صورة الفتحة السابقة لحظة
     lb.hidden = false;
     document.documentElement.classList.add('lb-lock');
     lbShow(i);
@@ -332,6 +361,8 @@
     lb.querySelector('.lb-close').focus({ focusVisible: false });
   }
   function lbClose() {
+    lbSettle();
+    slideToken++;
     lb.classList.remove('open');
     document.documentElement.classList.remove('lb-lock');
     show(li);
@@ -378,12 +409,14 @@
   let start = null, pinch = null, moved = false, lastTap = 0;
   stage.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
+    lbSettle();
     stage.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     moved = false;
     if (pts.size === 1) start = { x: e.clientX, y: e.clientY, tx, ty };
     if (pts.size === 2) {
       const [a, b] = [...pts.values()];
+      lbNext.hidden = true;
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: scale };
     }
   });
@@ -400,7 +433,13 @@
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
     if (scale > 1) { tx = start.tx + dx; ty = start.ty + dy; apply(false); }
-    else if (!single) { lbImg.style.transition = 'none'; lbImg.style.transform = `translateX(${dx}px)`; }
+    else if (!single) {   // المجاورة تمشي مع الإصبع
+      const dir = dx > 0 ? 1 : -1;
+      if (li !== shown) { slideToken++; li = shown; lbMeta(); }   // سحب والجديدة لسه تتحمّل: نبدأ من الظاهرة
+      lbImg.style.transition = 'none';
+      lbImg.style.transform = at(dx);
+      if (Math.abs(dx) > 6) lbSide(li + dir, dir, dx);
+    }
   });
   function end(e) {
     if (!pts.has(e.pointerId)) return;
@@ -411,7 +450,10 @@
     start = null;
     if (scale === 1) {
       if (Math.abs(dx) > 60 && !single) lbShow(li + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1);
-      else apply(true);
+      else {
+        apply(true);
+        if (!lbNext.hidden && !single) { lbNext.style.transition = 'transform .25s ease'; lbNext.style.transform = at(-(dx > 0 ? 1 : -1) * wide()); }
+      }
     }
     // نقرتان سريعتان باللمس
     if (!moved && e.pointerType === 'touch') {

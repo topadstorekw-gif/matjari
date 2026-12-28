@@ -335,11 +335,12 @@ function initPhoneField(wrap) {
 document.querySelectorAll('.phone-field').forEach(initPhoneField);
 
 // ===== التبويبات (دخول / حساب جديد) =====
+let focusLater = 0;
 const TAB_TEXT = {
   login:    ['تسجيل الدخول', ''],
   register: ['فتح حساب', '']
 };
-function switchTab(box, tab, focus = true) {
+function switchTab(box, tab, focus = true, wait = 0) { // wait: النافذة توها تنفتح، التركيز (والكيبورد معه) بعد ما توصل مكانها
   box.querySelectorAll('.auth-tab').forEach(t => {
     const on = t.dataset.tab === tab;
     t.classList.toggle('active', on);
@@ -352,8 +353,9 @@ function switchTab(box, tab, focus = true) {
     const first = box.querySelector(`.auth-form[data-form="${tab}"] .field:not([hidden]) input`), modal = box.closest('.auth-modal');
     if (modal) modal.scrollTop = 0;
     // الكيبورد مفتوح: ننتقل فوراً، التأخير ينزّله ويطلّعه. ولو النافذة توها تنفتح ما تقبل التركيز، نعيده بعد لحظة
-    if (first?.closest('.auth-overlay.kb')) focusField(first);
-    if (document.activeElement !== first) setTimeout(() => focusField(first), 60);
+    if (!wait && first?.closest('.auth-overlay.kb')) focusField(first);
+    clearTimeout(focusLater);
+    if (document.activeElement !== first) focusLater = setTimeout(() => { if (!wait || body.classList.contains('auth-open')) focusField(first); }, wait || 60);
   }
 }
 document.querySelectorAll('.auth-box').forEach(box => {
@@ -391,7 +393,7 @@ function openAuth(tab = 'login') {
     authOverlay.setAttribute('aria-hidden', 'false');
     body.classList.add('auth-open');
     authKb(true);
-    switchTab(authOverlay.querySelector('.auth-box'), tab);
+    switchTab(authOverlay.querySelector('.auth-box'), tab, true, matchMedia('(prefers-reduced-motion: reduce) and (pointer: coarse)').matches ? 60 : 270); // الحركة 250 في style.css
   } else if (pageBox) {
     switchTab(pageBox, tab);
     history.replaceState(null, '', '#' + tab);

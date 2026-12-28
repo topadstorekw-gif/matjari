@@ -159,15 +159,16 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; }
 .icon-btn svg { width: 26px; height: 26px; }
 
-/* حركة نافذتي الأقسام والسلة: مقاسة لقطة بلقطة من قائمة أمازون بطلب المالك (0.25 ثانية فتحاً وإغلاقاً، ease-in-out، والتعتيم معها).
-   كل شكل يحدد مكانه المفتوح --on ومكانه خارج الشاشة --off. النافذة نفسها لا تصير شفافة أبداً. نافذة الدخول بدون حركة.
+/* حركة نوافذ الأقسام والسلة والدخول: مقاسة لقطة بلقطة من قائمة أمازون بطلب المالك (0.25 ثانية فتحاً وإغلاقاً، ease-in-out، والتعتيم معها).
+   كل شكل يحدد مكانه المفتوح --on ومكانه خارج الشاشة --off. النافذة نفسها لا تصير شفافة أبداً. قاعدة نافذة الدخول عند .auth-overlay.
    التعتيم يبدأ وينتهي عند 0.105 ثم يختفي دفعة وحدة، ولا ينزل تحت 0.1: سفاري 26 يعتبر الطبقة تحت 0.1 غير موجودة ومعها الهيدر والشريط السفلي،
    فيظهر محتوى الصفحة فوق الهيدر وتحت الشريط (WebKit: LocalFrameView::fixedContainerEdges). ضغطة الإغلاق المزدوجة يمنعها main.js */
 .drawer, .cart-drawer { visibility: hidden; transform: var(--off); will-change: transform; transition: transform .25s ease-in-out, visibility 0s .25s; }
 body.drawer-open .drawer, .cart-drawer.open { visibility: visible; transform: var(--on); transition: transform .25s ease-in-out, visibility 0s; }
 .drawer-overlay, .cart-overlay { position: fixed; inset: 0; opacity: .105; visibility: hidden; transition: opacity .25s ease-in-out, visibility 0s .25s; }
 body.drawer-open .drawer-overlay, .cart-overlay.open { opacity: 1; visibility: visible; transition: opacity .25s ease-in-out, visibility 0s; }
-@media (prefers-reduced-motion: reduce) {
+/* «تقليل الحركة» يوقفها على الجوال فقط. على الكمبيوتر تبقى بطلب المالك: ويندوز يطفّي «تأثيرات الحركة» في أجهزة كثيرة فكانت النوافذ تظهر فجأة */
+@media (prefers-reduced-motion: reduce) and (pointer: coarse) {
   .drawer, .cart-drawer, .drawer-overlay, .cart-overlay,
   body.drawer-open .drawer, .cart-drawer.open, body.drawer-open .drawer-overlay, .cart-overlay.open { transition: none; }
 }
@@ -933,11 +934,11 @@ body.drawer-open { overflow: hidden; }
   position: fixed; inset: 0; z-index: 200;
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
-  visibility: hidden;
+  visibility: hidden; transition: visibility 0s .25s;
 }
-.auth-overlay.open { visibility: visible; }
+.auth-overlay.open { visibility: visible; transition: visibility 0s; }
 /* التعتيم لحاله حتى يكمّل تحت آخر الصفحة على الجوال */
-.auth-overlay::before { content: ""; position: absolute; z-index: -2; inset: 0; background: rgba(15,17,17,.6); opacity: 0; }
+.auth-overlay::before { content: ""; position: absolute; z-index: -2; inset: 0; background: rgba(15,17,17,.6); opacity: 0; transition: opacity .25s ease-in-out; }
 .auth-overlay.open::before { opacity: 1; }
 body.auth-open { overflow: hidden; }
 
@@ -949,9 +950,10 @@ body.auth-open { overflow: hidden; }
   border-radius: 14px;
   padding: 36px 32px 28px;
   box-shadow: 0 20px 50px rgba(0,0,0,.35);
-  opacity: 0;
+  --off: translateY(calc(50dvh + 50%)); transform: var(--off); transition: transform .25s ease-in-out;
 }
-.auth-overlay.open .auth-modal { opacity: 1; }
+.auth-overlay.open .auth-modal { transform: none; }
+@media (prefers-reduced-motion: reduce) and (pointer: coarse) { .auth-overlay, .auth-overlay.open, .auth-overlay::before, .auth-modal { transition: none; } }
 
 .auth-close {
   position: absolute; top: 12px; left: 12px;
@@ -2241,12 +2243,12 @@ html.lb-lock, html.lb-lock body { overflow: hidden; }
 .lb-btn:focus-visible { outline: 2px solid #ffd814; outline-offset: 2px; }
 .lb-btn svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .lb-stage {
-  flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  flex: 1; min-height: 0; position: relative; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
   touch-action: none; cursor: zoom-in; user-select: none; -webkit-user-select: none; padding: 0 16px;
 }
 .lb-stage.zoomed { cursor: grab; }
 .lb-stage.zoomed:active { cursor: grabbing; }
-.lb-stage img {
+.lb-stage img { grid-area: 1 / 1; /* الحالية والمجاورة فوق بعض، والمكان بـ transform */
   max-width: min(100%, 900px); max-height: 100%; object-fit: contain; background: #fff; border-radius: 8px;
   transform-origin: center; will-change: transform; -webkit-user-drag: none;
 }
@@ -3817,7 +3819,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 @media (min-width: 769px) {
   .au-sheet { justify-content: flex-start; align-items: stretch; padding: 0; }
   .au-sheet .auth-modal {
-    max-width: 460px; max-height: none; height: 100%; border-radius: 0; padding: 64px 36px 32px;
+    max-width: 460px; max-height: none; height: 100%; border-radius: 0; padding: 64px 36px 32px; --off: translateX(102%);
   }
   .au-sheet .auth-modal::before { display: none; }
   .au-sheet .auth-close { top: 16px; left: auto; right: 16px; border: 1px solid #e3e6e6; border-radius: 10px; }
@@ -3827,7 +3829,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 @media (max-width: 768px) {
   .au-sheet { align-items: flex-end; padding: 0; }
   .au-sheet .auth-modal {
-    max-width: none; max-height: 92dvh; border-radius: 22px 22px 0 0;
+    max-width: none; max-height: 92dvh; border-radius: 22px 22px 0 0; --off: translateY(102%);
     padding: 26px 18px calc(22px + env(safe-area-inset-bottom, 0px));
   }
 }
@@ -3859,7 +3861,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 
 .au-full { padding: 0; }
 .au-full .auth-modal {
-  max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none;
+  max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; --off: translateX(102%);
   padding: 72px 20px calc(32px + env(safe-area-inset-bottom, 0px));
 }
 .au-full .auth-box { width: min(420px, 100%); margin: 0 auto; }
@@ -3910,7 +3912,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 
 .au-top { align-items: flex-start; padding: 0 !important; }
 .au-top .auth-modal {
-  max-width: 780px; border-radius: 0 0 20px 20px; padding: calc(26px + env(safe-area-inset-top, 0px)) 30px 26px;
+  max-width: 780px; border-radius: 0 0 20px 20px; padding: calc(26px + env(safe-area-inset-top, 0px)) 30px 26px; --off: translateY(calc(-100% - 60px));
 }
 .au-top .auth-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
 .au-top .auth-box > * { grid-column: 1 / -1; }
@@ -3937,7 +3939,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .auth-modal { overscroll-behavior: contain; }
 @media (pointer: coarse) {
   .auth-overlay { --au-y: clamp(12px, 3vh, 40px); --au-ext: #fff; align-items: flex-start; padding-top: calc(var(--kb-top, 0px) + var(--au-y)) !important; }
-  .auth-modal { max-height: calc(100dvh - 2 * var(--au-y)); }
+  .auth-modal { max-height: calc(100dvh - 2 * var(--au-y)); --off: translateY(calc(100dvh - var(--au-y))); }
   .auth-overlay.kb .auth-modal::after { content: ""; display: block; height: var(--kb); }
   .au-full, .au-top { padding-top: var(--kb-top, 0px) !important; }
   /* تحت آخر الصفحة (ورا الكيبورد وشريط سفاري): التعتيم يكمّل، والورقة والشاشة الكاملة تكمّل بلونها فلا يبين فراغ.
