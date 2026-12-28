@@ -122,6 +122,17 @@ class StoreHomeController extends Controller
             // شكل قسم العلامات من الخادم (main.js يرسم البطاقات حسب الكلاس)
             $tpl = str_replace('<section class="prow brands"', '<section class="prow brands brs brs-'.$bs.'"', $tpl);
         }
+        // قسم عرضه Full (واجهة المتجر): يصل بعرضه من أول لحظة، ونفس الكلاس يضعه home.js
+        $full = fn (array $of) => (collect($sections)->first(fn ($s) => in_array($s['type'], $of, true))['width'] ?? null) === 'full';
+        if ($full(['categories'])) {
+            $tpl = preg_replace('#<div class="acr-wrap#u', '$0 w-full', $tpl, 1);
+        }
+        if ($full(['brands'])) {
+            $tpl = str_replace('<section class="prow brands', '<section class="prow w-full brands', $tpl);
+        }
+        if ($full(['products', 'deals', 'bundle', 'tabs'])) {
+            $tpl = str_replace('id="productRows"', 'id="productRows" data-full', $tpl);
+        }
         if (! array_intersect(['products', 'deals', 'bundle', 'tabs'], $types)) {
             $tpl = str_replace('<div class="rows-wrap" id="productRows"></div>', '<div class="rows-wrap" id="productRows" data-empty></div>', $tpl);
         }

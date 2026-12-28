@@ -35,7 +35,11 @@
   // أي منتجات تظهر أولاً (نفس SORTS في HomeSectionController)؛ «أحدث المنتجات» و«الأكثر مبيعاً» لها ترتيبها
   const sortNote = s => s.sort && s.sort !== 'new' ? ` · ${[...$('hsSort').options].find(o => o.value === s.sort)?.text || ''}` : '';
   const isView = l => !!LAYOUT_NAMES[l] && l !== 'carousel' && l !== 'grid';
-  const syncLayout = () => { $('hsStyleBox').hidden = isView(form.querySelector('[name="layout"]:checked')?.value); };
+  const syncLayout = () => {
+    const v = form.querySelector('[name="layout"]:checked')?.value;
+    $('hsStyleBox').hidden = isView(v);
+    $('hsWidth').hidden = v === 'band';   // «شريط بعرض الشاشة» كامل دائماً
+  };
   function msg(t, type) { const m = $('hsMsg'); m.textContent = t; m.className = 'save-msg ' + (type || ''); }
   async function load() {
     try {
@@ -82,7 +86,7 @@
         <span class="hs-ico ${prod ? s.layout : s.type}">${prod ? ICON[s.layout] || ICON[s.layout === 'list' || s.layout === 'featured' || s.layout === 'bento' ? 'grid' : 'carousel'] : ICON[s.type]}</span>
         <div class="cname">
           <b>${esc(name)}</b>
-          <small>${detail}${prod || deals ? ` · ${s.products} ${s.products === 1 ? 'منتج ظاهر' : 'منتجات ظاهرة'}` : ''}${s.is_active ? '' : ' · <em>مخفي</em>'}</small>
+          <small>${detail}${prod || deals ? ` · ${s.products} ${s.products === 1 ? 'منتج ظاهر' : 'منتجات ظاهرة'}` : ''}${s.width === 'full' && s.layout !== 'band' ? ' · عرض كامل' : ''}${s.is_active ? '' : ' · <em>مخفي</em>'}</small>
           ${s.type === 'week' && s.is_active && !s.products ? '<small class="hs-warn">⚠ انتهى وقت العرض أو لا توجد منتجات ظاهرة، لن يظهر للعملاء</small>' : ''}
           ${empty && s.is_active ? `<small class="hs-warn">⚠ ${bundle ? bundleWhy(s.bundle) : 'لا توجد منتجات ظاهرة'}، لن يظهر هذا القسم للعملاء</small>` : ''}
         </div>
@@ -117,6 +121,7 @@
     if (act === 'deals') return openDeals(s);
     if (act === 'bundle') return openBundle(s);
     if (act === 'tabs') return openTabs(s);
+    if (act === 'brands') { hbSec = s; setW('hb', s); }
     if (act === 'brands') return document.dispatchEvent(new CustomEvent('home:brands'));   // dashboard-brands.js
     b.disabled = true;
     try {
@@ -136,6 +141,30 @@
         li?.querySelector(`[data-act="${act}"]:not(:disabled)`)?.focus();
       }
     } catch (err) { msg(err.message, 'err'); b.disabled = false; }
+  });
+
+  // عرض القسم (Box / Full) في كل نوافذ الإضافة والتعديل؛ نفس WIDTHS في HomeSectionController
+  ['hs', 'tbs', 'dl', 'bdl', 'cc', 'hb'].forEach(k => {
+    $(k + 'Width').innerHTML = `<legend>عرض القسم في الجوال والتابلت</legend>
+      <label class="lp"><input type="radio" name="${k}_width" value="box" checked><span class="lp-card"><span class="lp-art lp-w lp-w-box"><i></i></span><b dir="ltr">Box</b><small>مسافة يمين ويسار وزوايا دائرية</small></span></label>
+      <label class="lp"><input type="radio" name="${k}_width" value="full"><span class="lp-card"><span class="lp-art lp-w lp-w-full"><i></i></span><b dir="ltr">Full width</b><small>عرض الشاشة كامل بدون مسافة</small></span></label>
+      <small class="hint">على الكمبيوتر يبقى القسم Box.</small>`;
+  });
+  const getW = k => $(k + 'Width').querySelector('input:checked')?.value || 'box';
+  const setW = (k, s) => { $(k + 'Width').querySelectorAll('input').forEach(x => { x.checked = x.value === (s?.width || 'box'); }); };
+  // العلامات التجارية: نافذتها تحفظ مباشرة (dashboard-brands.js)، والعرض مثلها
+  let hbSec = null;
+  $('hbWidth').addEventListener('change', async () => {
+    const s = hbSec, m = $('hbMsg'), inputs = $('hbWidth').querySelectorAll('input'), say = (x, c) => { m.textContent = x; m.className = 'save-msg ' + c; };
+    if (!s) return;
+    const width = getW('hb');
+    inputs.forEach(x => { x.disabled = true; });
+    say('جارٍ الحفظ…', '');
+    try {
+      Object.assign(s, (await Api.post(`admin/home-sections/${s.id}`, { width })).section);
+      render(); say('✓ تم الحفظ', 'ok');
+    } catch (err) { setW('hb', s); say(err.message, 'err'); }
+    finally { inputs.forEach(x => { x.disabled = false; }); }
   });
 
   // ===== نافذة قسم المنتجات =====
@@ -158,6 +187,7 @@
     $('hsLimit').value = s?.item_limit || 12;
     $('hsLink').checked = s ? s.show_link : true;
     setStyle(s?.style || 'classic');
+    setW('hs', s);
     $('hsSort').value = s?.sort || 'new';
     $('hsSave').textContent = s ? 'حفظ التعديلات' : 'إضافة القسم';
     syncSource();
@@ -254,6 +284,7 @@
       layout: form.querySelector('[name="layout"]:checked').value,
       item_limit: Number($('hsLimit').value),
       show_link: $('hsLink').checked,
+      width: getW('hs'),
       style: $('hsStyles').querySelector('input:checked')?.value || 'classic',
       sort: $('hsSortBox').hidden ? 'new' : $('hsSort').value
     };
@@ -291,6 +322,7 @@
     if (!ccCards.length) ccCards = [{ title: '', ids: [], q: '', subs: {} }];
     const st = $('ccStyles').querySelector(`input[value="${s.style || 'classic'}"]`) || $('ccStyles').querySelector('input');
     st.checked = true;
+    setW('cc', s);
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
     $('ccMsg').textContent = '';
     renderCards();
@@ -393,7 +425,7 @@
     btn.disabled = true;
     $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
     try {
-      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic' });
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', width: getW('cc') });
       ccDlg.close();
       await load();
       msg('✓ تم حفظ بطاقات الأقسام.', 'ok');
@@ -450,6 +482,7 @@
     $('dlTitle').value = s?.title || 'أفضل العروض';
     $('dlBg').value = s?.bg || DL_BG;
     $('dlLimit').value = s?.item_limit || 12;
+    setW('dl', s);
     $('dlLink').checked = s ? s.show_link : true;
     $('dlSave').textContent = s ? 'حفظ' : 'إضافة البوكس';
     $('dlMsg').textContent = '';
@@ -466,7 +499,7 @@
     btn.disabled = true;
     dlDlg.querySelectorAll('.ferr').forEach(x => { x.textContent = ''; });
     $('dlMsg').textContent = 'جارٍ الحفظ…'; $('dlMsg').className = 'save-msg';
-    const data = { type: 'deals', title: $('dlTitle').value.trim(), bg: $('dlBg').value.toLowerCase(), item_limit: Number($('dlLimit').value) || 12, show_link: $('dlLink').checked };
+    const data = { type: 'deals', title: $('dlTitle').value.trim(), bg: $('dlBg').value.toLowerCase(), item_limit: Number($('dlLimit').value) || 12, width: getW('dl'), show_link: $('dlLink').checked };
     try {
       const r = await Api.post(dlSection ? `admin/home-sections/${dlSection.id}` : 'admin/home-sections', data);
       dlDlg.close();
@@ -662,6 +695,7 @@
     $('bdlTitle').value = s ? s.title || '' : 'كمّل جهازك';
     $('bdlSub').value = b?.subtitle || '';
     $('bdlReq').checked = !!b?.require_main;
+    setW('bdl', s);
     $('bdlSave').textContent = s ? 'حفظ التعديلات' : 'إضافة القسم';
     bdlMainFind.close(); bdlFind.close(); clearErrs(bdlDlg); dlgMsg('bdlMsg');
     drawBdlMain(); bdlReqTip(); drawBdlItems();
@@ -681,7 +715,7 @@
     if (bad.length) return fail('صحّح السعر المكتوب بالأحمر.', bad[0]);
     const btn = $('bdlSave');
     btn.disabled = true; dlgMsg('bdlMsg', 'جارٍ الحفظ…');
-    const data = { type: 'bundle', title: $('bdlTitle').value.trim(), subtitle: $('bdlSub').value.trim(), main_id: bdlMain.id, require_main: $('bdlReq').checked,
+    const data = { type: 'bundle', title: $('bdlTitle').value.trim(), subtitle: $('bdlSub').value.trim(), main_id: bdlMain.id, require_main: $('bdlReq').checked, width: getW('bdl'),
       items: bdlList.map(i => ({ id: i.id, mode: i.mode, value: i.mode === 'none' ? 0 : toNum(i.vals[i.mode]), active: i.active })) };
     try {
       const r = await Api.post(bdlSection ? `admin/home-sections/${bdlSection.id}` : 'admin/home-sections', data);
@@ -728,6 +762,7 @@
     $('tbsDlgTitle').textContent = s ? 'تعديل تبويبات الأقسام' : 'تبويبات أقسام جديدة';
     $('tbsTitle').value = s?.title || '';
     $('tbsLimit').value = s?.item_limit || 8;
+    setW('tbs', s);
     $('tbsSort').value = s?.sort || 'new';
     $('tbsLink').checked = s ? s.show_link : true;
     $('tbsViews').querySelectorAll('input').forEach(r => { r.checked = r.value === (s?.view || 'grid'); });
@@ -751,7 +786,7 @@
     const btn = $('tbsSave');
     btn.disabled = true; dlgMsg('tbsMsg', 'جارٍ الحفظ…');
     try {
-      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: tbsView(), style: $('tbsStyles').querySelector('input:checked')?.value || 'classic', bar: $('tbsBars').querySelector('input:checked')?.value || 'pills', sort: $('tbsSort').value });
+      const r = await Api.post(tbsSection ? `admin/home-sections/${tbsSection.id}` : 'admin/home-sections', { type: 'tabs', width: getW('tbs'), title: $('tbsTitle').value.trim(), category_ids: tbsIds, item_limit: Number($('tbsLimit').value) || 8, show_link: $('tbsLink').checked, view: tbsView(), style: $('tbsStyles').querySelector('input:checked')?.value || 'classic', bar: $('tbsBars').querySelector('input:checked')?.value || 'pills', sort: $('tbsSort').value });
       tbsDlg.close();
       await savedRow(r, !tbsSection);
     } catch (err) {

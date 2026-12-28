@@ -42,6 +42,9 @@ class HomeSectionController extends Controller
     /** أي منتجات تظهر أولاً في القسم والتبويبات (config.sort)؛ new = الترتيب الأصلي. مصدر «أحدث المنتجات» و«الأكثر مبيعاً» له ترتيبه */
     public const SORTS = ['new', 'old', 'price_desc', 'price_asc', 'best'];
 
+    /** عرض القسم في الجوال والتابلت (config.width): box = بمسافة يمين ويسار (الأصلي)، full = من طرف الشاشة لطرفها */
+    public const WIDTHS = ['box', 'full'];
+
     public const SOURCES = ['category' => 'من قسم', 'latest' => 'أحدث المنتجات', 'best' => 'الأكثر مبيعاً (من الطلبات)', 'sale' => 'المنتجات المخفّضة', 'featured' => 'المنتجات المميزة'];
 
     /** GET /api/home — الصفحة الرئيسية للمتجر بالترتيب، مع منتجات كل قسم */
@@ -58,39 +61,40 @@ class HomeSectionController extends Controller
             $slugs = DB::table('categories')->where('is_active', true)->pluck('slug', 'id');
             $weekAt = null;
             foreach ($sections as $s) {
+                $full = self::width($s) === 'full' ? ['width' => 'full'] : [];   // box لا يُرسل: الرد كما هو للأقسام الحالية
                 if ($s->type === 'week') {
                     // «منتج الأسبوع»: مكانه فقط (عدد الأقسام قبله)، ولا يدخل القائمة حتى لا تتغير الأقسام في التطبيق
                     $weekAt = count($out);
                     continue;
                 }
                 if ($s->type === 'categories') {
-                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)];
+                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)] + $full;
                     continue;
                 }
                 if ($s->type === 'deals') {
                     // بوكس العروض: المنتجات المخفّضة تلقائياً بخلفية ملوّنة
                     if ($products = self::products($s)) {
                         $out[] = ['type' => 'deals', 'id' => $s->id, 'title' => $s->title, 'bg' => self::dealsBg($s),
-                            'link' => $s->show_link ? '/deals' : null, 'products' => $products];
+                            'link' => $s->show_link ? '/deals' : null, 'products' => $products] + $full;
                     }
                     continue;
                 }
                 if ($s->type === 'bundle') {
                     // «كمّل جهازك»: جهاز وكمالياته بسعر خاص (App\Services\Bundles)
                     if ($b = \App\Services\Bundles::publicData($s)) {
-                        $out[] = $b;
+                        $out[] = $b + $full;
                     }
                     continue;
                 }
                 if ($s->type === 'tabs') {
                     // تبويبات الأقسام: تبويب لكل قسم ومنتجاته (القسم الفارغ أو المخفي لا يظهر)
                     if ($tabs = self::tabs($s, $active, $slugs)) {
-                        $out[] = ['type' => 'tabs', 'id' => $s->id, 'title' => (string) $s->title, 'view' => self::tabsView($s), 'style' => self::productStyle($s), 'bar' => self::tabsBar($s), 'tabs' => $tabs];
+                        $out[] = ['type' => 'tabs', 'id' => $s->id, 'title' => (string) $s->title, 'view' => self::tabsView($s), 'style' => self::productStyle($s), 'bar' => self::tabsBar($s), 'tabs' => $tabs] + $full;
                     }
                     continue;
                 }
                 if ($s->type !== 'products') {
-                    $out[] = ['type' => $s->type, 'title' => $s->title] + ($s->type === 'brands' ? ['style' => BrandController::homeStyle()] : []);
+                    $out[] = ['type' => $s->type, 'title' => $s->title] + ($s->type === 'brands' ? ['style' => BrandController::homeStyle()] + $full : []);
                     continue;
                 }
                 $cats = array_values(array_filter(self::catIds($s), fn ($id) => isset($active[$id])));
@@ -108,7 +112,7 @@ class HomeSectionController extends Controller
                     // «عرض الكل» لقسم واحد فقط: يفتح صفحة القسم
                     'link' => $s->show_link && $s->source === 'category' && count($cats) === 1 ? '/c/'.rawurlencode($slugs[$cats[0]]) : null,
                     'products' => $products,
-                ];
+                ] + $full;
             }
 
             return ['sections' => $out, 'week_at' => $weekAt];
@@ -179,6 +183,28 @@ class HomeSectionController extends Controller
         }
 
         return array_values(array_unique(array_map('intval', $ids)));
+    }
+
+    /** عرض القسم في الجوال والتابلت (config.width) */
+    public static function width(object $s): string
+    {
+        return (json_decode($s->config ?? 'null', true)['width'] ?? null) === 'full' ? 'full' : 'box';
+    }
+
+    /** يضيف width المرسل إلى config؛ بدون width يبقى عرض القسم السابق (أو box للجديد) */
+    private function withWidth(Request $request, array $row, ?object $s = null): array
+    {
+        $w = $request->validate(['width' => ['nullable', Rule::in(self::WIDTHS)]], ['width.in' => 'عرض القسم غير معروف.'])['width'] ?? ($s ? self::width($s) : 'box');
+        $cfg = json_decode($row['config'] ?? 'null', true) ?: [];
+        if ($w === 'full') {
+            $cfg['width'] = 'full';
+        } elseif (isset($cfg['width'])) {
+            unset($cfg['width']);
+        } else {
+            return $row;
+        }
+
+        return ['config' => $cfg ? json_encode($cfg, JSON_UNESCAPED_UNICODE) : null] + $row;
     }
 
     /** شكل بطاقات الأقسام لهذا البلوك (config.style) */
@@ -332,7 +358,7 @@ class HomeSectionController extends Controller
             return response()->json(['section' => $this->find($id), 'message' => 'تمت إضافة بلوك بطاقات أقسام. أضف البطاقات الآن.'], 201);
         }
         if ($request->input('type') === 'deals') {
-            $d = $this->dealsValidated($request);
+            $d = $this->withWidth($request, $this->dealsValidated($request));
             $id = DB::table('home_sections')->insertGetId($d + [
                 'type' => 'deals', 'source' => 'sale',
                 'sort_order' => (int) DB::table('home_sections')->max('sort_order') + 1,
@@ -344,7 +370,7 @@ class HomeSectionController extends Controller
         }
         if (in_array($request->input('type'), ['bundle', 'tabs'], true)) {
             $type = $request->input('type');
-            $id = DB::table('home_sections')->insertGetId(($type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request)) + [
+            $id = DB::table('home_sections')->insertGetId($this->withWidth($request, $type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request)) + [
                 'type' => $type,
                 'sort_order' => (int) DB::table('home_sections')->max('sort_order') + 1,
                 'created_at' => now(), 'updated_at' => now(),
@@ -353,7 +379,7 @@ class HomeSectionController extends Controller
 
             return response()->json(['section' => $this->find($id), 'message' => $type === 'bundle' ? 'تمت إضافة قسم «كمّل جهازك» إلى الصفحة الرئيسية.' : 'تمت إضافة تبويبات الأقسام إلى الصفحة الرئيسية.'], 201);
         }
-        $d = $this->validated($request);
+        $d = $this->withWidth($request, $this->validated($request));
         $id = DB::table('home_sections')->insertGetId($d + [
             'type' => 'products',
             'sort_order' => (int) DB::table('home_sections')->max('sort_order') + 1,
@@ -369,11 +395,11 @@ class HomeSectionController extends Controller
     {
         $s = DB::table('home_sections')->find($id) ?? abort(404, 'القسم غير موجود.');
         if ($s->type === 'products') {
-            DB::table('home_sections')->where('id', $id)->update($this->validated($request, self::productStyle($s), self::sort($s)) + ['updated_at' => now()]);
+            DB::table('home_sections')->where('id', $id)->update($this->withWidth($request, $this->validated($request, self::productStyle($s), self::sort($s)), $s) + ['updated_at' => now()]);
         } elseif ($s->type === 'deals') {
-            DB::table('home_sections')->where('id', $id)->update($this->dealsValidated($request) + ['updated_at' => now()]);
+            DB::table('home_sections')->where('id', $id)->update($this->withWidth($request, $this->dealsValidated($request), $s) + ['updated_at' => now()]);
         } elseif ($s->type === 'bundle' || $s->type === 'tabs') {
-            DB::table('home_sections')->where('id', $id)->update(($s->type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request, self::tabsView($s), self::productStyle($s), self::tabsBar($s), self::sort($s))) + ['updated_at' => now()]);
+            DB::table('home_sections')->where('id', $id)->update($this->withWidth($request, $s->type === 'bundle' ? $this->bundleValidated($request) : $this->tabsValidated($request, self::tabsView($s), self::productStyle($s), self::tabsBar($s), self::sort($s)), $s) + ['updated_at' => now()]);
         } else {
             // البنر والعلامات: العنوان فقط. بطاقات الأقسام: العنوان + البطاقات
             $rules = ['title' => ['nullable', 'string', 'max:120']];
@@ -415,6 +441,9 @@ class HomeSectionController extends Controller
 
                     return ['title' => trim($c['title']), 'category_ids' => $ids] + ($subs ? ['subs' => $subs] : []);
                 }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s)], JSON_UNESCAPED_UNICODE);
+            }
+            if (in_array($s->type, ['categories', 'brands'], true)) {
+                $changes = $this->withWidth($request, $changes + ['config' => $s->config], $s);
             }
             DB::table('home_sections')->where('id', $id)->update($changes);
         }
@@ -731,6 +760,7 @@ class HomeSectionController extends Controller
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
             'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products', 'tabs' => self::productStyle($s), default => null },
             'deletable' => $this->deletable($s),
+            'width' => self::width($s),
             'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
             'view' => $s->type === 'tabs' ? self::tabsView($s) : null,
             'bar' => $s->type === 'tabs' ? self::tabsBar($s) : null,

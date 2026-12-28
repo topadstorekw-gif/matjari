@@ -5418,3 +5418,15 @@ html[data-rs] :is(.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ct
   .pc:not(.pc-skel, :is(.ps-tall, .ps-circle, .ps-shelf, .pv-circles, .pv-bento) *) > .pc-img img { mix-blend-mode: normal; }
   .pc:not(.pc-skel, :is(.ps-tall, .ps-circle, .ps-shelf, .pv-circles, .pv-bento) *) > .pc-img::after { content: ''; position: absolute; inset: 0; background: var(--pi, var(--pi-t)); pointer-events: none; }
 }
+
+/* ===== عرض القسم Full (واجهة المتجر ← تعديل القسم؛ الكلاس w-full من home.js والخادم) =====
+   الجوال والتابلت فقط: خلفية القسم من طرف الشاشة لطرفها بزوايا مستقيمة، ومحتواه يحتفظ بحشوته الداخلية. الكمبيوتر يبقى Box.
+   --hp = نفس حشوة ‎.rows-wrap بالضبط (وليس 100vw: يحسب معه شريط التمرير). «شريط بعرض الشاشة» (pv-band) كامل من نفسه */
+@media (max-width: 1024px), (pointer: coarse) and (max-width: 1400px) {
+  .home { --hp: max(16px, 2vw); }
+  .rows-wrap > .w-full:not(.pv-band) { margin-inline: calc(-1 * var(--hp)); border-radius: 0; border-inline-width: 0; }
+  .ctb.w-full :is(.prow-head, .ctb-tabs) { border-radius: 0; }
+  .acr-wrap.w-full { padding-inline: 0; }
+  .acr-wrap.w-full :is(.ac, .ctl-t) { border-radius: 0; }
+}
+@media (max-width: 768px) { .home { --hp: 10px; } }

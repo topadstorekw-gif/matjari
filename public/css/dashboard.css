@@ -628,6 +628,11 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .lp-band { background: linear-gradient(120deg, #0b1a33, #1f3d7a 60%, #3b2b7a); border-color: transparent; padding: 7px 6px; }
 .lp-band i { width: 16px; background: #fff; border-radius: 4px; }
 .lp-band i.cut { width: 8px; }
+.layout-pick[hidden] { display: none; }
+.layout-pick > .hint { grid-column: 1 / -1; }
+.lp-w { width: 40px; height: 54px; padding: 0; align-items: center; justify-content: center; }
+.lp-w i { width: 26px; height: 30px; border-radius: 4px; background: #f5c451; }
+.lp-w-full i { width: 100%; border-radius: 0; }
 @media (max-width: 700px) {
   .hslist li { flex-wrap: wrap; }
   .hslist .cname { flex: 1 1 calc(100% - 100px); }

@@ -12,7 +12,7 @@
   };
 
   // 1) تحميل: صفّان رماديان بدون أي منتج تجريبي
-  const skelRow = () => `<section class="prow" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
+  const skelRow = () => `<section class="prow${root.hasAttribute('data-full') ? ' w-full' : ''}" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
   // window.__HOME__ = بيانات /api/home داخل الصفحة من الخادم (بدون انتظار طلب ثانٍ)، وإلا نجلبها كالسابق
   const inline = window.__HOME__ && typeof window.__HOME__ === 'object' ? window.__HOME__ : null;
   // بطلب المالك: المربعات تظهر نص ثانية حتى لو البيانات جاهزة. إلا عند الرجوع من صفحة ثانية، حتى يرجع العميل لنفس مكانه
@@ -232,6 +232,8 @@
     // «منتج الأسبوع» (رسمه الخادم) في مكانه من لوحة التحكم: at = كم قسماً قبله؛ 0 يبقى أول الصفحة تحت السلايدر
     const week = document.getElementById('productWeek'), weekAt = r.product_week?.at || 0;
     const putWeek = () => { rows = cats = null; week.classList.toggle('pw-mid', !!(frag.childElementCount)); frag.appendChild(week); };
+    // عرض القسم من لوحة التحكم: full = من طرف الشاشة لطرفها في الجوال والتابلت (.w-full في style.css)
+    const wide = (el, s) => el?.classList.toggle('w-full', s.width === 'full');
     r.sections.forEach((s, i) => {
       if (week && weekAt && i === weekAt) putWeek();
       if (s.type !== 'categories') cats = null;
@@ -241,13 +243,14 @@
         const w = document.createElement('div');
         w.className = 'rows-wrap deals-wrap';
         w.innerHTML = dealsHtml(s);
+        wide(w.firstElementChild, s);
         frag.appendChild(w);
         return;
       }
       if (s.type === 'bundle' || s.type === 'tabs') {
         rows = null;
         const el = s.type === 'tabs' ? (Array.isArray(s.tabs) ? tabs(s) : null) : (s.main && Array.isArray(s.items) && s.items.length ? bundle(s) : null);
-        if (el) frag.appendChild(el);
+        if (el) { wide(el.firstElementChild, s); frag.appendChild(el); }
         return;
       }
       if (s.type !== 'products') {
@@ -260,13 +263,15 @@
             g.classList.add('ctl-on');
             g.innerHTML = tilesHtml(s.cards);
             el.dataset.block = 'categories';
+            wide(el, s);
             frag.appendChild(el);
             return;
           }
-          if (!cats) {
+          if (!cats || cats.parentElement.closest('.acr-wrap').classList.contains('w-full') !== (s.width === 'full')) {   // Box و Full لا يُدمجان في صف واحد
             const el = blocks.categories.cloneNode(true);
             el.querySelector('.acr').innerHTML = '';
             el.dataset.block = 'categories';
+            wide(el, s);
             frag.appendChild(el);
             cats = el.querySelector('.acr');
           }
@@ -276,6 +281,7 @@
         }
         if (blocks[s.type]) {
           if (s.type === 'brands' && s.title) { const h = blocks.brands.querySelector('h2'); if (h) h.textContent = s.title; }
+          if (s.type === 'brands') wide(blocks.brands.querySelector('.brands'), s);
           frag.appendChild(blocks[s.type]);
         }
         return;
@@ -288,6 +294,7 @@
       // view = طريقة العرض الحقيقية (layout يبقى carousel/grid لتطبيق الجوال)
       const view = s.view || s.layout;
       rows.insertAdjacentHTML('beforeend', Catalog.row('h' + s.id, s.title, view, viewCards(s.products, view), s.link, s.style));
+      wide(rows.lastElementChild, s);
     });
     if (week && weekAt && weekAt >= r.sections.length) putWeek();
     // بطاقات الأقسام تتداخل مع البنر في التصميم: فقط البلوك الذي يأتي مباشرة بعد البنر
