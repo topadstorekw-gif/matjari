@@ -173,7 +173,7 @@ Route::prefix('api')->group(function () {
     Route::get('categories', fn () => response()->json(['categories' => AdminCategories::publicTree()])->header('Cache-Control', SecurityHeaders::BROWSER_CACHE_HEADER));
 
     // الصفحة الرئيسية للمتجر: الأقسام بالترتيب ومنتجاتها
-    Route::get('home', fn () => StoreHomeController::apiData());
+    Route::get('home', fn () => StoreHomeController::apiData() + \App\Services\AppStories::payload());   // stories للتطبيق فقط (ليست في صفحة المتجر)
     // اسم المتجر وشعاره والفوتر لكل الصفحات
     Route::get('site', fn () => response()->json(Site::data())->header('Cache-Control', SecurityHeaders::BROWSER_CACHE_HEADER));
 

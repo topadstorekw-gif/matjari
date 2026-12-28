@@ -27,6 +27,7 @@ class AppManageController extends Controller
             'control' => $this->settings->get('app_control'),
             'popup' => $p + ['image_url' => $p['image'] ? url('/'.ltrim($p['image'], '/')) : null],
             'week' => \App\Services\ProductWeek::admin(),
+            'stories' => \App\Services\AppStories::admin(),
             'store_links' => ['android_url' => $this->settings->get('footer')['android_url'] ?? '', 'ios_url' => $this->settings->get('footer')['ios_url'] ?? ''],
         ]);
     }
@@ -173,6 +174,28 @@ class AppManageController extends Controller
         ] + (isset($d['auto']) ? ['auto' => (bool) $d['auto']] : []) + (isset($d['seconds']) ? ['seconds' => (int) $d['seconds']] : []));
 
         return response()->json(['week' => \App\Services\ProductWeek::admin(), 'message' => $d['enabled'] ? 'تم الحفظ، ويظهر في رئيسية التطبيق والمتجر خلال دقائق.' : 'تم إيقاف «منتج الأسبوع».']);
+    }
+
+    /** PUT admin/app-manage/stories {enabled, product_ids, seconds} — «ستوري المنتجات» في رئيسية التطبيق */
+    public function stories(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'product_ids' => ['present', 'array', 'max:'.\App\Services\AppStories::MAX],
+            'product_ids.*' => ['integer', 'distinct', 'exists:products,id'],
+            'seconds' => ['required', 'integer', 'between:'.implode(',', \App\Services\AppStories::SECONDS)],
+        ], [
+            'product_ids.max' => 'أكثر عدد '.\App\Services\AppStories::MAX.' منتجاً.', 'product_ids.*' => 'أحد المنتجات غير موجود، حدّث الصفحة.',
+            'seconds.*' => 'اكتب عدد الثواني من '.implode(' إلى ', \App\Services\AppStories::SECONDS).'.',
+        ]);
+        if ($d['enabled'] && ! $d['product_ids']) {
+            return response()->json(['error' => ['message' => 'اختر منتجاً واحداً على الأقل.', 'fields' => ['product_ids' => 'اختر المنتجات.']]], 422);
+        }
+        $this->settings->set('app_stories', [
+            'enabled' => (bool) $d['enabled'], 'product_ids' => array_map('intval', array_values($d['product_ids'])), 'seconds' => (int) $d['seconds'],
+        ]);
+
+        return response()->json(['stories' => \App\Services\AppStories::admin(), 'message' => $d['enabled'] ? 'تم حفظ الستوري.' : 'تم إيقاف الستوري.']);
     }
 
     /** GET admin/app-manage/errors — أعطال التطبيق (الأحدث أولاً) */

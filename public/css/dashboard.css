@@ -2574,6 +2574,8 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .am-wk-style .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
 .ppd-foot + .sw-row { margin-top: 16px; }
 .am-wk-sec { max-width: 220px; margin-bottom: 16px; }
+#amStoriesSel .ferr { display: block; margin-top: 2px; }
+#amStories .am-wk-sec { margin-top: 16px; }
 .am-wk-style .psx { align-content: start; }
 .am-wk-style .psx img { aspect-ratio: auto; height: auto; }
 .am-wk-style .hint { display: block; margin-top: 8px; color: var(--mut); font-size: 12.5px; }

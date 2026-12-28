@@ -9,6 +9,11 @@
 
 ### المشاكل والإصلاحات
 
+- **ستوري المنتجات في التطبيق: التحكم من اللوحة** (`COMMIT`)
+  - الطلب: دوائر منتجات تحت البحث في التطبيق (من 1.0.13)، والمالك يختارها ويرتبها ويوقفها من «التطبيق: تحكم وإحصاءات».
+  - الطريقة: إعداد app_stories {enabled, product_ids, seconds} بدون migration. المسار api/home يضيف stories {seconds, products[]} فقط إذا فيه منتج يظهر، ولا يدخل في نسخة الرئيسية داخل صفحة المتجر.
+  - القاعدة: المخفي والنافد (بدون حجز مسبق) لا يُرسل للتطبيق، لكنه يبقى في قائمة اللوحة مع السبب.
+  - الملفات: AppStories، AppManageController::stories، Settings، routes/web.php، routes/admin.php، dashboard.html (#amStories)، dashboard-appmanage.js، dashboard.css، AppStoriesTest
 - **عرض صفوف أسفل صفحة المنتج: Box أو Full width** (`7440ea7`)
   - الطلب: نفس خيار أقسام الرئيسية لكل صف أسفل المنتج.
   - الطريقة: ‎product_page.blocks[].width‎، ونفس الكلاس ‎.w-full‎ (‎.pd-rows > .w-full‎). box لا يُرسل للمتجر ولا للتطبيق.

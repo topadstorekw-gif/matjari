@@ -113,6 +113,7 @@
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
       $('amPopFrom').value = toLocal(p.starts_at); $('amPopTo').value = toLocal(p.ends_at);
       if (r.week) drawWeek(r.week);
+      if (r.stories) drawStories(r.stories);
     } catch (e) { say('amCtlMsg', e.message, 'err'); }
     loadStats();
     loadErrors();
@@ -192,6 +193,65 @@
       const r = await Api.put('admin/app-manage/week', { enabled: isOn($('amWeekOn')), product_ids: weekList.map(p => p.id), title: $('amWeekTitle').value.trim(), note: $('amWeekNote').value.trim(), ends_at: $('amWeekEnd').value || null, timer: isOn($('amWeekTimer')), auto: isOn($('amWeekAuto')), ...(isOn($('amWeekAuto')) && !$('amWeekAutoBox').hidden ? { seconds: Number($('amWeekSec').value) } : {}), style: $('amWeekStyles').querySelector('input:checked')?.value });
       errors($('amWeek'), {}); drawWeek(r.week); say('amWeekMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amWeek'), err); say('amWeekMsg', err.message, 'err'); }
+  });
+
+  // «ستوري المنتجات» تحت البحث في التطبيق: منتجات بالترتيب (حتى 20) + مدة العرض
+  let stList = [], stT = 0, stN = 0;
+  const ST_MAX = 20;
+  function drawStSel(list) {
+    stList = list;
+    $('amStoriesSel').innerHTML = list.length ? list.map((p, i) => `<div class="am-wk-pick${p.off ? ' off' : ''}">
+        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.name)}${p.off ? ` <small class="ferr">${p.off === 'stock' ? 'نافد، لا يظهر الآن' : 'مخفي في المتجر، لا يظهر'}</small>` : ''}</b>
+        <span>${p.price != null ? kwd(p.price) : ''}${p.old ? ` <s>${kwd(p.old)}</s>` : ''}</span>
+        <span class="am-wk-act">
+          <button type="button" class="btn o sm" data-st="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="لفوق">↑</button>
+          <button type="button" class="btn o sm" data-st="down" data-i="${i}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="لتحت">↓</button>
+          <button type="button" class="btn o sm" data-st="del" data-i="${i}" aria-label="حذف">✕</button>
+        </span></div>`).join('') : '<div class="am-wk-pick"><span class="hint">لم يُختر منتج</span></div>';
+    const full = list.length >= ST_MAX;
+    $('amStoriesQ').disabled = full;
+    $('amStoriesQ').placeholder = full ? `وصلت الحد (${ST_MAX} منتجاً)` : 'ابحث باسم المنتج أو SKU لإضافته';
+  }
+  function drawStories(s) {
+    tg($('amStoriesOn'), s.enabled); drawStSel(s.products); $('amStoriesSec').value = s.seconds;
+    say('amStoriesMsg', s.enabled ? (s.live ? '● يظهر في التطبيق' : '⚠️ لا يظهر الآن (كل المنتجات نافدة أو مخفية)') : '', s.live ? 'ok' : 'err');
+  }
+  $('amStoriesOn').addEventListener('click', () => tg($('amStoriesOn'), !isOn($('amStoriesOn'))));
+  $('amStoriesSel').addEventListener('click', e => {
+    const b = e.target.closest('[data-st]'); if (!b) return;
+    const l = stList.slice(), i = +b.dataset.i;
+    if (b.dataset.st === 'del') l.splice(i, 1);
+    else { const j = i + (b.dataset.st === 'up' ? -1 : 1); [l[i], l[j]] = [l[j], l[i]]; }
+    drawStSel(l);
+  });
+  $('amStoriesQ').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });   // Enter = بحث وليس حفظ
+  $('amStoriesQ').addEventListener('input', () => {
+    clearTimeout(stT);
+    const q = $('amStoriesQ').value.trim(), n = ++stN, box = $('amStoriesRes');
+    if (!q) { box.hidden = true; return; }
+    stT = setTimeout(async () => {
+      let html;
+      try {
+        const r = await Api.get('admin/slider/products?q=' + encodeURIComponent(q));
+        html = r.products.length ? r.products.map(p => `<button type="button" data-sp='${esc(JSON.stringify(p))}'>${wkImg(p)}<b>${esc(p.name)}</b><span>${kwd(p.price)}</span></button>`).join('') : '<p class="hint">لا توجد نتائج.</p>';
+      } catch (e) { html = `<p class="save-msg err">${esc(e.message)}</p>`; }
+      if (n !== stN) return;   // كتب شيئاً آخر أثناء البحث
+      box.innerHTML = html; box.hidden = false;
+    }, 250);
+  });
+  $('amStoriesRes').addEventListener('click', e => {
+    const b = e.target.closest('[data-sp]'); if (!b) return;
+    const p = JSON.parse(b.dataset.sp);
+    if (!stList.some(x => x.id === p.id) && stList.length < ST_MAX) drawStSel([...stList, p]);
+    $('amStoriesRes').hidden = true; $('amStoriesQ').value = '';
+  });
+  $('amStories').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!loaded) return;   // قبل وصول القائمة المحفوظة: الحفظ يمسحها
+    try {
+      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), product_ids: stList.map(p => p.id), seconds: Number($('amStoriesSec').value) });
+      errors($('amStories'), {}); drawStories(r.stories); if (r.stories.live || !r.stories.enabled) say('amStoriesMsg', '✓ ' + r.message, 'ok');
+    } catch (err) { errors($('amStories'), err); say('amStoriesMsg', err.message, 'err'); }
   });
 
   // أعطال التطبيق (تصل تلقائياً من التطبيق)

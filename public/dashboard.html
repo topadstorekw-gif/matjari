@@ -2713,6 +2713,19 @@
             <div class="ap-actions"><button type="submit" class="btn">حفظ</button><span class="save-msg" id="amPopMsg" role="status"></span></div>
           </form>
         </div>
+        <form class="card" id="amStories" novalidate>
+          <h3>ستوري المنتجات في التطبيق</h3>
+          <div class="sw-row"><div><b id="lblAmStories">تفعيل الستوري</b><p>دوائر بصور المنتجات تحت البحث في رئيسية التطبيق. الضغط على الدائرة يفتح المنتج بملء الشاشة مع السعر وإضافة للسلة.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblAmStories" id="amStoriesOn"></button></div>
+          <div class="fld"><label for="amStoriesQ">المنتجات <span class="opt">(حتى 20، بنفس الترتيب في التطبيق)</span></label>
+            <div class="am-wk-list" id="amStoriesSel"><div class="am-wk-pick"><span class="hint">لم يُختر منتج</span></div></div>
+            <input class="fi" id="amStoriesQ" type="search" placeholder="ابحث باسم المنتج أو SKU لإضافته" autocomplete="off">
+            <div class="am-wk-res" id="amStoriesRes" hidden></div>
+            <small class="ferr" data-err="product_ids"></small>
+          </div>
+          <div class="fld am-wk-sec"><label for="amStoriesSec">كم ثانية يبقى كل منتج</label><input class="fi" id="amStoriesSec" name="seconds" type="number" inputmode="numeric" min="3" max="15" step="1" value="6"><small class="ferr"></small></div>
+          <small class="hint">المنتج النافد أو المخفي يختفي من الستوري لحاله ويرجع إذا توفر. يظهر في التطبيق من نسخة 1.0.13، وبعدها أي تغيير هنا يوصل العملاء بدون تحديث التطبيق.</small>
+          <div class="ap-actions"><button type="submit" class="btn">حفظ</button><span class="save-msg" id="amStoriesMsg" role="status"></span></div>
+        </form>
         <div class="ap-grid">
           <form class="card" id="amWeek" novalidate>
             <h3>⭐ منتج الأسبوع في رئيسية التطبيق والمتجر</h3>
