@@ -201,7 +201,7 @@ const Cart = (function () {
     overlay.classList.add('open');
     drawer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('cart-open');
-    setTimeout(() => drawer.querySelector('.cd-close').focus(), 60);
+    setTimeout(() => drawer.querySelector('.cd-close').focus({ preventScroll: true }), 60);   // النافذة لسه تدخل: لا تحرّك الصفحة لمكان الزر
   }
   function close() {
     drawer.classList.remove('open');

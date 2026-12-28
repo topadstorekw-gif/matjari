@@ -81,13 +81,23 @@ class CartAuthStylesTest extends TestCase
         $this->assertStringContainsString('.auth-overlay { --au-ext: #181c21; }', file_get_contents(public_path('css/dark.css')));
     }
 
-    /** النوافذ الثلاث (الأقسام، السلة، الدخول) تظهر وتختفي فوراً بدون أي حركة، بطلب المالك */
-    public function test_windows_open_without_motion(): void
+    /** نافذة الدخول بدون أي حركة، والأقسام والسلة بحركة واحدة فقط (مقاسة من أمازون)، بطلب المالك */
+    public function test_windows_motion(): void
     {
         $css = file_get_contents(public_path('css/style.css'));
-        $this->assertStringNotContainsString('--win-', $css);
-        // أي قاعدة على النافذة نفسها أو تعتيمها: لا transition ولا animation ولا تصغير
-        preg_match_all('/([^{}]+)\{([^{}]*)\}/', preg_replace('~/\*.*?\*/~s', '', $css), $rules, PREG_SET_ORDER);
+        $plain = preg_replace('~/\*.*?\*/~s', '', $css);
+        $motion = [
+            '.drawer, .cart-drawer { visibility: hidden; transform: var(--off); will-change: transform; transition: transform .25s ease-in-out, visibility 0s .25s; }',
+            'body.drawer-open .drawer, .cart-drawer.open { visibility: visible; transform: var(--on); transition: transform .25s ease-in-out, visibility 0s; }',
+            '.drawer-overlay, .cart-overlay { position: fixed; inset: 0; opacity: .105; visibility: hidden; transition: opacity .25s ease-in-out, visibility 0s .25s; }',
+            'body.drawer-open .drawer-overlay, .cart-overlay.open { opacity: 1; visibility: visible; transition: opacity .25s ease-in-out, visibility 0s; }',
+        ];
+        foreach ($motion as $rule) {
+            $this->assertSame(1, substr_count($plain, $rule), $rule);
+            $plain = str_replace($rule, '', $plain);
+        }
+        // غيرها: ولا شكل يضيف حركة، ولا يكتب transform بنفسه (يلغي الانزلاق)، ولا شفافية (تحت 0.1 يظهر محتوى الصفحة فوق الهيدر في سفاري 26)
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', $plain, $rules, PREG_SET_ORDER);
         $seen = 0;
         foreach ($rules as [, $selector, $body]) {
             if (! preg_match('/(\.drawer|\.cart-drawer|\.auth-modal|\.auth-overlay|\.drawer-overlay|\.cart-overlay)(\.[\w-]+)*(::before)?\s*(,|$)/', trim($selector))) {
@@ -95,14 +105,30 @@ class CartAuthStylesTest extends TestCase
             }
             $seen++;
             $this->assertDoesNotMatchRegularExpression('/\btransition: (?!none)|\banimation: (?!none)|\bscale\(/', $body, trim($selector));
+            if (! str_contains($selector, 'auth-')) {
+                $this->assertDoesNotMatchRegularExpression('/(^|[\s;])(transform|opacity):/', $body, trim($selector));
+            }
         }
         $this->assertGreaterThan(20, $seen);
-        // ولا طبقة شفافة تبقى بعد الإغلاق: سفاري 26 يظهر محتوى الصفحة فوق الهيدر وتحت الشريط السفلي. الضغطة المزدوجة يمنعها main.js
-        $this->assertStringNotContainsString('visibility 0s .3s', $css);
+        // كل شكل له مكان خارج الشاشة
+        foreach (['dr-list', 'dr-sheet', 'dr-full', 'dr-chips'] as $style) {
+            $this->assertMatchesRegularExpression('/^\.drawer\.'.$style.' \{[^}]*--on: [^;]+; --off: [^;]+;/m', $css);
+        }
+        // الضغطة الثانية من ضغطة إغلاق مزدوجة يمنعها main.js
         $js = file_get_contents(public_path('js/main.js'));
-        foreach (['!now && e.timeStamp - last.at < 300', "addEventListener('mousedown', guard, true)", "addEventListener('click', guard, true)"] as $guard) {
+        foreach (['now !== last.open && e.timeStamp - last.at < 300', "addEventListener('mousedown', guard, true)", "addEventListener('click', guard, true)"] as $guard) {
             $this->assertStringContainsString($guard, $js);
         }
+    }
+
+    /** الهيدر الأساسي في الجوال: الكلمات تحت الأيقونات، والأشكال الثانية ما تتأثر */
+    public function test_classic_header_labels_sit_under_icons(): void
+    {
+        $css = file_get_contents(public_path('css/style.css'));
+        $this->assertStringContainsString('.site-header:not([class*="hd-"]) .search-toggle::after { content: "بحث";', $css);
+        $this->assertStringContainsString('.site-header:not([class*="hd-"]) .logo-text { font-size: 19px; }', $css);
+        $this->assertStringContainsString('.site-header:not([class*="hd-"]) .account-mobile { flex-direction: column-reverse;', $css);
+        $this->assertStringContainsString('.site-header:not([class*="hd-"]) .account-mobile::before { content: "حسابي";', $css);
     }
 
     /** عرض الأقسام والسلة على الجوال، والأقسام بدون شريط تمرير على اللمس */

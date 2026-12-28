@@ -159,15 +159,21 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; }
 .icon-btn svg { width: 26px; height: 26px; }
 
-/* النوافذ الثلاث (الأقسام، السلة، الدخول) تظهر وتختفي فوراً بدون أي حركة، بطلب المالك بعد ما جرّب الانزلاق والتلاشي على جواله.
-   لا تضف لها transition ولا animation، ولا تترك طبقة شفافة على الشاشة بعد الإغلاق (ولا لحظة): سفاري 26 يلوّن ما فوق الهيدر وتحت الشريط السفلي
-   بلون أول عنصر ثابت يلقاه عند الحافة، وإذا لقاه شفافاً بان محتوى الصفحة فوق الهيدر وتحت الشريط. ضغطة الإغلاق المزدوجة يمنعها main.js */
+/* حركة نافذتي الأقسام والسلة: مقاسة لقطة بلقطة من قائمة أمازون بطلب المالك (0.25 ثانية فتحاً وإغلاقاً، ease-in-out، والتعتيم معها).
+   كل شكل يحدد مكانه المفتوح --on ومكانه خارج الشاشة --off. النافذة نفسها لا تصير شفافة أبداً. نافذة الدخول بدون حركة.
+   التعتيم يبدأ وينتهي عند 0.105 ثم يختفي دفعة وحدة، ولا ينزل تحت 0.1: سفاري 26 يعتبر الطبقة تحت 0.1 غير موجودة ومعها الهيدر والشريط السفلي،
+   فيظهر محتوى الصفحة فوق الهيدر وتحت الشريط (WebKit: LocalFrameView::fixedContainerEdges). ضغطة الإغلاق المزدوجة يمنعها main.js */
+.drawer, .cart-drawer { visibility: hidden; transform: var(--off); will-change: transform; transition: transform .25s ease-in-out, visibility 0s .25s; }
+body.drawer-open .drawer, .cart-drawer.open { visibility: visible; transform: var(--on); transition: transform .25s ease-in-out, visibility 0s; }
+.drawer-overlay, .cart-overlay { position: fixed; inset: 0; opacity: .105; visibility: hidden; transition: opacity .25s ease-in-out, visibility 0s .25s; }
+body.drawer-open .drawer-overlay, .cart-overlay.open { opacity: 1; visibility: visible; transition: opacity .25s ease-in-out, visibility 0s; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .cart-drawer, .drawer-overlay, .cart-overlay,
+  body.drawer-open .drawer, .cart-drawer.open, body.drawer-open .drawer-overlay, .cart-overlay.open { transition: none; }
+}
 
 /* ===== نافذة الأقسام (Popup) ===== */
-.drawer-overlay {
-  position: fixed; inset: 0; background: rgba(15,17,17,.6);
-  opacity: 0; visibility: hidden; z-index: 90;
-}
+.drawer-overlay { background: rgba(15,17,17,.6); z-index: 90; }
 .drawer {
   position: fixed; z-index: 100;
   top: 50%; left: 50%;
@@ -177,12 +183,9 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   border-radius: 12px; overflow: hidden;
   box-shadow: 0 20px 50px rgba(0,0,0,.35);
   display: flex; flex-direction: column;
-  opacity: 0; visibility: hidden;
-  transform: translate(-50%, -50%);
+  --on: translate(-50%, -50%); --off: translate(-50%, 50dvh);
 }
 body.drawer-open { overflow: hidden; }
-body.drawer-open .drawer-overlay { opacity: 1; visibility: visible; }
-body.drawer-open .drawer { opacity: 1; visibility: visible; }
 
 .drawer-head {
   background: var(--header-bg); color: #fff;
@@ -260,7 +263,7 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; }
     width: 100%;
     max-height: 85dvh;
     border-radius: 14px;
-    transform: translateY(-50%);
+    --on: translateY(-50%); --off: translateY(50dvh);
   }
   .drawer-body { padding: 10px 10px 14px; }
   .cat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -907,6 +910,21 @@ body.drawer-open .drawer { opacity: 1; visibility: visible; }
 @media (max-width: 380px) {
   .account-mobile small { display: none; }
 }
+/* الهيدر الأساسي في الجوال: «بحث» و«تسجيل الدخول» تحت الأيقونة مثل الشكل 6. بجنبها كانت تاخذ مكان اسم المتجر وتنزل سطرين */
+@media (max-width: 768px) {
+  .site-header:not([class*="hd-"]) :is(.search-toggle, .account) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-width: 44px; height: 48px; padding: 0 4px; flex: none; }
+  .site-header:not([class*="hd-"]) .logo-text { font-size: 19px; }
+  .site-header:not([class*="hd-"]) .search-toggle::after { content: "بحث"; font-size: 10.5px; font-weight: 700; line-height: 1.1; }
+  .site-header:not([class*="hd-"]) .search-toggle[aria-expanded="true"]::after { content: "إغلاق"; }
+  .site-header:not([class*="hd-"]) .account-mobile { flex-direction: column-reverse; gap: 2px; }
+  .site-header:not([class*="hd-"]) .account-mobile svg { width: 24px; height: 24px; }
+  .site-header:not([class*="hd-"]) .account-mobile small { display: block; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 700; line-height: 1.1; }
+}
+@media (max-width: 400px) { /* مثل الشكل 6: كلمة أقصر حتى يبقى مكان لاسم المتجر */
+  .site-header:not([class*="hd-"]) :is(.search-toggle, .account) { min-width: 36px; padding: 0 1px; }
+  .site-header:not([class*="hd-"]) .account-mobile small { display: none; }
+  .site-header:not([class*="hd-"]) .account-mobile::before { content: "حسابي"; font-size: 10.5px; font-weight: 700; line-height: 1.1; }
+}
 
 /* ===== نافذة تسجيل الدخول (Popup) ===== */
 [hidden] { display: none !important; }
@@ -1197,11 +1215,7 @@ body.auth-open { overflow: hidden; }
 }
 
 /* ===== السلة (تُفتح من جهة اليسار) ===== */
-.cart-overlay {
-  position: fixed; inset: 0; z-index: 250; background: rgba(15,17,17,.55);
-  opacity: 0; visibility: hidden;
-}
-.cart-overlay.open { opacity: 1; visibility: visible; }
+.cart-overlay { z-index: 250; background: rgba(15,17,17,.55); }
 body.cart-open { overflow: hidden; }
 .cart-drawer {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 260;
@@ -1210,9 +1224,8 @@ body.cart-open { overflow: hidden; }
   display: flex; flex-direction: column;
   box-shadow: 8px 0 30px rgba(0,0,0,.25);
   padding-top: env(safe-area-inset-top, 0px);
-  opacity: 0; visibility: hidden;
+  --on: translateX(0); --off: translateX(-102%);
 }
-.cart-drawer.open { opacity: 1; visibility: visible; }
 
 .cd-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -3683,7 +3696,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
    نفس محتوى النافذة (main.js) بطريقة عرض مختلفة لكل شكل ===== */
 
 /* 1) قائمة جانبية: لوحة تدخل من اليمين بطول الشاشة، وكل قسم سطر بصورة صغيرة وسهم */
-.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, max(83vw, 260px)); height: 100dvh; max-height: none; border-radius: 0; transform: none; }
+.drawer.dr-list { top: 0; bottom: 0; right: 0; left: auto; width: min(400px, max(83vw, 260px)); height: 100dvh; max-height: none; border-radius: 0; --on: translateX(0); --off: translateX(102%); }
 .dr-list .drawer-body { padding: 6px 0 14px; background: #fff; }
 .dr-list .cat-grid { display: flex; flex-direction: column; gap: 0; }
 .dr-list .cat-card { flex-direction: row; align-items: center; gap: 12px; padding: 9px 16px; border: 0; border-bottom: 1px solid #eef0f0; border-radius: 0; background: #fff; text-align: start; }
@@ -3705,7 +3718,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .dr-circles .cat-name { min-height: 0; padding: 0; border: 0; background: none; font-size: 14px; }
 
 /* 3) ورقة من الأسفل: تطلع من أسفل الشاشة بمقبض، وكل قسم زر عريض بصورة صغيرة */
-.drawer.dr-sheet { top: auto; bottom: 0; left: 50%; width: min(920px, 100%); max-height: 82dvh; border-radius: 22px 22px 0 0; transform: translate(-50%, 0); }
+.drawer.dr-sheet { top: auto; bottom: 0; left: 50%; width: min(920px, 100%); max-height: 82dvh; border-radius: 22px 22px 0 0; --on: translate(-50%, 0); --off: translate(-50%, 102%); }
 .dr-sheet .drawer-head { position: relative; padding: 20px 16px 8px; background: #fff; color: #0f1111; }
 .dr-sheet .drawer-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; border-radius: 9px; background: #d5d9d9; transform: translateX(-50%); }
 .dr-sheet .drawer-close, .dr-sheet .drawer-back { color: inherit; background: #f3f4f6; }
@@ -3717,7 +3730,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .dr-sheet .cat-name { min-height: 0; padding: 0; border: 0; background: none; justify-content: flex-start; align-items: flex-start; text-align: start; font-size: 14px; }
 
 /* 4) شاشة كاملة: تغطي الشاشة، رأس فاتح وعنوان كبير، وبطاقات كبيرة بدون حدود */
-.drawer.dr-full { top: 0; left: 0; width: 100%; height: 100dvh; max-height: none; border-radius: 0; transform: none; }
+.drawer.dr-full { top: 0; left: 0; width: 100%; height: 100dvh; max-height: none; border-radius: 0; --on: translateX(0); --off: translateX(102%); }
 .dr-full .drawer-head { padding: 14px max(16px, calc((100% - 1200px) / 2)); background: #fff; color: #0f1111; border-bottom: 1px solid #e3e6e6; }
 .dr-full .drawer-head h2 { font-size: 22px; font-weight: 800; }
 .dr-full .drawer-close, .dr-full .drawer-back { color: inherit; border: 1px solid #d5d9d9; }
@@ -3742,7 +3755,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 .dr-tiles .cat-name small { color: var(--dr-t-sub); }
 
 /* 6) شرائح من الأعلى: تنزل من أعلى الشاشة بعرضها، وكل قسم شريحة دائرية فيها صورة صغيرة واسم */
-.drawer.dr-chips { top: 0; left: 0; width: 100%; max-height: 85dvh; border-radius: 0 0 20px 20px; transform: none; }
+.drawer.dr-chips { top: 0; left: 0; width: 100%; max-height: 85dvh; border-radius: 0 0 20px 20px; --on: translateY(0); --off: translateY(-102%); }
 .dr-chips .drawer-head { padding: 10px max(16px, calc((100% - 1100px) / 2)); }
 .dr-chips .drawer-body { padding: 16px max(16px, calc((100% - 1100px) / 2)) 22px; background: #fff; }
 .dr-chips .cat-grid { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -4237,7 +4250,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
    full شاشة كاملة، float بطاقة عائمة والمنتجات بطاقات، tiles مربعات عمودين
    =================================================================== */
 /* من اليمين */
-.mc-right .cart-drawer { left: auto; right: 0; box-shadow: -8px 0 30px rgba(0,0,0,.25); }
+.mc-right .cart-drawer { left: auto; right: 0; --off: translateX(102%); box-shadow: -8px 0 30px rgba(0,0,0,.25); }
 .mc-right .cd-head { background: #fff; color: var(--text); border-bottom: 1px solid #e3e6e6; }
 .mc-right .cd-count { color: #565959; }
 .mc-right .cd-close { color: #565959; border: 1px solid #e3e6e6; border-radius: 10px; }
@@ -4254,7 +4267,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 /* ورقة من الأسفل */
 .mc-sheet .cart-drawer {
   top: auto; bottom: 0; left: 0; right: 0; margin-inline: auto; width: min(560px, 100%); max-height: 86dvh;
-  border-radius: 22px 22px 0 0; padding-top: 0; box-shadow: 0 -10px 34px rgba(0,0,0,.25);
+  border-radius: 22px 22px 0 0; padding-top: 0; --on: translateY(0); --off: translateY(102%); box-shadow: 0 -10px 34px rgba(0,0,0,.25);
 }
 .mc-sheet .cd-head { background: transparent; color: var(--text); padding-top: 22px; position: relative; }
 .mc-sheet .cd-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 9px; background: #d5d9dd; }
@@ -4269,10 +4282,9 @@ a.hero-btn { display: inline-flex; align-items: center; }
 /* نافذة بالوسط */
 .mc-modal .cart-drawer {
   top: 50%; bottom: auto; left: 50%; width: min(760px, calc(100% - 24px)); max-height: min(660px, calc(100dvh - 40px));
-  border-radius: 18px; padding-top: 0; opacity: 0; transform: translate(-50%, -50%);
+  border-radius: 18px; padding-top: 0; --on: translate(-50%, -50%); --off: translate(-50%, 50dvh);
   box-shadow: 0 24px 60px rgba(0,0,0,.35);
 }
-.mc-modal .cart-drawer.open { opacity: 1; }
 .mc-modal .cd-head { background: #fff; color: var(--text); border-bottom: 1px solid #e3e6e6; padding: 16px 20px; }
 .mc-modal .cd-head h2 { font-size: 20px; }
 .mc-modal .cd-count { color: #565959; }
@@ -4334,7 +4346,7 @@ a.hero-btn { display: inline-flex; align-items: center; }
 /* بطاقة عائمة */
 .mc-float .cart-drawer {
   top: 12px; bottom: 12px; left: 12px; width: min(420px, calc(100% - 24px)); border-radius: 20px; overflow: hidden;
-  padding-top: 0;
+  padding-top: 0; --off: translateX(calc(-100% - 24px));
 }
 .mc-float .cd-head { background: #fff; color: var(--text); padding: 18px 18px 10px; }
 .mc-float .cd-head h2 { font-size: 22px; font-weight: 800; }
