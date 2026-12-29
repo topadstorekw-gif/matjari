@@ -256,17 +256,9 @@
 .pd-brand { color: #c6cbd0 }
 .pd-brand img { background: #d5d9de; border: 1px solid #2c333d }
 .pd-brand:hover { color: #f0934c }
-.pd-sku { background: #161a1f; border: 1px solid #2e3640; color: #b7bdc4 }
-.pd-sku-k { color: #b7bdc4 }
-#pdSku { color: #e9eaed }
-.pd-sku-copy { border-inline-start: 1px solid #2e3640; color: #c6cbd0 }
-.pd-sku-copy:hover { color: #e9eaed }
-.pd-sku-copy.ok { color: #4cf0cb }
+.pd-sku-copy.ok { color: #4cf0ca }
 .pd-old { color: #b7bdc4 }
 .pd-off { background: #e3e6e8; color: #0f1111 }
-.pd-stock.in { color: #4cf0cb }
-.pd-stock.low { color: #f0934c }
-.pd-stock.out { color: #f06d4c }
 .pd-short { color: #cfd3d8 }
 .pd-features li::before { color: #4cf0cb }
 .pd-ver { border: 1px solid #333c47; background: #181c21 }
@@ -958,7 +950,6 @@ main.product-page .pd-main { background: #d5d9de; }
 main.pp-modern, .ppm-bar {
   --ppm-bg: #0d0f12; --ppm-ink: #f1f2f4; --ppm-ink2: #d6d8dd; --ppm-sub: #b3b6bd; --ppm-mute: #9a9da5;
   --ppm-soft: #24262c; --ppm-tile: #d5d9de; --ppm-gal: #d5d9de; --ppm-cnt: rgba(20,21,24,.82); --ppm-vid: rgba(20,21,24,.6);
-  --ppm-in: #6fd07a; --ppm-in-bg: #15301c; --ppm-low: #f2a64e; --ppm-low-bg: #3a2812; --ppm-out: #ff8b7b; --ppm-out-bg: #3b1713;
   --ppm-qty: #1a1c20; --ppm-qline: #34363d; --ppm-now: linear-gradient(#505f71, #34455a); --ppm-nowl: #34455a; --ppm-nowb: #22303f; --ppm-qb: #25282e; --ppm-nowf: #fff;
   --ppm-feat: #191b1f; --ppm-div: #3a3c45; --ppm-tabs: #15171a; --ppm-tline: #2a2c32; --ppm-tbar: #1c1e22; --ppm-tabon: #2a2c32;
   --ppm-picbg: #d5d9de; --ppm-rv: #15171a; --ppm-rvl: #2c2e35; --ppm-track: #2c2e35; --ppm-star0: #4a4d55; --ppm-ring: #d9ad2c;
@@ -1008,3 +999,8 @@ main.pp-modern, .ppm-bar {
 .pp-modern .pd-now { border-color: var(--ppm-nowl) var(--ppm-nowl) var(--ppm-nowb); }
 /* صف المزايا وبطاقة واتساب: ألوان المتغيرات */
 .product-page, .product-page.pp-dark, .product-page.pp-modern { --pk-bg: #20282f; --pk-tx: #f1f3f4; --pk-1: #6fb1e6; --pk-2: #f5a555; --pk-3: #dcb556; --pk-1b: #1a3550; --pk-2b: #45301b; --pk-3b: #3c351e; --wa-l: #24603a; --wa-1: #10291a; --wa-2: #171d22; --wa-tx: #f1f3f4; --wa-sb: #a7b3b0; }
+/* شارتا المخزون والرمز */
+.product-page { --st-c: #4fd3ae; --st-b: #12302a; --st-l: #24594b; --st-on: #07211a; --sku-b: #20282f; --sku-l: #3a4650; --sku-t: #f1f3f4; --sku-m: #a9b3b9; }
+.product-page .pd-meta .pd-stock[data-k="low"] { --st-c: #f5b04f; --st-b: #35270f; --st-l: #6b4c19; --st-on: #241703; }
+.product-page .pd-meta .pd-stock[data-k="out"] { --st-c: #ff9b90; --st-b: #3a1a17; --st-l: #71332c; --st-on: #2b0d0a; }
+.product-page .pd-meta .pd-stock[data-k="pre"] { --st-c: #8dbdf7; --st-b: #142a45; --st-l: #2a4d78; --st-on: #0a1a2e; }

@@ -50,7 +50,7 @@ class ProductPageSsrTest extends TestCase
         $this->assertStringContainsString('<b class="pd-price" id="pdPrice">12.500 د.ك</b>', $html);
         $this->assertStringContainsString('<s class="pd-old" id="pdOld">15.750 د.ك</s>', $html);
         $this->assertStringContainsString('<em class="pd-off" id="pdOff">خصم <bdi dir="ltr">21%</bdi></em>', $html);
-        $this->assertStringContainsString('<p class="pd-stock low" id="pdStock" data-st="● متبقي 3 قطع فقط">● متبقي 3 قطع فقط</p>', $html);
+        $this->assertStringContainsString('<p class="pd-stock low" id="pdStock" data-st="● متبقي 3 قطع فقط" data-k="low"><i>● </i>متبقي 3 قطع<u> فقط</u></p>', $html);
         $this->assertStringContainsString('<b>ضمان سنتين</b>', $html);
         $this->assertStringNotContainsString('id="pdWarranty" hidden', $html);
         $this->assertStringContainsString('<p class="pd-short" id="pdShort">شحن &lt;سريع&gt;</p>', $html);
@@ -67,7 +67,7 @@ class ProductPageSsrTest extends TestCase
 
         // «آخر قطعة» موقوف من الإعدادات
         app(Settings::class)->set('features', ['low_stock' => false]);
-        $this->assertStringContainsString('<p class="pd-stock in" id="pdStock" data-st="● متوفر في المخزون">● متوفر في المخزون</p>', $this->get('/p/rich')->getContent());
+        $this->assertStringContainsString('<p class="pd-stock in" id="pdStock" data-st="● متوفر في المخزون" data-k="in"><i>● </i>متوفر<u> في المخزون</u></p>', $this->get('/p/rich')->getContent());
 
         // واجهة التطبيق لم تتغير
         $this->assertSame(['id', 'slug', 'name', 'name_en', 'short_description', 'description', 'highlights', 'specs', 'super', 'spec_design', 'meta_title', 'meta_description', 'price', 'old', 'sku', 'stock', 'preorder', 'preorder_note', 'warranty_months', 'weight_grams', 'brand', 'images', 'categories', 'rating', 'updated_at'],
@@ -118,7 +118,7 @@ class ProductPageSsrTest extends TestCase
         $this->assertStringContainsString('<span id="pdSku" dir="ltr">—</span>', $html);
         $this->assertStringContainsString('id="pdSkuCopy" aria-label="نسخ رمز المنتج" title="نسخ" hidden>', $html);
         $this->assertStringContainsString('<a class="pd-brand" id="pdBrand" href="#" hidden></a>', $html);
-        $this->assertStringContainsString('<p class="pd-stock out" id="pdStock" data-st="● غير متوفر حالياً">● غير متوفر حالياً</p>', $html);
+        $this->assertStringContainsString('<p class="pd-stock out" id="pdStock" data-st="● غير متوفر حالياً" data-k="out"><i>● </i>غير متوفر<u> حالياً</u></p>', $html);
         $this->assertStringContainsString('<s class="pd-old" id="pdOld" hidden></s>', $html);
         $this->assertStringContainsString('<p class="pd-short" id="pdShort" hidden></p>', $html);
         // «أعلمني عند التوفر» ظاهر من البداية (مفعّل)، ومخفي إذا أوقفه التاجر
@@ -129,7 +129,7 @@ class ProductPageSsrTest extends TestCase
         // الحجز المسبق بدون صور: الصورة البديلة، والملاحظة في نص التوفر
         $this->product('pre', ['name_ar' => 'حجز', 'preorder' => true, 'preorder_note' => 'خلال أسبوع'], ['stock_qty' => 0], []);
         $pre = $this->get('/p/pre')->assertOk()->getContent();
-        $this->assertStringContainsString('<p class="pd-stock low" id="pdStock" data-st="● متاح للحجز المسبق — خلال أسبوع">', $pre);
+        $this->assertStringContainsString('<p class="pd-stock low" id="pdStock" data-st="● متاح للحجز المسبق — خلال أسبوع" data-k="pre"><i>● </i>متاح للحجز المسبق — خلال أسبوع</p>', $pre);
         $this->assertStringContainsString('<img id="pdImg" src="data:image/svg+xml,%3Csvg', $pre);
         $this->assertStringContainsString('<button type="button" id="pdPlus" aria-label', $pre);   // الحجز: حتى 5 قطع
     }
@@ -142,11 +142,11 @@ class ProductPageSsrTest extends TestCase
         $html = $this->get('/p/rich')->assertOk()->getContent();
         $this->assertStringContainsString('<main class="cart-page product-page pp-modern">', $html);
         $this->assertSame(1, substr_count($html, '<script src="js/product-modern.js"></script>'));
-        $this->assertMatchesRegularExpression('#<div class="ppm-hd"><div class="ppm-ht"><h1 class="pd-title" id="pdTitle">[^<]*</h1><p class="pd-short" id="pdShort">[^<]*</p></div><p class="pd-stock low" id="pdStock" data-st="● متبقي 3 قطع فقط" title="متبقي 3 قطع فقط" data-k="low"><svg [^>]*>.*?</svg><span>متبقي 3 قطع فقط</span></p></div>#su', $html);
+        $this->assertMatchesRegularExpression('#<div class="ppm-hd"><div class="ppm-ht"><h1 class="pd-title" id="pdTitle">[^<]*</h1><p class="pd-short" id="pdShort">[^<]*</p></div></div>.*?<div class="pd-meta"><p class="pd-stock low" id="pdStock".*?</p><p class="pd-sku">.*?</p></div>\s*<div class="ppm-buy">#su', $html);
         $this->assertStringContainsString('<b class="pd-price" id="pdPrice"><b>12.500</b> <small>د.ك</small></b>', $html);
         $this->assertMatchesRegularExpression('#<div class="ppm-buy"><div class="pd-price-row">.*?</div><div class="pd-qty"#su', $html);
         $this->assertMatchesRegularExpression('#<div class="ppm-btns"><button type="button" class="pd-now" id="pdNow">.*?</button><button type="button" class="pd-add" id="pdAdd">#su', $html);
-        $this->assertMatchesRegularExpression('#<div class="ppm-more"><a class="pd-brand" id="pdBrand".*?<p class="pd-warranty" id="pdWarranty">.*?<p class="pd-sku">.*?<ul class="pd-features" id="pdHighlights">#su', $html);
+        $this->assertMatchesRegularExpression('#<div class="ppm-more"><a class="pd-brand" id="pdBrand".*?<p class="pd-warranty" id="pdWarranty">.*?<ul class="pd-features" id="pdHighlights">#su', $html);
         $this->assertStringContainsString('<span class="pd-label" hidden>الكمية</span>', $html);
         $this->assertStringContainsString('<div class="ppm-th"><button type="button" class="ppm-arw" aria-label="الصورة السابقة">', $html);
         $this->assertStringContainsString('<button type="button" id="pdMinus" disabled aria-label="تقليل الكمية"><svg class="ppm-i"', $html);

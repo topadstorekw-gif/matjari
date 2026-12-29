@@ -92,6 +92,8 @@
   // «آخر قطعة / متبقي 3 قطع» يمكن إيقافه من لوحة التحكم ← الإعدادات
   // الخادم يرسمه بالإعدادات الحقيقية (data-st): أول مرة لا نعيده بإعدادات آخر زيارة، وبعد store:status نكتب فقط إذا تغيّر
   const stEl = $('pdStock');
+  // نفس StoreProductController::stockHtml
+  const stockHtml = t => esc(t).replace(/^● /, '<i>● </i>').replace(/( في المخزون| حالياً| فقط)$/, '<u>$1</u>');
   function drawStock(e) {
     if (!e && stEl.dataset.st) return;
     const low = p.stock > 0 && p.stock <= (window.LOW_MAX || 5) && !document.documentElement.classList.contains('no-low-stock');
@@ -99,7 +101,8 @@
     const cls = `pd-stock ${p.stock === 0 ? (pre ? 'low' : 'out') : low ? 'low' : 'in'}`;
     if (stEl.dataset.st === `● ${stockText}` && stEl.className === cls) return;
     stEl.dataset.st = `● ${stockText}`;
-    stEl.textContent = `● ${stockText}`;
+    stEl.dataset.k = p.stock === 0 ? (pre ? 'pre' : 'out') : low ? 'low' : 'in';
+    stEl.innerHTML = stockHtml(`● ${stockText}`);
     stEl.className = cls;
   }
   drawStock();

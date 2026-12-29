@@ -89,11 +89,11 @@
   else th.append(arw('chevR', 'الصورة السابقة', 'pdPrev'), thumbs, arw('chevL', 'الصورة التالية', 'pdNext'));
   if ((x.images || []).length < 2) th.classList.add('ppm-one');
 
-  // ===== المعلومات: الاسم والوصف القصير + شارة التوفر، السعر + الكمية، الزران، شريط المزايا =====
+  // ===== المعلومات: الاسم والوصف القصير، المخزون + الرمز، السعر + الكمية، الزران، شريط المزايا =====
   if (!info.querySelector(':scope > .ppm-hd')) {
     const hd = el('div', 'ppm-hd'), ht = el('div', 'ppm-ht');
     ht.append($('pdTitle'), $('pdShort'));
-    hd.append(ht, $('pdStock'));
+    hd.append(ht);
     const buy = el('div', 'ppm-buy');
     buy.append(document.querySelector('.pd-price-row'), document.querySelector('.pd-qty'));
     const btns = el('div', 'ppm-btns');
@@ -103,34 +103,16 @@
       + `<div>${svg('shield')}<span>دفع آمن<br>ومضمون</span></div>`);
     const more = el('div', 'ppm-more');
     ['pdBrand', 'pdWarranty'].forEach(id => $(id) && more.appendChild($(id)));
-    const sku = info.querySelector('.pd-sku'); if (sku) more.appendChild(sku);
     more.appendChild($('pdHighlights'));
     info.prepend(hd);
     const ver = $('pdVersionsBox');
-    hd.after(...[info.querySelector(':scope > .bdc'), ver, buy, btns].filter(Boolean));
+    hd.after(...[info.querySelector(':scope > .bdc'), ver, info.querySelector('.pd-meta'), buy, btns].filter(Boolean));
     const after = $('pdMsg') || btns;
     after.after(...[feat, $('pdPerks'), $('pdWa'), more].filter(Boolean));
     info.querySelectorAll(':scope > .pd-label').forEach(l => { l.hidden = true; });
   }
   if (!$('pdMinus').querySelector('svg')) $('pdMinus').innerHTML = svg('minus');
   if (!$('pdPlus').querySelector('svg')) $('pdPlus').innerHTML = svg('plus');
-
-  // شارة التوفر (product-page.js يكتب «● النص» ويعيده عند store:status)
-  const stock = $('pdStock');
-  const pill = () => {
-    const t = stock.textContent.trim();
-    if (t[0] !== '●') return;
-    const c = stock.classList.contains('out') ? 'out' : stock.classList.contains('low') ? (x.stock === 0 ? 'pre' : 'low') : 'in';
-    const label = c === 'in' ? 'متوفر' : c === 'out' ? 'غير متوفر' : c === 'pre' ? 'حجز مسبق' : t.slice(1).trim();
-    const ic = c === 'in' ? '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.4l3.2 3.1L17 8.8" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'
-      : c === 'out' ? '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m8 8 8 8M16 8l-8 8" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.6" stroke-linecap="round"/>'
-        : '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 6.5V12l3.5 2" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.4" stroke-linecap="round"/>';
-    stock.title = t.slice(1).trim();
-    stock.dataset.k = c;
-    stock.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${esc(label)}</span>`;
-  };
-  pill();
-  new MutationObserver(pill).observe(stock, { childList: true, characterData: true, subtree: true });
 
   // السعر: الرقم كبير مع خط أصفر و«د.ك» أصغر
   const price = $('pdPrice');

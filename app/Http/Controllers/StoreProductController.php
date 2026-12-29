@@ -362,6 +362,10 @@ class StoreProductController extends Controller
         $st = '● '.($stock === 0 ? ($pre ? 'متاح للحجز المسبق'.(($d['preorder_note'] ?? '') !== '' && $d['preorder_note'] !== null ? ' — '.$d['preorder_note'] : '') : 'غير متوفر حالياً')
             : ($low ? ($stock === 1 ? 'آخر قطعة متبقية' : "متبقي $stock قطع فقط") : 'متوفر في المخزون'));
         $stc = $stock === 0 ? ($pre ? 'low' : 'out') : ($low ? 'low' : 'in');
+        $put('#<p class="pd-stock" id="pdStock"></p>#u', '<p class="pd-stock '.$stc.'" id="pdStock" data-st="'.$esc($st).'" data-k="'.($pre ? 'pre' : $stc).'">'.self::stockHtml($st).'</p>');
+        if (mb_strlen($sku) > 8) {   // رمز طويل: على الجوال تختصر شارة المخزون حتى يبقى الاثنان بسطر واحد
+            $html = str_replace('<div class="pd-meta">', '<div class="pd-meta long">', $html);
+        }
 
         // الضمان، الوصف القصير، المزايا
         if ($d['warranty_months']) {
@@ -411,22 +415,27 @@ class StoreProductController extends Controller
         $html = preg_replace_callback('#<p class="pd-msg" id="pdMsg"[^>]*>.*?</p>#su', fn ($m) => $m[0].implode('', array_map(fn ($t) => "\n        ".$t, $trust)), $html, 1);
 
         if (Site::productStyle() === 'modern') {
-            $html = $this->modernLayout($html, $d, $st, $stc, $single);
+            $html = $this->modernLayout($html, $d, $single);
             // كلاس التصميم وسكربته هنا أيضاً (لا يعتمد ترتيب «عصري» على نجاح Seo::finish؛ الاثنان لا يتكرران)
             if (str_contains($html, 'ppm-hd')) {
                 $html = \App\Services\Seo::modernScript(str_replace('<main class="cart-page product-page">', '<main class="cart-page product-page pp-modern">', $html));
             }
         }
 
-        // الشكل العادي (أو «عصري» إذا تغيّر القالب)
-        return preg_replace_callback('#<p class="pd-stock" id="pdStock"></p>#u', fn () => '<p class="pd-stock '.$stc.'" id="pdStock" data-st="'.$esc($st).'">'.$esc($st).'</p>', $html, 1);
+        return $html;
+    }
+
+    /** نص شارة المخزون كما يكتبه stockHtml في product-page.js: ● (أيقونة بالـCSS) والنص، والتكملة <u> تختفي على الجوال مع الرمز الطويل */
+    private static function stockHtml(string $st): string
+    {
+        return preg_replace(['#^● #u', '#( في المخزون| حالياً| فقط)$#u'], ['<i>● </i>', '<u>$1</u>'], self::esc($st));
     }
 
     /**
-     * «عصري»: نفس ترتيب product-modern.js من الخادم (الاسم + شارة التوفر، السعر + الكمية، الزران، المزايا، العلامة/الرمز/الضمان)
+     * «عصري»: نفس ترتيب product-modern.js من الخادم (الاسم، المخزون + الرمز، السعر + الكمية، الزران، المزايا، العلامة/الضمان)
      * — product-modern.js يرى الترتيب جاهزاً فيضيف الأحداث فقط.
      */
-    private function modernLayout(string $html, array $d, string $st, string $stc, bool $single): string
+    private function modernLayout(string $html, array $d, bool $single): string
     {
         $esc = fn ($s) => self::esc($s);
         // مربع الصورة بنسبة الصورة الأولى (ratio() في product-modern.js) حتى لا يتغير ارتفاعه بعد تحميلها
@@ -442,14 +451,6 @@ class StoreProductController extends Controller
             .'<button type="button" class="ppm-arw" aria-label="الصورة السابقة">'.self::msvg('chevR').'</button>'.$m[0]
             .'<button type="button" class="ppm-arw" aria-label="الصورة التالية">'.self::msvg('chevL').'</button></div>', $html, 1);
 
-        // شارة التوفر (pill() في product-modern.js)
-        $c = $stc === 'out' ? 'out' : ($stc === 'low' ? ((int) $d['stock'] === 0 ? 'pre' : 'low') : 'in');
-        $t = trim(mb_substr($st, 1));
-        $label = $c === 'in' ? 'متوفر' : ($c === 'out' ? 'غير متوفر' : ($c === 'pre' ? 'حجز مسبق' : $t));
-        $ic = $c === 'in' ? '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.4l3.2 3.1L17 8.8" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'
-            : ($c === 'out' ? '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m8 8 8 8M16 8l-8 8" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.6" stroke-linecap="round"/>'
-                : '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 6.5V12l3.5 2" fill="none" style="stroke:var(--ppm-pill)" stroke-width="2.4" stroke-linecap="round"/>');
-        $stock = '<p class="pd-stock '.$stc.'" id="pdStock" data-st="'.$esc($st).'" title="'.$esc($t).'" data-k="'.$c.'"><svg viewBox="0 0 24 24" aria-hidden="true">'.$ic.'</svg><span>'.$esc($label).'</span></p>';
         // السعر: الرقم و«د.ك» (priceFix) — نفس النص حتى لا يعيد product-page.js كتابته
         $html = preg_replace_callback('#<b class="pd-price" id="pdPrice">([\d.]+) (.*?)</b>#u', fn ($m) => '<b class="pd-price" id="pdPrice"><b>'.$m[1].'</b> <small>'.$m[2].'</small></b>', $html, 1);
         $html = str_replace(['<button type="button" id="pdMinus" disabled aria-label="تقليل الكمية">−</button>', '<button type="button" id="pdPlus" aria-label="زيادة الكمية">+</button>', '<button type="button" id="pdPlus" disabled aria-label="زيادة الكمية">+</button>'],
@@ -465,7 +466,7 @@ class StoreProductController extends Controller
         $badge = $part('#<span class="pd-tag" id="pdBadge"[^>]*>.*?</span>#su');
         $brand = $part('#<a class="pd-brand" id="pdBrand"[^>]*>.*?</a>#su');
         $rate = $part('#<a class="pd-rate" id="pdRate"[^>]*>.*?</a>#su');
-        $sku = $part('#<p class="pd-sku">.*?</p>#su');
+        $meta = $part('#<div class="pd-meta[^"]*">.*?</div>#su');
         $priceRow = $part('#<div class="pd-price-row">.*?</div>#su');
         $warranty = $part('#<p class="pd-warranty" id="pdWarranty"[^>]*>.*?</p>#su');
         $hl = $part('#<ul class="pd-features" id="pdHighlights">.*?</ul>#su');
@@ -478,7 +479,7 @@ class StoreProductController extends Controller
         $msg = $part('#<p class="pd-msg" id="pdMsg"[^>]*>.*?</p>#su');
         $perks = $part('#<ul class="pd-pk" id="pdPerks">.*?</ul>#su');
         $wa = $part('#<a class="pd-wa" id="pdWa".*?</a>#su');
-        if ($title === '' || $priceRow === '' || $qty === '' || $add === '' || $now === '' || $label === '' || ! str_contains($in, '<p class="pd-stock" id="pdStock"></p>')) {
+        if ($title === '' || $priceRow === '' || $qty === '' || $add === '' || $now === '' || $label === '' || $meta === '') {
             return $html;   // القالب تغيّر: product-modern.js يرتّب كالسابق
         }
         $feat = '<div class="ppm-feat"><div>'.self::msvg('head').'<span>دعم فني<br>ومساعدة</span></div><i></i>'
@@ -486,8 +487,9 @@ class StoreProductController extends Controller
             .'<div>'.self::msvg('shield').'<span>دفع آمن<br>ومضمون</span></div></div>';
         $n = "\n        ";
         $card = $part('#<(a|div) class="bdc .*?<!--/bdc-->#su');
-        $new = $n.'<div class="ppm-hd"><div class="ppm-ht">'.$title.$short.'</div>'.$stock.'</div>'.($card !== '' ? $n.$card : '')
+        $new = $n.'<div class="ppm-hd"><div class="ppm-ht">'.$title.$short.'</div></div>'.($card !== '' ? $n.$card : '')
             .$n.$ver
+            .$n.$meta
             .$n.'<div class="ppm-buy">'.$priceRow.$qty.'</div>'
             .$n.'<div class="ppm-btns">'.$now.$add.'</div>'
             .$n.$badge.$n.$rate
@@ -495,7 +497,7 @@ class StoreProductController extends Controller
             .$n.'<div class="pd-buy-row"></div>'
             .($notify !== '' ? $n.$notify : '').$n.$msg
             .$n.$feat.($perks !== '' ? $n.$perks : '').($wa !== '' ? $n.$wa : '')
-            .$n.'<div class="ppm-more">'.$brand.$warranty.$sku.$hl.'</div>'."\n      ";
+            .$n.'<div class="ppm-more">'.$brand.$warranty.$hl.'</div>'."\n      ";
         $html = str_replace($info[0], $info[1].$new.$info[3], $html);
 
         // التبويبات: أيقونات + «تقييمات العملاء» + المواصفات مفتوحة إذا لها تصميم/جدول
