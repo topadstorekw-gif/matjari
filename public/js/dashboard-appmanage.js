@@ -260,7 +260,7 @@
     if (!$('amStTitle').value.trim() || $('amStTitle').value === stAuto.title) $('amStTitle').value = stAuto.title = c.name_ar.slice(0, 40);
     if (c.image_url && !/^https?:/.test(c.image_url) && (!stImg || stImg === stAuto.image)) { stDrawImg(c.image_url); stAuto.image = stImg; }
   });
-  $('amStPick').addEventListener('click', async () => { const f = await MediaLibrary.pick({ title: 'صورة الستوري (1080×1920)' }); if (f) stDrawImg(f.url); });
+  $('amStPick').addEventListener('click', async () => { const f = await MediaLibrary.pick({ title: 'صورة الستوري (1080×1600)' }); if (f) stDrawImg(f.url); });
   $('amStBox').addEventListener('input', () => { $('amStErr').textContent = ''; });
   $('amStBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); stCommit(); } });
   $('amStoriesOn').addEventListener('click', () => tg($('amStoriesOn'), !isOn($('amStoriesOn'))));
