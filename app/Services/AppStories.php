@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * «ستوري المنتجات» في رئيسية التطبيق (تحت البحث): دوائر لمنتجات يختارها المالك من لوحة التحكم ← التطبيق: تحكم وإحصاءات.
  * Settings app_stories {enabled, product_ids (بالترتيب), seconds}. /api/home ← stories {seconds, products[]} للتطبيق فقط:
- * لا يُرسل إذا موقف أو لا يوجد منتج يظهر. المخفي والنافد (بدون حجز مسبق) لا يُرسل، ويرجع لحاله إذا توفر.
+ * لا يُرسل إذا موقف أو لا يوجد شيء يظهر. المخفي والنافد (بدون حجز مسبق) لا يُرسل، ويرجع لحاله إذا توفر.
+ * صورة برابط أو قسم (من 1.0.15): items[] = الكل بالترتيب، يُرسل فقط إذا فيه صورة؛ والنسخ الأقدم تقرأ products[] فتعرض المنتجات وحدها.
  */
 class AppStories
 {
@@ -32,6 +33,20 @@ class AppStories
         return max(self::SECONDS[0], min(self::SECONDS[1], (int) ($c['seconds'] ?? 6)));
     }
 
+    /** الكل بالترتيب؛ الحفظ القديم (بدون items) = المنتجات فقط */
+    public static function items(array $c): array
+    {
+        return is_array($c['items'] ?? null)
+            ? array_slice($c['items'], 0, self::MAX)
+            : array_map(fn ($id) => ['type' => 'product', 'id' => $id], self::ids($c));
+    }
+
+    /** سبب عدم ظهور الصورة: image حُذفت من المكتبة، link القسم مخفي أو محذوف */
+    private static function imageOff(array $i): ?string
+    {
+        return ! HomeSlider::validImage($i['image'] ?? null) ? 'image' : (HomeSlider::href($i) === null ? 'link' : null);
+    }
+
     private static function sellable(array $p): bool
     {
         return $p['stock'] > 0 || $p['preorder'];
@@ -41,12 +56,28 @@ class AppStories
     public static function payload(): array
     {
         $c = self::cfg();
-        $list = empty($c['enabled']) ? [] : array_values(array_filter(ProductWeek::products(self::ids($c)), self::sellable(...)));
+        if (empty($c['enabled'])) {
+            return [];
+        }
+        $products = array_values(array_filter(ProductWeek::products(self::ids($c)), self::sellable(...)));
+        $byId = array_column($products, null, 'id');
+        $items = [];
+        $images = false;
+        foreach (self::items($c) as $i) {
+            if ($i['type'] === 'product') {
+                if ($p = $byId[$i['id']] ?? null) {
+                    $items[] = ['type' => 'product'] + $p;
+                }
+            } elseif (self::imageOff($i) === null) {
+                $images = true;
+                $items[] = ['type' => 'image', 'id' => $i['id'], 'name' => $i['title'], 'image' => $i['image'], 'thumb' => Catalog::thumb($i['image']), 'w' => $i['w'] ?? 0, 'h' => $i['h'] ?? 0, 'link' => HomeSlider::href($i)];
+            }
+        }
 
-        return $list ? ['stories' => ['seconds' => self::seconds($c), 'products' => $list]] : [];
+        return $items ? ['stories' => ['seconds' => self::seconds($c), 'products' => $products] + ($images ? ['items' => $items] : [])] : [];
     }
 
-    /** للوحة: كل المختارة بالترتيب، وسبب عدم الظهور off (hidden مخفي، stock نافد) */
+    /** للوحة: كل المختارة بالترتيب، وسبب عدم الظهور off (hidden مخفي، stock نافد، image/link للصور) */
     public static function admin(): array
     {
         $c = self::cfg();
@@ -63,6 +94,16 @@ class AppStories
             }
         }
 
-        return ['enabled' => ! empty($c['enabled']), 'seconds' => self::seconds($c), 'products' => $list, 'live' => self::payload() !== []];
+        $byId = array_column($list, null, 'id');
+        $items = [];
+        foreach (self::items($c) as $i) {
+            if ($i['type'] === 'image') {
+                $items[] = ['name' => $i['title'], 'off' => self::imageOff($i)] + $i;
+            } elseif (isset($byId[$i['id']])) {
+                $items[] = ['type' => 'product'] + $byId[$i['id']];
+            }
+        }
+
+        return ['enabled' => ! empty($c['enabled']), 'seconds' => self::seconds($c), 'products' => $list, 'items' => $items, 'live' => self::payload() !== []];
     }
 }

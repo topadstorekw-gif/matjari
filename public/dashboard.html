@@ -2716,14 +2716,28 @@
         <form class="card" id="amStories" novalidate>
           <h3>ستوري المنتجات في التطبيق</h3>
           <div class="sw-row"><div><b id="lblAmStories">تفعيل الستوري</b><p>دوائر بصور المنتجات تحت البحث في رئيسية التطبيق. الضغط على الدائرة يفتح المنتج بملء الشاشة مع السعر وإضافة للسلة.</p></div><button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblAmStories" id="amStoriesOn"></button></div>
-          <div class="fld"><label for="amStoriesQ">المنتجات <span class="opt">(حتى 20، بنفس الترتيب في التطبيق)</span></label>
-            <div class="am-wk-list" id="amStoriesSel"><div class="am-wk-pick"><span class="hint">لم يُختر منتج</span></div></div>
+          <div class="fld"><label for="amStoriesQ">المنتجات والصور <span class="opt">(حتى 20، بنفس الترتيب في التطبيق)</span></label>
+            <div class="am-wk-list" id="amStoriesSel"><div class="am-wk-pick"><span class="hint">لم يُضف شيء</span></div></div>
             <input class="fi" id="amStoriesQ" type="search" placeholder="ابحث باسم المنتج أو SKU لإضافته" autocomplete="off">
             <div class="am-wk-res" id="amStoriesRes" hidden></div>
-            <small class="ferr" data-err="product_ids"></small>
+            <button type="button" class="btn o" id="amStNew">＋ إضافة صورة أو قسم</button>
+            <div class="am-st-box" id="amStBox" role="group" aria-labelledby="amStBoxT" hidden>
+              <b id="amStBoxT">صورة أو قسم في الستوري</b>
+              <div class="fld"><label for="amStType">زر «زيارة» يفتح</label><select class="fi" id="amStType"><option value="category">قسم في التطبيق</option><option value="url">رابط</option></select></div>
+              <div class="fld" id="amStCatF"><label for="amStCat">القسم</label><select class="fi" id="amStCat"></select></div>
+              <div class="fld" id="amStUrlF" hidden><label for="amStUrl">الرابط</label><input class="fi" id="amStUrl" dir="ltr" maxlength="500" placeholder="https://" autocomplete="off"><small class="hint">رابط من متجرك (منتج، قسم، عروض) يفتح داخل التطبيق، وأي رابط ثاني يفتح خارجه.</small></div>
+              <div class="am-pop">
+                <div class="am-pop-img" id="amStImg"><span>بدون صورة</span></div>
+                <div class="am-pop-f"><button type="button" class="btn o" id="amStPick">اختيار من المكتبة</button><small class="hint">الأفضل صورة طولية 1080×1920. تظهر كاملة بدون قص.</small></div>
+              </div>
+              <div class="fld"><label for="amStTitle">الاسم تحت الدائرة</label><input class="fi" id="amStTitle" maxlength="40" placeholder="مثل: عروض الشتاء" autocomplete="off"></div>
+              <small class="ferr" id="amStErr" role="alert"></small>
+              <div class="ap-actions"><button type="button" class="btn" id="amStAdd">إضافة</button><button type="button" class="btn o" id="amStCancel">إلغاء</button></div>
+            </div>
+            <small class="ferr" data-err="items"></small>
           </div>
-          <div class="fld am-wk-sec"><label for="amStoriesSec">كم ثانية يبقى كل منتج</label><input class="fi" id="amStoriesSec" name="seconds" type="number" inputmode="numeric" min="3" max="15" step="1" value="6"><small class="ferr"></small></div>
-          <small class="hint">المنتج النافد أو المخفي يختفي من الستوري لحاله ويرجع إذا توفر. يظهر في التطبيق من نسخة 1.0.13، وبعدها أي تغيير هنا يوصل العملاء بدون تحديث التطبيق.</small>
+          <div class="fld am-wk-sec"><label for="amStoriesSec">كم ثانية يبقى كل ستوري</label><input class="fi" id="amStoriesSec" name="seconds" type="number" inputmode="numeric" min="3" max="15" step="1" value="6"><small class="ferr"></small></div>
+          <small class="hint">المنتج النافد أو المخفي يختفي من الستوري لحاله ويرجع إذا توفر. يظهر في التطبيق من نسخة 1.0.13، والصور والأقسام من نسخة 1.0.15. وبعدها أي تغيير هنا يوصل العملاء بدون تحديث التطبيق.</small>
           <div class="ap-actions"><button type="submit" class="btn">حفظ</button><span class="save-msg" id="amStoriesMsg" role="status"></span></div>
         </form>
         <div class="ap-grid">

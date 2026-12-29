@@ -74,4 +74,37 @@ class AppStoriesTest extends TestCase
         }
         $this->assertArrayNotHasKey('stories', $this->getJson('/api/home')->json());
     }
+
+    public function test_images_open_a_category_or_link_and_old_apps_keep_products(): void
+    {
+        $p = $this->product('a');
+        [$cat, $hid] = [DB::table('categories')->insertGetId(['slug' => 'audio', 'name_ar' => 'سماعات', 'is_active' => true]), DB::table('categories')->insertGetId(['slug' => 'old', 'name_ar' => 'قديم', 'is_active' => false])];
+        $img = fn (array $x = []) => $x + ['type' => 'image', 'image' => 'images/pw/classic.webp', 'title' => 'عروض', 'link_type' => 'category', 'link_id' => $cat];
+        $this->assertFileExists(public_path('images/pw/classic.webp'));
+        $this->login();
+        $save = fn (array $items) => $this->putJson('/api/admin/app-manage/stories', ['enabled' => true, 'seconds' => 6, 'items' => $items]);
+
+        $s = $save([$img(), ['type' => 'product', 'id' => $p], $img(['title' => 'مخفي', 'link_id' => $hid]), $img(['title' => 'انستا', 'link_type' => 'url', 'link_url' => 'instagram.com/x'])])->assertOk()->json('stories');
+        $this->assertSame([null, null, 'link', null], array_column($s['items'], 'off'));
+        $this->assertSame($s, $this->getJson('/api/admin/app-manage')->json('stories'));
+
+        $home = $this->getJson('/api/home')->json('stories');
+        $this->assertSame(['image', 'product', 'image'], array_column($home['items'], 'type'));
+        $this->assertSame(['/c/audio', 'https://instagram.com/x'], array_column($home['items'], 'link'));
+        $this->assertGreaterThan(0, $home['items'][0]['w'] * $home['items'][0]['h']);
+        $this->assertSame(['a'], array_column($home['products'], 'slug'));   // النسخ قبل 1.0.15
+
+        // نفس الرقم يبقى بعد التعديل حتى لا ترجع الدائرة «جديدة» عند العميل
+        $id = $s['items'][0]['id'];
+        $this->assertSame($id, $save([$img(['id' => $id, 'title' => 'اسم ثاني'])])->json('stories.items.0.id'));
+        $this->assertSame([], $this->getJson('/api/home')->json('stories.products'));
+
+        foreach ([['title' => ''], ['image' => 'images/none.png'], ['image' => '../.env'], ['link_id' => 999], ['link_type' => 'url', 'link_url' => 'javascript:alert(1)'], ['link_type' => 'url', 'link_url' => '//evil.com'], ['link_type' => 'url', 'link_url' => '/\\evil.com'], ['link_type' => 'url', 'link_url' => '']] as $bad) {
+            $save([$img($bad)])->assertStatus(422);
+        }
+
+        // منتجات فقط: نفس شكل الرد القديم، ولوحة مفتوحة من قبل التحديث ما زالت تحفظ
+        $this->putJson('/api/admin/app-manage/stories', ['enabled' => true, 'product_ids' => [$p], 'seconds' => 6])->assertOk();
+        $this->assertArrayNotHasKey('items', $this->getJson('/api/home')->json('stories'));
+    }
 }

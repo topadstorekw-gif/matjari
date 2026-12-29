@@ -289,7 +289,8 @@ class Settings
         // «ستوري المنتجات» تحت البحث في رئيسية التطبيق (AppStories، من نسخة 1.0.13)
         'app_stories' => [
             'enabled' => false,
-            'product_ids' => [],        // بالترتيب (حتى AppStories::MAX)
+            'product_ids' => [],        // المنتجات وحدها بالترتيب (حتى AppStories::MAX)
+            'items' => null,            // الكل بالترتيب: {type product, id} أو {type image, id, image, title, link_type, link_id, link_url}؛ null = المنتجات فقط (حفظ قديم)
             'seconds' => 6,             // كم ثانية يبقى المنتج مفتوحاً
         ],
         // «منتج الأسبوع» في رئيسية التطبيق (لوحة التحكم ← التطبيق: تحكم وإحصاءات)

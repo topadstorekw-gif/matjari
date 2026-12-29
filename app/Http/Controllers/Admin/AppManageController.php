@@ -28,6 +28,7 @@ class AppManageController extends Controller
             'popup' => $p + ['image_url' => $p['image'] ? url('/'.ltrim($p['image'], '/')) : null],
             'week' => \App\Services\ProductWeek::admin(),
             'stories' => \App\Services\AppStories::admin(),
+            'categories' => DB::table('categories')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'parent_id', 'is_active', 'image_url']),
             'store_links' => ['android_url' => $this->settings->get('footer')['android_url'] ?? '', 'ios_url' => $this->settings->get('footer')['ios_url'] ?? ''],
         ]);
     }
@@ -176,24 +177,70 @@ class AppManageController extends Controller
         return response()->json(['week' => \App\Services\ProductWeek::admin(), 'message' => $d['enabled'] ? 'تم الحفظ، ويظهر في رئيسية التطبيق والمتجر خلال دقائق.' : 'تم إيقاف «منتج الأسبوع».']);
     }
 
-    /** PUT admin/app-manage/stories {enabled, product_ids, seconds} — «ستوري المنتجات» في رئيسية التطبيق */
+    /** PUT admin/app-manage/stories {enabled, seconds, items[]} — «ستوري المنتجات» في رئيسية التطبيق.
+     *  items بالترتيب: {type: product, id} أو {type: image, id?, image, title, link_type: category|url, link_id?, link_url?}. (product_ids وحدها = لوحة مفتوحة من قبل التحديث) */
     public function stories(Request $request): JsonResponse
     {
+        $max = \App\Services\AppStories::MAX;
+        if (! $request->has('items') && is_array($request->input('product_ids'))) {
+            $request->merge(['items' => array_map(fn ($id) => ['type' => 'product', 'id' => $id], $request->input('product_ids'))]);
+        }
         $d = $request->validate([
             'enabled' => ['required', 'boolean'],
-            'product_ids' => ['present', 'array', 'max:'.\App\Services\AppStories::MAX],
-            'product_ids.*' => ['integer', 'distinct', 'exists:products,id'],
             'seconds' => ['required', 'integer', 'between:'.implode(',', \App\Services\AppStories::SECONDS)],
+            'items' => ['present', 'array', 'max:'.$max],
+            'items.*.type' => ['required', Rule::in(['product', 'image'])],
+            'items.*.id' => ['nullable', 'max:20'],
+            'items.*.image' => ['nullable', 'string', 'max:300'],
+            'items.*.title' => ['nullable', 'string', 'max:40'],
+            'items.*.link_type' => ['nullable', Rule::in(['category', 'url'])],
+            'items.*.link_id' => ['nullable', 'integer'],
+            'items.*.link_url' => ['nullable', 'string', 'max:500'],
         ], [
-            'product_ids.max' => 'أكثر عدد '.\App\Services\AppStories::MAX.' منتجاً.', 'product_ids.*' => 'أحد المنتجات غير موجود، حدّث الصفحة.',
+            'items.max' => "أكثر عدد في الستوري $max.", 'items.*.title.max' => 'اسم الصورة طويل (40 حرفاً كحد أقصى).', 'items.*' => 'أحد عناصر الستوري غير صحيح، حدّث الصفحة.',
             'seconds.*' => 'اكتب عدد الثواني من '.implode(' إلى ', \App\Services\AppStories::SECONDS).'.',
         ]);
-        if ($d['enabled'] && ! $d['product_ids']) {
-            return response()->json(['error' => ['message' => 'اختر منتجاً واحداً على الأقل.', 'fields' => ['product_ids' => 'اختر المنتجات.']]], 422);
+        $fail = fn (string $m) => response()->json(['error' => ['message' => $m, 'fields' => ['items' => $m]]], 422);
+        if ($d['enabled'] && ! $d['items']) {
+            return $fail('أضف منتجاً أو صورة واحدة على الأقل.');
         }
-        $this->settings->set('app_stories', [
-            'enabled' => (bool) $d['enabled'], 'product_ids' => array_map('intval', array_values($d['product_ids'])), 'seconds' => (int) $d['seconds'],
-        ]);
+        $items = $ids = [];
+        foreach ($d['items'] as $i) {
+            if ($i['type'] === 'product') {
+                $ids[] = $id = (int) ($i['id'] ?? 0);
+                $items[] = ['type' => 'product', 'id' => $id];
+
+                continue;
+            }
+            $title = trim((string) ($i['title'] ?? ''));
+            $image = ltrim((string) ($i['image'] ?? ''), '/');
+            $url = trim((string) ($i['link_url'] ?? ''));
+            // «topadstore.com/…» بدون https://
+            if (preg_match('#^[\w-]+(\.[\w-]+)+([/?].*)?$#u', $url)) {
+                $url = 'https://'.$url;
+            }
+            $cat = ($i['link_type'] ?? '') === 'category';
+            $m = match (true) {
+                $title === '' => 'اكتب اسم الصورة.',
+                ! \App\Services\HomeSlider::validImage($image) => "اختر صورة «{$title}» من مكتبة الوسائط.",
+                $cat && ! DB::table('categories')->where('id', (int) ($i['link_id'] ?? 0))->exists() => "اختر قسم «{$title}».",
+                ! $cat && ! preg_match('#^(/[^/\\\\\s]\S*|/|https?://[^\s/]+\S*)$#i', $url) => "رابط «{$title}» غير صحيح: يبدأ بـ / (مثل /deals) أو https://",
+                default => null,
+            };
+            if ($m) {
+                return $fail($m);
+            }
+            // الأبعاد حتى يحجز التطبيق شكل الصورة قبل تحميلها
+            [$w, $h] = @getimagesize(public_path($image)) ?: [0, 0];
+            $items[] = [
+                'type' => 'image', 'id' => preg_match('/^s[a-z0-9]{6,15}$/', (string) ($i['id'] ?? '')) ? $i['id'] : 's'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(8)),
+                'image' => $image, 'w' => (int) $w, 'h' => (int) $h, 'title' => $title, 'link_type' => $cat ? 'category' : 'url', 'link_id' => $cat ? (int) $i['link_id'] : null, 'link_url' => $cat ? '' : $url,
+            ];
+        }
+        if (count($ids) !== count(array_unique($ids)) || DB::table('products')->whereIn('id', $ids)->count() !== count($ids)) {
+            return $fail('أحد المنتجات مكرر أو غير موجود، حدّث الصفحة.');
+        }
+        $this->settings->set('app_stories', ['enabled' => (bool) $d['enabled'], 'product_ids' => $ids, 'items' => $items, 'seconds' => (int) $d['seconds']]);
 
         return response()->json(['stories' => \App\Services\AppStories::admin(), 'message' => $d['enabled'] ? 'تم حفظ الستوري.' : 'تم إيقاف الستوري.']);
     }

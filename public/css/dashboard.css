@@ -2576,6 +2576,14 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .am-wk-sec { max-width: 220px; margin-bottom: 16px; }
 #amStoriesSel .ferr { display: block; margin-top: 2px; }
 #amStories .am-wk-sec { margin-top: 16px; }
+#amStNew { margin-top: 8px; }
+.am-st-to { display: block; margin-top: 2px; color: var(--mut); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.am-st-box { display: grid; gap: 12px; margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.am-st-box[hidden], .am-st-box .fld[hidden] { display: none; }
+.am-st-box .fld, .am-st-box .am-pop { margin: 0; }
+.am-st-box .am-pop-img { aspect-ratio: 9/16; width: 84px; background: var(--card); }
+.am-st-box .am-pop-img img { object-fit: contain; }
+#amStErr:not(:empty) { display: block; }
 .am-wk-style .psx { align-content: start; }
 .am-wk-style .psx img { aspect-ratio: auto; height: auto; }
 .am-wk-style .hint { display: block; margin-top: 8px; color: var(--mut); font-size: 12.5px; }
