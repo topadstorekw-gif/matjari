@@ -9,7 +9,7 @@
 
 ### المشاكل والإصلاحات
 
-- **الستوري: اسم قصير لكل منتج** (`COMMIT`)
+- **الستوري: اسم قصير لكل منتج** (`a789871`)
   - اختياري حتى 20 حرفاً: `app_stories.items[].short` ← `/api/home stories.items[].short`. يُرسل items إذا فيه صورة أو اسم قصير، وproducts[] كما هي للنسخ القديمة.
   - الملفات: AppStories.php، AppManageController.php، dashboard-appmanage.js، dashboard.css، dashboard.html، AppStoriesTest.php
 
