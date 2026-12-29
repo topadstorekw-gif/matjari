@@ -171,7 +171,9 @@ class AppPush
     /** رسالة FCM لجهاز واحد */
     private function message(string $token, array $n): array
     {
-        $data = ['link' => (string) ($n['link'] ?? ''), 'nid' => (string) ($n['id'] ?? '')];
+        // inbox: رقمه في صفحة الإشعارات، حتى يصير مقروءاً إذا فتحه العميل من إشعار الجوال
+        $inbox = $n['inbox'] ?? null;
+        $data = ['link' => (string) ($n['link'] ?? ''), 'nid' => (string) ($n['id'] ?? ''), 'inbox' => (string) (is_array($inbox) ? ($inbox[$token] ?? '') : $inbox)];
         $notification = ['title' => $n['title'], 'body' => $n['body']] + (! empty($n['image']) ? ['image' => $n['image']] : []);
 
         return ['message' => [
@@ -189,6 +191,7 @@ class AppPush
     /**
      * يرسل لمجموعة رموز ويرجع [نجح، فشل، أول سبب فشل]
      * الرموز غير الصالحة تُحذف من الأجهزة
+     * kind = يُسجّل في صفحة الإشعارات لكل جهاز (AppInbox)، وبدونه يُرسل فقط (مثل التجربة)
      *
      * @param  array<int,string>  $tokens
      */
@@ -196,6 +199,9 @@ class AppPush
     {
         $sa = $this->serviceAccount() ?? throw new \RuntimeException('ارفع ملف حساب الخدمة من Firebase أولاً.');
         $token = $this->accessToken($sa);
+        if (isset($n['kind'])) {
+            $n['inbox'] = AppInbox::forDevices($tokens, $n);
+        }
         $url = "https://fcm.googleapis.com/v1/projects/{$sa['project_id']}/messages:send";
         $ok = 0;
         $fail = 0;
@@ -242,7 +248,7 @@ class AppPush
     {
         // «sending» مرة واحدة فقط حتى لا يُرسل الإشعار المجدول مرتين
         $claimed = DB::table('app_notifications')->where('id', $id)->whereIn('status', ['scheduled', 'pending'])
-            ->update(['status' => 'sending', 'updated_at' => now()]);
+            ->update(['status' => 'sending', 'updated_at' => now()] + (AppInbox::ready() ? ['inbox' => true] : []));   // inbox: يظهر في صفحة الإشعارات من أول جهاز يصله
         $n = DB::table('app_notifications')->find($id);
         if (! $claimed) {
             return $n;
@@ -254,7 +260,7 @@ class AppPush
             if (! $this->ready()) {
                 throw new \RuntimeException('إشعارات التطبيق غير مفعّلة أو ملف حساب الخدمة غير مرفوع.');
             }
-            $payload = ['id' => $n->id, 'title' => $n->title, 'body' => $n->body, 'image' => $n->image ? $this->absolute($n->image) : null, 'link' => $n->link];
+            $payload = ['id' => $n->id, 'inbox' => 'n'.$n->id, 'title' => $n->title, 'body' => $n->body, 'image' => $n->image ? self::absolute($n->image) : null, 'link' => $n->link];
             DB::table('app_devices')->when($n->target !== 'all', fn ($q) => $q->where('platform', $n->target))
                 ->orderBy('id')->select(['id', 'token'])
                 ->chunkById(500, function ($rows) use ($payload, &$ok, &$fail, &$err) {
@@ -284,6 +290,11 @@ class AppPush
         $ids = DB::table('app_notifications')->where('status', 'scheduled')->where('scheduled_at', '<=', now())->orderBy('scheduled_at')->limit(5)->pluck('id');
         foreach ($ids as $id) {
             $this->deliver((int) $id);
+        }
+        try {
+            AppInbox::prune();
+        } catch (Throwable $e) {
+            report($e);
         }
         try {
             $this->runCartReminders();
@@ -330,7 +341,7 @@ class AppPush
             $count = (int) $r->cart_count;
             $vars = ['{count}' => $count === 1 ? 'منتج واحد' : ($count === 2 ? 'منتجان' : $count.' منتجات'), '{items}' => (string) $r->cart_names];
             $body = trim(str_replace(' ()', '', strtr((string) ($c['cart_body'] ?? ''), $vars)));
-            $this->sendTo([$r->token], ['title' => strtr((string) ($c['cart_title'] ?? ''), $vars), 'body' => $body, 'link' => '/cart']);
+            $this->sendTo([$r->token], ['kind' => 'cart', 'title' => strtr((string) ($c['cart_title'] ?? ''), $vars), 'body' => $body, 'link' => '/cart']);
         }
 
         return $rows->count();
@@ -374,9 +385,9 @@ class AppPush
             foreach ($list->groupBy(fn ($r) => number_format((float) $r->price_seen, 3)) as $old => $group) {
                 $pct = (int) round((1 - (float) $first->price / (float) $old) * 100);
                 [$ok] = $this->sendTo($group->pluck('token')->all(), [
-                    'title' => 'نزل السعر! 📉 '.($pct >= 1 ? "خصم {$pct}%" : ''),
+                    'kind' => 'price', 'title' => 'نزل السعر! 📉 '.($pct >= 1 ? "خصم {$pct}%" : ''),
                     'body' => $first->name_ar.' من مفضلتك صار بـ '.number_format((float) $first->price, 3).' د.ك بدل '.$old.' د.ك',
-                    'link' => '/p/'.rawurlencode($first->slug), 'image' => $img ? $this->absolute($img) : null,
+                    'link' => '/p/'.rawurlencode($first->slug), 'image' => $img ? self::absolute($img) : null,
                 ]);
                 $sent += $ok;
             }
@@ -420,7 +431,7 @@ class AppPush
             }
             $first = trim(explode(' ', trim((string) $o->customer_name))[0] ?? '');
             $sent += $this->toCustomer((int) $o->customer_id, "كيف كان طلبك {$o->order_number}؟ ⭐",
-                ($first !== '' ? "{$first}، " : '').'قيّم المنتجات بضغطة وساعد غيرك يختار.', '/account/orders/'.rawurlencode((string) $o->order_number)) > 0 ? 1 : 0;
+                ($first !== '' ? "{$first}، " : '').'قيّم المنتجات بضغطة وساعد غيرك يختار.', '/account/orders/'.rawurlencode((string) $o->order_number), 'review') > 0 ? 1 : 0;
         }
 
         return $sent;
@@ -445,8 +456,8 @@ class AppPush
             }
             $img = DB::table('product_images')->where('product_id', $p->id)->orderBy('sort_order')->orderBy('id')->value('url');
             [$ok] = $this->sendTo($alerts->pluck('token')->all(), [
-                'title' => 'رجع متوفر! 🎉', 'body' => $p->name_ar.' متوفر الآن. اطلبه قبل ما ينفد.',
-                'link' => '/p/'.rawurlencode($p->slug), 'image' => $img ? $this->absolute($img) : null,
+                'kind' => 'stock', 'title' => 'رجع متوفر! 🎉', 'body' => $p->name_ar.' متوفر الآن. اطلبه قبل ما ينفد.',
+                'link' => '/p/'.rawurlencode($p->slug), 'image' => $img ? self::absolute($img) : null,
             ]);
             DB::table('app_stock_alerts')->whereIn('id', $alerts->pluck('id'))->delete();
             $sent += $ok;
@@ -469,17 +480,19 @@ class AppPush
         }
     }
 
-    /** إشعار لأجهزة عميل واحد (حالة الطلب، أو تجربة الإرسال) — يرجع عدد الأجهزة التي وصلها */
-    public function toCustomer(int $customerId, string $title, string $body, ?string $link = null): int
+    /** إشعار لأجهزة عميل واحد (حالة الطلب والردود) — يرجع عدد الأجهزة التي وصلها. يُسجّل في صفحة الإشعارات حتى لو أوقف إشعارات الجوال */
+    public function toCustomer(int $customerId, string $title, string $body, ?string $link = null, string $kind = 'order'): int
     {
         if (! $this->ready()) {
             return 0;
         }
+        $n = ['title' => $title, 'body' => $body, 'link' => $link];
+        $inbox = AppInbox::forCustomer($customerId, $n + ['kind' => $kind]);
         $tokens = DB::table('app_devices')->where('customer_id', $customerId)->pluck('token')->all();
         if (! $tokens) {
             return 0;
         }
-        [$ok] = $this->sendTo($tokens, ['title' => $title, 'body' => $body, 'link' => $link]);
+        [$ok] = $this->sendTo($tokens, $n + ['inbox' => $inbox]);
 
         return $ok;
     }
@@ -489,7 +502,7 @@ class AppPush
         return 'app_push.token.'.md5($sa['client_email'].($sa['private_key_id'] ?? ''));
     }
 
-    private function absolute(string $path): string
+    public static function absolute(string $path): string
     {
         return str_starts_with($path, 'http') ? $path : SiteUrl::to('/'.ltrim($path, '/'));
     }

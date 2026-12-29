@@ -306,4 +306,76 @@ class AppPushTest extends TestCase
         DB::table('orders')->where('id', $open)->update(['status' => 'completed']);
         $this->assertSame(0, $push->runReviewRequests($noon));
     }
+
+    /** صفحة الإشعارات في التطبيق: كل إشعار يُسجّل لصاحبه فقط، والضغط يجعله مقروءاً */
+    public function test_inbox_records_reads_and_keeps_each_customer_separate(): void
+    {
+        $this->fakeFcm();
+        // إشعار قديم قبل هذه الميزة لا يظهر
+        DB::table('app_notifications')->insert(['title' => 'قديم', 'body' => 'x', 'target' => 'all', 'status' => 'sent', 'sent_at' => now(), 'created_at' => now()]);
+        DB::table('currencies')->insertOrIgnore(['code' => 'KWD', 'name_ar' => 'دينار', 'rate_per_kwd' => 1, 'symbol' => 'د.ك', 'decimals' => 3]);
+        DB::table('countries')->insertOrIgnore(['code' => 'KW', 'name_ar' => 'الكويت', 'name_en' => 'Kuwait', 'dial_code' => '965', 'phone_length' => 8, 'phone_pattern' => '^[4569]\\d{7}$', 'currency_code' => 'KWD']);
+        $a = $this->configure();
+        $mk = fn ($n) => Customer::create(['full_name' => "عميل $n", 'phone_country' => 'KW', 'phone' => "9900000$n", 'email' => "c$n@x.com", 'password' => bcrypt('x12345678'), 'status' => 'active']);
+        [$c1, $c2] = [$mk(1), $mk(2)];
+        [$t1, $t2] = [str_repeat('a', 40), str_repeat('b', 40)];
+        $as = function (?Customer $c) {
+            $this->app['auth']->guard('customer')->forgetUser();
+            $c && $this->actingAs($c, 'customer');
+        };
+        $as($c1);
+        $this->device($t1, 'ios');
+        $as($c2);
+        $this->device($t2);
+        $push = app(AppPush::class);
+        $push->toCustomer($c1->id, 'طلبك 1: تم الشحن', 'نص', '/account/orders/1');
+        $push->sendTo([$t1], ['kind' => 'cart', 'title' => 'سلتك', 'body' => 'نص', 'link' => '/cart']);
+        $push->sendTo([$t1], ['title' => 'تجربة', 'body' => 'لا تُسجّل']);
+        $this->actingAs($a, 'admin')->postJson('/api/admin/app-push', ['title' => 'عرض', 'body' => 'نص', 'target' => 'ios', 'link' => '/deals'])->assertCreated();
+        $sent = collect(Http::recorded())->map(fn ($r) => $r[0]->data()['message']['data'] ?? null)->filter()->pluck('inbox')->filter()->values();
+        $this->assertCount(3, $sent);   // رقم كل إشعار يصل مع إشعار الجوال
+
+        $list = fn ($t) => $this->postJson('/api/app/inbox', array_filter(['token' => $t]))->assertOk();
+        $as($c1);
+        $r = $list($t1)->assertJsonPath('unread', 3);
+        $this->assertEqualsCanonicalizing(['order', 'cart', 'offer'], array_column($r->json('items'), 'kind'));
+        $this->assertEqualsCanonicalizing($sent->all(), array_column($r->json('items'), 'id'));
+        // عميل آخر على جهازه: لا يرى شيئاً ولا يقدر يقرأ إشعارات غيره
+        $as($c2);
+        $list($t2)->assertJsonPath('unread', 0)->assertJsonCount(0, 'items');
+        $this->postJson('/api/app/inbox/read', ['token' => $t2, 'ids' => $sent->all()])->assertOk();
+        // نفس الجهاز بعد الخروج: إشعارات الجهاز فقط بدون الطلب
+        $as(null);
+        $this->assertNotContains('order', array_column($list($t1)->assertJsonPath('unread', 2)->json('items'), 'kind'));
+        $this->postJson('/api/app/inbox')->assertOk()->assertJsonCount(0, 'items');
+        $list('unknown-token')->assertJsonCount(0, 'items');
+
+        $as($c1);
+        foreach ($sent as $k => $id) {
+            $this->postJson('/api/app/inbox/read', ['token' => $t1, 'ids' => [$id]])->assertOk()->assertJsonPath('unread', 2 - $k);
+        }
+        $push->toCustomer($c1->id, 'ثاني', 'نص');
+        $list($t1)->assertJsonPath('unread', 1)->assertJsonPath('items.0.title', 'ثاني');
+        $this->postJson('/api/app/inbox/read', ['token' => $t1, 'all' => true])->assertOk()->assertJsonPath('unread', 0)->assertJsonCount(4, 'items');
+        foreach ([['ids' => ['x1']], ['ids' => ["i1' or 1"]], []] as $bad) {
+            $this->postJson('/api/app/inbox/read', $bad)->assertStatus(422);
+        }
+
+        // تغيّر رمز الجهاز: السجل ينتقل معه، والأقدم من 60 يوماً لا يظهر ويُحذف
+        $new = str_repeat('n', 40);
+        $this->postJson('/api/app/devices', ['token' => $new, 'platform' => 'ios', 'old' => $t1])->assertOk();
+        $list($new)->assertJsonCount(4, 'items')->assertJsonPath('unread', 0);
+        $this->assertSame(0, DB::table('app_devices')->where('token', $t1)->count());
+        DB::table('app_inbox')->update(['created_at' => now()->subDays(61)]);
+        $list($new)->assertJsonCount(1, 'items');
+        \Illuminate\Support\Facades\Cache::forget('app_inbox.prune');
+        \App\Services\AppInbox::prune();
+        $this->assertSame(0, DB::table('app_inbox')->count());
+
+        // عميل أوقف إشعارات الجوال: يجدها في التطبيق بعد الدخول
+        $c3 = $mk(3);
+        $this->assertSame(0, $push->toCustomer($c3->id, 'رد', 'نص', null, 'question'));
+        $as($c3);
+        $list(null)->assertJsonPath('items.0.kind', 'question');
+    }
 }

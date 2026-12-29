@@ -225,13 +225,20 @@ class OrderController extends Controller
         $first = trim(explode(' ', trim((string) $o->customer_name))[0] ?? '');
         $link = $o->customer_id ? '/account/orders/'.rawurlencode((string) $o->order_number) : $this->orders->viewUrl($o);
         try {
-            [$ok, , $err] = $push->sendTo($tokens, [
+            $n = [
                 'title' => '🛵 المندوب طالع لك!',
                 'body' => ($first !== '' ? "{$first}، " : '')."طلبك {$o->order_number} في الطريق إليك الآن. خلّك قريب من جوالك 👋",
                 'link' => $link,
-            ]);
+            ];
+            // صفحة الإشعارات في التطبيق: لحساب العميل، أو لجهاز الطلب إذا كان زائراً
+            $n['inbox'] = $o->customer_id ? \App\Services\AppInbox::forCustomer((int) $o->customer_id, $n + ['kind' => 'order'])
+                : \App\Services\AppInbox::forDevices($tokens, $n + ['kind' => 'order']);
+            [$ok, , $err] = $push->sendTo($tokens, $n);
         } catch (\Throwable $e) {
             [$ok, $err] = [0, $e->getMessage()];
+        }
+        if (! $ok) {
+            \App\Services\AppInbox::forget($n['inbox'] ?? null);
         }
         $this->log($request, 'order.push', $id, ['kind' => 'courier_out', 'ok' => $ok > 0, 'devices' => $ok, 'error' => $ok ? null : $err]);
 

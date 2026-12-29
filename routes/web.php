@@ -193,6 +193,8 @@ Route::prefix('api')->group(function () {
     Route::post('app/cart', [AppDeviceController::class, 'cart'])->middleware('throttle:60,1,appcart');
     Route::post('app/errors', [AppDeviceController::class, 'error'])->middleware('throttle:20,1,apperrors');
     Route::post('app/stock-alert', [AppDeviceController::class, 'stockAlert'])->middleware('throttle:20,1,appstock');
+    Route::post('app/inbox', [AppDeviceController::class, 'inbox'])->middleware('throttle:60,1,appinbox');
+    Route::post('app/inbox/read', [AppDeviceController::class, 'inboxRead'])->middleware('throttle:60,1,appinboxr');
     Route::post('app/favorites', [AppDeviceController::class, 'favorites'])->middleware('throttle:30,1,appfav');
     Route::get('products/{id}/questions', [ProductQuestionController::class, 'index'])->whereNumber('id')->middleware('throttle:120,1,questions');
     Route::post('products/{id}/questions', [ProductQuestionController::class, 'store'])->whereNumber('id')

@@ -81,10 +81,10 @@ class AccountProtectionTest extends TestCase
         $fcm = [];
         Http::fake([
             'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3600]),
-            'fcm.googleapis.com/*' => function ($req) use (&$fcm) {
+            'fcm.googleapis.com/*' => function ($req) use (&$fcm, &$down) {
                 $fcm[] = $req->data();
 
-                return Http::response(['name' => 'projects/t/messages/1']);
+                return $down ? Http::response(['error' => ['code' => 500, 'message' => 'x']], 500) : Http::response(['name' => 'projects/t/messages/1']);
             },
         ]);
         $a = $this->owner();
@@ -104,6 +104,20 @@ class AccountProtectionTest extends TestCase
         $this->assertStringContainsString('555111', json_encode($fcm[0], JSON_UNESCAPED_UNICODE));
         // ضغطة ثانية مباشرة لا تكرر الإشعار
         $this->postJson("/api/admin/orders/$id/courier-out")->assertStatus(429);
+        // يُسجّل مرة في صفحة الإشعارات، وإرسال فشل لا يبقى فيها (سيعاد)
+        $this->assertSame('i'.DB::table('app_inbox')->where('customer_id', $c->id)->value('id'), $fcm[0]['message']['data']['inbox']);
+        $down = true;
+        $this->travel(3)->minutes();
+        $this->postJson("/api/admin/orders/$id/courier-out")->assertJsonPath('ok', false);
+        $this->assertSame(1, DB::table('app_inbox')->count());
+        $dev = DB::table('app_devices')->insertGetId(['token' => 'tok-guest', 'platform' => 'ios', 'created_at' => now()]);
+        $visitor = $this->order(['customer_phone' => '+96550000008', 'customer_email' => 'v@x.com', 'app_device_id' => $dev]);
+        $this->postJson("/api/admin/orders/$visitor/courier-out")->assertJsonPath('ok', false);
+        $this->assertSame(1, DB::table('app_inbox')->count());
+        $down = false;
+        $this->travel(3)->minutes();
+        $this->postJson("/api/admin/orders/$visitor/courier-out")->assertJsonPath('ok', true);
+        $this->assertSame(1, DB::table('app_inbox')->where('device_id', $dev)->count());
         // طلب زائر بدون تطبيق ← لا يمكن
         $guest = $this->order(['customer_phone' => '+96550000009', 'customer_email' => 'g@x.com']);
         $this->postJson("/api/admin/orders/$guest/courier-out")->assertStatus(422);

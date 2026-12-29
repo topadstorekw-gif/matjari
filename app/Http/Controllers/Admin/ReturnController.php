@@ -85,7 +85,7 @@ class ReturnController extends Controller
         $sent = [];
         if ($o->customer_id) {
             try {
-                if (app(\App\Services\AppPush::class)->toCustomer((int) $o->customer_id, $title, $r->admin_note ?: 'اطّلع على التفاصيل في صفحة الطلب.', '/account/orders') > 0) {
+                if (app(\App\Services\AppPush::class)->toCustomer((int) $o->customer_id, $title, $r->admin_note ?: 'اطّلع على التفاصيل في صفحة الطلب.', '/account/orders', 'return') > 0) {
                     $sent[] = 'إشعار التطبيق';
                 }
             } catch (\Throwable $e) {

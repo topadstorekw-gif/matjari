@@ -74,7 +74,7 @@ class QuestionController extends Controller
             $p = DB::table('products')->find($r->product_id, ['name_ar', 'slug']);
             try {
                 app(\App\Services\AppPush::class)->toCustomer((int) $r->customer_id, 'رد المتجر على سؤالك 💬',
-                    'عن «'.($p->name_ar ?? 'المنتج').'»: '.mb_substr($r->answer, 0, 120), $p ? '/p/'.rawurlencode($p->slug) : null);
+                    'عن «'.($p->name_ar ?? 'المنتج').'»: '.mb_substr($r->answer, 0, 120), $p ? '/p/'.rawurlencode($p->slug) : null, 'question');
             } catch (\Throwable $e) {
                 report($e);
             }

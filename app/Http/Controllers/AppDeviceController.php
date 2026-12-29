@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AppInbox;
 use App\Services\AppPush;
 use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
  * POST /api/app/devices   تسجيل جهاز للإشعارات (ويربطه بالعميل إن كان مسجّلاً دخوله)
  * POST /api/app/cart      ملخص سلة الجهاز (لتذكير السلة المتروكة)
  * POST /api/app/stock-alert  «أعلمني عند التوفر» بإشعار على الجوال
+ * POST /api/app/inbox   صفحة الإشعارات، و/api/app/inbox/read تجعلها مقروءة
  */
 class AppDeviceController extends Controller
 {
@@ -31,9 +33,17 @@ class AppDeviceController extends Controller
             'token' => ['required', 'string', 'min:20', 'max:255', 'regex:/^[A-Za-z0-9_:\-.]+$/'],
             'platform' => ['required', 'in:android,ios'],
             'app_version' => ['nullable', 'string', 'max:20'],
+            'old' => ['nullable', 'string', 'min:20', 'max:255'],   // رمز الجهاز السابق (1.0.22)
         ]);
         if (! \App\Support\Has::table('app_devices')) {
             return response()->json(['ok' => false]);
+        }
+        if (! empty($d['old'])) {
+            try {
+                AppInbox::moveDevice($d['old'], $d['token']);
+            } catch (\Throwable $e) {
+                report($e);   // التسجيل نفسه أهم
+            }
         }
         $c = Auth::guard('customer')->user();
         DB::table('app_devices')->upsert([[
@@ -127,6 +137,45 @@ class AppDeviceController extends Controller
         }
 
         return response()->json(['ok' => true, 'count' => count($ids)]);
+    }
+
+    /** صاحب الطلب: الجهاز من رمزه، والعميل من جلسته */
+    private function reader(Request $request): array
+    {
+        $token = $request->validate(['token' => ['nullable', 'string', 'max:255']])['token'] ?? null;
+        $c = Auth::guard('customer')->user();
+
+        return [$token ? DB::table('app_devices')->where('token', $token)->first(['id', 'platform', 'created_at']) : null,
+            $c && $c->status === 'active' ? (int) $c->id : null];
+    }
+
+    /** POST /api/app/inbox {token?} — إشعارات هذا العميل/الجهاز، الأحدث أولاً (POST حتى لا يظهر الرمز في الروابط) */
+    public function inbox(Request $request): JsonResponse
+    {
+        return $this->inboxJson($this->reader($request));
+    }
+
+    /** POST /api/app/inbox/read {token?, ids?: ["i12","n5"], all?: true} */
+    public function inboxRead(Request $request): JsonResponse
+    {
+        $who = $this->reader($request);
+        $d = $request->validate([
+            'all' => ['nullable', 'boolean'],
+            'ids' => ['required_without:all', 'array', 'max:100'],
+            'ids.*' => ['string', 'regex:/^[in][0-9]{1,18}$/'],
+        ]);
+        if (AppInbox::ready()) {
+            AppInbox::markRead($who[0], $who[1], ! empty($d['all']) ? null : ($d['ids'] ?? []));
+        }
+
+        return $this->inboxJson($who);
+    }
+
+    private function inboxJson(array $who): JsonResponse
+    {
+        $items = AppInbox::ready() ? AppInbox::items(...$who) : collect();
+
+        return response()->json(['items' => $items, 'unread' => $items->where('read', false)->count()])->header('Cache-Control', 'no-store');
     }
 
     /** POST /api/app/errors {platform, version?, model?, os?, message, stack?, fatal?} — تقرير عطل من التطبيق (بدون بيانات العميل) */
