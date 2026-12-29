@@ -115,7 +115,7 @@ main.pp-modern, .ppm-bar {
   --ppm-bg: #0d0f12; --ppm-ink: #f1f2f4; --ppm-ink2: #d6d8dd; --ppm-sub: #b3b6bd; --ppm-mute: #9a9da5;
   --ppm-soft: #24262c; --ppm-tile: #d5d9de; --ppm-gal: #d5d9de; --ppm-cnt: rgba(20,21,24,.82); --ppm-vid: rgba(20,21,24,.6);
   --ppm-qty: #1a1c20; --ppm-qline: #34363d; --ppm-now: linear-gradient(#505f71, #34455a); --ppm-nowl: #34455a; --ppm-nowb: #22303f; --ppm-qb: #25282e; --ppm-nowf: #fff;
-  --ppm-feat: #191b1f; --ppm-div: #3a3c45; --ppm-tabs: #15171a; --ppm-tline: #2a2c32; --ppm-tbar: #1c1e22; --ppm-tabon: #2a2c32;
+  --ppm-feat: #191b1f; --ppm-div: #3a3c45; --ppm-tabs: #15171a; --ppm-tline: #2a2c32;
   --ppm-picbg: #d5d9de; --ppm-rv: #15171a; --ppm-rvl: #2c2e35; --ppm-track: #2c2e35; --ppm-star0: #4a4d55; --ppm-ring: #d9ad2c;
   --ppm-h1: #e2e5e9; --ppm-h2: #dcdfe4; --ppm-h3: #d0d4db; --ppm-ray: rgba(255,255,255,.7); --ppm-ray2: rgba(255,255,255,.55); --ppm-mini: #f4f5f7;
   --ppm-fc: #191b1f; --ppm-sideimg: #d5d9de;
@@ -168,3 +168,5 @@ main.pp-modern, .ppm-bar {
 .product-page .pd-meta .pd-stock[data-k="low"] { --st-c: #f5b04f; --st-b: #35270f; --st-l: #6b4c19; --st-on: #241703; }
 .product-page .pd-meta .pd-stock[data-k="out"] { --st-c: #ff9b90; --st-b: #3a1a17; --st-l: #71332c; --st-on: #2b0d0a; }
 .product-page .pd-meta .pd-stock[data-k="pre"] { --st-c: #8dbdf7; --st-b: #142a45; --st-l: #2a4d78; --st-on: #0a1a2e; }
+/* تبويب الوصف والمواصفات */
+.product-page { --tb-b: #20282f; --tb-l: #3a4650; --tb-t: #a9b3b9; --tb-1: #505f71; --tb-2: #34455a; --tb-3: #22303f; }

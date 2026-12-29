@@ -494,8 +494,16 @@
   document.querySelector('.pd-tabs').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    const from = document.querySelector('.pd-tabs button.on');
     document.querySelectorAll('.pd-tabs button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     document.querySelectorAll('.pd-panel').forEach(t => { t.hidden = t.dataset.panel !== b.dataset.tab; });
+    // الخلفية الكحلية تنزلق من التبويب السابق (زينة فقط: بدونها يتبدل المكان مباشرة)
+    if (!from || from === b || !b.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const f = from.getBoundingClientRect(), t = b.getBoundingClientRect();
+    try {
+      b.animate([{ transform: `translateX(${f.left + f.width / 2 - t.left - t.width / 2}px) scaleX(${f.width / t.width})` }, { transform: 'none' }],
+        { duration: 280, easing: 'cubic-bezier(.3,.8,.3,1)', pseudoElement: '::before' });
+    } catch (err) { /* متصفح قديم */ }
   });
 
   // ===== «أعلمني عند التوفر»: للمنتج النافد فقط، ويُفعّل من الإعدادات ← إعدادات أخرى =====

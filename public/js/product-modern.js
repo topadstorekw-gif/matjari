@@ -128,8 +128,6 @@
   const tabs = document.querySelector('.pd-tabs');
   tabs.closest('.pd-card').classList.add('ppm-card');
   const tDesc = tabs.querySelector('[data-tab="desc"]'), tSpecs = tabs.querySelector('[data-tab="specs"]');
-  if (!tDesc.querySelector('svg')) tDesc.insertAdjacentHTML('afterbegin', svg('file'));
-  if (!tSpecs.querySelector('svg')) tSpecs.insertAdjacentHTML('afterbegin', svg('gear', 'ppm-fill'));
   const num = n => Number(n || 0).toFixed(1);   // أرقام إنجليزية مثل التصميم (4.8)
   let tRev = tabs.querySelector('[data-tab="reviews"]');
   const rvLabel = s => `${svg('star', 'ppm-fill ppm-st')}تقييمات العملاء${s && s.count ? ` <em>(${num(s.average)} ${svg('star', 'ppm-fill ppm-st2')})</em>` : ''}`;

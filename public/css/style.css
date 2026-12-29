@@ -1992,10 +1992,20 @@ body:not([class*="mc-"]) .cd-btn { flex: 1 1 calc(50% - 4px); }
 .pd-msg a { color: #007185; font-weight: 600; text-decoration: underline; }
 /* الوصف والمواصفات */
 .pd-card { background: #fff; border: 1px solid #d5d9d9; border-radius: 8px; padding: 18px; }
-.pd-tabs { display: flex; gap: 6px; background: #f0f2f2; padding: 4px; border-radius: 8px; margin-bottom: 18px; }
-.pd-tabs button { flex: 1; padding: 10px; border-radius: 6px; font-weight: 700; color: #6b7280; transition: background .2s, color .2s; }
-.pd-tabs button.on { background: #fff; color: #0f1111; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
-.pd-tabs button:focus-visible { outline: 2px solid #e77600; outline-offset: 1px; }
+/* «الكبسولة» في كل تصاميم الصفحة: الكحلي خلف التبويب المختار (::before) وينزلق عند التبديل (product-page.js) */
+.product-page { --tb-b: #f3f5f6; --tb-l: #dde1e3; --tb-t: #5a6168; --tb-1: #3c4551; --tb-2: #1c2735; --tb-3: #0b1017; }
+.pd-tabs { position: relative; z-index: 0; display: flex; height: 52px; padding: 4px; margin-bottom: 16px; border: 1px solid var(--tb-l); border-radius: 26px; background: var(--tb-b); }
+.pd-tabs button { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; border-radius: 22px; background: none; font-size: 15.5px; font-weight: 700; color: var(--tb-t); white-space: nowrap; transition: color .2s; }
+.pd-tabs button[hidden] { display: none; }
+/* منتج بدون مواصفات: «الوصف» وحده عنوان صغير وليس شريطاً كحلياً بعرض الصفحة كأنه زر شراء */
+.pd-tabs:has(> [data-tab="specs"][hidden]):not(:has(> [data-tab="reviews"])) { width: fit-content; }
+.pd-tabs:has(> [data-tab="specs"][hidden]):not(:has(> [data-tab="reviews"])) button { padding: 0 24px; }
+.pd-tabs button.on { color: #fff; }
+.pd-tabs button.on::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 22px; background: linear-gradient(var(--tb-1), var(--tb-2)); border-bottom: 2px solid var(--tb-3); }
+.pd-tabs svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pd-tabs button.on svg { color: #ffd814; }
+.pd-tabs button:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
+@media (max-width: 374px) { .pd-tabs button { font-size: 14.5px; gap: 6px; } }
 .pd-desc { font-size: 14px; line-height: 1.8; color: #374151; }
 .pd-rows { display: grid; gap: 16px; }
 
@@ -2153,9 +2163,6 @@ main.pp-clean { background: #fff; }
 .pp-clean .pd-off { background: #fde8e8; color: #b12704; }
 .pp-clean .pd-ver { border-radius: 999px; }
 .pp-clean .pd-card { border: 0; border-radius: 18px; background: #f7f8f8; }
-.pp-clean .pd-tabs { background: none; padding: 0; gap: 20px; border-bottom: 1px solid #e3e6e6; border-radius: 0; }
-.pp-clean .pd-tabs button { flex: none; padding: 10px 2px; border-radius: 0; border-bottom: 3px solid transparent; }
-.pp-clean .pd-tabs button.on { background: none; box-shadow: none; border-bottom-color: #ff9900; }
 @media (min-width: 901px) {
   .pp-clean .pd-gallery { flex-direction: row-reverse; align-items: flex-start; }
   .pp-clean .pd-wrap { flex: 1; min-width: 0; }
@@ -2185,7 +2192,7 @@ main.pp-clean { background: #fff; }
   .pp-wide .pd-main { border-radius: 0; }
   .pp-wide .pd-thumbs { display: none; }
   .pp-wide .pd-count { bottom: 40px; }
-  .pp-wide .pd-info { position: relative; z-index: 3; margin: -26px -10px 0; padding: 20px 16px 16px; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 20px rgba(15,17,17,.08); }
+  .pp-wide .pd-info { position: relative; top: 0; z-index: 3; margin: -26px -10px 0; padding: 20px 16px 16px; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 20px rgba(15,17,17,.08); }
   .pp-wide .pd-info::before { content: ""; width: 40px; height: 4px; border-radius: 4px; background: #d5d9d9; align-self: center; margin: -8px 0 12px; }
 }
 
@@ -4893,7 +4900,7 @@ main.pp-modern, .ppm-bar {
   --ppm-soft: #ededf2; --ppm-tile: #e8e8ee; --ppm-gal: #fff; --ppm-on: #f9cb3a; --ppm-cnt: rgba(48,49,54,.82); --ppm-cntf: #fff; --ppm-vid: rgba(70,72,78,.55);
  
   --ppm-qty: #f7f7f9; --ppm-qline: #e3e3e8; --ppm-now: linear-gradient(#3c4551, #1c2735); --ppm-nowl: #1c2735; --ppm-nowb: #0b1017; --ppm-qb: #f3f5f6; --ppm-nowf: #fff; --ppm-done: #067d62; --ppm-donef: #fff;
-  --ppm-feat: #edeef3; --ppm-div: #bfc1cf; --ppm-tabs: #f6f6f8; --ppm-tline: #e9e9ee; --ppm-tbar: #f2f2f6; --ppm-tabon: #fff; --ppm-tu: #f9c511;
+  --ppm-feat: #edeef3; --ppm-div: #bfc1cf; --ppm-tabs: #f6f6f8; --ppm-tline: #e9e9ee;
   --ppm-picbg: #eef0f4; --ppm-rv: #f9f9fa; --ppm-rvl: #e1e1e7; --ppm-track: #ebebf0; --ppm-fill: #fecc09; --ppm-star0: #d9dadf; --ppm-ring: #f0c440;
   --ppm-h1: #f3f4f8; --ppm-h2: #f0f1f5; --ppm-h3: #e7e8f0; --ppm-ray: rgba(255,255,255,.95); --ppm-ray2: rgba(255,255,255,.8); --ppm-hk: #0a0a0a; --ppm-hk2: #222;
   --ppm-mini: #fbfbfc; --ppm-fc: #f4f4f7; --ppm-sideimg: transparent;
@@ -4984,20 +4991,14 @@ main.pp-modern { background: var(--ppm-bg); color: var(--ppm-ink); }
 
 /* التبويبات */
 .pp-modern .ppm-card { padding: 0; overflow: hidden; border-radius: calc(10 * var(--u)); background: var(--ppm-tabs); border: calc(1 * var(--u)) solid var(--ppm-tline); box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) var(--ppm-sh); }
-.ppm-card .pd-tabs { display: flex; gap: 0; height: calc(27 * var(--u)); margin: 0; padding: 0; border-radius: 0; background: var(--ppm-tbar); }
-.ppm-card .pd-tabs button {
-  position: relative; flex: 112 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); padding: 0 calc(4 * var(--u)); border-radius: 0;
-  font-size: calc(8.2 * var(--u)); font-weight: 400; color: var(--ppm-ink2); white-space: nowrap; background: none; box-shadow: none;
-}
-.ppm-card .pd-tabs [data-tab="specs"] { flex-grow: 118; }
-.ppm-card .pd-tabs [data-tab="reviews"] { flex-grow: 134; }
-.ppm-card .pd-tabs button.on { background: var(--ppm-tabon); color: var(--ppm-ink); font-weight: 600; border-radius: calc(8 * var(--u)) calc(8 * var(--u)) 0 0; box-shadow: none; }
-.ppm-card .pd-tabs button.on::after { content: ""; position: absolute; right: 0; left: 0; bottom: 0; height: calc(2 * var(--u)); background: var(--ppm-tu); }
-.ppm-card .pd-tabs svg { width: calc(12 * var(--u)); height: calc(12 * var(--u)); flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ppm-card .pd-tabs { margin: 10px 10px 8px; }
 .ppm-card .pd-tabs svg.ppm-fill { fill: currentColor; stroke: none; }
-.ppm-card .pd-tabs svg.ppm-st { width: calc(10 * var(--u)); height: calc(10 * var(--u)); }
-.ppm-card .pd-tabs em { font-style: normal; display: inline-flex; align-items: center; gap: calc(2 * var(--u)); direction: ltr; margin-inline-start: calc(-4 * var(--u)); }
-.ppm-card .pd-tabs em svg { width: calc(8 * var(--u)); height: calc(8 * var(--u)); }
+.ppm-card .ppm-n3 button { flex: 1 1 auto; font-size: 13.5px; gap: 6px; }
+.ppm-card .ppm-n3 svg { width: 16px; height: 16px; } .ppm-card .ppm-n3 svg.ppm-st { width: 14px; height: 14px; }
+.ppm-card .pd-tabs em { font-style: normal; display: inline-flex; align-items: center; gap: 2px; direction: ltr; }
+.ppm-card .pd-tabs em svg { width: 11px; height: 11px; }
+@media (max-width: 480px) { .ppm-card .ppm-n3 button { font-size: 12.5px; gap: 4px; padding: 0 5px; } .ppm-card .ppm-n3 em, .ppm-card .ppm-n3 svg.ppm-st { display: none; } }
+@media (max-width: 374px) { .ppm-card .pd-tabs { margin-inline: 6px; } .ppm-card .ppm-n3 button { font-size: 11.5px; padding: 0 3px; } .ppm-card .ppm-n3 svg { width: 14px; height: 14px; } }
 .ppm-card .pd-panel { padding: calc(12 * var(--u)) calc(14 * var(--u)); }
 .ppm-card .pd-panel[data-panel="specs"]:has(> .ppm-spec, > .ppm-sd) { padding: 0; }
 .ppm-card .pd-desc { font-size: calc(11.5 * var(--u)); color: var(--ppm-sub); }

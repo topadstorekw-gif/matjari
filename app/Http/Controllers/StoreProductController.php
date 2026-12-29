@@ -510,10 +510,10 @@ class StoreProductController extends Controller
         }
         $specs = array_filter($d['specs'], fn ($s) => $s && (($s['k'] ?? '') || ($s['v'] ?? '')));
         $sp = $d['spec_design'] || $specs;
-        $html = preg_replace_callback('#<section class="pd-card">(\s*)<div class="pd-tabs" role="tablist">(\s*)<button type="button" role="tab" class="on" aria-selected="true" data-tab="desc">الوصف</button>(\s*)<button type="button" role="tab" aria-selected="false" data-tab="specs"( hidden)?>المواصفات</button>#u',
+        $html = preg_replace_callback('#<section class="pd-card">(\s*)<div class="pd-tabs" role="tablist">(\s*)<button type="button" role="tab" class="on" aria-selected="true" data-tab="desc">(<svg.*?</svg>)الوصف</button>(\s*)<button type="button" role="tab" aria-selected="false" data-tab="specs"( hidden)?>(<svg.*?</svg>)المواصفات</button>#u',
             fn ($m) => '<section class="pd-card ppm-card">'.$m[1].'<div class="pd-tabs ppm-n'.($hasRev ? 3 : 2).'" role="tablist">'.$m[2]
-                .'<button type="button" role="tab"'.($sp ? ' class="" aria-selected="false"' : ' class="on" aria-selected="true"').' data-tab="desc">'.self::msvg('file').'الوصف</button>'.$m[3]
-                .'<button type="button" role="tab"'.($sp ? ' class="on" aria-selected="true"' : ' aria-selected="false"').' data-tab="specs"'.($sp ? '' : ($m[4] ?? '')).'>'.self::msvg('gear', 'ppm-fill').'المواصفات</button>'.$rv, $html, 1);
+                .'<button type="button" role="tab"'.($sp ? ' class="" aria-selected="false"' : ' class="on" aria-selected="true"').' data-tab="desc">'.$m[3].'الوصف</button>'.$m[4]
+                .'<button type="button" role="tab"'.($sp ? ' class="on" aria-selected="true"' : ' aria-selected="false"').' data-tab="specs"'.($sp ? '' : $m[5]).'>'.$m[6].'المواصفات</button>'.$rv, $html, 1);
         if ($sp) {
             $html = str_replace(['<div class="pd-panel" data-panel="desc">', '<div class="pd-panel" data-panel="specs" hidden>'], ['<div class="pd-panel" data-panel="desc" hidden>', '<div class="pd-panel" data-panel="specs">'], $html);
         }
