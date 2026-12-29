@@ -9,6 +9,12 @@
 
 ### المشاكل والإصلاحات
 
+- **الستوري في واجهة المتجر** (`HASH`)
+  - الطلب: ستوري التطبيق نفسه في رئيسية المتجر بنفس المميزات والمحتوى، مع تشغيل وإيقاف. اعتمده المالك من معاينة حية.
+  - الطريقة: نفس `app_stories` بمفتاح مستقل `web` (null = مثل enabled، ولوحة قديمة لا ترسله فيبقى المحفوظ). `AppStories::html()` يرسم الدوائر من الخادم أول `<main class="home">`، والموقف لا يحمّل أي ملف.
+  - القاعدة: أي تغيير في شكل الستوري أو سلوكه يُعمل في التطبيق (product_stories.dart) والمتجر (stories.js/css) معاً. العارض فاتح دائماً، والليلي للشريط فقط من dark-extra.css. صور المالك لا تُقص.
+  - الملفات: AppStories، AppManageController::stories، StoreHomeController::home، Settings، css/stories.css، js/stories.js، dark-extra.css، dashboard.html، dashboard-appmanage.js، AppStoriesTest
+
 - **الستوري: اسم قصير لكل منتج** (`a789871`)
   - اختياري حتى 20 حرفاً: `app_stories.items[].short` ← `/api/home stories.items[].short`. يُرسل items إذا فيه صورة أو اسم قصير، وproducts[] كما هي للنسخ القديمة.
   - الملفات: AppStories.php، AppManageController.php، dashboard-appmanage.js، dashboard.css، dashboard.html، AppStoriesTest.php

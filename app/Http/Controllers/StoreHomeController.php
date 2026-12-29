@@ -68,8 +68,10 @@ class StoreHomeController extends Controller
         $week = $api['product_week'] ? \App\Services\ProductWeek::html($api['product_week']) : '';
         // مكانه من «واجهة المتجر»: بعد ما قبله من أجزاء الخادم (home.js يضعه في مكانه النهائي بين الأقسام)
         [$week, $tpl] = $week === '' ? ['', $tpl] : $this->placeWeek($tpl, $week, $api);
-        if ($slides || $week) {
-            $tpl = str_replace('<main class="home">', '<main class="home">'."\n  ".($slides ? $slider->html($slides) : '').$week, $tpl);
+        // ستوري المنتجات أول الصفحة فوق السلايدر (لوحة التحكم ← التطبيق: تحكم وإحصاءات، مفتاح «إظهار الستوري في المتجر»)
+        $stories = \App\Services\AppStories::html();
+        if ($slides || $week || $stories) {
+            $tpl = str_replace('<main class="home">', '<main class="home">'."\n  ".$stories.($slides ? $slider->html($slides) : '').$week, $tpl);
         }
         if ($slides) {
             // بعد وسم viewport حتى يختار الجوال صورته هو (قبله يُحسب عرض الصفحة 980px فيحمّل صورة التابلت)

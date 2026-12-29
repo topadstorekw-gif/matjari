@@ -42,8 +42,8 @@ class AppStoriesTest extends TestCase
         $this->assertSame(['b', 'a'], array_column($home['products'], 'slug'));
         $this->assertEquals(23, $home['products'][0]['price']);
         $this->assertEquals(28, $home['products'][0]['old']);
-        // للتطبيق فقط: لا تثقل صفحة المتجر
-        $this->assertStringNotContainsString('"stories"', $this->get('/')->assertOk()->getContent());
+        // تصل صفحة المتجر من الخادم (html) وليس داخل بيانات home.js
+        $this->assertStringNotContainsString('"stories":', $this->get('/')->assertOk()->getContent());
 
         // توفّر مرة ثانية ← يرجع في مكانه
         DB::table('product_variants')->where('product_id', $out)->update(['stock_qty' => 1]);
@@ -127,5 +127,51 @@ class AppStoriesTest extends TestCase
         $put([['type' => 'product', 'id' => $a]])->assertOk();
         $this->assertArrayNotHasKey('items', $this->getJson('/api/home')->json('stories'));
         $put([['type' => 'product', 'id' => $a, 'short' => str_repeat('ا', 21)]])->assertStatus(422);
+    }
+
+    public function test_store_home_shows_the_same_stories_with_its_own_switch(): void
+    {
+        [$a, $out, $b] = [$this->product('a'), $this->product('out', 0), $this->product('b')];
+        $cat = DB::table('categories')->insertGetId(['slug' => 'audio', 'name_ar' => 'سماعات', 'is_active' => true]);
+        $this->login();
+        $items = [
+            ['type' => 'product', 'id' => $b, 'short' => 'قصير'], ['type' => 'product', 'id' => $out],
+            ['type' => 'image', 'image' => 'images/pw/classic.webp', 'title' => '<b>"عروض"</b>', 'link_type' => 'category', 'link_id' => $cat], ['type' => 'product', 'id' => $a],
+        ];
+        $put = fn (array $x) => $this->putJson('/api/admin/app-manage/stories', $x + ['items' => $items, 'seconds' => 8]);
+        $data = function (): ?array {
+            $html = $this->get('/')->assertOk()->getContent();
+
+            return preg_match('#<script type="application/json" id="storiesData">(.*?)</script>#s', $html, $m) ? json_decode($m[1], true) : null;
+        };
+        $this->assertNull($data());
+        $this->assertStringNotContainsString('stories.js', $this->get('/')->getContent());
+
+        // لوحة قديمة بدون web: المتجر مثل التطبيق
+        $put(['enabled' => true])->assertOk()->assertJsonPath('stories.web', true);
+        $this->assertCount(3, $data()['items']);
+
+        // التطبيق والمتجر مستقلان
+        $put(['enabled' => false, 'web' => true])->assertOk()->assertJsonPath('stories.live', true);
+        $this->assertArrayNotHasKey('stories', $this->getJson('/api/home')->json());
+        $d = $data();
+        $this->assertSame(8, $d['seconds']);
+        $this->assertSame(['product', 'image', 'product'], array_column($d['items'], 'type'));   // النافد لا يظهر، ونفس الترتيب
+        $this->assertSame('/images/pw/classic.webp', $d['items'][1]['image']);
+        $this->assertSame('/c/audio', $d['items'][1]['link']);
+        $html = $this->get('/')->getContent();
+        $this->assertStringContainsString('<span class="stq-n">قصير</span>', $html);
+        $this->assertStringNotContainsString('<b>"عروض"</b>', $html);
+        $this->assertMatchesRegularExpression('#js/stories\.js\?v=\d{5,}#', $html);
+        $this->assertMatchesRegularExpression('#css/stories\.css\?v=\d{5,}#', $html);
+
+        $put(['enabled' => true, 'web' => false])->assertOk()->assertJsonPath('stories.web', false);
+        $this->assertNull($data());
+        $this->assertCount(2, $this->getJson('/api/home')->json('stories.products'));
+        // لوحة قديمة لا تغيّر مفتاح المتجر المحفوظ
+        $put(['enabled' => true])->assertOk()->assertJsonPath('stories.web', false);
+
+        $put(['enabled' => false, 'web' => true, 'items' => []])->assertStatus(422);
+        $put(['enabled' => true, 'web' => 'x'])->assertStatus(422);
     }
 }

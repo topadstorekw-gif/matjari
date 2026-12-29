@@ -146,3 +146,5 @@ main.pp-modern, .ppm-bar {
 /* مربعات التحميل: رمادي يبان على البطاقة الداكنة، ولمعة خفيفة */
 .pc-skel .pc-img, .pc-skel .pc-body i, .skel-box, .drawer .cat-skel .skel-box.skel-box { background: #242a31; }
 .pc-skel .pc-img::before, .pc-skel .pc-body i::before, .skel-box::before { background: linear-gradient(100deg, transparent 20%, #313840 50%, transparent 80%); }
+/* ستوري المنتجات (css/stories.css): شريط الدوائر فقط، والعارض فاتح دائماً */
+.home .stq { --rail: #07090c; --ink: #e8eaed; --seen: #333c47; }

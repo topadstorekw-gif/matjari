@@ -218,8 +218,8 @@
     $('amStoriesQ').placeholder = full ? `وصلت الحد (${ST_MAX})` : 'ابحث باسم المنتج أو SKU لإضافته';
   }
   function drawStories(s) {
-    tg($('amStoriesOn'), s.enabled); drawStSel(s.items); $('amStoriesSec').value = s.seconds;
-    say('amStoriesMsg', s.enabled ? (s.live ? '● يظهر في التطبيق' : '⚠️ لا يظهر الآن (كل ما اخترته نافد أو مخفي)') : '', s.live ? 'ok' : 'err');
+    tg($('amStoriesOn'), s.enabled); tg($('amStoriesWeb'), s.web); drawStSel(s.items); $('amStoriesSec').value = s.seconds;
+    say('amStoriesMsg', s.enabled || s.web ? (s.live ? '● يظهر في ' + (s.enabled && s.web ? 'التطبيق والمتجر' : s.web ? 'المتجر فقط' : 'التطبيق فقط') : '⚠️ لا يظهر الآن (كل ما اخترته نافد أو مخفي)') : '', s.live ? 'ok' : 'err');
   }
   // نافذة «صورة أو قسم»: اختيار القسم يعبّي صورته واسمه، وتقدر تغيّرهم
   function stDrawImg(url) { stImg = String(url || '').replace(/^\//, ''); $('amStImg').innerHTML = stImg ? `<img src="/${esc(stImg)}" alt="">` : '<span>بدون صورة</span>'; }
@@ -248,7 +248,7 @@
     const l = stList.slice();
     if (old) l[stEdit] = it; else l.push(it);
     stClose(); drawStSel(l);
-    say('amStoriesMsg', 'اضغط «حفظ» حتى يوصل التطبيق.');
+    say('amStoriesMsg', 'اضغط «حفظ» حتى يوصل العملاء.');
     return true;
   }
   $('amStNew').addEventListener('click', () => { if (loaded) stOpen(-1); });
@@ -264,6 +264,7 @@
   $('amStBox').addEventListener('input', () => { $('amStErr').textContent = ''; });
   $('amStBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); stCommit(); } });
   $('amStoriesOn').addEventListener('click', () => tg($('amStoriesOn'), !isOn($('amStoriesOn'))));
+  $('amStoriesWeb').addEventListener('click', () => tg($('amStoriesWeb'), !isOn($('amStoriesWeb'))));
   $('amStoriesSel').addEventListener('click', e => {
     const b = e.target.closest('[data-st]'); if (!b) return;
     const l = stList.slice(), i = +b.dataset.i;
@@ -302,8 +303,8 @@
     if (!loaded) return;   // قبل وصول القائمة المحفوظة: الحفظ يمسحها
     if (!$('amStBox').hidden && !stCommit()) return;   // صورة مفتوحة لم تُضف بعد
     try {
-      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : { type: 'product', id: p.id, short: (p.short || '').trim() }), seconds: Number($('amStoriesSec').value) });
-      errors($('amStories'), {}); drawStories(r.stories); if (r.stories.live || !r.stories.enabled) say('amStoriesMsg', '✓ ' + r.message, 'ok');
+      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), web: isOn($('amStoriesWeb')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : { type: 'product', id: p.id, short: (p.short || '').trim() }), seconds: Number($('amStoriesSec').value) });
+      errors($('amStories'), {}); drawStories(r.stories); if (r.stories.live || !(r.stories.enabled || r.stories.web)) say('amStoriesMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amStories'), err); say('amStoriesMsg', err.message, 'err'); }
   });
 

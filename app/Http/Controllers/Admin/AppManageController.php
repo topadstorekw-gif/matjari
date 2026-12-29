@@ -177,7 +177,7 @@ class AppManageController extends Controller
         return response()->json(['week' => \App\Services\ProductWeek::admin(), 'message' => $d['enabled'] ? 'تم الحفظ، ويظهر في رئيسية التطبيق والمتجر خلال دقائق.' : 'تم إيقاف «منتج الأسبوع».']);
     }
 
-    /** PUT admin/app-manage/stories {enabled, seconds, items[]} — «ستوري المنتجات» في رئيسية التطبيق.
+    /** PUT admin/app-manage/stories {enabled, web?, seconds, items[]} — «ستوري المنتجات» في رئيسية التطبيق (enabled) والمتجر (web؛ بدونه يبقى كما هو).
      *  items بالترتيب: {type: product, id} أو {type: image, id?, image, title, link_type: category|url, link_id?, link_url?}. (product_ids وحدها = لوحة مفتوحة من قبل التحديث) */
     public function stories(Request $request): JsonResponse
     {
@@ -187,6 +187,7 @@ class AppManageController extends Controller
         }
         $d = $request->validate([
             'enabled' => ['required', 'boolean'],
+            'web' => ['sometimes', 'boolean'],
             'seconds' => ['required', 'integer', 'between:'.implode(',', \App\Services\AppStories::SECONDS)],
             'items' => ['present', 'array', 'max:'.$max],
             'items.*.type' => ['required', Rule::in(['product', 'image'])],
@@ -202,7 +203,9 @@ class AppManageController extends Controller
             'seconds.*' => 'اكتب عدد الثواني من '.implode(' إلى ', \App\Services\AppStories::SECONDS).'.',
         ]);
         $fail = fn (string $m) => response()->json(['error' => ['message' => $m, 'fields' => ['items' => $m]]], 422);
-        if ($d['enabled'] && ! $d['items']) {
+        // لوحة مفتوحة من قبل التحديث لا ترسل web: يبقى المحفوظ
+        $web = array_key_exists('web', $d) ? (bool) $d['web'] : $this->settings->get('app_stories')['web'];
+        if (($d['enabled'] || $web) && ! $d['items']) {
             return $fail('أضف منتجاً أو صورة واحدة على الأقل.');
         }
         $items = $ids = [];
@@ -242,9 +245,9 @@ class AppManageController extends Controller
         if (count($ids) !== count(array_unique($ids)) || DB::table('products')->whereIn('id', $ids)->count() !== count($ids)) {
             return $fail('أحد المنتجات مكرر أو غير موجود، حدّث الصفحة.');
         }
-        $this->settings->set('app_stories', ['enabled' => (bool) $d['enabled'], 'product_ids' => $ids, 'items' => $items, 'seconds' => (int) $d['seconds']]);
+        $this->settings->set('app_stories', ['enabled' => (bool) $d['enabled'], 'web' => $web, 'product_ids' => $ids, 'items' => $items, 'seconds' => (int) $d['seconds']]);
 
-        return response()->json(['stories' => \App\Services\AppStories::admin(), 'message' => $d['enabled'] ? 'تم حفظ الستوري.' : 'تم إيقاف الستوري.']);
+        return response()->json(['stories' => \App\Services\AppStories::admin(), 'message' => $d['enabled'] || $web ? 'تم حفظ الستوري.' : 'تم إيقاف الستوري.']);
     }
 
     /** GET admin/app-manage/errors — أعطال التطبيق (الأحدث أولاً) */
