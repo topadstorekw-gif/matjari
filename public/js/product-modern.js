@@ -105,7 +105,8 @@
     ['pdBrand', 'pdWarranty'].forEach(id => $(id) && more.appendChild($(id)));
     const sku = info.querySelector('.pd-sku'); if (sku) more.appendChild(sku);
     more.appendChild($('pdHighlights'));
-    info.prepend(hd);
+    const bdc = info.querySelector(':scope > .bdc');   // بطاقة العلامة تبقى فوق الاسم
+    if (bdc) bdc.after(hd); else info.prepend(hd);
     const ver = $('pdVersionsBox');
     hd.after(...[ver, buy, btns].filter(Boolean));
     const after = $('pdMsg') || btns;

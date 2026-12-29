@@ -60,7 +60,7 @@ class StoreBrandController extends Controller
         // الأقسام الرئيسية التي فيها منتجات لهذه الشركة
         $children = collect($products)->pluck('subs')->flatten()->unique()
             ->sortBy(fn ($id) => array_search($id, $cats->keys()->all()))
-            ->map(fn ($id) => ['id' => $id, 'name' => $cats[$id]->name_ar, 'slug' => $cats[$id]->slug, 'image' => $cats[$id]->image_url, 'alt' => $cats[$id]->name_ar,
+            ->map(fn ($id) => ['id' => $id, 'name' => $cats[$id]->name_ar, 'slug' => $cats[$id]->slug, 'image' => $cats[$id]->image_url, 'image_thumb' => \App\Services\Catalog::thumb($cats[$id]->image_url), 'alt' => $cats[$id]->name_ar,
                 'count' => count(array_filter($products, fn ($p) => in_array($id, $p['subs'], true)))])
             ->values()->all();
 
@@ -73,6 +73,16 @@ class StoreBrandController extends Controller
             'children' => $children,
             'products' => $products,
         ];
+    }
+
+    /** أقسام العلامة أعلى صفحتها: صورة القسم واسمه وعدد منتجاته (نفس brandCats في category-page.js، وفي التطبيق BrandCats) */
+    public static function tiles(array $children, int $total): string
+    {
+        $tile = fn (int $id, string $im, string $name, int $n) => '<button type="button" class="cg-bc" data-sub="'.$id.'" aria-pressed="'.($id ? 'false' : 'true').'"><span class="cg-bc-im">'.$im.'</span><span class="cg-bc-t"><b>'.e($name).'</b><small>'.StoreCategoryController::word($n).'</small></span></button>';
+        $grid = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"></rect></svg>';
+
+        return $tile(0, $grid, 'الكل', $total)
+            .implode('', array_map(fn ($c) => $tile((int) $c['id'], ! empty($c['image']) ? '<img src="'.e(($c['image_thumb'] ?? null) ?: $c['image']).'" alt="">' : '<i>'.e(mb_substr(trim((string) $c['name']), 0, 1)).'</i>', (string) $c['name'], (int) $c['count']), $children));
     }
 
     /** GET /api/brands/{slug} */
@@ -128,7 +138,8 @@ class StoreBrandController extends Controller
             '<script type="application/ld+json">'.$json($list).'</script>',
         ]));
 
-        return response($this->inject($html, $head, '<script>window.__CATEGORY__='.$json($d).';</script>'))
+        // أول رسم من الخادم (بدون قفزة عند تشغيل category-page.js) مثل القسم والعروض
+        return response($this->inject(StoreCategoryController::prerender($html, $d), $head, '<script>window.__CATEGORY__='.$json($d).';</script>'))
             ->header('Content-Type', 'text/html; charset=UTF-8');
     }
 

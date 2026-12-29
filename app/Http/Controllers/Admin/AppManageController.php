@@ -72,7 +72,7 @@ class AppManageController extends Controller
             isset($set['bar_style']) => 'تم تغيير شكل البحث والتصفية في صفحات الأقسام.',
             isset($set['suggest_style']) => 'تم تغيير شكل اقتراحات البحث في التطبيق.',
             isset($set['product_style']) => 'تم تغيير شكل صفحة المنتج في التطبيق.',
-            isset($set['brand_style']) => 'تم تغيير شكل بطاقة العلامة في التطبيق.',
+            isset($set['brand_style']) => 'تم تغيير شكل بطاقة العلامة في التطبيق والمتجر.',
             default => 'تم تغيير شكل صفحة الأقسام في التطبيق.',
         };
 

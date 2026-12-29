@@ -40,7 +40,7 @@ class AppBrandCardTest extends TestCase
         $this->putJson('/api/admin/app-manage/look', ['brand_style' => -1])->assertStatus(422);
         foreach ([1 => 3, 2 => 0, 3 => 0, 4 => 5] as $style => $n) {
             $this->putJson('/api/admin/app-manage/look', ['brand_style' => $style])->assertOk()
-                ->assertJsonPath('control.brand_style', $style)->assertJsonPath('message', 'تم تغيير شكل بطاقة العلامة في التطبيق.');
+                ->assertJsonPath('control.brand_style', $style)->assertJsonPath('message', 'تم تغيير شكل بطاقة العلامة في التطبيق والمتجر.');
             $this->assertSame($style, $this->getJson('/api/settings/public')->json('app.brand_style'));
             $b = $get();
             $this->assertSame(6, $b['count'], "style $style");            // الظاهرة فقط، ومنها هذا المنتج

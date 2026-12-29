@@ -42,6 +42,27 @@
     if ($('pdBrand').getAttribute('href') !== bh) $('pdBrand').href = bh;
     setHtml($('pdBrand'), `${brand.logo ? `<img src="${esc(brand.logo)}" alt="" loading="lazy">` : ''}${esc(brand.name)}`);
   }
+  // بطاقة العلامة (Services/BrandCard) جاهزة من الخادم بدون صور منتجاتها: جوجل يعرض أحياناً صورة منتج ثاني من الصفحة (انظر holdImgs)،
+  // فنضعها بعد أول حركة من العميل، أو مباشرة بعد اكتمال الصفحة إذا وصلها من داخل المتجر
+  const bpics = (x.brand && x.brand.pics) || [];
+  if (bpics.length) {
+    const evs = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'scroll'];
+    const move = e => { if (e.movementX !== 0 || e.movementY !== 0) fill(); };   // حركة بمسافة صفر ليست عميلاً
+    const fill = () => {
+      evs.forEach(t => removeEventListener(t, fill, true));
+      removeEventListener('pointermove', move, true);
+      document.querySelectorAll('.bdc [data-pic]').forEach(el => {
+        const im = new Image();
+        im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = bpics[el.dataset.pic];
+        el.removeAttribute('data-pic');
+        el.append(im);
+      });
+    };
+    evs.forEach(t => addEventListener(t, fill, { passive: true, capture: true }));
+    addEventListener('pointermove', move, { passive: true, capture: true });
+    if (scrollY > 0) fill();
+    else if (document.referrer.startsWith(location.origin + '/')) { if (document.readyState === 'complete') fill(); else addEventListener('load', fill, { once: true }); }
+  }
   setText($('pdSku'), d.sku);
   // زر نسخ رمز المنتج («تم النسخ ✓» لثانيتين)
   const skuBtn = $('pdSkuCopy');

@@ -43,13 +43,18 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .ps-shelf .pc-img { background: #d5d9de; }
 
 /* صور المنتجات والأقسام: مربع رمادي فاتح بدل الأبيض، والخلفية البيضاء داخل الصورة تأخذ نفس الرمادي (multiply) */
-.pd-main, .dl-img, .cg-dev .cg-dv .cg-dv-im:has(img) { background: #d5d9de; }
-:where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .cg-dv-im, .pd-thumb, .pd-main, .ac-i-img, .dl-img) img { mix-blend-mode: multiply; }
+.pd-main, .dl-img, .cg-dev .cg-dv .cg-dv-im:has(img), .cg-bs .cg-bc-im:has(img), .bdc .bdc-p, .bdc .bdc-im { background: #d5d9de; }
+:where(.cat-img, .atl, .cp-img, .cg-img, .cg-sub-img, .cg-dv-im, .pd-thumb, .pd-main, .ac-i-img, .dl-img, .cg-bc-im, .bdc-p, .bdc-im) img { mix-blend-mode: multiply; }
 
 /* الفوتر «قائمة بأسهم» (fs-orange): ألوانه متغيرات --fo-* من Seo::footerColorTag (اللون الفاتح يصير داكناً في الليلي هناك) */
 
 /* تصاميم صفحة المنتج: مربع الصورة يبقى رمادياً فاتحاً، ومقبض ورقة «صورة كبيرة» ظاهر */
 main.product-page .pd-main { background: #d5d9de; }
+/* بطاقة العلامة: شعارها على أبيض، والزر الأصفر بنص غامق، ومربع «+العدد» فاتح */
+.bdc .bdc-l:has(img) { background: #fff; }
+.bdc .bdc-btn { background: #ffd814; color: #0f1111; }
+.bdc .bdc-n { background: #eef0f2; color: #0f1111; }
+.cg-bs .cg-bc[aria-pressed="true"] { border-color: #4ca3f0; box-shadow: inset 0 0 0 1px #4ca3f0; }
 .pp-wide .pd-info::before { background: #3a4452; }
 
 /* أشكال الهيدر والشريط السفلي: حلقة الفقاعة وزر السلة بلون الشريط الداكن */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BrandCard;
 use App\Services\Settings;
 use App\Services\Site;
 use Illuminate\Http\JsonResponse;
@@ -58,7 +59,7 @@ class StoreProductController extends Controller
         ];
     }
 
-    /** بطاقة العلامة في صفحة المنتج بالتطبيق: عدد منتجات العلامة ولونها، ومنتجات منها للشكلين 1 و4 (الشكل 0 لا يحتاج شيئاً) */
+    /** بطاقة العلامة في صفحة المنتج بالتطبيق والمتجر: عدد منتجات العلامة ولونها، ومنتجات منها للشكلين 1 و4 (الشكل 0 لا يحتاج شيئاً) */
     private function brandCard(int $productId): array
     {
         $style = (int) ($this->settings->appControl()['brand_style'] ?? 0);
@@ -102,6 +103,12 @@ class StoreProductController extends Controller
             $head = '<base href="/"><meta name="robots" content="noindex"><title>المنتج غير موجود | '.e($this->storeName()).'</title>';
 
             return response($this->inject(self::noSuper($html), $head, '<script>window.__PRODUCT__=null;</script>'), 404)->header('Content-Type', 'text/html; charset=UTF-8');
+        }
+
+        // بطاقة العلامة (نفس الشكل المختار للتطبيق). صور منتجاتها في البيانات وليست في الصفحة: product-page.js يضعها بعد حركة العميل
+        $card = $d['brand'] ? BrandCard::html((int) ($this->settings->appControl()['brand_style'] ?? 0), $d['brand'] + $this->brandCard($d['id'])) : null;
+        if ($card && $card['pics']) {
+            $d['brand']['pics'] = $card['pics'];
         }
 
         $store = $this->storeName();
@@ -220,7 +227,7 @@ class StoreProductController extends Controller
         }
 
         // المحتوى مرسوم من الخادم بنفس ما يكتبه product-page.js (أول رسم = الشكل النهائي، بدون قفز «أضف للسلة»)
-        $html = $this->prerender($html, $d);
+        $html = $this->prerender($html, $d, $card);
         if (! $d['super']) {
             $html = self::noSuper($html);
         }
@@ -295,7 +302,7 @@ class StoreProductController extends Controller
      * يرسم محتوى المنتج في HTML بنفس markup و نصوص product-page.js و product-reviews.js (وترتيب product-modern.js لشكل «عصري»)،
      * فالمتصفح يرسم الشكل النهائي من أول لحظة والجافاسكربت لا يغيّر شيئاً (يكتب فقط إذا اختلف).
      */
-    private function prerender(string $html, array $d): string
+    private function prerender(string $html, array $d, ?array $card = null): string
     {
         $esc = fn ($s) => self::esc($s);
         $put = function (string $re, string $to) use (&$html) {
@@ -315,6 +322,9 @@ class StoreProductController extends Controller
             ? '<a class="pd-brand" id="pdBrand" href="'.$esc(! empty($b['slug']) ? '/b/'.self::uri((string) $b['slug']) : '/search?q='.self::uri((string) $b['name'])).'">'
                 .(! empty($b['logo']) ? '<img src="'.$esc($b['logo']).'" alt="" loading="lazy">' : '').$esc($b['name']).'</a>'
             : '<a class="pd-brand" id="pdBrand" href="#" hidden></a>');
+        if ($card) {
+            $put('#<div class="pd-info">#u', '<div class="pd-info">'."\n        ".$card['html']);
+        }
         $sku = (string) ($d['sku'] ?? '') !== '' ? (string) $d['sku'] : '—';
         $put('#<span id="pdSku" dir="ltr"></span>#u', '<span id="pdSku" dir="ltr">'.$esc($sku).'</span>');
         if ($sku !== '—') {
@@ -466,7 +476,8 @@ class StoreProductController extends Controller
             .'<div>'.self::msvg('truck', 'ppm-truck').'<span>توصيل سريع<br>لكل الكويت</span></div><i></i>'
             .'<div>'.self::msvg('shield').'<span>دفع آمن<br>ومضمون</span></div></div>';
         $n = "\n        ";
-        $new = $n.'<div class="ppm-hd"><div class="ppm-ht">'.$title.$short.'</div>'.$stock.'</div>'
+        $card = $part('#<(a|div) class="bdc .*?<!--/bdc-->#su');
+        $new = ($card !== '' ? $n.$card : '').$n.'<div class="ppm-hd"><div class="ppm-ht">'.$title.$short.'</div>'.$stock.'</div>'
             .$n.$ver
             .$n.'<div class="ppm-buy">'.$priceRow.$qty.'</div>'
             .$n.'<div class="ppm-btns">'.$now.$add.'</div>'

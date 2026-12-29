@@ -35,6 +35,13 @@
       + list.map(d => tile(d.id, false, d.image ? `<img src="${esc(d.image_thumb || d.image)}" alt="">` : '<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"></rect><path d="M10.5 18.5h3"></path></svg>', d.name)).join('');
   };
 
+  // أقسام العلامة: صورة القسم واسمه وعدد منتجاته — نفس StoreBrandController::tiles() في الخادم
+  const brandCats = (list, total) => {
+    const tile = (id, im, name, n) => `<button type="button" class="cg-bc" data-sub="${id}" aria-pressed="${!id}"><span class="cg-bc-im">${im}</span><span class="cg-bc-t"><b>${esc(name)}</b><small>${word(n)}</small></span></button>`;
+    return tile(0, '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"></rect></svg>', 'الكل', total)
+      + list.map(s => tile(s.id, s.image ? `<img src="${esc(s.image_thumb || s.image)}" alt="">` : `<i>${esc([...s.name.trim()][0] || '')}</i>`, s.name, s.count)).join('');
+  };
+
   function head() {
     const c = data.category;
     $('cgCrumbs').innerHTML = '<a href="/">الرئيسية</a>' +
@@ -52,11 +59,14 @@
     const devices = data.devices || [];
     $('cgDev').hidden = !devices.length;
     put($('cgDevList'), devices.length ? deviceTiles(devices) : '');
+    const bs = brand && data.children.length > 0;
+    $('cgBs').hidden = !bs;
+    put($('cgBs'), bs ? brandCats(data.children, data.products.length) : '');
     // الأقسام الفرعية بصورها
     $('cgSubs').hidden = flat || !data.children.length;
     put($('cgSubs'), data.children.map(s => `
       <a href="/c/${encodeURIComponent(s.slug)}" class="cg-sub">
-        <span class="cg-sub-img">${s.image ? `<img src="${esc(s.image_thumb || s.image)}" alt="${esc(s.alt)}" loading="lazy">` : `<b>${esc(s.name.trim().charAt(0))}</b>`}</span>
+        <span class="cg-sub-img">${s.image ? `<img src="${esc(s.image_thumb || s.image)}" alt="${esc(s.alt)}" loading="lazy">` : `<b>${esc([...s.name.trim()][0] || '')}</b>`}</span>
         <span class="cg-sub-name">${esc(s.name)}</span>
         <small>${word(s.count)}</small>
       </a>`).join(''));
@@ -103,6 +113,8 @@
     const n = activeFilters();
     $('spFilterCount').textContent = n ? `(${n})` : '';
     $('spClear').hidden = !n;
+    // شريط أقسام العلامة يتبع خانات «القسم» و«مسح الكل»
+    $('cgBs').querySelectorAll('.cg-bc').forEach(b => { const id = Number(b.dataset.sub); b.setAttribute('aria-pressed', String(id ? state.subs.has(id) : !state.subs.size)); });
     $('cgGrid').innerHTML = list.slice(0, shown).map(Catalog.dbCard).join('');
     $('cgGrid').hidden = !list.length;
     $('cgMore').hidden = list.length <= shown;
@@ -118,15 +130,27 @@
   const rerender = () => { shown = PAGE; render(); };
 
   // ===== الأحداث =====
+  // المختار ينتقل لوسط الشريط (الشريط فقط، بدون تحريك الصفحة)
+  const center = row => {
+    const on = row.querySelector('[aria-pressed="true"]'), r = row.getBoundingClientRect(), o = on.getBoundingClientRect();
+    row.scrollBy({ left: o.left + o.width / 2 - r.left - r.width / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  $('cgBs').addEventListener('click', e => {
+    const b = e.target.closest('.cg-bc');
+    if (!b) return;
+    const id = Number(b.dataset.sub), same = state.subs.size === 1 && state.subs.has(id);   // الضغط على المختار يرجع «الكل»
+    state.subs = new Set(id && !same ? [id] : []);
+    $('cgSubFilter').querySelectorAll('input').forEach(i => { i.checked = state.subs.has(Number(i.value)); });
+    rerender();
+    center($('cgBs'));
+  });
   $('cgDevList').addEventListener('click', e => {
     const b = e.target.closest('.cg-dv');
     if (!b) return;
     const id = Number(b.dataset.dev);
     state.device = state.device === id ? 0 : id;   // الضغط على المختار يرجع «الكل»
     $('cgDevList').querySelectorAll('.cg-dv').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.dev) === state.device)));
-    // المختار ينتقل لوسط الشريط (الشريط فقط، بدون تحريك الصفحة)
-    const row = $('cgDevList'), on = row.querySelector('[aria-pressed="true"]'), r = row.getBoundingClientRect(), o = on.getBoundingClientRect();
-    row.scrollBy({ left: o.left + o.width / 2 - r.left - r.width / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    center($('cgDevList'));
     rerender();
   });
   $('cgSubFilter').addEventListener('change', e => { const v = Number(e.target.value); e.target.checked ? state.subs.add(v) : state.subs.delete(v); rerender(); });
@@ -173,4 +197,15 @@
     render();
   }
   start();
+  // الرجوع بزر المتصفح: يرجّع خانات التصفية كما تركها العميل بدون ما يخبر الصفحة، فنأخذ التصفية منها (وإلا تبقى الخانة مختارة والمنتجات كلها ظاهرة)
+  addEventListener('pageshow', e => {
+    if (e.persisted || !data) return;
+    const ids = id => [...$(id).querySelectorAll('input:checked')].map(i => Number(i.value));
+    const key = () => JSON.stringify([[...state.subs], [...state.brands], state.min, state.max, state.inStock, state.onSale, state.sort]);
+    const was = key();
+    state.subs = new Set(ids('cgSubFilter')); state.brands = new Set(ids('cgBrands'));
+    state.min = num($('spMin').value); state.max = num($('spMax').value);
+    state.inStock = $('spInStock').checked; state.onSale = $('spOnSale').checked; state.sort = $('spSort').value || state.sort;
+    if (key() !== was) rerender();
+  });
 })();

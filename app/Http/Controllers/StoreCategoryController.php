@@ -151,7 +151,7 @@ class StoreCategoryController extends Controller
     }
 
     /** صيغة عدد المنتجات بالعربي — نفس word() في js/category-page.js */
-    private static function word(int $n): string
+    public static function word(int $n): string
     {
         return $n === 0 ? 'لا توجد منتجات' : Admin\CategoryController::count($n, 'منتج واحد', 'منتجان', 'منتجات', 'منتجاً');
     }
@@ -196,6 +196,8 @@ class StoreCategoryController extends Controller
         }
         // «شنو جهازك؟»
         $html = $hide($inner($html, 'cgDevList', empty($d['devices']) ? '' : \App\Services\FitDevices::tiles($d['devices'])), 'id="cgDev"', empty($d['devices']));
+        // أقسام العلامة (تصفية بنفس الصفحة)
+        $html = $hide($inner($html, 'cgBs', $brand && $children ? StoreBrandController::tiles($children, $total) : ''), 'id="cgBs"', ! $brand || ! $children);
         // الأقسام الفرعية بصورها
         $html = $hide($inner($html, 'cgSubs', implode('', array_map(fn ($s) => '<a href="/c/'.rawurlencode((string) $s['slug']).'" class="cg-sub"><span class="cg-sub-img">'
             .(! empty($s['image']) ? '<img src="'.e(($s['image_thumb'] ?? null) ?: $s['image']).'" alt="'.e($s['alt'] ?? '').'" loading="lazy">' : '<b>'.e(mb_substr(trim((string) $s['name']), 0, 1)).'</b>')
