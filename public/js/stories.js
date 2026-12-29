@@ -3,7 +3,6 @@
 (function () {
   const box = document.getElementById('stories'), raw = document.getElementById('storiesData');
   if (!box || !raw) return;
-  if (!window.HTMLDialogElement) { box.hidden = true; return; }   // متصفح قديم جداً لا يفتح العارض
   const { items, seconds, name, logo } = JSON.parse(raw.textContent);
   const KEY = 'stories-seen-v1', $ = (s, r = document) => r.querySelector(s);
   const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -24,7 +23,7 @@
   });
   function bind(b, i) {
     b.addEventListener('click', () => open(i));
-    b.addEventListener('pointerdown', () => { if (items[i].image) new Image().src = items[i].image; });
+    b.addEventListener('pointerdown', () => ahead(items[i]));
   }
   // المنتج أكبر داخل الدائرة: نقص الفراغ الأبيض حوله
   function trim(im) {
@@ -45,11 +44,12 @@
   new ResizeObserver(arrows).observe(rail);
 
   // ===== العارض =====
-  const v = el(`<dialog class="stv" aria-label="ستوري المنتجات"><button type="button" class="stv-s p" aria-label="السابق">${R}</button><div class="stv-b">
+  // div جاهز ومخفي (visibility) وليس <dialog>: ‏showModal يعيد حساب الصفحة كاملة فتعلّق لحظة الفتح على الجوال الضعيف
+  const v = el(`<div class="stv" role="dialog" aria-modal="true" aria-label="ستوري المنتجات"><div class="stv-bg"></div><button type="button" class="stv-s p" aria-label="السابق">${R}</button><div class="stv-b">
     <div class="stv-h"><div class="stv-l">${items.map(() => '<i><b></b></i>').join('')}</div><div class="stv-t"><img alt=""><span></span><button type="button" class="stv-x" aria-label="إغلاق">${X}</button></div></div>
     <div class="stv-p"><img alt=""><div class="stv-z"><button type="button" aria-label="السابق"></button><button type="button" aria-label="التالي"></button></div></div>
     <div class="stv-c"><h3></h3><div class="stv-m"></div><button type="button" class="stv-g add"></button><a class="stv-g see">رؤية المنتج بالكامل</a></div>
-    <div class="stv-v"><a class="stv-g go">زيارة</a></div></div><button type="button" class="stv-s n" aria-label="التالي">${L}</button></dialog>`);
+    <div class="stv-v"><a class="stv-g go">زيارة</a></div></div><button type="button" class="stv-s n" aria-label="التالي">${L}</button></div>`);
   document.body.append(v);
   if (logo) $('.stv-t img', v).src = logo; else $('.stv-t img', v).hidden = true; $('.stv-t span', v).textContent = name;
   const b = $('.stv-b', v), im = $('.stv-p>img', v), bars = [...v.querySelectorAll('.stv-l b')], btn = $('.add', v), [pv, nx] = v.querySelectorAll('.stv-z button');
@@ -61,7 +61,7 @@
     const s = items[i], pic = s.type === 'image';
     v.classList.toggle('pic', pic); v.classList.remove('lt'); im.style.cssText = ''; im.parentNode.style.background = '';
     im.onload = pic ? fill : null; im.src = s.image || Catalog.IMG.placeholder; im.alt = s.name; if (pic && im.complete) fill();
-    im.classList.remove('in'); void im.offsetWidth; im.classList.add('in');
+    if (on && !still.matches) im.animate(pic ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.3,1)' });
     $('.stv-c', v).hidden = pic; $('.stv-v', v).hidden = !pic;
     if (pic) {
       // رابط موقع ثاني (انستقرام…) يفتح في تبويب جديد ويبقى المتجر مفتوحاً
@@ -73,13 +73,13 @@
       const off = s.old > s.price ? Math.round((1 - s.price / s.old) * 100) : 0;
       $('.stv-m', v).innerHTML = `<bdi>${kd(s.price)}</bdi>` + (s.old > s.price ? `<s><bdi>${kd(s.old)}</bdi></s>` : '') + (off ? `<em>خصم ${off}%</em>` : '');
     }
-    bars.forEach((x, k) => { x.style.width = k < i ? '100%' : '0'; });
+    bars.forEach((x, k) => { x.style.transform = `scaleX(${k < i ? 1 : 0})`; });
     dots[i].classList.add('seen'); if (!seen.includes(String(s.id))) seen.push(String(s.id));
     try { localStorage.setItem(KEY, JSON.stringify(seen.filter(x => items.some(s => String(s.id) === x)))); } catch (e) { /* */ }
     const d = dots[i].getBoundingClientRect(), r = rail.getBoundingClientRect();
     if (d.left < r.left) rail.scrollLeft += d.left - r.left - 8; else if (d.right > r.right) rail.scrollLeft += d.right - r.right + 8;
     $('.stv-s.p', v).disabled = i === 0;
-    if (items[i + 1]?.image) new Image().src = items[i + 1].image;
+    setTimeout(() => { if (on && at === i) ahead(items[i + 1]); }, 450);   // بعد حركة الدخول
   }
   // صورة المالك كاملة بدون قص تحت الاسم، ولون أطرافها يكمل الباقي (FillPhoto في التطبيق)
   function fill() {
@@ -87,16 +87,30 @@
     if (!iw || items[at].type !== 'image' || getComputedStyle(box).position !== 'absolute') return;
     const hd = $('.stv-h', v).offsetHeight, ft = 86, k = Math.min(W / iw, (H - hd) / ih), w = iw * k, h = ih * k, fr = H - hd - ft - h, top = fr >= 0 ? hd + fr / 2 : hd;
     im.style.cssText = `position:absolute;left:${(W - w) / 2}px;top:${top}px;width:${w}px;height:${h}px`;
+    const c = edges(items[at], im); if (!c) return;
+    v.classList.toggle('lt', c.dark);
+    box.style.background = w < W - 1 ? `${c.l} left/50.5% 100% no-repeat,${c.r} right/50.5% 100% no-repeat` : `${c.t} top/100% ${top + 1}px no-repeat,${c.b} bottom/100% ${Math.max(0, H - top - h + 1)}px no-repeat`;
+  }
+  // ألوان أطراف الصورة تُحسب مرة واحدة لكل صورة، ومقدماً قبل ما يوصلها العميل (ahead) حتى لا تعلّق الحركة
+  function edges(s, im) {
+    if (s.edges !== undefined) return s.edges;
     try {
+      const iw = im.naturalWidth, ih = im.naturalHeight, x = Math.max(1, iw * .012), y = Math.max(1, ih * .012);
+      let dark = false;
       const edge = (end, side) => {
-        const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = side ? 2 : 8; c.height = side ? 8 : 2;
-        const x = Math.max(1, iw * .012), y = Math.max(1, ih * .012);
+        const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = side ? 2 : 8; c.height = side ? 8 : 2;
         side ? g.drawImage(im, (iw - x) * end, 0, x, ih, 0, 0, 2, 8) : g.drawImage(im, 0, (ih - y) * end, iw, y, 0, 0, 8, 2);
-        if (!end) { const d = g.getImageData(0, 0, c.width, c.height).data; let l = 0; for (let i = 0; i < d.length; i += 4) l += (.2126 * (d[i] / 255) ** 2.2 + .7152 * (d[i + 1] / 255) ** 2.2 + .0722 * (d[i + 2] / 255) ** 2.2) / (d.length / 4); v.classList.toggle('lt', l < .32); }
+        if (!end && !side) { const d = g.getImageData(0, 0, 8, 2).data; let l = 0; for (let i = 0; i < d.length; i += 4) l += (.2126 * (d[i] / 255) ** 2.2 + .7152 * (d[i + 1] / 255) ** 2.2 + .0722 * (d[i + 2] / 255) ** 2.2) / (d.length / 4); dark = l < .32; }
         return `url(${c.toDataURL()})`;
       };
-      box.style.background = w < W - 1 ? `${edge(0, 1)} left/50.5% 100% no-repeat,${edge(1, 1)} right/50.5% 100% no-repeat` : `${edge(0)} top/100% ${top + 1}px no-repeat,${edge(1)} bottom/100% ${Math.max(0, H - top - h + 1)}px no-repeat`;
-    } catch (e) { /* */ }
+      s.edges = { t: edge(0), b: edge(1), l: edge(0, 1), r: edge(1, 1) }; s.edges.dark = dark;
+    } catch (e) { s.edges = null; }
+    return s.edges;
+  }
+  function ahead(s) {
+    if (!s?.image || s.ready) return;
+    const n = s.ready = new Image(); n.src = s.image;
+    n.decode?.().then(() => { if (s.type === 'image') edges(s, n); }).catch(() => { /* */ });
   }
   function origin() {
     const r = $('.stq-r', dots[at]).getBoundingClientRect(), p = b.getBoundingClientRect();
@@ -104,20 +118,25 @@
     const X = r.left + r.width / 2 - p.left, Y = r.top + r.height / 2 - p.top;
     b.style.setProperty('--far', Math.ceil(Math.hypot(Math.max(X, p.width - X), Math.max(Y, p.height - Y))) + 20 + 'px');
   }
+  let end = 0;
   function open(i) {
-    if (on) return; if (!v.open) v.showModal(); show(i); origin(); b.style.transform = b.style.borderRadius = '';
-    const de = document.documentElement; if (innerWidth > de.clientWidth) de.style.scrollbarGutter = 'stable'; de.style.overflow = 'hidden'; void b.offsetWidth; v.classList.add('on'); $('.stv-x', v).focus({ preventScroll: true });
-    on = true; down = false; last = performance.now() + 380; requestAnimationFrame(tick);
+    if (on) return;
+    clearTimeout(end); show(i); b.style.transform = b.style.borderRadius = ''; origin();
+    v.classList.add('up'); on = true; down = false; last = performance.now() + 420;
+    // الحركة تبدأ بعد رسم المحتوى، فلا يأكل التجهيز أولها
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!on) return; v.classList.add('on'); $('.stv-x', v).focus({ preventScroll: true }); }));
+    requestAnimationFrame(tick);
   }
   function close() {
     if (!on) return; on = false; origin(); v.classList.remove('on', 'drag'); b.style.transform = '';
-    const f = at; setTimeout(() => { if (on) return; v.close(); b.style.borderRadius = ''; document.documentElement.style.overflow = document.documentElement.style.scrollbarGutter = ''; dots[f].focus({ preventScroll: true }); }, still.matches ? 0 : 340);
+    dots[at].focus({ preventScroll: true });
+    end = setTimeout(() => { v.classList.remove('up'); b.style.borderRadius = ''; }, still.matches ? 0 : 340);
   }
   function go(d) { const i = at + d; if (i >= items.length) close(); else show(Math.max(0, i)); }
   function tick(now) {
     if (!on) return; const dt = Math.max(0, Math.min(now - last, 100)); if (now > last) last = now;
     if (wait > 0) wait -= dt; else if (!down && !document.hidden && !v.classList.contains('hold')) t += dt;
-    bars[at].style.width = Math.min(100, t / seconds / 10) + '%'; if (t >= seconds * 1000) go(1); requestAnimationFrame(tick);
+    bars[at].style.transform = `scaleX(${Math.min(1, t / seconds / 1000)})`; if (t >= seconds * 1000) go(1); requestAnimationFrame(tick);
   }
   // نفس سلة المتجر، ولا نتجاوز الكمية المتوفرة (الحجز المسبق بلا حد)
   function add(s) {
@@ -136,8 +155,21 @@
   $('.see', v).onclick = $('.go', v).onclick = e => { if (!e.currentTarget.target && !e.metaKey && !e.ctrlKey) v.classList.add('hold'); };
   addEventListener('pageshow', () => v.classList.remove('hold'));
   $('.stv-x', v).onclick = close; $('.stv-s.p', v).onclick = () => go(-1); $('.stv-s.n', v).onclick = () => go(1);
-  v.addEventListener('cancel', e => { e.preventDefault(); close(); }); v.onclick = e => { if (e.target === v) close(); };
-  v.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(1); if (e.key === 'ArrowRight') go(-1); });
+  $('.stv-bg', v).onclick = close;
+  // الصفحة تحت العارض ما تتحرك (بدون overflow على الصفحة كلها: يعيد حسابها كاملة ويعلّق لحظة الفتح على الجوال الضعيف)
+  v.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+  v.addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) || (e.key === ' ' && !e.target.closest('button'))) e.preventDefault(); });
+  document.addEventListener('keydown', e => {
+    if (!on) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') go(1);
+    if (e.key === 'ArrowRight') go(-1);
+    // Tab يبقى داخل العارض
+    if (e.key === 'Tab') {
+      const f = [...v.querySelectorAll('button,a[href]')].filter(x => !x.disabled && x.offsetParent), k = f.indexOf(document.activeElement);
+      if (k < 0 || k === (e.shiftKey ? 0 : f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
   // الضغط المطوّل يوقف الوقت، والسحب للأسفل يغلق
   let y0 = 0, x0 = 0, t0 = 0, dy = 0, tap = true;
   b.addEventListener('pointerdown', e => { down = true; tap = true; y0 = e.clientY; x0 = e.clientX; t0 = performance.now(); dy = 0; });
