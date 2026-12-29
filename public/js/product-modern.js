@@ -109,7 +109,7 @@
     const ver = $('pdVersionsBox');
     hd.after(...[info.querySelector(':scope > .bdc'), ver, buy, btns].filter(Boolean));
     const after = $('pdMsg') || btns;
-    after.after(feat, more);
+    after.after(...[feat, $('pdPerks'), $('pdWa'), more].filter(Boolean));
     info.querySelectorAll(':scope > .pd-label').forEach(l => { l.hidden = true; });
   }
   if (!$('pdMinus').querySelector('svg')) $('pdMinus').innerHTML = svg('minus');

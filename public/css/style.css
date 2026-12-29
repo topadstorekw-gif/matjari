@@ -1955,6 +1955,31 @@ body:not([class*="mc-"]) .cd-btn { flex: 1 1 calc(50% - 4px); }
 .product-page.pp-dark .pd-qty button { background: rgba(255,255,255,.1); border-color: var(--ppd-line); color: var(--ppd-tx); }
 .product-page.pp-dark .pd-now { background: linear-gradient(#505f71, #34455a); border-color: #34455a #34455a #22303f; }
 .pd-msg { font-size: 13px; margin: 10px 0 0; text-align: center; }
+.pd-msg:empty { margin: 0; }
+/* صف المزايا وبطاقة واتساب تحت أزرار الشراء (Services/ProductTrust) — نفس تصميم التطبيق */
+.product-page { --pk-bg: #f7f7f7; --pk-tx: #0f1111; --pk-1: #0066c0; --pk-2: #e77600; --pk-3: #b8860b; --pk-1b: #dfebf6; --pk-2b: #fbeadb; --pk-3b: #f1eadb; --wa-l: #bfe8c9; --wa-1: #eefbf1; --wa-2: #fff; --wa-tx: #0f1111; --wa-sb: #475050; }
+.product-page.pp-dark { --pk-bg: rgba(255,255,255,.06); --pk-tx: #fff; --pk-1: #6fb1e6; --pk-2: #f5a555; --pk-3: #dcb556; --pk-1b: #173450; --pk-2b: #45301b; --pk-3b: #3c351e; --wa-l: #24603a; --wa-1: #10291a; --wa-2: #1a222c; --wa-tx: #fff; --wa-sb: #a7b3b0; }
+.product-page.pp-modern { --pk-bg: #fff; }
+.pd-pk { display: flex; list-style: none; margin: 12px 0 0; padding: 10px 4px; border-radius: 14px; background: var(--pk-bg); }
+.pd-pk li { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 2px; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--pk-tx); }
+.pd-pk i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
+.pd-pk svg { width: 20px; height: 20px; fill: currentColor; }
+.pk-truck i { color: var(--pk-1); background: var(--pk-1b); }
+.pk-cod i { color: var(--pk-2); background: var(--pk-2b); }
+.pk-orig i { color: var(--pk-3); background: var(--pk-3b); }
+.pd-wa { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 12px 14px; border: 1px solid var(--wa-l); border-radius: 14px; background: linear-gradient(to left, var(--wa-1), var(--wa-2)); color: var(--wa-tx); text-align: start; text-decoration: none; transition: transform .11s; }
+.pd-wa:active { transform: scale(.98); }
+.pd-wa:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
+.pd-wa-i { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#2fd566, #17a34a); }
+.pd-wa-i svg { width: 27px; height: 27px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linejoin: round; }
+.pd-wa-i .pd-wa-f { fill: #fff; stroke: none; }
+.pd-wa-t { flex: 1; min-width: 0; }
+.pd-wa-t b { display: block; font-size: 16px; font-weight: 800; line-height: 1.35; }
+.pd-wa-t small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--wa-sb); }
+.pd-wa-b { flex: none; padding: 8px 14px; border-radius: 99px; background: #0e8345; color: #fff; font-size: 13px; font-weight: 800; line-height: 1.2; }
+@media (max-width: 480px) { .pd-wa { gap: 10px; padding: 11px 12px; } .pd-wa-t b { font-size: 14.5px; } }
+@media (max-width: 374px) { .pd-wa { gap: 7px; padding: 10px; } .pd-wa-i { width: 36px; height: 36px; } .pd-wa-i svg { width: 23px; height: 23px; } .pd-wa-t b { font-size: 12.5px; } .pd-wa-t small { font-size: 11.5px; } .pd-wa-b { padding: 7px 10px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .pd-wa { transition: none; } }
 .pd-msg:empty { display: none; }
 .pd-msg a { color: #007185; font-weight: 600; text-decoration: underline; }
 /* الوصف والمواصفات */
@@ -2221,6 +2246,7 @@ main.pp-clean { background: #fff; }
 .pp-center .pd-title { font-size: 28px; max-width: 30ch; }
 .pp-center .pd-price-row { justify-content: center; }
 .pp-center .pd-price { font-size: 36px; }
+.pp-center .pd-pk, .pp-center .pd-wa { width: 100%; max-width: 480px; }
 .pp-center .pd-features { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .pp-center .pd-features li { padding: 5px 12px; border-radius: 999px; background: #f0f2f2; font-size: 13px; }
 .pp-center .pd-ver-list { justify-content: center; }

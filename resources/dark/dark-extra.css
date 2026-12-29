@@ -162,3 +162,5 @@ main.pp-modern, .ppm-bar {
 .pp-modern .pd-add:not(.done), .ppm-bar .ppm-bar-b:not(.done), .pp-modern .pd-add:hover:not(:disabled, .done) { background: linear-gradient(#ffe45c, #ffd000); border-color: #e3b400 #e3b400 #cf9f00; }
 .pp-modern .pd-add.done, .ppm-bar .ppm-bar-b.done { background: var(--ppm-done); border-color: #067d62 #067d62 #045341; }
 .pp-modern .pd-now { border-color: var(--ppm-nowl) var(--ppm-nowl) var(--ppm-nowb); }
+/* صف المزايا وبطاقة واتساب: ألوان المتغيرات */
+.product-page, .product-page.pp-dark, .product-page.pp-modern { --pk-bg: #20282f; --pk-tx: #f1f3f4; --pk-1: #6fb1e6; --pk-2: #f5a555; --pk-3: #dcb556; --pk-1b: #1a3550; --pk-2b: #45301b; --pk-3b: #3c351e; --wa-l: #24603a; --wa-1: #10291a; --wa-2: #171d22; --wa-tx: #f1f3f4; --wa-sb: #a7b3b0; }

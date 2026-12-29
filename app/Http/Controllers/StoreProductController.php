@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\BrandCard;
+use App\Services\ProductTrust;
 use App\Services\Settings;
 use App\Services\Site;
 use Illuminate\Http\JsonResponse;
@@ -402,6 +403,13 @@ class StoreProductController extends Controller
             $html = str_replace(['id="pdPrev" aria-label', 'id="pdNext" aria-label'], ['id="pdPrev" hidden aria-label', 'id="pdNext" hidden aria-label'], $html);
         }
 
+        // صف المزايا وبطاقة واتساب تحت أزرار الشراء، في كل التصاميم
+        $trust = array_filter([
+            ProductTrust::perks(in_array('cod', array_column($this->settings->paymentMethods(), 'code'), true)),
+            ProductTrust::whatsapp($this->settings->whatsappNumber(), $name, url('/p/'.rawurlencode($d['slug']))),
+        ]);
+        $html = preg_replace_callback('#<p class="pd-msg" id="pdMsg"[^>]*>.*?</p>#su', fn ($m) => $m[0].implode('', array_map(fn ($t) => "\n        ".$t, $trust)), $html, 1);
+
         if (Site::productStyle() === 'modern') {
             $html = $this->modernLayout($html, $d, $st, $stc, $single);
             // كلاس التصميم وسكربته هنا أيضاً (لا يعتمد ترتيب «عصري» على نجاح Seo::finish؛ الاثنان لا يتكرران)
@@ -468,6 +476,8 @@ class StoreProductController extends Controller
         $now = $part('#<button type="button" class="pd-now" id="pdNow"[^>]*>.*?</button>#su');
         $notify = $part('#<form class="pd-notify" id="pdNotify".*?</form>#su');
         $msg = $part('#<p class="pd-msg" id="pdMsg"[^>]*>.*?</p>#su');
+        $perks = $part('#<ul class="pd-pk" id="pdPerks">.*?</ul>#su');
+        $wa = $part('#<a class="pd-wa" id="pdWa".*?</a>#su');
         if ($title === '' || $priceRow === '' || $qty === '' || $add === '' || $now === '' || $label === '' || ! str_contains($in, '<p class="pd-stock" id="pdStock"></p>')) {
             return $html;   // القالب تغيّر: product-modern.js يرتّب كالسابق
         }
@@ -484,7 +494,7 @@ class StoreProductController extends Controller
             .$n.str_replace('<span class="pd-label">', '<span class="pd-label" hidden>', $label)
             .$n.'<div class="pd-buy-row"></div>'
             .($notify !== '' ? $n.$notify : '').$n.$msg
-            .$n.$feat
+            .$n.$feat.($perks !== '' ? $n.$perks : '').($wa !== '' ? $n.$wa : '')
             .$n.'<div class="ppm-more">'.$brand.$warranty.$sku.$hl.'</div>'."\n      ";
         $html = str_replace($info[0], $info[1].$new.$info[3], $html);
 
