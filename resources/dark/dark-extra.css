@@ -115,7 +115,7 @@ main.pp-modern, .ppm-bar {
   --ppm-bg: #0d0f12; --ppm-ink: #f1f2f4; --ppm-ink2: #d6d8dd; --ppm-sub: #b3b6bd; --ppm-mute: #9a9da5;
   --ppm-soft: #24262c; --ppm-tile: #d5d9de; --ppm-gal: #d5d9de; --ppm-cnt: rgba(20,21,24,.82); --ppm-vid: rgba(20,21,24,.6);
   --ppm-in: #6fd07a; --ppm-in-bg: #15301c; --ppm-low: #f2a64e; --ppm-low-bg: #3a2812; --ppm-out: #ff8b7b; --ppm-out-bg: #3b1713;
-  --ppm-qty: #1a1c20; --ppm-qline: #34363d; --ppm-now: #2a2c33; --ppm-nowf: #fff;
+  --ppm-qty: #1a1c20; --ppm-qline: #34363d; --ppm-now: linear-gradient(#505f71, #34455a); --ppm-nowl: #34455a; --ppm-nowb: #22303f; --ppm-qb: #25282e; --ppm-nowf: #fff;
   --ppm-feat: #191b1f; --ppm-div: #3a3c45; --ppm-tabs: #15171a; --ppm-tline: #2a2c32; --ppm-tbar: #1c1e22; --ppm-tabon: #2a2c32;
   --ppm-picbg: #d5d9de; --ppm-rv: #15171a; --ppm-rvl: #2c2e35; --ppm-track: #2c2e35; --ppm-star0: #4a4d55; --ppm-ring: #d9ad2c;
   --ppm-h1: #e2e5e9; --ppm-h2: #dcdfe4; --ppm-h3: #d0d4db; --ppm-ray: rgba(255,255,255,.7); --ppm-ray2: rgba(255,255,255,.55); --ppm-mini: #f4f5f7;
@@ -153,3 +153,12 @@ main.pp-modern, .ppm-bar {
 .pc-skel .pc-img::before, .pc-skel .pc-body i::before, .skel-box::before { background: linear-gradient(100deg, transparent 20%, #313840 50%, transparent 80%); }
 /* ستوري المنتجات (css/stories.css): شريط الدوائر فقط، والعارض فاتح دائماً */
 .home .stq { --rail: #07090c; --ink: #e8eaed; --seen: #333c47; }
+/* أزرار الشراء «الكبسولة»: الأصفر كما هو والكحلي أفتح */
+.product-page:not(.pp-modern) .pd-add:not(.done) { background: linear-gradient(#ffe45c, #ffd000); border-color: #e3b400 #e3b400 #cf9f00; color: #0f1111; }
+.product-page:not(.pp-modern) .pd-add .pc-spin { border-color: rgba(15,17,17,.2); border-top-color: #0f1111; }
+.product-page:not(.pp-modern) .pd-now { background: linear-gradient(#505f71, #34455a); border-color: #34455a #34455a #22303f; color: #fff; }
+.product-page:not(.pp-modern, .pp-dark) .pd-qty { background: #171d22; border-color: #323c44; }
+.product-page:not(.pp-modern, .pp-dark) .pd-qty button { background: #20282f; border-color: #323c44; color: #f1f3f4; }
+.pp-modern .pd-add:not(.done), .ppm-bar .ppm-bar-b:not(.done), .pp-modern .pd-add:hover:not(:disabled, .done) { background: linear-gradient(#ffe45c, #ffd000); border-color: #e3b400 #e3b400 #cf9f00; }
+.pp-modern .pd-add.done, .ppm-bar .ppm-bar-b.done { background: var(--ppm-done); border-color: #067d62 #067d62 #045341; }
+.pp-modern .pd-now { border-color: var(--ppm-nowl) var(--ppm-nowl) var(--ppm-nowb); }
