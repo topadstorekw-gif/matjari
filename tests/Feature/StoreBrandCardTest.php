@@ -33,7 +33,7 @@ class StoreBrandCardTest extends TestCase
 
     private function look(int $brand, string $page = 'classic'): void
     {
-        app(Settings::class)->set('app_control', ['brand_style' => $brand]);
+        app(Settings::class)->set('app_control', ['brand_style' => 0, 'brand_style_web' => $brand]);
         app(Settings::class)->set('appearance', ['product_style' => $page]);
     }
 
@@ -58,7 +58,7 @@ class StoreBrandCardTest extends TestCase
                 $this->assertSame(1, substr_count($html, 'class="bdc bdc-'.$style.'"'), $at);
                 $info = strpos($html, '<div class="pd-info">');
                 $card = strpos($html, 'class="bdc bdc-');
-                $this->assertTrue($info < $card && $card < strpos($html, 'id="pdTitle"'), $at);
+                $this->assertTrue($info < strpos($html, 'id="pdTitle"') && strpos($html, 'id="pdTitle"') < $card && $card < strpos($html, 'id="pdPrice"'), $at);
                 $this->assertStringContainsString('<b>زيتا &amp; &quot;شركاه&quot;</b><small>'.($style === 3 ? 'تصفّح ' : '').'6 منتجات</small>', $html, $at);
                 // جوجل: لا صورة لمنتج ثاني في الصفحة قبل حركة العميل (بياناتها فقط)
                 $body = preg_replace('#<script>window\.__PRODUCT__.*?</script>#s', '', $html);
@@ -76,6 +76,32 @@ class StoreBrandCardTest extends TestCase
         $this->assertStringContainsString('<span class="bdc-n bdc-n3 bdc-max"><bdi dir="ltr">+3</bdi></span>', $this->get('/p/main')->getContent());
         $this->look(3);
         $this->assertStringContainsString('--bdc-bg:#d0040e;--bdc-fg:#ffffff;--bdc-ln:#d83139;--bdc-ar:#0f1111', $this->get('/p/main')->getContent());
+    }
+
+    public function test_store_and_app_styles_are_separate(): void
+    {
+        $slug = 'main';
+        $this->product($slug);
+        $this->product('o1');
+        $this->actingAs(\App\Models\Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        $put = fn (array $d) => $this->putJson('/api/admin/app-manage/look', $d);
+        $web = fn () => preg_match('#class="bdc bdc-(\d)"#', $this->get('/p/main')->getContent(), $m) ? (int) $m[1] : 0;
+        $app = fn () => $this->getJson('/api/settings/public')->json('app.brand_style');
+
+        app(Settings::class)->set('app_control', ['brand_style' => 4]);        // حفظ قديم: المتجر مثل التطبيق
+        $this->assertSame([4, 4], [$app(), $web()]);
+        $put(['brand_style' => 2])->assertOk();                                // تغيير التطبيق وحده لا يغيّر المتجر
+        $this->assertSame([2, 4], [$app(), $web()]);
+        $put(['brand_style_web' => 3])->assertOk()->assertJsonPath('message', 'تم تغيير شكل بطاقة العلامة في المتجر.');
+        $this->assertSame([2, 3], [$app(), $web()]);
+        $this->assertSame([], $this->getJson('/api/products/main')->json('product.brand.products'));
+        $put(['brand_style' => 1])->assertOk();
+        $this->assertSame([1, 3], [$app(), $web()]);
+        $this->assertCount(1, $this->getJson('/api/products/main')->json('product.brand.products'));
+        $put(['brand_style_web' => 0])->assertOk();
+        $this->assertSame([1, 0], [$app(), $web()]);
+        $put(['brand_style_web' => 5])->assertStatus(422);
+        $put([])->assertStatus(422);
     }
 
     public function test_brand_without_products_logo_or_visibility(): void

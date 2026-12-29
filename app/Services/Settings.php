@@ -283,6 +283,7 @@ class Settings
             'cats_style' => 0,          // شكل صفحة الأقسام في التطبيق (0 الأساسي، 1–6)
             'product_style' => 0,       // شكل صفحة المنتج في التطبيق (0 الأساسي، 1–3، من نسخة 1.0.8)
             'brand_style' => 0,         // بطاقة العلامة في صفحة المنتج بالتطبيق (0 الحالي، 1 صور من منتجاتها، 2 نظيف مع زر، 3 لون العلامة، 4 شريط منتجات، من 1.0.20)
+            'brand_style_web' => null,  // نفس الأشكال لصفحة المنتج في المتجر (null = لم يُختر بعد: مثل التطبيق) — storeBrandStyle()
             'bar_style' => 0,           // شكل شريط البحث والتصفية في صفحات الأقسام بالتطبيق (0 الأساسي، 1–3، من 0.11.57)
             'card_gallery' => true,     // تقليب صور المنتج داخل البطاقة بالسحب في التطبيق (من 0.11.58)
             'suggest_style' => 0,       // شكل اقتراحات البحث أثناء الكتابة في التطبيق (0 الأساسي، 1–3، من 0.11.60)
@@ -479,6 +480,14 @@ class Settings
         $o = $this->get('orders');
 
         return ['customer_cancel' => (bool) $o['customer_cancel'], 'returns' => (bool) $o['returns_enabled'], 'returns_days' => max(1, (int) $o['returns_days'])];
+    }
+
+    /** شكل بطاقة العلامة في صفحة المنتج بالمتجر (0–4)، مستقل عن شكل التطبيق بعد أول اختيار */
+    public function storeBrandStyle(): int
+    {
+        $a = $this->get('app_control');
+
+        return max(0, min(4, (int) ($a['brand_style_web'] ?? $a['brand_style'] ?? 0)));
     }
 
     public function appControl(): array

@@ -71,6 +71,7 @@
     suggest_style: { box: 'amSugs', msg: 'amSugMsg', names: SUGS, img: 'asug', cls: 'am-nav am-sug' },
     product_style: { box: 'amPds', msg: 'amPdMsg', names: PDS, img: 'apd', cls: 'am-nav am-pd' },
     brand_style: { box: 'amBrds', msg: 'amBrdMsg', names: BRDS, img: 'abrd', cls: 'am-nav am-brd' },
+    brand_style_web: { box: 'amBrdsWeb', msg: 'amBrdWebMsg', names: BRDS, img: 'abrd', cls: 'am-nav am-brd' },
   };
   function drawLook(key, cur) {
     const L = LOOKS[key];
@@ -111,6 +112,7 @@
       drawLook('suggest_style', +c.suggest_style || 0);
       drawLook('product_style', +c.product_style || 0);
       drawLook('brand_style', +c.brand_style || 0);
+      drawLook('brand_style_web', +(c.brand_style_web ?? c.brand_style) || 0);
       tg($('amGallery'), c.card_gallery !== false);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';

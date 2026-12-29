@@ -105,10 +105,9 @@
     ['pdBrand', 'pdWarranty'].forEach(id => $(id) && more.appendChild($(id)));
     const sku = info.querySelector('.pd-sku'); if (sku) more.appendChild(sku);
     more.appendChild($('pdHighlights'));
-    const bdc = info.querySelector(':scope > .bdc');   // بطاقة العلامة تبقى فوق الاسم
-    if (bdc) bdc.after(hd); else info.prepend(hd);
+    info.prepend(hd);
     const ver = $('pdVersionsBox');
-    hd.after(...[ver, buy, btns].filter(Boolean));
+    hd.after(...[info.querySelector(':scope > .bdc'), ver, buy, btns].filter(Boolean));
     const after = $('pdMsg') || btns;
     after.after(feat, more);
     info.querySelectorAll(':scope > .pd-label').forEach(l => { l.hidden = true; });

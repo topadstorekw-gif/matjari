@@ -60,9 +60,8 @@ class StoreProductController extends Controller
     }
 
     /** بطاقة العلامة في صفحة المنتج بالتطبيق والمتجر: عدد منتجات العلامة ولونها، ومنتجات منها للشكلين 1 و4 (الشكل 0 لا يحتاج شيئاً) */
-    private function brandCard(int $productId): array
+    private function brandCard(int $productId, int $style): array
     {
-        $style = (int) ($this->settings->appControl()['brand_style'] ?? 0);
         if (! $style) {
             return [];
         }
@@ -88,7 +87,7 @@ class StoreProductController extends Controller
     {
         $d = self::data($slug);
         if ($d && $d['brand']) {
-            $d['brand'] += $this->brandCard($d['id']);
+            $d['brand'] += $this->brandCard($d['id'], (int) ($this->settings->appControl()['brand_style'] ?? 0));
         }
 
         return $d ? response()->json(['product' => $d]) : response()->json(['error' => ['message' => 'المنتج غير موجود.']], 404);
@@ -105,8 +104,8 @@ class StoreProductController extends Controller
             return response($this->inject(self::noSuper($html), $head, '<script>window.__PRODUCT__=null;</script>'), 404)->header('Content-Type', 'text/html; charset=UTF-8');
         }
 
-        // بطاقة العلامة (نفس الشكل المختار للتطبيق). صور منتجاتها في البيانات وليست في الصفحة: product-page.js يضعها بعد حركة العميل
-        $card = $d['brand'] ? BrandCard::html((int) ($this->settings->appControl()['brand_style'] ?? 0), $d['brand'] + $this->brandCard($d['id'])) : null;
+        // بطاقة العلامة تحت اسم المنتج (شكل المتجر، مستقل عن التطبيق). صور منتجاتها في البيانات وليست في الصفحة: product-page.js يضعها بعد حركة العميل
+        $card = $d['brand'] ? BrandCard::html($this->settings->storeBrandStyle(), $d['brand'] + $this->brandCard($d['id'], $this->settings->storeBrandStyle())) : null;
         if ($card && $card['pics']) {
             $d['brand']['pics'] = $card['pics'];
         }
@@ -323,7 +322,7 @@ class StoreProductController extends Controller
                 .(! empty($b['logo']) ? '<img src="'.$esc($b['logo']).'" alt="" loading="lazy">' : '').$esc($b['name']).'</a>'
             : '<a class="pd-brand" id="pdBrand" href="#" hidden></a>');
         if ($card) {
-            $put('#<div class="pd-info">#u', '<div class="pd-info">'."\n        ".$card['html']);
+            $html = preg_replace_callback('#<h1 class="pd-title" id="pdTitle">.*?</h1>#su', fn ($m) => $m[0]."\n        ".$card['html'], $html, 1);
         }
         $sku = (string) ($d['sku'] ?? '') !== '' ? (string) $d['sku'] : '—';
         $put('#<span id="pdSku" dir="ltr"></span>#u', '<span id="pdSku" dir="ltr">'.$esc($sku).'</span>');
@@ -477,7 +476,7 @@ class StoreProductController extends Controller
             .'<div>'.self::msvg('shield').'<span>دفع آمن<br>ومضمون</span></div></div>';
         $n = "\n        ";
         $card = $part('#<(a|div) class="bdc .*?<!--/bdc-->#su');
-        $new = ($card !== '' ? $n.$card : '').$n.'<div class="ppm-hd"><div class="ppm-ht">'.$title.$short.'</div>'.$stock.'</div>'
+        $new = $n.'<div class="ppm-hd"><div class="ppm-ht">'.$title.$short.'</div>'.$stock.'</div>'.($card !== '' ? $n.$card : '')
             .$n.$ver
             .$n.'<div class="ppm-buy">'.$priceRow.$qty.'</div>'
             .$n.'<div class="ppm-btns">'.$now.$add.'</div>'
