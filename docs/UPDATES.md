@@ -9,6 +9,10 @@
 
 ### المشاكل والإصلاحات
 
+- **الستوري: اسم قصير لكل منتج** (`COMMIT`)
+  - اختياري حتى 20 حرفاً: `app_stories.items[].short` ← `/api/home stories.items[].short`. يُرسل items إذا فيه صورة أو اسم قصير، وproducts[] كما هي للنسخ القديمة.
+  - الملفات: AppStories.php، AppManageController.php، dashboard-appmanage.js، dashboard.css، dashboard.html، AppStoriesTest.php
+
 - **لوحة الستوري: المقاس المقترح 1080×1920** (`034e12d`)
   - السبب: التطبيق من 1.0.16 يعرض الصورة كاملة بدون قص، فتغيّر شرح المقاس فقط.
   - الملفات: dashboard.html (#amStBox)، dashboard-appmanage.js

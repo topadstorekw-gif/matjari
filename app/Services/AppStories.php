@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\DB;
  * «ستوري المنتجات» في رئيسية التطبيق (تحت البحث): دوائر لمنتجات يختارها المالك من لوحة التحكم ← التطبيق: تحكم وإحصاءات.
  * Settings app_stories {enabled, product_ids (بالترتيب), seconds}. /api/home ← stories {seconds, products[]} للتطبيق فقط:
  * لا يُرسل إذا موقف أو لا يوجد شيء يظهر. المخفي والنافد (بدون حجز مسبق) لا يُرسل، ويرجع لحاله إذا توفر.
- * صورة برابط أو قسم (من 1.0.15): items[] = الكل بالترتيب، يُرسل فقط إذا فيه صورة؛ والنسخ الأقدم تقرأ products[] فتعرض المنتجات وحدها.
+ * صورة برابط أو قسم (من 1.0.15): items[] = الكل بالترتيب، يُرسل فقط إذا فيه صورة أو اسم قصير؛ والنسخ الأقدم تقرأ products[] فتعرض المنتجات وحدها.
+ * short = الاسم القصير تحت دائرة المنتج (اختياري، يقرأه التطبيق من 1.0.17).
  */
 class AppStories
 {
@@ -62,19 +63,21 @@ class AppStories
         $products = array_values(array_filter(ProductWeek::products(self::ids($c)), self::sellable(...)));
         $byId = array_column($products, null, 'id');
         $items = [];
-        $images = false;
+        $mixed = false;
         foreach (self::items($c) as $i) {
             if ($i['type'] === 'product') {
                 if ($p = $byId[$i['id']] ?? null) {
-                    $items[] = ['type' => 'product'] + $p;
+                    $short = (string) ($i['short'] ?? '');
+                    $mixed = $mixed || $short !== '';
+                    $items[] = ['type' => 'product'] + $p + ($short !== '' ? ['short' => $short] : []);
                 }
             } elseif (self::imageOff($i) === null) {
-                $images = true;
+                $mixed = true;
                 $items[] = ['type' => 'image', 'id' => $i['id'], 'name' => $i['title'], 'image' => $i['image'], 'thumb' => Catalog::thumb($i['image']), 'w' => $i['w'] ?? 0, 'h' => $i['h'] ?? 0, 'link' => HomeSlider::href($i)];
             }
         }
 
-        return $items ? ['stories' => ['seconds' => self::seconds($c), 'products' => $products] + ($images ? ['items' => $items] : [])] : [];
+        return $items ? ['stories' => ['seconds' => self::seconds($c), 'products' => $products] + ($mixed ? ['items' => $items] : [])] : [];
     }
 
     /** للوحة: كل المختارة بالترتيب، وسبب عدم الظهور off (hidden مخفي، stock نافد، image/link للصور) */
@@ -100,7 +103,7 @@ class AppStories
             if ($i['type'] === 'image') {
                 $items[] = ['name' => $i['title'], 'off' => self::imageOff($i)] + $i;
             } elseif (isset($byId[$i['id']])) {
-                $items[] = ['type' => 'product'] + $byId[$i['id']];
+                $items[] = ['type' => 'product', 'short' => (string) ($i['short'] ?? '')] + $byId[$i['id']];
             }
         }
 

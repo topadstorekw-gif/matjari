@@ -107,4 +107,25 @@ class AppStoriesTest extends TestCase
         $this->putJson('/api/admin/app-manage/stories', ['enabled' => true, 'product_ids' => [$p], 'seconds' => 6])->assertOk();
         $this->assertArrayNotHasKey('items', $this->getJson('/api/home')->json('stories'));
     }
+
+    public function test_short_name_goes_to_the_app_and_stays_with_its_product(): void
+    {
+        [$a, $b] = [$this->product('a'), $this->product('b')];
+        $this->login();
+        $put = fn (array $items) => $this->putJson('/api/admin/app-manage/stories', ['enabled' => true, 'items' => $items, 'seconds' => 6]);
+
+        $s = $put([['type' => 'product', 'id' => $b, 'short' => ' 12 برو أسود '], ['type' => 'product', 'id' => $a, 'short' => '']])->assertOk()->json('stories.items');
+        $this->assertSame(['12 برو أسود', ''], array_column($s, 'short'));
+
+        $home = $this->getJson('/api/home')->json('stories');
+        $this->assertSame('12 برو أسود', $home['items'][0]['short']);
+        $this->assertSame('منتج b', $home['items'][0]['name']);
+        $this->assertArrayNotHasKey('short', $home['items'][1]);
+        $this->assertSame(['b', 'a'], array_column($home['products'], 'slug'));
+
+        // بدون أي اسم قصير ولا صورة: الرد مثل قبل
+        $put([['type' => 'product', 'id' => $a]])->assertOk();
+        $this->assertArrayNotHasKey('items', $this->getJson('/api/home')->json('stories'));
+        $put([['type' => 'product', 'id' => $a, 'short' => str_repeat('ا', 21)]])->assertStatus(422);
+    }
 }

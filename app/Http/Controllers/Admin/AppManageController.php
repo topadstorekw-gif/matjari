@@ -193,11 +193,12 @@ class AppManageController extends Controller
             'items.*.id' => ['nullable', 'max:20'],
             'items.*.image' => ['nullable', 'string', 'max:300'],
             'items.*.title' => ['nullable', 'string', 'max:40'],
+            'items.*.short' => ['nullable', 'string', 'max:20'],
             'items.*.link_type' => ['nullable', Rule::in(['category', 'url'])],
             'items.*.link_id' => ['nullable', 'integer'],
             'items.*.link_url' => ['nullable', 'string', 'max:500'],
         ], [
-            'items.max' => "أكثر عدد في الستوري $max.", 'items.*.title.max' => 'اسم الصورة طويل (40 حرفاً كحد أقصى).', 'items.*' => 'أحد عناصر الستوري غير صحيح، حدّث الصفحة.',
+            'items.max' => "أكثر عدد في الستوري $max.", 'items.*.title.max' => 'اسم الصورة طويل (40 حرفاً كحد أقصى).', 'items.*.short.max' => 'الاسم القصير طويل (20 حرفاً كحد أقصى).', 'items.*' => 'أحد عناصر الستوري غير صحيح، حدّث الصفحة.',
             'seconds.*' => 'اكتب عدد الثواني من '.implode(' إلى ', \App\Services\AppStories::SECONDS).'.',
         ]);
         $fail = fn (string $m) => response()->json(['error' => ['message' => $m, 'fields' => ['items' => $m]]], 422);
@@ -208,7 +209,8 @@ class AppManageController extends Controller
         foreach ($d['items'] as $i) {
             if ($i['type'] === 'product') {
                 $ids[] = $id = (int) ($i['id'] ?? 0);
-                $items[] = ['type' => 'product', 'id' => $id];
+                $short = trim((string) ($i['short'] ?? ''));
+                $items[] = ['type' => 'product', 'id' => $id] + ($short !== '' ? ['short' => $short] : []);
 
                 continue;
             }

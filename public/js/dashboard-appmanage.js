@@ -205,7 +205,7 @@
   function drawStSel(list) {
     stList = list;
     $('amStoriesSel').innerHTML = list.length ? list.map((p, i) => `<div class="am-wk-pick${p.off ? ' off' : ''}">
-        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.name)}${p.type === 'image' ? `<small class="am-st-to">${stTo(p)}</small>` : ''}${p.off ? ` <small class="ferr">${ST_OFF[p.off]}</small>` : ''}</b>
+        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.name)}${p.type === 'image' ? `<small class="am-st-to">${stTo(p)}</small>` : ''}${p.off ? ` <small class="ferr">${ST_OFF[p.off]}</small>` : ''}${p.type === 'image' ? '' : `<input class="fi am-st-short" data-short="${i}" maxlength="20" value="${esc(p.short || '')}" placeholder="اسم قصير (اختياري)" aria-label="الاسم القصير: ${esc(p.name)}" autocomplete="off">`}</b>
         <span>${p.price != null ? kwd(p.price) : ''}${p.old ? ` <s>${kwd(p.old)}</s>` : ''}</span>
         <span class="am-wk-act">
           ${p.type === 'image' ? `<button type="button" class="btn o sm" data-st="edit" data-i="${i}">تعديل</button>` : ''}
@@ -273,6 +273,9 @@
     else { const j = i + (b.dataset.st === 'up' ? -1 : 1); [l[i], l[j]] = [l[j], l[i]]; }
     drawStSel(l);
   });
+  // الاسم القصير يُحفظ مع القائمة نفسها، فيبقى مع منتجه لو تغيّر الترتيب
+  $('amStoriesSel').addEventListener('input', e => { const i = e.target.dataset.short; if (i !== undefined) stList[i].short = e.target.value; });
+  $('amStoriesSel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.am-st-short')) e.preventDefault(); });
   $('amStoriesQ').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });   // Enter = بحث وليس حفظ
   $('amStoriesQ').addEventListener('input', () => {
     clearTimeout(stT);
@@ -299,7 +302,7 @@
     if (!loaded) return;   // قبل وصول القائمة المحفوظة: الحفظ يمسحها
     if (!$('amStBox').hidden && !stCommit()) return;   // صورة مفتوحة لم تُضف بعد
     try {
-      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : { type: 'product', id: p.id }), seconds: Number($('amStoriesSec').value) });
+      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : { type: 'product', id: p.id, short: (p.short || '').trim() }), seconds: Number($('amStoriesSec').value) });
       errors($('amStories'), {}); drawStories(r.stories); if (r.stories.live || !r.stories.enabled) say('amStoriesMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amStories'), err); say('amStoriesMsg', err.message, 'err'); }
   });
