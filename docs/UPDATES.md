@@ -5,6 +5,16 @@
 
 سجل تطبيق المتجر وتطبيق الإدارة في `docs/UPDATES.md` داخل مستودع كل واحد. ما قبل 21 ديسمبر في CLAUDE.md و resources/changelog.json.
 
+## 29 ديسمبر 2026
+
+### المشاكل والإصلاحات
+
+- **ستوري التطبيق: صورة برابط أو قسم** (`COMMIT`)
+  - الطلب: يضيف المالك صورة من المكتبة تفتح قسماً أو رابطاً، مع المنتجات وبنفس الترتيب.
+  - الطريقة: app_stories.items[] المرتبة ({type product, id} أو {type image, id, image, w, h, title, link_type, link_id, link_url})، وبدونها product_ids القديمة. المسار api/home يضيف stories.items فقط إذا فيه صورة تظهر، ويبقى products[] للنسخ قبل 1.0.15.
+  - القاعدة: الرابط والقسم من HomeSlider::href، والقسم المخفي أو الصورة المحذوفة لا تُرسل وتبقى في اللوحة مع السبب. رقم الصورة (s…) ثابت بعد التعديل، لأن التطبيق يحفظ به «شافها».
+  - الملفات: AppStories، AppManageController::stories، Settings، dashboard.html (#amStories)، dashboard-appmanage.js، dashboard.css، AppStoriesTest
+
 ## 27 ديسمبر 2026
 
 ### المشاكل والإصلاحات
