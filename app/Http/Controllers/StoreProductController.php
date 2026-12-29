@@ -58,10 +58,37 @@ class StoreProductController extends Controller
         ];
     }
 
+    /** بطاقة العلامة في صفحة المنتج بالتطبيق: عدد منتجات العلامة ولونها، ومنتجات منها للشكلين 1 و4 (الشكل 0 لا يحتاج شيئاً) */
+    private function brandCard(int $productId): array
+    {
+        $style = (int) ($this->settings->appControl()['brand_style'] ?? 0);
+        if (! $style) {
+            return [];
+        }
+        $brand = DB::table('brands')->where('is_active', true)
+            ->where('id', DB::table('products')->where('id', $productId)->value('brand_id'))->first(['id', 'color']);
+        if (! $brand) {
+            return [];   // علامة مخفية: صفحتها لا تفتح
+        }
+
+        return [
+            'color' => $brand->color,
+            'count' => DB::table('products')->where('brand_id', $brand->id)->where('is_visible', true)->count(),
+            'products' => match ($style) {
+                1 => \App\Services\ProductBlocks::cards(\App\Services\ProductBlocks::sameBrand($productId, 3)),
+                4 => \App\Services\ProductBlocks::cards(\App\Services\ProductBlocks::sameBrand($productId, 10)),
+                default => [],
+            },
+        ];
+    }
+
     /** GET /api/products/{slug} */
     public function json(string $slug): JsonResponse
     {
         $d = self::data($slug);
+        if ($d && $d['brand']) {
+            $d['brand'] += $this->brandCard($d['id']);
+        }
 
         return $d ? response()->json(['product' => $d]) : response()->json(['error' => ['message' => 'المنتج غير موجود.']], 404);
     }

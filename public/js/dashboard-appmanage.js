@@ -63,12 +63,14 @@
   const BARS = ['الأساسي (الحالي)', 'الكبسولة الذكية', 'اللوحة الموحدة', 'الترتيب السريع'];
   const SUGS = ['الأساسي (الحالي)', 'الشرائح والبطاقات', 'أمازون المرتب', 'العصري الجريء'];
   const PDS = ['الأساسي (الحالي)', 'الورقة', 'النظيف', 'العصري'];
+  const BRDS = ['الحالي', 'صور من منتجاتها', 'نظيف مع زر', 'لون العلامة', 'شريط منتجات'];
   const LOOKS = {
     nav_style: { box: 'amNavs', msg: 'amNavMsg', names: NAVS, img: 'an', cls: 'am-nav' },
     cats_style: { box: 'amCatsDesigns', msg: 'amCatsMsg', names: CATS, img: 'acat', cls: 'am-card' },
     bar_style: { box: 'amBars', msg: 'amBarMsg', names: BARS, img: 'abar', cls: 'am-nav am-bar' },
     suggest_style: { box: 'amSugs', msg: 'amSugMsg', names: SUGS, img: 'asug', cls: 'am-nav am-sug' },
     product_style: { box: 'amPds', msg: 'amPdMsg', names: PDS, img: 'apd', cls: 'am-nav am-pd' },
+    brand_style: { box: 'amBrds', msg: 'amBrdMsg', names: BRDS, img: 'abrd', cls: 'am-nav am-brd' },
   };
   function drawLook(key, cur) {
     const L = LOOKS[key];
@@ -108,6 +110,7 @@
       drawLook('bar_style', +c.bar_style || 0);
       drawLook('suggest_style', +c.suggest_style || 0);
       drawLook('product_style', +c.product_style || 0);
+      drawLook('brand_style', +c.brand_style || 0);
       tg($('amGallery'), c.card_gallery !== false);
       tg($('amPopOn'), p.enabled); drawImg(p.image);
       $('amPopLink').value = p.link || ''; $('amPopBtn').value = p.button || ''; $('amPopFreq').value = p.frequency || 'once';
