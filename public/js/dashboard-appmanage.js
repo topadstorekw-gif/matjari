@@ -70,12 +70,12 @@
     bar_style: { box: 'amBars', msg: 'amBarMsg', names: BARS, img: 'abar', cls: 'am-nav am-bar' },
     suggest_style: { box: 'amSugs', msg: 'amSugMsg', names: SUGS, img: 'asug', cls: 'am-nav am-sug' },
     product_style: { box: 'amPds', msg: 'amPdMsg', names: PDS, img: 'apd', cls: 'am-nav am-pd' },
-    brand_style: { box: 'amBrds', msg: 'amBrdMsg', names: BRDS, img: 'abrd', cls: 'am-nav am-brd' },
-    brand_style_web: { box: 'amBrdsWeb', msg: 'amBrdWebMsg', names: BRDS, img: 'abrd', cls: 'am-nav am-brd' },
+    brand_style: { box: 'amBrds', msg: 'amBrdMsg', names: BRDS, img: 'abrd', v: '?v=2', cls: 'am-nav am-brd' },
+    brand_style_web: { box: 'amBrdsWeb', msg: 'amBrdWebMsg', names: BRDS, img: 'abrd', v: '?v=2', cls: 'am-nav am-brd' },
   };
   function drawLook(key, cur) {
     const L = LOOKS[key];
-    $(L.box).innerHTML = L.names.map((t, i) => `<button type="button" class="${L.cls}${i === cur ? ' on' : ''}" role="radio" aria-checked="${i === cur}" data-lk="${i}"><img src="/images/${L.img}/${i}.webp" alt="" loading="lazy"><b>${i ? i + ' · ' : ''}${esc(t)}</b></button>`).join('');
+    $(L.box).innerHTML = L.names.map((t, i) => `<button type="button" class="${L.cls}${i === cur ? ' on' : ''}" role="radio" aria-checked="${i === cur}" data-lk="${i}"><img src="/images/${L.img}/${i}.webp${L.v || ''}" alt="" loading="lazy"><b>${i ? i + ' · ' : ''}${esc(t)}</b></button>`).join('');
   }
   Object.entries(LOOKS).forEach(([key, L]) => {
     $(L.box).addEventListener('click', async e => {

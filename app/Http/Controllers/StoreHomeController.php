@@ -118,6 +118,14 @@ class StoreHomeController extends Controller
             // بدون بنر فوقها: البطاقات لا تصعد فوق ما قبلها (كانت تغطي «منتج الأسبوع» لحظة التحميل) — نفس acr-solo في home.js
             $tpl = preg_replace('#<div class="acr-wrap">#u', '<div class="acr-wrap acr-solo">', $tpl, 1);
         }
+        if ($ci !== false && \App\Http\Controllers\Admin\HomeSectionController::isStrip($sections[$ci]['style'] ?? '')) {
+            // شريط الأقسام: مربعات التحميل بنفس مقاس الشريط وأسمائه (مخفية) حتى لا تتحرك الصفحة لما يرسمه home.js
+            $s = $sections[$ci];
+            $names = array_column(array_merge(...array_column($s['cards'] ?? [], 'items')), 'name');
+            $replace('#<section class="acr" (aria-label="[^"]*")>.*?</section>#su', '<section class="acr cst cst-'.e($s['style']).'" aria-hidden="true">'
+                .($s['head'] !== '' ? '<h2><span class="skel-box">'.e($s['head']).'</span></h2>' : '')
+                .'<div class="cst-r">'.implode('', array_map(fn ($n) => '<span class="cst-i"><span class="cst-im skel-box"></span><b><span class="skel-box">'.e($n).'</span></b></span>', $names)).'</div></section>');
+        }
         if (! in_array('brands', $types, true)) {
             $replace('#\s*<!-- تسوق حسب العلامة التجارية -->\s*<div class="rows-wrap">.*?</section>\s*</div>#su', '');
         } elseif (($bs = \App\Http\Controllers\Admin\BrandController::homeStyle()) !== 'classic') {

@@ -35,6 +35,12 @@
   const tilesHtml = cards => cards.flatMap(c => c.items).map(it => `
       <a class="ctl-t" href="${esc(it.link)}"><span class="ctl-img">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : ''}</span><span class="ctl-h"><b>${esc(it.name)}</b></span>${it.sub ? `<span class="ctl-s">${esc(it.sub)}</span>` : ''}<span class="ctl-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a>`).join('');
 
+  // «شريط الأقسام» (strip*): كل أقسام البلوك في صف واحد يُسحب يمين ويسار (الأسهم للماوس فقط) — .cst في style.css
+  const stripHtml = s => `${s.head ? `<h2>${esc(s.head)}</h2>` : ''}<div class="prow-scroll">
+      <button type="button" class="prow-arrow prev" aria-label="السابق" hidden><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <div class="prow-track cst-r">${s.cards.flatMap(c => c.items).map(it => `<a class="cst-i" href="${esc(it.link)}"><span class="cst-im">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : `<i>${esc(it.name.trim().charAt(0))}</i>`}</span><b><span>${esc(it.name)}</span></b></a>`).join('')}</div>
+      <button type="button" class="prow-arrow next" aria-label="التالي" hidden><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`;
+
   // بوكس العروض: خلفية ملوّنة من لوحة التحكم + بطاقات بيضاء (الخصم «عرض لمدة محدودة» والسعر القديم مشطوب)
   const dealsFg = hex => {
     const n = parseInt(String(hex).slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
@@ -257,11 +263,14 @@
         rows = null;
         if (s.type === 'categories') {
           if (!blocks.categories || !Array.isArray(s.cards) || !s.cards.length) return;
-          if (s.style === 'tiles') {   // بلوك مستقل لا يُدمج مع غيره
+          const strip = /^strip(-photo|-color)?$/.test(s.style);
+          if (s.style === 'tiles' || strip) {   // بلوك مستقل لا يُدمج مع غيره
             cats = null;
             const el = blocks.categories.cloneNode(true), g = el.querySelector('.acr');
-            g.classList.add('ctl-on');
-            g.innerHTML = tilesHtml(s.cards);
+            g.removeAttribute('aria-hidden');
+            g.setAttribute('aria-label', (strip && s.head) || 'تسوّق حسب القسم');
+            g.className = strip ? 'acr cst cst-' + s.style : 'acr ctl-on';
+            g.innerHTML = strip ? stripHtml(s) : tilesHtml(s.cards);
             el.dataset.block = 'categories';
             wide(el, s);
             frag.appendChild(el);
@@ -269,7 +278,11 @@
           }
           if (!cats || cats.parentElement.closest('.acr-wrap').classList.contains('w-full') !== (s.width === 'full')) {   // Box و Full لا يُدمجان في صف واحد
             const el = blocks.categories.cloneNode(true);
-            el.querySelector('.acr').innerHTML = '';
+            const g = el.querySelector('.acr');   // القالب قد يكون مربعات تحميل شريط الأقسام
+            g.className = 'acr';
+            g.removeAttribute('aria-hidden');
+            g.setAttribute('aria-label', 'تسوّق حسب القسم');
+            g.innerHTML = '';
             el.dataset.block = 'categories';
             wide(el, s);
             frag.appendChild(el);

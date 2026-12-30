@@ -16,7 +16,9 @@ class HomeSectionController extends Controller
     /** بوكس العروض: لون الخلفية الافتراضي (برتقالي) */
     public const DEALS_BG = '#ec6b2c';
     /** بطاقات الأقسام: الأشكال المتاحة (classic = التصميم الأصلي) */
-    public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature', 'tiles'];
+    public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature', 'tiles', 'strip', 'strip-photo', 'strip-color'];
+    /** شريط الأقسام (strip*): العنوان الافتراضي فوق الشريط، والفارغ = بدون عنوان */
+    public const STRIP_HEAD = 'تسوّق حسب القسم';
     /** أقسام المنتجات: أشكال بطاقة المنتج (classic = التصميم الأصلي) */
     public const PRODUCT_STYLES = ['classic', 'clean', 'circle', 'fab', 'dark', 'tag', 'band', 'row', 'tall', 'shelf', 'mini',
         'polaroid', 'ovbtn', 'orange', 'navy', 'top', 'price', 'overlay', 'sticker', 'pastel', 'line'];
@@ -68,7 +70,7 @@ class HomeSectionController extends Controller
                     continue;
                 }
                 if ($s->type === 'categories') {
-                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)] + $full;
+                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)] + (self::isStrip(self::cardStyle($s)) ? ['head' => self::stripHead($s)] : []) + $full;
                     continue;
                 }
                 if ($s->type === 'deals') {
@@ -213,6 +215,18 @@ class HomeSectionController extends Controller
         $st = json_decode($s->config ?? 'null', true)['style'] ?? null;
 
         return in_array($st, self::CARD_STYLES, true) ? $st : 'classic';
+    }
+
+    /** «شريط الأقسام»: كل أقسام البلوك في صف واحد يُسحب يمين ويسار (بلوك مستقل لا يُدمج مع غيره) */
+    public static function isStrip(string $style): bool
+    {
+        return str_starts_with($style, 'strip');
+    }
+
+    /** العنوان فوق شريط الأقسام (config.head) */
+    public static function stripHead(object $s): string
+    {
+        return (string) (json_decode($s->config ?? 'null', true)['head'] ?? self::STRIP_HEAD);
     }
 
     /** شكل بطاقات المنتجات لقسم منتجات أو تبويبات أقسام (config.style) */
@@ -413,6 +427,7 @@ class HomeSectionController extends Controller
                     'cards.*.subs' => ['sometimes', 'nullable', 'array'],
                     'cards.*.subs.*' => ['nullable', 'string', 'max:60'],
                     'style' => ['nullable', Rule::in(self::CARD_STYLES)],
+                    'head' => ['sometimes', 'nullable', 'string', 'max:60'],
                 ];
             }
             $d = $request->validate($rules, [
@@ -425,6 +440,7 @@ class HomeSectionController extends Controller
                 'cards.*.category_ids.*.exists' => 'قسم مختار غير موجود.',
                 'cards.*.subs.*.max' => 'الجملة تحت اسم القسم طويلة جداً (60 حرفاً).',
                 'style.in' => 'شكل البطاقات غير معروف.',
+                'head.max' => 'عنوان الشريط طويل جداً (60 حرفاً).',
             ]);
             $changes = ['title' => ($d['title'] ?? null) ?: $s->title, 'updated_at' => now()];
             if ($s->type === 'categories') {
@@ -440,7 +456,7 @@ class HomeSectionController extends Controller
                     }
 
                     return ['title' => trim($c['title']), 'category_ids' => $ids] + ($subs ? ['subs' => $subs] : []);
-                }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s)], JSON_UNESCAPED_UNICODE);
+                }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s), 'head' => array_key_exists('head', $d) ? trim((string) $d['head']) : self::stripHead($s)], JSON_UNESCAPED_UNICODE);
             }
             if (in_array($s->type, ['categories', 'brands'], true)) {
                 $changes = $this->withWidth($request, $changes + ['config' => $s->config], $s);
@@ -758,6 +774,7 @@ class HomeSectionController extends Controller
             'layout' => $s->layout, 'item_limit' => (int) $s->item_limit, 'show_link' => (bool) $s->show_link,
             'is_active' => $s->type === 'week' ? ! empty(\App\Services\ProductWeek::cfg()['enabled']) : (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
+            'head' => $s->type === 'categories' ? self::stripHead($s) : null,
             'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products', 'tabs' => self::productStyle($s), default => null },
             'deletable' => $this->deletable($s),
             'width' => self::width($s),

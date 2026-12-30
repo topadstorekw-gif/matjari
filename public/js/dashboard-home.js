@@ -312,7 +312,8 @@
   let ccSection = null, ccCards = [];
   const MAX_CARDS = 8, MAX_CATS = 4;
   // شكل البطاقات في المتجر (نفس CARD_STYLES في HomeSectionController)
-  const CARD_STYLES = [['classic', 'كلاسيكي'], ['soft', 'ناعم'], ['circles', 'دوائر'], ['dark', 'داكن'], ['pastel', 'ألوان باستيل'], ['feature', 'صورة كبيرة'], ['tiles', 'بطاقات عريضة']];
+  const CARD_STYLES = [['classic', 'كلاسيكي'], ['soft', 'ناعم'], ['circles', 'دوائر'], ['dark', 'داكن'], ['pastel', 'ألوان باستيل'], ['feature', 'صورة كبيرة'], ['tiles', 'بطاقات عريضة'],
+    ['strip', 'شريط مربعات ناعمة'], ['strip-photo', 'شريط صور كبيرة'], ['strip-color', 'شريط بطاقات ملوّنة']];
   $('ccStyles').innerHTML = CARD_STYLES.map(([v, t]) => `<label class="cs"><input type="radio" name="cc_style" value="${v}"><span class="cs-prev cs-${v}" aria-hidden="true"><i></i><span><b></b><b></b><b></b><b></b></span><u></u></span><span class="cs-t">${t}</span></label>`).join('');
   async function openCards(s) {
     ccSection = s;
@@ -322,6 +323,8 @@
     if (!ccCards.length) ccCards = [{ title: '', ids: [], q: '', subs: {} }];
     const st = $('ccStyles').querySelector(`input[value="${s.style || 'classic'}"]`) || $('ccStyles').querySelector('input');
     st.checked = true;
+    $('ccHead').value = s.head ?? '';
+    ccStrip();
     setW('cc', s);
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
     $('ccMsg').textContent = '';
@@ -343,7 +346,9 @@
   const catById = id => cats.find(c => c.id === id);
   // شكل «بطاقات عريضة»: لكل قسم جملة صغيرة تحت اسمه
   const ccTiles = () => $('ccStyles').querySelector('input:checked')?.value === 'tiles';
-  $('ccStyles').addEventListener('change', () => { if (ccSection) renderCards(); });
+  // «شريط الأقسام»: عنوان واحد فوق الشريط بدل عناوين البطاقات
+  const ccStrip = () => { $('ccHeadF').hidden = !($('ccStyles').querySelector('input:checked')?.value || '').startsWith('strip'); };
+  $('ccStyles').addEventListener('change', () => { ccStrip(); if (ccSection) renderCards(); });
   function cardHtml(c, i) {
     const q = c.q.trim().toLowerCase();
     const kids = {};
@@ -425,7 +430,7 @@
     btn.disabled = true;
     $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
     try {
-      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', width: getW('cc') });
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', head: $('ccHead').value.trim(), width: getW('cc') });
       ccDlg.close();
       await load();
       msg('✓ تم حفظ بطاقات الأقسام.', 'ok');

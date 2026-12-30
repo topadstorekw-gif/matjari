@@ -5552,7 +5552,51 @@ html[data-rs] :is(.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ct
   :is(.rows-wrap, .pd-rows) > .w-full:not(.pv-band) { margin-inline: calc(-1 * var(--hp)); border-radius: 0; border-inline-width: 0; }
   .ctb.w-full :is(.prow-head, .ctb-tabs) { border-radius: 0; }
   .acr-wrap.w-full { padding-inline: 0; }
-  .acr-wrap.w-full :is(.ac, .ctl-t) { border-radius: 0; }
+  .acr-wrap.w-full :is(.ac, .ctl-t, .cst) { border-radius: 0; }
 }
 @media (max-width: 768px) { .home, .product-page { --hp: 10px; } }
 @media (max-width: 699px) { main.pp-modern { --hp: calc(13 * var(--u)); } }
+
+/* ===== شريط الأقسام (واجهة المتجر ← بطاقات الأقسام ← strip / strip-photo / strip-color) =====
+   صف واحد يُسحب يمين ويسار (home.js stripHtml، ومربعات تحميله من StoreHomeController بنفس المقاس). الليلي: resources/dark/dark-extra.css */
+.acr.cst { --cst-t: #f1f3f4; --cst-n: #fff; --cst-w: #fff; --cst-1: #e6f0fb; --cst-2: #fdeeda; --cst-3: #e4f4ea; --cst-4: #efe9fb; --g: 10px;
+  display: block; background: #fff; border-radius: 8px; padding: 12px 0; overflow: hidden; }
+.cst h2 { font-size: 21px; font-weight: 700; line-height: 1.4; margin: 0 12px 10px; }
+.cst-r, .cst-r.prow-track { display: flex; gap: var(--g); padding: 0 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 12px; overscroll-behavior-x: contain; }
+.cst-i { flex: none; min-width: 0; scroll-snap-align: start; border-radius: 18px; color: #0f1111; text-align: center; -webkit-tap-highlight-color: transparent; }
+.cst-i:focus-visible { outline: 2px solid #e77600; outline-offset: -2px; }
+.cst-im { display: grid; grid-template: 100% / 100%; overflow: hidden; background: var(--cst-t); }
+.cst-im img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transition: transform .2s; }
+.cst-im i { place-self: center; font-style: normal; font-weight: 700; font-size: 26px; color: #6b7280; }
+.cst-i:active .cst-im img { transform: scale(.95); }
+.cst-i b { display: block; font-weight: 600; line-height: 1.35; }
+.cst-i b > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.cst .skel-box { color: transparent; }
+.cst :is(h2, b) > .skel-box { width: fit-content; margin-inline: auto; border-radius: 6px; }
+.cst h2 > .skel-box { margin-inline: 0; }
+.cst .prow-arrow { display: none; top: 50%; translate: 0 -50%; width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: none; }
+.cst .prow-arrow svg { width: 20px; height: 20px; }
+.cst .prow-arrow.prev { right: 8px; } .cst .prow-arrow.next { left: 8px; }
+@media (hover: hover) and (pointer: fine) { .cst .prow-arrow:not([hidden]) { display: grid; } .cst-i:hover b { color: #c45500; } }
+/* 1) مربعات ناعمة */
+.cst-strip .cst-i { width: max(76px, calc((100% - 28px) / 4.4)); }
+.cst-strip .cst-im { aspect-ratio: 1; border-radius: 20px; padding: 9px; }
+.cst-strip b { margin: 7px -4px 0; font-size: 12.5px; }
+/* 2) صور كبيرة: الاسم في شريط أبيض فوق أسفل الصورة */
+.cst-strip-photo .cst-i { position: relative; width: 138px; height: 172px; overflow: hidden; }
+.cst-strip-photo .cst-im { height: 100%; padding: 12px 12px 52px; border-radius: inherit; }
+.cst-strip-photo b { position: absolute; inset-inline: 7px; bottom: 7px; min-height: 38px; padding: 6px 8px; display: grid; place-items: center; border-radius: 13px; background: var(--cst-n); font-size: 13.5px; }
+/* 3) بطاقات ملوّنة: الصورة طالعة من فوق البطاقة */
+.cst-strip-color .cst-i { --c: var(--cst-1); position: relative; width: max(100px, calc((100% - 20px) / 3.35)); padding: 0 8px 11px; }
+.cst-strip-color .cst-i:nth-child(4n+2) { --c: var(--cst-2); } .cst-strip-color .cst-i:nth-child(4n+3) { --c: var(--cst-3); } .cst-strip-color .cst-i:nth-child(4n) { --c: var(--cst-4); }
+.cst-strip-color .cst-i::before { content: ""; position: absolute; inset: 26px 0 0; border-radius: 18px; background: var(--c); }
+.cst-strip-color .cst-im { position: relative; width: 84px; height: 84px; margin: 0 auto 8px; border: 1px solid var(--c); border-radius: 20px; padding: 8px; background: var(--cst-w); }
+.cst-strip-color b { position: relative; font-size: 13.5px; }
+@media (min-width: 600px) {
+  .acr.cst { --g: 14px; }
+  .cst-strip .cst-i { width: 118px; } .cst-strip .cst-im { border-radius: 26px; padding: 13px; } .cst-strip b { font-size: 14.5px; }
+  .cst-strip-photo .cst-i { width: 178px; height: 214px; } .cst-strip-photo b { font-size: 15px; }
+  .cst-strip-color .cst-i { width: 148px; } .cst-strip-color .cst-im { width: 108px; height: 108px; } .cst-strip-color b { font-size: 15px; }
+}
+@media (max-width: 768px) { .cst h2 { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .cst-im img { transition: none; } }
