@@ -70,7 +70,7 @@ class HomeSectionController extends Controller
                     continue;
                 }
                 if ($s->type === 'categories') {
-                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)] + (self::isStrip(self::cardStyle($s)) ? ['head' => self::stripHead($s)] : []) + $full;
+                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)] + (self::isStrip(self::cardStyle($s)) ? ['head' => self::stripHead($s), 'view' => self::stripView($s)] : []) + $full;
                     continue;
                 }
                 if ($s->type === 'deals') {
@@ -227,6 +227,12 @@ class HomeSectionController extends Controller
     public static function stripHead(object $s): string
     {
         return (string) (json_decode($s->config ?? 'null', true)['head'] ?? self::STRIP_HEAD);
+    }
+
+    /** حركة شريط الأقسام (config.view): scroll متحرك يُسحب، grid ثابت (شبكة 3 في السطر على الجوال) */
+    public static function stripView(object $s): string
+    {
+        return (json_decode($s->config ?? 'null', true)['view'] ?? null) === 'grid' ? 'grid' : 'scroll';
     }
 
     /** شكل بطاقات المنتجات لقسم منتجات أو تبويبات أقسام (config.style) */
@@ -428,6 +434,7 @@ class HomeSectionController extends Controller
                     'cards.*.subs.*' => ['nullable', 'string', 'max:60'],
                     'style' => ['nullable', Rule::in(self::CARD_STYLES)],
                     'head' => ['sometimes', 'nullable', 'string', 'max:60'],
+                    'view' => ['nullable', Rule::in(['scroll', 'grid'])],
                 ];
             }
             $d = $request->validate($rules, [
@@ -456,7 +463,7 @@ class HomeSectionController extends Controller
                     }
 
                     return ['title' => trim($c['title']), 'category_ids' => $ids] + ($subs ? ['subs' => $subs] : []);
-                }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s), 'head' => array_key_exists('head', $d) ? trim((string) $d['head']) : self::stripHead($s)], JSON_UNESCAPED_UNICODE);
+                }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s), 'head' => array_key_exists('head', $d) ? trim((string) $d['head']) : self::stripHead($s), 'view' => $d['view'] ?? self::stripView($s)], JSON_UNESCAPED_UNICODE);
             }
             if (in_array($s->type, ['categories', 'brands'], true)) {
                 $changes = $this->withWidth($request, $changes + ['config' => $s->config], $s);
@@ -779,7 +786,7 @@ class HomeSectionController extends Controller
             'deletable' => $this->deletable($s),
             'width' => self::width($s),
             'bg' => $s->type === 'deals' ? self::dealsBg($s) : null,
-            'view' => $s->type === 'tabs' ? self::tabsView($s) : null,
+            'view' => match ($s->type) { 'tabs' => self::tabsView($s), 'categories' => self::stripView($s), default => null },
             'bar' => $s->type === 'tabs' ? self::tabsBar($s) : null,
             'sort' => in_array($s->type, ['products', 'tabs'], true) ? self::sort($s) : null,
             'bundle' => $s->type === 'bundle' ? \App\Services\Bundles::admin($s) : null,

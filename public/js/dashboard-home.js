@@ -324,6 +324,7 @@
     const st = $('ccStyles').querySelector(`input[value="${s.style || 'classic'}"]`) || $('ccStyles').querySelector('input');
     st.checked = true;
     $('ccHead').value = s.head ?? '';
+    $('ccView').querySelector(`input[value="${s.view === 'grid' ? 'grid' : 'scroll'}"]`).checked = true;
     ccStrip();
     setW('cc', s);
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
@@ -347,7 +348,7 @@
   // شكل «بطاقات عريضة»: لكل قسم جملة صغيرة تحت اسمه
   const ccTiles = () => $('ccStyles').querySelector('input:checked')?.value === 'tiles';
   // «شريط الأقسام»: عنوان واحد فوق الشريط بدل عناوين البطاقات
-  const ccStrip = () => { $('ccHeadF').hidden = !($('ccStyles').querySelector('input:checked')?.value || '').startsWith('strip'); };
+  const ccStrip = () => { $('ccHeadF').hidden = $('ccView').hidden = !($('ccStyles').querySelector('input:checked')?.value || '').startsWith('strip'); };
   $('ccStyles').addEventListener('change', () => { ccStrip(); if (ccSection) renderCards(); });
   function cardHtml(c, i) {
     const q = c.q.trim().toLowerCase();
@@ -430,7 +431,7 @@
     btn.disabled = true;
     $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
     try {
-      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', head: $('ccHead').value.trim(), width: getW('cc') });
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', head: $('ccHead').value.trim(), view: $('ccView').querySelector('input:checked').value, width: getW('cc') });
       ccDlg.close();
       await load();
       msg('✓ تم حفظ بطاقات الأقسام.', 'ok');

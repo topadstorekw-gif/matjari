@@ -619,6 +619,8 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .lp-carousel i.cut { width: 10px; }
 .lp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .lp-grid i { width: auto; height: auto; }
+.lp-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.lp-grid3 i { width: auto; height: auto; }
 .lp-none { background: repeating-linear-gradient(45deg, var(--soft), var(--soft) 6px, var(--line) 6px, var(--line) 7px); }
 /* رسومات طرق العرض الجديدة (نفس أشكال .pv-* في المتجر) */
 .lp-featured, .lp-bento { display: grid; gap: 3px; }

@@ -36,10 +36,12 @@
       <a class="ctl-t" href="${esc(it.link)}"><span class="ctl-img">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : ''}</span><span class="ctl-h"><b>${esc(it.name)}</b></span>${it.sub ? `<span class="ctl-s">${esc(it.sub)}</span>` : ''}<span class="ctl-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a>`).join('');
 
   // «شريط الأقسام» (strip*): كل أقسام البلوك في صف واحد يُسحب يمين ويسار (الأسهم للماوس فقط) — .cst في style.css
-  const stripHtml = s => `${s.head ? `<h2>${esc(s.head)}</h2>` : ''}<div class="prow-scroll">
+  // view = grid: ثابت، شبكة 3 في السطر على الجوال (.cst-grid)
+  const stripItems = s => s.cards.flatMap(c => c.items).map(it => `<a class="cst-i" href="${esc(it.link)}"><span class="cst-im">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : `<i>${esc(it.name.trim().charAt(0))}</i>`}</span><b><span>${esc(it.name)}</span></b></a>`).join('');
+  const stripHtml = s => (s.head ? `<h2>${esc(s.head)}</h2>` : '') + (s.view === 'grid' ? `<div class="cst-r">${stripItems(s)}</div>` : `<div class="prow-scroll">
       <button type="button" class="prow-arrow prev" aria-label="السابق" hidden><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-      <div class="prow-track cst-r">${s.cards.flatMap(c => c.items).map(it => `<a class="cst-i" href="${esc(it.link)}"><span class="cst-im">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : `<i>${esc(it.name.trim().charAt(0))}</i>`}</span><b><span>${esc(it.name)}</span></b></a>`).join('')}</div>
-      <button type="button" class="prow-arrow next" aria-label="التالي" hidden><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`;
+      <div class="prow-track cst-r">${stripItems(s)}</div>
+      <button type="button" class="prow-arrow next" aria-label="التالي" hidden><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`);
 
   // بوكس العروض: خلفية ملوّنة من لوحة التحكم + بطاقات بيضاء (الخصم «عرض لمدة محدودة» والسعر القديم مشطوب)
   const dealsFg = hex => {
@@ -269,7 +271,7 @@
             const el = blocks.categories.cloneNode(true), g = el.querySelector('.acr');
             g.removeAttribute('aria-hidden');
             g.setAttribute('aria-label', (strip && s.head) || 'تسوّق حسب القسم');
-            g.className = strip ? 'acr cst cst-' + s.style : 'acr ctl-on';
+            g.className = strip ? 'acr cst cst-' + s.style + (s.view === 'grid' ? ' cst-grid' : '') : 'acr ctl-on';
             g.innerHTML = strip ? stripHtml(s) : tilesHtml(s.cards);
             el.dataset.block = 'categories';
             wide(el, s);

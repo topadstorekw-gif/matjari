@@ -5530,7 +5530,7 @@ main.product-page { overflow-x: clip; }
 
 /* ===== آيفون وآيباد فقط: نزول أسلس (products.js data-rs) ===== */
 /* الصف لا يكون منطقة سحب إلا وهو ظاهر والصفحة هادئة، فيُرسم مع الصفحة مقدماً بدل فراغ تحت العنوان */
-html[data-rs] :is(.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ctb-tabs, .pv-spot .pv-g, .pv-circles .pv-g, .pv-band .pv-g):not(.rs-on) { overflow: hidden; }
+html[data-rs] :is(.prow-track:not(.cst-r), .pcg-track, .dl-track, .pw-track, .pwh-track, .ctb-tabs, .pv-spot .pv-g, .pv-circles .pv-g, .pv-band .pv-g):not(.rs-on) { overflow: hidden; }
 /* مربع الصورة: طبقة لون شفافة فوق الصورة بدل دمج multiply (نفس اللون بالضبط، ورسمها أخف بكثير).
    الأشكال ذات الخلفية المتدرجة أو الشفافة (tall, circle, shelf, circles, bento) تبقى على multiply. الليلي: --pi-t في dark-extra.css */
 @supports (-webkit-touch-callout: none) {
@@ -5562,13 +5562,12 @@ html[data-rs] :is(.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ct
 .acr.cst { --cst-t: #f1f3f4; --cst-n: #fff; --cst-w: #fff; --cst-1: #e6f0fb; --cst-2: #fdeeda; --cst-3: #e4f4ea; --cst-4: #efe9fb; --g: 10px;
   display: block; background: #fff; border-radius: 8px; padding: 12px 0; overflow: hidden; }
 .cst h2 { font-size: 21px; font-weight: 700; line-height: 1.4; margin: 0 12px 10px; }
-.cst-r, .cst-r.prow-track { display: flex; gap: var(--g); padding: 0 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 12px; overscroll-behavior-x: contain; }
-.cst-i { flex: none; min-width: 0; scroll-snap-align: start; border-radius: 18px; color: #0f1111; text-align: center; -webkit-tap-highlight-color: transparent; }
+.cst-r, .cst-r.prow-track { display: flex; gap: var(--g); padding: 0 12px; overflow: auto hidden; scrollbar-width: none; scroll-snap-type: none; scroll-behavior: auto; }   /* سحب حر: بدون وقوف عند كل قسم ولا قفل data-rs */
+.cst-i { flex: none; min-width: 0; border-radius: 18px; color: #0f1111; text-align: center; -webkit-tap-highlight-color: transparent; }
 .cst-i:focus-visible { outline: 2px solid #e77600; outline-offset: -2px; }
 .cst-im { display: grid; grid-template: 100% / 100%; overflow: hidden; background: var(--cst-t); }
-.cst-im img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transition: transform .2s; }
+.cst-im img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .cst-im i { place-self: center; font-style: normal; font-weight: 700; font-size: 26px; color: #6b7280; }
-.cst-i:active .cst-im img { transform: scale(.95); }
 .cst-i b { display: block; font-weight: 600; line-height: 1.35; }
 .cst-i b > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .cst .skel-box { color: transparent; }
@@ -5599,4 +5598,12 @@ html[data-rs] :is(.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ct
   .cst-strip-color .cst-i { width: 148px; } .cst-strip-color .cst-im { width: 108px; height: 108px; } .cst-strip-color b { font-size: 15px; }
 }
 @media (max-width: 768px) { .cst h2 { font-size: 18px; } }
-@media (prefers-reduced-motion: reduce) { .cst-im img { transition: none; } }
+/* ثابت: شبكة 3 في السطر على الجوال، و6 على الآيباد (4 للصور الكبيرة)، و8 على الكمبيوتر (6 للصور الكبيرة) */
+.cst.cst-grid { --n: 3; }
+.cst.cst-grid .cst-r { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); row-gap: 12px; overflow: visible; }
+.cst.cst-grid .cst-i { width: auto; }
+.cst-grid.cst-strip-photo .cst-i { height: auto; aspect-ratio: 138 / 172; }
+@media (max-width: 599px) { .cst-grid.cst-strip-photo b { padding: 5px 3px; font-size: 12.5px; } .cst-grid.cst-strip-color .cst-i { padding-inline: 6px; } .cst-grid.cst-strip-color b { font-size: 13px; } }
+.cst-grid.cst-strip-color .cst-im { width: auto; height: auto; max-width: 108px; aspect-ratio: 1; }
+@media (min-width: 600px) { .cst.cst-grid { --n: 6; } .cst.cst-grid.cst-strip-photo { --n: 4; } }
+@media (min-width: 1100px) { .cst.cst-grid { --n: 8; } .cst.cst-grid.cst-strip-photo { --n: 6; } }

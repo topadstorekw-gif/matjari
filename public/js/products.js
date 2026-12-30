@@ -173,7 +173,7 @@ const Catalog = (function () {
    ويصير قابلاً للسحب (rs-on) وهو ظاهر أول ما تبطئ الصفحة أو تقف. التصميم في style.css (html[data-rs]). باقي الأجهزة بدون تغيير */
 (() => {
   if (!window.IntersectionObserver || !window.CSS || !CSS.supports('-webkit-touch-callout', 'none')) return;
-  const ROWS = '.prow-track, .pcg-track, .dl-track, .pw-track, .pwh-track, .ctb-tabs, .pv-spot .pv-g, .pv-circles .pv-g, .pv-band .pv-g';
+  const ROWS = '.prow-track:not(.cst-r), .pcg-track, .dl-track, .pw-track, .pwh-track, .ctb-tabs, .pv-spot .pv-g, .pv-circles .pv-g, .pv-band .pv-g';
   const known = new WeakSet(), shown = new Set();
   let timer = 0, raf = 0, y0 = scrollY, t0 = 0;
   const wake = () => shown.forEach(el => el.classList.add('rs-on'));

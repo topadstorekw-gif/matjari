@@ -37,6 +37,14 @@ class HomeStripTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('<h2><span class="skel-box">', false);
         $this->postJson("/api/admin/home-sections/$id", ['head' => str_repeat('ب', 61), 'cards' => $cards])->assertStatus(422);
 
+        // ثابت (شبكة): يُحفظ، ومربعات التحميل بنفس الشكل، وبدون إرساله يبقى السابق
+        $this->assertSame('scroll', $home()['view']);
+        $this->postJson("/api/admin/home-sections/$id", ['view' => 'grid', 'cards' => $cards])->assertOk()->assertJsonPath('section.view', 'grid');
+        $this->postJson("/api/admin/home-sections/$id", ['cards' => $cards])->assertOk();
+        $this->assertSame('grid', $home()['view']);
+        $this->get('/')->assertSee('acr cst cst-strip cst-grid', false);
+        $this->postJson("/api/admin/home-sections/$id", ['view' => 'x', 'cards' => $cards])->assertStatus(422);
+
         // باقي الأشكال كما هي: بدون head
         $this->postJson("/api/admin/home-sections/$id", ['style' => 'classic', 'cards' => $cards])->assertOk();
         $this->assertArrayNotHasKey('head', $home());

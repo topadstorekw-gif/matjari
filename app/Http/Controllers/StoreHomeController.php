@@ -122,7 +122,7 @@ class StoreHomeController extends Controller
             // شريط الأقسام: مربعات التحميل بنفس مقاس الشريط وأسمائه (مخفية) حتى لا تتحرك الصفحة لما يرسمه home.js
             $s = $sections[$ci];
             $names = array_column(array_merge(...array_column($s['cards'] ?? [], 'items')), 'name');
-            $replace('#<section class="acr" (aria-label="[^"]*")>.*?</section>#su', '<section class="acr cst cst-'.e($s['style']).'" aria-hidden="true">'
+            $replace('#<section class="acr" (aria-label="[^"]*")>.*?</section>#su', '<section class="acr cst cst-'.e($s['style']).($s['view'] === 'grid' ? ' cst-grid' : '').'" aria-hidden="true">'
                 .($s['head'] !== '' ? '<h2><span class="skel-box">'.e($s['head']).'</span></h2>' : '')
                 .'<div class="cst-r">'.implode('', array_map(fn ($n) => '<span class="cst-i"><span class="cst-im skel-box"></span><b><span class="skel-box">'.e($n).'</span></b></span>', $names)).'</div></section>');
         }

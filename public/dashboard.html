@@ -1650,7 +1650,11 @@
           <div class="dlg-body">
             <p class="s">البطاقات تظهر تحت البنر، 4 بطاقات في الصف على الكمبيوتر وبطاقتين على الجوال. كل بطاقة لها عنوان وحتى 4 أقسام تظهر بصورها.</p>
             <fieldset class="cc-styles"><legend>شكل البطاقات</legend><div class="cs-grid" id="ccStyles"></div></fieldset>
-            <div class="fld" id="ccHeadF" hidden><label for="ccHead">عنوان الشريط (اتركه فارغاً إذا ما تبيه)</label><input class="fi" id="ccHead" maxlength="60" placeholder="مثال: تسوّق حسب القسم"><small class="hint">كل أقسام البطاقات تظهر في شريط واحد يُسحب يمين ويسار، بدون عناوين البطاقات. يظهر في المتجر، وفي التطبيق من نسخة 1.0.24.</small></div>
+            <div class="fld" id="ccHeadF" hidden><label for="ccHead">عنوان الشريط (اتركه فارغاً إذا ما تبيه)</label><input class="fi" id="ccHead" maxlength="60" placeholder="مثال: تسوّق حسب القسم"><small class="hint">كل أقسام البطاقات تظهر مع بعض، بدون عناوين البطاقات. يظهر في المتجر، وفي التطبيق من نسخة 1.0.24.</small></div>
+            <fieldset class="fld layout-pick" id="ccView" hidden><legend>حركة الشريط</legend>
+              <label class="lp"><input type="radio" name="cc_view" value="scroll" checked><span class="lp-card"><span class="lp-art lp-carousel"><i></i><i></i><i></i><i class="cut"></i></span><b>متحرك</b><small>صف واحد يُسحب يمين ويسار</small></span></label>
+              <label class="lp"><input type="radio" name="cc_view" value="grid"><span class="lp-card"><span class="lp-art lp-grid3"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>ثابت</b><small>شبكة: 3 في السطر على الجوال، و6 على الآيباد (الصور الكبيرة 4)</small></span></label>
+            </fieldset>
             <fieldset class="fld layout-pick" id="ccWidth"></fieldset>
             <ol class="cc-list" id="ccList"></ol>
             <button type="button" class="pe-imgs-empty cc-add" id="ccAdd">+ إضافة بطاقة</button>
