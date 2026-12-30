@@ -142,7 +142,6 @@
     tabs.addEventListener('click', e => {
       if (!e.target.closest('[data-tab="reviews"]')) return;
       e.stopImmediatePropagation();
-      openReviews(true);
       $('reviews').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, true);
   }
@@ -178,45 +177,13 @@
     tSpecs.click();   // التصميم يفتح على المواصفات (نفس مستمع التبويبات الأصلي)
   }
 
-  // ===== ملخص التقييمات =====
-  const rv = $('reviews');
-  function openReviews(on) {
-    if (!rv) return;
-    rv.classList.toggle('ppm-open', on);
-    const a = rv.querySelector('.ppm-all');
-    if (a) a.innerHTML = `${svg('back')}${on ? 'إخفاء التقييمات' : 'عرض جميع التقييمات'}`;
-  }
-  if (rv && x.rating) {
-    const side = rv.querySelector('.rv-side');
-    const h = $('rvTitle');
-    h.insertAdjacentHTML('afterbegin', svg('star', 'ppm-fill'));
-    const all = el('button', 'ppm-all');
-    all.type = 'button';
-    all.addEventListener('click', () => openReviews(!rv.classList.contains('ppm-open')));
-    const who = el('div', 'ppm-who'); who.hidden = true;
-    const line = el('i', 'ppm-line');
-    side.append(line, all, who);
-    side.appendChild($('rvMe'));
-    openReviews(false);
-    const word = n => `تقييم (${Number(n)})`;
-    const summary = s => {
-      if (!s) return;
-      $('rvAvg').textContent = s.count ? num(s.average) : '';
-      $('rvTotal').textContent = s.count ? word(s.count) : 'لا توجد تقييمات بعد';
-      if (tRev) { const t = document.createElement('template'); t.innerHTML = rvLabel(s); if (tRev.innerHTML !== t.innerHTML) tRev.innerHTML = t.innerHTML; }   // نفس المحتوى من الخادم = لا نعيد كتابته
-    };
-    summary(x.rating);
-    document.addEventListener('reviews:summary', e => summary(e.detail));
-    document.addEventListener('reviews:list', e => {
-      const r = (e.detail || [])[0];
-      who.hidden = !r;
-      if (r) who.innerHTML = `<span class="ppm-ava" aria-hidden="true">${esc((r.author || '؟').trim().charAt(0))}</span><div><b>${esc(r.author)}</b><span class="rv-stars"><span class="rv-stars-in" style="--p:${Math.max(0, Math.min(5, r.rating)) / 5 * 100}%" aria-hidden="true"></span></span></div>`;
-    });
-    // فتح النموذج («اكتب تقييماً» أو من رابط #write-review) يفتح القسم كاملاً
-    const form = $('rvForm');
-    new MutationObserver(() => { if (!form.hidden) openReviews(true); }).observe(form, { attributes: true, attributeFilter: ['hidden'] });
-    if (location.hash === '#write-review') openReviews(true);
-  }
+  // ===== التقييمات: نفس قسم باقي التصاميم (product-reviews.js)، وهنا الرقم في التبويب فقط =====
+  const summary = s => {
+    if (!s || !tRev) return;
+    const t = document.createElement('template'); t.innerHTML = rvLabel(s);
+    if (tRev.innerHTML !== t.innerHTML) tRev.innerHTML = t.innerHTML;   // نفس المحتوى من الخادم = لا نعيد كتابته
+  };
+  if ($('reviews') && x.rating) { summary(x.rating); document.addEventListener('reviews:summary', e => summary(e.detail)); }
 
   // ===== زر «أضف للسلة» الثابت أسفل الجوال والتابلت (يضغط الزر الأصلي) =====
   const bar = el('div', 'ppm-bar');

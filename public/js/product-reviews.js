@@ -6,13 +6,17 @@
 
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = n => Number(n).toLocaleString('ar-KW', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const date = d => new Date(d).toLocaleDateString('ar-KW', { year: 'numeric', month: 'long', day: 'numeric' });
+  const date = d => new Date(d).toLocaleDateString('ar-KW-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
   const word = n => n === 1 ? 'تقييم واحد' : n === 2 ? 'تقييمان' : n >= 3 && n <= 10 ? `${n} تقييمات` : `${n.toLocaleString('ar-KW')} تقييم`;
+  // داخل القسم أرقام إنجليزية مثل نسب الأشرطة. وnum و word للنجوم بجانب الاسم (نفس ما يرسمه الخادم)
+  const words = n => n > 10 ? `${n.toLocaleString('en')} تقييم` : word(n);
   const LABELS = { 1: 'سيئ', 2: 'مقبول', 3: 'جيد', 4: 'جيد جداً', 5: 'ممتاز' };
   // نجوم بنسبة دقيقة (مثلاً 4.3 = أربع نجوم وثلث)
   const stars = (v, label = true) => `<span class="rv-stars-in" style="--p:${Math.max(0, Math.min(5, v)) / 5 * 100}%"${label ? ` role="img" aria-label="${num(v)} من 5 نجوم"` : ' aria-hidden="true"'}></span>`;
 
-  let sort = 'new', page = 1, pages = 1, me = null, editing = null;
+  let sort = 'new', page = 1, pages = 1, total = 0, count = 0, me = null, editing = null;
+  let open = false;    // القائمة: أول 3 تقييمات، والباقي بزر «عرض كل التقييمات»
+  let want = false;    // ضغط «قيّم المنتج» وهو غير مسجّل: نفتح له النموذج بعد الدخول
 
   // ===== النجوم بجانب اسم المنتج =====
   function headerRating(s) {
@@ -27,14 +31,15 @@
   // ===== الملخص =====
   function drawSummary(s) {
     headerRating(s);
+    count = s.count;
+    $('rvSum').hidden = !count;   // بدون تقييمات: لا أرقام ولا أشرطة فاضية، سطر «كن أول من يقيّم» فقط (drawMe)
     $('rvAvgStars').innerHTML = stars(s.average);
-    $('rvAvg').textContent = s.count ? `${num(s.average)} من 5` : '';
-    $('rvTotal').textContent = s.count ? `${word(s.count)} من مشترين موثّقين` : 'لا توجد تقييمات بعد';
+    $('rvAvg').textContent = Number(s.average).toFixed(1);
+    $('rvTotal').textContent = words(count);
     $('rvDist').innerHTML = [5, 4, 3, 2, 1].map(n => {
-      const c = s.distribution[n] || 0, pct = s.count ? Math.round(c / s.count * 100) : 0;
-      return `<li><span>${n} ${n === 1 ? 'نجمة' : n === 2 ? 'نجمتان' : 'نجوم'}</span><i aria-hidden="true"><b style="width:${pct}%"></b></i><span dir="ltr">${pct}%</span></li>`;
+      const c = (s.distribution || {})[n] || 0, pct = count ? Math.round(c / count * 100) : 0;
+      return `<li><span>${n}<span class="sr"> ${n === 1 ? 'نجمة' : n === 2 ? 'نجمتان' : 'نجوم'}</span></span><i aria-hidden="true"><b style="width:${pct}%"></b></i><span dir="ltr">${pct}%</span></li>`;
     }).join('');
-    $('rvDist').setAttribute('aria-label', 'توزيع التقييمات');
     document.dispatchEvent(new CustomEvent('reviews:summary', { detail: s }));   // تصميم «عصري» (product-modern.js)
   }
 
@@ -43,16 +48,16 @@
     const box = $('rvMe');
     const m = me || { reason: 'login' };
     if (m.review) { box.innerHTML = mine(m.review); return; }
-    if (m.can_review) {
-      box.innerHTML = `<h3>شاركنا رأيك</h3><p>اشتريت هذا المنتج؟ ساعد غيرك من العملاء بتقييمك.</p><button type="button" class="rv-btn rv-btn-y rv-wide" data-act="write">اكتب تقييماً</button>`;
-      return;
-    }
+    const go = m.can_review ? 'write' : 'login';
+    const btn = `<button type="button" class="rv-go" data-act="${go}">قيّم المنتج</button>`;
+    // [العنوان، السطر تحته، الزر]. مع وجود تقييمات يكفي الزر (أو سطر واحد لمن لا يستطيع التقييم)
     const txt = {
-      login: ['قيّم هذا المنتج', 'هل اشتريت هذا المنتج؟ سجّل دخولك لتكتب تقييمك.', '<button type="button" class="rv-btn rv-wide" data-act="login">تسجيل الدخول</button>'],
       not_delivered: ['طلبك في الطريق', 'تستطيع تقييم المنتج بعد استلام طلبك.', ''],
-      not_purchased: ['قيّم هذا المنتج', 'التقييم متاح فقط للعملاء الذين اشتروا هذا المنتج من متجرنا.', '']
-    }[m.reason] || ['', '', ''];
-    box.innerHTML = `<h3>${txt[0]}</h3><p>${txt[1]}</p>${txt[2]}`;
+      not_purchased: ['لا توجد تقييمات بعد', 'التقييم للعملاء الذين اشتروا هذا المنتج من متجرنا.', '']
+    }[m.can_review ? '' : m.reason] || ['كن أول من يقيّم', 'من عملاء اشتروا المنتج فعلاً', btn];
+    box.innerHTML = count
+      ? (txt[2] || `<p class="rv-hint">${txt[1]}</p>`)
+      : `<div class="rv-first"><i class="rv-ic" aria-hidden="true">★</i><div><b>${txt[0]}</b><span>${txt[1]}</span></div>${txt[2]}</div>`;
   }
   // بطاقة «تقييمك» مع حالته (قيد المراجعة / منشور / مرفوض) وأزرار التعديل والحذف
   function mine(r) {
@@ -75,13 +80,19 @@
   // ===== قائمة التقييمات =====
   function item(r) {
     return `<li class="rv-item" id="review-${r.id}">
-      <div class="rv-who"><span class="rv-ava" aria-hidden="true">${esc((r.author || '؟').trim().charAt(0))}</span><b>${esc(r.author)}</b></div>
+      <div class="rv-who"><span class="rv-ava" aria-hidden="true">${esc((r.author || '؟').trim().charAt(0))}</span><b>${esc(r.author)}</b>${r.verified ? '<span class="rv-ver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>شراء موثّق</span></span>' : ''}<span class="rv-meta"><time datetime="${esc(r.date)}">${date(r.date)}</time>${r.edited ? ' · معدّل' : ''}</span></div>
       <div class="rv-line"><span class="rv-stars">${stars(r.rating)}</span>${r.title ? `<h4>${esc(r.title)}</h4>` : ''}</div>
-      <p class="rv-meta">تمت المراجعة في <time datetime="${esc(r.date)}">${date(r.date)}</time>${r.edited ? ' · معدّل' : ''}</p>
-      ${r.verified ? '<span class="rv-ver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>شراء موثّق</span>' : ''}
       <p class="rv-body">${esc(r.body)}</p>
       ${r.reply ? `<div class="rv-reply"><b>رد المتجر</b>${r.reply_date ? ` <small>· ${date(r.reply_date)}</small>` : ''}<p>${esc(r.reply)}</p></div>` : ''}
     </li>`;
+  }
+
+  function drawMore() {
+    const b = $('rvMore');
+    $('rvList').classList.toggle('rv-short', !open);
+    $('rvBar').hidden = !open || total < 2;
+    b.hidden = open ? page >= pages : total <= 3;
+    b.textContent = open ? 'عرض المزيد من التقييمات' : `عرض كل التقييمات (${total.toLocaleString('en')})`;
   }
 
   async function load(append) {
@@ -91,23 +102,24 @@
       const r = await Api.get(`products/${x.id}/reviews?sort=${sort}&page=${page}`);
       if (!r.enabled) { $('reviews').hidden = true; $('pdRate').hidden = true; return; }
       $('reviews').hidden = false;
-      me = r.me; pages = r.pages;
+      me = r.me; pages = r.pages; total = r.total;
       drawSummary(r.summary);
       drawMe();
       const html = r.reviews.map(item).join('');
       if (append) $('rvList').insertAdjacentHTML('beforeend', html); else $('rvList').innerHTML = html;
-      if (!append) document.dispatchEvent(new CustomEvent('reviews:list', { detail: r.reviews }));
-      $('rvEmpty').hidden = r.total > 0;
-      $('rvBar').hidden = r.total < 2;
       $('rvListTitle').textContent = sort === 'new' ? 'أحدث التقييمات' : sort === 'top' ? 'الأعلى تقييماً' : 'الأقل تقييماً';
-      more.hidden = page >= pages;
+      drawMore();
       // قادم من «قيّم المنتج» في صفحة طلباتي
       if (!append && location.hash === '#write-review') {
         history.replaceState(null, '', location.pathname + location.search + '#reviews');
         if (me && me.can_review) openForm(null);
         else if (me && me.review) openForm(me.review);
         $('reviews').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (want && me && me.logged_in) {
+        if (me.can_review) openForm(null);
+        else $('rvMe').scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
+      if (me && me.logged_in) want = false;
     } catch (e) {
       $('reviews').hidden = false;
       $('rvMe').innerHTML = `<p class="rv-no">${esc(e.message)}</p>`;
@@ -168,7 +180,8 @@
   $('rvMe').addEventListener('click', async e => {
     const a = e.target.closest('[data-act]');
     if (!a) return;
-    if (a.dataset.act === 'login') { if (typeof openAuth === 'function') openAuth('login'); else location.href = '/account'; }
+    if (!me) return start();   // حالة العميل لم تصل بعد
+    if (a.dataset.act === 'login') { want = true; if (typeof openAuth === 'function') openAuth('login'); else location.href = '/account'; }
     else if (a.dataset.act === 'write') openForm(null);
     else if (a.dataset.act === 'edit') openForm(me.review);
     else if (a.dataset.act === 'delete') {
@@ -180,7 +193,10 @@
   });
 
   $('rvSort').addEventListener('change', () => { sort = $('rvSort').value; page = 1; load(false); });
-  $('rvMore').addEventListener('click', () => { if (page < pages) { page++; load(true); } });
+  $('rvMore').addEventListener('click', () => {
+    if (!open) { open = true; drawMore(); return; }
+    if (page < pages) { page++; load(true); }
+  });
   $('pdRate').addEventListener('click', e => { e.preventDefault(); $('reviews').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
   // دخل أو خرج من حسابه: نحدّث «هل يستطيع التقييم؟»
@@ -189,7 +205,7 @@
   document.addEventListener('customer:login', () => { closeForm(); page = 1; load(false); });
 
   drawSummary({ ...x.rating, distribution: {} });
-  $('rvMe').innerHTML = '<p class="rv-load">جارٍ التحميل…</p>';
+  drawMe();   // نفس الارتفاع قبل وصول حالة العميل وبعدها
   // نحمّل التقييمات عند الاقتراب من القسم (لا تؤثر على سرعة فتح الصفحة)
   function start() { if (ready) return; ready = true; load(false); }
   if (location.hash === '#reviews' || location.hash === '#write-review' || !('IntersectionObserver' in window)) start();

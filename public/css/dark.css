@@ -274,17 +274,15 @@
 .pd-rate { color: #4cd8f0 }
 .pd-rate:hover .pd-rate-n { color: #f0934c }
 .rv-total { color: #c6cad0 }
-.rv-dist li { color: #4cd8f0 }
-.rv-dist i { background: #15181d; box-shadow: inset 0 0 0 1px #333c47 }
-.rv-dist li span:last-child { color: #c6cad0 }
-.rv-cta { border-top: 1px solid #2c343d }
-.rv-cta > p { color: #c6cad0 }
+.rv-dist li { color: #c6cad0 }
+.rv-dist i { background: #14171c }
+.rv-first div span, .rv-hint { color: #c6cad0 }
+.rv-ic { background: #15181d }
 .rv-btn { border: 1px solid #333c47; background: #181c21 }
 .rv-btn:hover:not(:disabled) { background: #171a1f }
 .rv-del { color: #f06d4c }
 .rv-ok { background: #16321e; color: #59e487 }
 .rv-no { color: #f06d4c }
-.rv-load { color: #c6cad0 }
 .rv-mine { border: 1px solid #2c343d }
 .rv-mine p { color: #d8dbdf }
 .rv-mine small { color: #c6cad0 }
@@ -304,14 +302,15 @@
 .rv-msg { color: #f06d4c }
 .rv-sort { color: #c6cad0 }
 .rv-sort select { border: 1px solid #333c47; background: #15181d }
-.rv-item { border-bottom: 1px solid #2c343d }
-.rv-ava { background: #121518; color: #c6cbd0 }
+.rv-item { border-top: 1px solid #2c343d }
+.rv-ava { background: #14171c; color: #c6cbd0 }
 .rv-meta { color: #c6cad0 }
-.rv-ver { color: #f0934c }
+.rv-ver { color: #59e487 }
 .rv-reply { background: #161a1f }
 .rv-reply small { color: #b7bdc4 }
 .rv-reply p { color: #d8dbdf }
-.rv-empty { color: #c6cad0 }
+.rv-more { border-top: 1px solid #2c343d; color: #4cd8f0 }
+.rv-more:hover { color: #f0934c }
 main.pp-clean { background: #181c21 }
 .pp-clean .pd-main { background: #161a1f }
 .pp-clean .pd-thumb { background: #d5d9de }
@@ -1015,3 +1014,6 @@ main.pp-modern, .ppm-bar {
 .acr.cst:is(.cst-bx-plain, .cst-bx-tint) { --cst-t: #d5d9de; --cst-n: #1b2026; --cst-1: #1d2e42; --cst-2: #3b2c18; --cst-3: #1b3526; --cst-4: #2d2647; }
 .acr.cst.cst-bx-tint { --cst-bg: #182634; --cst-bd: #24384b; --cst-1: #2a4460; }
 .acr.cst.cst-bx-bar { --cst-bar: #2a3a4e; }
+/* التقييمات: خلفية الأشرطة ودائرة الحرف والنجمة تبين على البطاقة الداكنة */
+.rv-dist i, .rv-ava, .rv-ic { background: #2f3741; }
+.rv .rv-stars-in { color: #4f5a66; }
