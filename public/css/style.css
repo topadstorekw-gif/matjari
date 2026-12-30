@@ -5599,11 +5599,20 @@ html[data-rs] :is(.prow-track:not(.cst-r), .pcg-track, .dl-track, .pw-track, .pw
 }
 @media (max-width: 768px) { .cst h2 { font-size: 18px; } }
 /* ثابت: شبكة 3 في السطر على الجوال، و6 على الآيباد (4 للصور الكبيرة)، و8 على الكمبيوتر (6 للصور الكبيرة) */
-.cst.cst-grid { --n: 3; }
+.cst.cst-grid { --n: 4; }
 .cst.cst-grid .cst-r { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); row-gap: 12px; overflow: visible; }
 .cst.cst-grid .cst-i { width: auto; }
 .cst-grid.cst-strip-photo .cst-i { height: auto; aspect-ratio: 138 / 172; }
-@media (max-width: 599px) { .cst-grid.cst-strip-photo b { padding: 5px 3px; font-size: 12.5px; } .cst-grid.cst-strip-color .cst-i { padding-inline: 6px; } .cst-grid.cst-strip-color b { font-size: 13px; } }
+@media (max-width: 599px) {   /* 4 في السطر على الجوال: مسافات وخط أصغر حتى تبقى الصورة والاسم واضحين */
+  .acr.cst.cst-grid { --g: 8px; }
+  .cst-grid .cst-i b { font-size: 12px; line-height: 1.3; }
+  .cst-grid.cst-strip .cst-im { border-radius: 17px; padding: 7px; } .cst-grid.cst-strip b { margin-inline: -2px; }
+  .cst-grid.cst-strip-photo .cst-i { aspect-ratio: 138 / 200; border-radius: 15px; } .cst-grid.cst-strip-photo .cst-im { padding: 7px 7px 48px; }
+  .cst-grid.cst-strip-photo b { inset-inline: 4px; bottom: 4px; min-height: 40px; padding: 4px 2px; border-radius: 11px; }
+  .cst-grid.cst-strip-color .cst-i { padding: 0 4px 9px; } .cst-grid.cst-strip-color .cst-i::before { inset-block-start: 22px; border-radius: 15px; }
+  .cst-grid.cst-strip-color .cst-im { margin: 0 3px 7px; border-radius: 16px; padding: 6px; }
+}
+@media (max-width: 359px) { .cst-grid .cst-i b { font-size: 10.5px; } .cst-grid.cst-strip-photo b { inset-inline: 3px; padding-inline: 0; } .cst-grid.cst-strip-color .cst-i { padding-inline: 2px; } .cst-grid.cst-strip-color .cst-im { margin-inline: 5px; } }
 .cst-grid.cst-strip-color .cst-im { width: auto; height: auto; max-width: 108px; aspect-ratio: 1; }
 @media (min-width: 600px) { .cst.cst-grid { --n: 6; } .cst.cst-grid.cst-strip-photo { --n: 4; } }
 @media (min-width: 1100px) { .cst.cst-grid { --n: 8; } .cst.cst-grid.cst-strip-photo { --n: 6; } }
