@@ -5607,3 +5607,20 @@ html[data-rs] :is(.prow-track:not(.cst-r), .pcg-track, .dl-track, .pw-track, .pw
 .cst-grid.cst-strip-color .cst-im { width: auto; height: auto; max-width: 108px; aspect-ratio: 1; }
 @media (min-width: 600px) { .cst.cst-grid { --n: 6; } .cst.cst-grid.cst-strip-photo { --n: 4; } }
 @media (min-width: 1100px) { .cst.cst-grid { --n: 8; } .cst.cst-grid.cst-strip-photo { --n: 6; } }
+
+/* الصندوق الخارجي لشريط الأقسام (config.box). الأشكال الأربعة لا تتبع Box/Full: plain من طرف الشاشة لطرفها، والباقي بطاقة بعيدة عن الطرف */
+.acr.cst:is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar) { --cst-bd: #e1e5e7; border: 1px solid var(--cst-bd); border-radius: 20px; padding: 14px 0; }
+.cst:is(.cst-bx-round, .cst-bx-tint) h2 { margin-inline: 14px; margin-bottom: 12px; }
+.cst:is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar) .cst-r { padding-inline: 14px; }
+.acr.cst:is(.cst-bx-plain, .cst-bx-tint) { --cst-t: #fff; --cst-n: #eef2f4; --cst-1: #cfe2f6; --cst-2: #fadcb6; --cst-3: #c9e8d4; --cst-4: #ddd2f6; }
+.acr.cst.cst-bx-plain { background: none; border-radius: 0; padding: 0; margin-top: 16px; }   /* العنوان لا يركب فوق البنر */
+.acr.cst.cst-bx-tint { --cst-bg: #dfeaf3; --cst-bd: #d0dfeb; background: var(--cst-bg); }
+.acr.cst.cst-bx-bar { --cst-bar: #232f3e; border: 0; }
+.acr.cst.cst-bx-bar:has(h2) { padding-top: 0; }
+.cst.cst-bx-bar h2 { margin: 0 0 14px; padding: 9px 14px; background: var(--cst-bar); color: #fff; }
+@media (max-width: 1024px), (pointer: coarse) and (max-width: 1400px) {
+  .acr-wrap:has(> .cst-bx-plain) { padding-inline: 0; }
+  .acr-wrap.w-full:has(> :is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar)) { padding-inline: max(10px, 2vw); }
+}
+@media (min-width: 1025px) and (pointer: fine) { .cst.cst-bx-plain h2 { margin-inline: 0; } .cst.cst-bx-plain .cst-r { padding-inline: 0; } }
+@media (max-width: 768px) { .acr-wrap.w-full:has(> :is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar)) { padding-inline: 10px; } .cst.cst-bx-bar h2 { font-size: 17px; } }

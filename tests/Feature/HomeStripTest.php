@@ -45,6 +45,16 @@ class HomeStripTest extends TestCase
         $this->get('/')->assertSee('acr cst cst-strip cst-grid', false);
         $this->postJson("/api/admin/home-sections/$id", ['view' => 'x', 'cards' => $cards])->assertStatus(422);
 
+        // الصندوق الخارجي
+        $this->assertSame('classic', $home()['box']);
+        foreach (['plain', 'round', 'tint', 'bar'] as $box) {
+            $this->postJson("/api/admin/home-sections/$id", ['box' => $box, 'cards' => $cards])->assertOk()->assertJsonPath('section.box', $box);
+            $this->postJson("/api/admin/home-sections/$id", ['cards' => $cards])->assertOk();
+            $this->assertSame($box, $home()['box']);
+            $this->get('/')->assertSee('acr cst cst-strip cst-grid cst-bx-'.$box, false);
+        }
+        $this->postJson("/api/admin/home-sections/$id", ['box' => 'x', 'cards' => $cards])->assertStatus(422);
+
         // باقي الأشكال كما هي: بدون head
         $this->postJson("/api/admin/home-sections/$id", ['style' => 'classic', 'cards' => $cards])->assertOk();
         $this->assertArrayNotHasKey('head', $home());

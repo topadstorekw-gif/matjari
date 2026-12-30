@@ -174,3 +174,7 @@ main.pp-modern, .ppm-bar {
 /* شريط الأقسام: مربع الصورة رمادي فاتح حتى تذوب خلفية الصورة البيضاء فيه */
 .acr.cst { --cst-t: #d5d9de; --cst-n: #1b2026; --cst-w: #d5d9de; --cst-1: #1d2e42; --cst-2: #3b2c18; --cst-3: #1b3526; --cst-4: #2d2647; }
 .cst-im i { color: #5b6470; }
+.acr.cst:is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar) { --cst-bd: #2b333d; }
+.acr.cst:is(.cst-bx-plain, .cst-bx-tint) { --cst-t: #d5d9de; --cst-n: #1b2026; --cst-1: #1d2e42; --cst-2: #3b2c18; --cst-3: #1b3526; --cst-4: #2d2647; }
+.acr.cst.cst-bx-tint { --cst-bg: #182634; --cst-bd: #24384b; --cst-1: #2a4460; }
+.acr.cst.cst-bx-bar { --cst-bar: #2a3a4e; }

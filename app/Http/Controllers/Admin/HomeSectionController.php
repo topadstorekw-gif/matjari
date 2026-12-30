@@ -17,6 +17,8 @@ class HomeSectionController extends Controller
     public const DEALS_BG = '#ec6b2c';
     /** بطاقات الأقسام: الأشكال المتاحة (classic = التصميم الأصلي) */
     public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature', 'tiles', 'strip', 'strip-photo', 'strip-color'];
+    /** الصندوق الخارجي لشريط الأقسام (config.box): classic الأبيض الأصلي، plain بدون صندوق، round بطاقة مدوّرة، tint بلون هادئ، bar العنوان في شريط */
+    public const STRIP_BOXES = ['classic', 'plain', 'round', 'tint', 'bar'];
     /** شريط الأقسام (strip*): العنوان الافتراضي فوق الشريط، والفارغ = بدون عنوان */
     public const STRIP_HEAD = 'تسوّق حسب القسم';
     /** أقسام المنتجات: أشكال بطاقة المنتج (classic = التصميم الأصلي) */
@@ -70,7 +72,7 @@ class HomeSectionController extends Controller
                     continue;
                 }
                 if ($s->type === 'categories') {
-                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)] + (self::isStrip(self::cardStyle($s)) ? ['head' => self::stripHead($s), 'view' => self::stripView($s)] : []) + $full;
+                    $out[] = ['type' => 'categories', 'title' => $s->title, 'style' => self::cardStyle($s), 'cards' => self::cards($s)] + (self::isStrip(self::cardStyle($s)) ? ['head' => self::stripHead($s), 'view' => self::stripView($s), 'box' => self::stripBox($s)] : []) + $full;
                     continue;
                 }
                 if ($s->type === 'deals') {
@@ -233,6 +235,14 @@ class HomeSectionController extends Controller
     public static function stripView(object $s): string
     {
         return (json_decode($s->config ?? 'null', true)['view'] ?? null) === 'grid' ? 'grid' : 'scroll';
+    }
+
+    /** شكل الصندوق الخارجي لشريط الأقسام */
+    public static function stripBox(object $s): string
+    {
+        $b = json_decode($s->config ?? 'null', true)['box'] ?? null;
+
+        return in_array($b, self::STRIP_BOXES, true) ? $b : 'classic';
     }
 
     /** شكل بطاقات المنتجات لقسم منتجات أو تبويبات أقسام (config.style) */
@@ -435,6 +445,7 @@ class HomeSectionController extends Controller
                     'style' => ['nullable', Rule::in(self::CARD_STYLES)],
                     'head' => ['sometimes', 'nullable', 'string', 'max:60'],
                     'view' => ['nullable', Rule::in(['scroll', 'grid'])],
+                    'box' => ['nullable', Rule::in(self::STRIP_BOXES)],
                 ];
             }
             $d = $request->validate($rules, [
@@ -463,7 +474,7 @@ class HomeSectionController extends Controller
                     }
 
                     return ['title' => trim($c['title']), 'category_ids' => $ids] + ($subs ? ['subs' => $subs] : []);
-                }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s), 'head' => array_key_exists('head', $d) ? trim((string) $d['head']) : self::stripHead($s), 'view' => $d['view'] ?? self::stripView($s)], JSON_UNESCAPED_UNICODE);
+                }, $d['cards']), 'style' => $d['style'] ?? self::cardStyle($s), 'head' => array_key_exists('head', $d) ? trim((string) $d['head']) : self::stripHead($s), 'view' => $d['view'] ?? self::stripView($s), 'box' => $d['box'] ?? self::stripBox($s)], JSON_UNESCAPED_UNICODE);
             }
             if (in_array($s->type, ['categories', 'brands'], true)) {
                 $changes = $this->withWidth($request, $changes + ['config' => $s->config], $s);
@@ -782,6 +793,7 @@ class HomeSectionController extends Controller
             'is_active' => $s->type === 'week' ? ! empty(\App\Services\ProductWeek::cfg()['enabled']) : (bool) $s->is_active, 'products' => $count,
             'cards' => $s->type === 'categories' ? (json_decode($s->config ?? 'null', true)['cards'] ?? null) : null,
             'head' => $s->type === 'categories' ? self::stripHead($s) : null,
+            'box' => $s->type === 'categories' ? self::stripBox($s) : null,
             'style' => match ($s->type) { 'categories' => self::cardStyle($s), 'products', 'tabs' => self::productStyle($s), default => null },
             'deletable' => $this->deletable($s),
             'width' => self::width($s),

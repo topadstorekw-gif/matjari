@@ -325,6 +325,7 @@
     st.checked = true;
     $('ccHead').value = s.head ?? '';
     $('ccView').querySelector(`input[value="${s.view === 'grid' ? 'grid' : 'scroll'}"]`).checked = true;
+    $('ccBox').querySelectorAll('input').forEach(x => { x.checked = x.value === (s.box || 'classic'); });
     ccStrip();
     setW('cc', s);
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
@@ -347,8 +348,15 @@
   const catById = id => cats.find(c => c.id === id);
   // شكل «بطاقات عريضة»: لكل قسم جملة صغيرة تحت اسمه
   const ccTiles = () => $('ccStyles').querySelector('input:checked')?.value === 'tiles';
-  // «شريط الأقسام»: عنوان واحد فوق الشريط بدل عناوين البطاقات
-  const ccStrip = () => { $('ccHeadF').hidden = $('ccView').hidden = !($('ccStyles').querySelector('input:checked')?.value || '').startsWith('strip'); };
+  // «شريط الأقسام»: عنوان واحد فوق الشريط بدل عناوين البطاقات، وحركته، وصندوقه الخارجي (نفس STRIP_BOXES)
+  $('ccBox').insertAdjacentHTML('beforeend', [['classic', 'الحالي'], ['plain', 'بدون صندوق'], ['round', 'بطاقة مدوّرة'], ['tint', 'لون هادئ'], ['bar', 'عنوان في شريط']]
+    .map(([v, t]) => `<label class="lp"><input type="radio" name="cc_box" value="${v}"${v === 'classic' ? ' checked' : ''}><span class="lp-card"><span class="lp-art lp-bx lp-bx-${v}"><i></i></span><b>${t}</b></span></label>`).join(''));
+  $('ccBox').addEventListener('change', () => ccStrip());
+  const ccStrip = () => {
+    const on = ($('ccStyles').querySelector('input:checked')?.value || '').startsWith('strip');
+    $('ccHeadF').hidden = $('ccView').hidden = $('ccBox').hidden = !on;
+    $('ccWidth').hidden = on && $('ccBox').querySelector('input:checked').value !== 'classic';   // الأشكال الأربعة عرضها ثابت من تصميمها
+  };
   $('ccStyles').addEventListener('change', () => { ccStrip(); if (ccSection) renderCards(); });
   function cardHtml(c, i) {
     const q = c.q.trim().toLowerCase();
@@ -431,7 +439,7 @@
     btn.disabled = true;
     $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
     try {
-      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', head: $('ccHead').value.trim(), view: $('ccView').querySelector('input:checked').value, width: getW('cc') });
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', head: $('ccHead').value.trim(), view: $('ccView').querySelector('input:checked').value, box: $('ccBox').querySelector('input:checked').value, width: getW('cc') });
       ccDlg.close();
       await load();
       msg('✓ تم حفظ بطاقات الأقسام.', 'ok');
