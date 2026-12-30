@@ -1911,10 +1911,6 @@ body:not([class*="mc-"]) .cd-btn { flex: 1 1 calc(50% - 4px); }
 .pd-features li::before { content: "✓"; font-weight: 800; margin-inline-end: 8px; color: #067d62; }
 .pd-versions { margin-bottom: 12px; }
 .pd-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
-.pd-ver-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.pd-ver { padding: 7px 14px; border: 1px solid #d5d9d9; border-radius: 8px; font-size: 13px; background: #fff; }
-.pd-ver:hover { border-color: #a6a6a6; }
-.pd-ver.on { border-color: #111; box-shadow: 0 0 0 1px #111; font-weight: 700; }
 .pd-buy-row { display: flex; gap: 10px; margin-bottom: 10px; }
 .pd-qty { display: flex; align-items: center; height: 54px; border-radius: 8px; background: #f0f2f2; border: 1px solid #d5d9d9; flex: none; }
 .pd-qty button { width: 46px; height: 100%; font-size: 22px; color: var(--text); }
@@ -2172,7 +2168,6 @@ main.pp-clean { background: #fff; }
 .pp-clean .pd-price-row { padding: 14px 0; margin: 6px 0 12px; border-block: 1px solid #eef0f0; }
 .pp-clean .pd-price { color: #c45500; font-size: 32px; }
 .pp-clean .pd-off { background: #fde8e8; color: #b12704; }
-.pp-clean .pd-ver { border-radius: 999px; }
 .pp-clean .pd-card { border: 0; border-radius: 18px; background: #f7f8f8; }
 @media (min-width: 901px) {
   .pp-clean .pd-gallery { flex-direction: row-reverse; align-items: flex-start; }
@@ -2248,8 +2243,7 @@ main.pp-clean { background: #fff; }
 .pp-dark .pd-off { background: #febd69; color: #131921; }
 .pp-dark .pd-warranty { color: var(--ppd-mut); }
 .pp-dark .pd-features li::before { color: #34d399; }
-.pp-dark .pd-ver { background: transparent; border-color: var(--ppd-line); color: var(--ppd-tx); }
-.pp-dark .pd-ver.on { border-color: #febd69; box-shadow: 0 0 0 1px #febd69; }
+.pp-dark .pvo { --pvo-sf: rgba(250,219,63,.16); --pvo-ln: var(--ppd-line); --pvo-bg: transparent; --pvo-fg: var(--ppd-tx); --pvo-mu: var(--ppd-mut); --pvo-ti: #fff; --pvo-nt: #131921; }
 .pp-dark .pd-notify { color: var(--ppd-tx); }
 @media (max-width: 768px) {
   .pp-dark .pd { margin: -10px -10px 0; padding: 12px 12px 18px; gap: 14px; border-radius: 0 0 18px 18px; }
@@ -2271,7 +2265,7 @@ main.pp-clean { background: #fff; }
 .pp-center .pd-meta, .pp-center .pd-pk, .pp-center .pd-wa { align-self: center; width: 100%; max-width: 480px; }
 .pp-center .pd-features { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .pp-center .pd-features li { padding: 5px 12px; border-radius: 999px; background: #f0f2f2; font-size: 13px; }
-.pp-center .pd-ver-list { justify-content: center; }
+.pp-center .pvo-l, .pp-center .pvo-h { justify-content: center; }
 .pp-center .pd-buy-row, .pp-center .pd-now, .pp-center .pd-versions, .pp-center .pd-notify { width: 100%; max-width: 480px; }
 .pp-center .pd-notify { text-align: start; }
 .pp-center .pd-card { width: 100%; max-width: 760px; margin-inline: auto; border-radius: 20px; }
@@ -5646,3 +5640,24 @@ html[data-ac] .site-header .account-mobile::after, html[data-ac] .nbar a[href="/
 html[data-ac] .hd-light .account, html[data-ac] .hd-light .account:hover { background: var(--ac-bg); }
 html[data-ac] .hd-light .account-mobile::after { font-size: 19px; }
 .nbar.nb-float a.on[href="/account"] { --ac-bg: transparent; --ac-fg: var(--nb-bg); }
+
+/* خيارات المنتج (اللون، الرام…): بطاقات بصورة اللون وأزرار للنص — ProductOptions::html و product-page.js. الألوان في متغيرات (الليلي في dark-extra) */
+.pvo { --pvo-on: #fadb3f; --pvo-sf: #fffbe6; --pvo-ln: #dfe3e6; --pvo-bg: #fff; --pvo-fg: #131921; --pvo-mu: #5d666f; --pvo-ti: #f4f5f7; display: grid; gap: 14px; }
+.pvo[hidden] { display: none; }
+.pp-modern .pd-versions.pvo { margin-top: calc(14 * var(--u)); }
+.pvo-h { display: flex; align-items: baseline; gap: 6px; margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: var(--pvo-mu); }
+.pvo-h b { font-weight: 700; color: var(--pvo-fg); }
+.pvo-l { display: flex; flex-wrap: wrap; gap: 8px; }
+.pvo-i, .pvo-t { border: 1.5px solid var(--pvo-ln); background: var(--pvo-bg); color: var(--pvo-fg); font-weight: 600; cursor: pointer; }
+.pvo-l [aria-checked="true"] { border-color: var(--pvo-on); background: var(--pvo-sf); }
+.pvo-l :focus-visible { outline: 2px solid var(--pvo-fg); outline-offset: 2px; }
+.pvo-t { min-height: 44px; max-width: 100%; padding: 6px 18px; border-radius: 12px; font-size: 15px; overflow-wrap: anywhere; }
+.pvo-t.pvo-x { border-style: dashed; color: var(--pvo-mu); text-decoration: line-through; }
+.pvo-i { position: relative; width: 76px; padding: 4px 4px 6px; border-radius: 14px; font-size: 13px; line-height: 1.3; text-align: center; }
+.pvo-i i { display: block; aspect-ratio: 1; margin-bottom: 5px; border-radius: 10px; background: var(--pvo-ti); overflow: hidden; }
+.pvo-i img { display: block; width: 100%; height: 100%; padding: 4px; object-fit: contain; }
+.pvo-i span { display: block; overflow-wrap: anywhere; }
+.pvo-i.pvo-x span { color: var(--pvo-mu); }
+.pvo-i.pvo-x i { opacity: .4; }
+.pvo-i.pvo-x::after { content: "نفد"; position: absolute; top: 27px; inset-inline: 0; width: max-content; margin-inline: auto; padding: 1px 9px; border-radius: 99px; background: var(--pvo-fg); color: var(--pvo-nt, var(--pvo-bg)); font-size: 11.5px; font-weight: 700; }
+@media (max-width: 360px) { .pvo-i { width: 66px; } .pvo-i.pvo-x::after { top: 22px; } }

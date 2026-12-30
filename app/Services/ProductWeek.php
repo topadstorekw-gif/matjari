@@ -58,9 +58,9 @@ class ProductWeek
             return [];
         }
         $rows = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->whereIn('p.id', array_unique($ids))->where('p.is_visible', true)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', Catalog::preorderCol(), 'v.price', 'v.compare_at_price', 'v.stock_qty'])->keyBy('id');
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', Catalog::preorderCol(), \App\Services\ProductOptions::col(), 'v.price', 'v.compare_at_price', 'v.stock_qty'])->keyBy('id');
         if ($rows->isEmpty()) {
             return [];
         }
@@ -87,7 +87,7 @@ class ProductWeek
         return [
             'id' => $p->id, 'slug' => $p->slug, 'name' => $p->name_ar, 'name_en' => $p->name_en,
             'price' => (float) $p->price, 'old' => $p->compare_at_price !== null && (float) $p->compare_at_price > (float) $p->price ? (float) $p->compare_at_price : null,
-            'stock' => (int) $p->stock_qty, 'preorder' => (bool) $p->preorder, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $p->name_ar),
+            'stock' => (int) $p->stock_qty, 'preorder' => (bool) $p->preorder, 'options' => (bool) $p->has_options, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $p->name_ar),
         ];
     }
 

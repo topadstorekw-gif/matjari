@@ -55,25 +55,28 @@ class Coupons
     {
         $qty = [];
         foreach ($items as $i) {
-            if (preg_match('/^db-(\d+)$/', (string) ($i['id'] ?? ''), $m)) {
-                $qty[(int) $m[1]] = min(99, ($qty[(int) $m[1]] ?? 0) + max(1, (int) ($i['qty'] ?? 1)));
+            if ($m = ProductOptions::parse($i['id'] ?? '')) {
+                $k = $m[1] === null ? $m[0] : $m[0].'-'.$m[1];   // كل خيار (لون…) سطر وحده
+                $qty[$k] = min(99, ($qty[$k] ?? 0) + max(1, (int) ($i['qty'] ?? 1)));
             }
         }
         if (! $qty) {
             return ['lines' => [], 'subtotal' => 0.0, 'count' => 0];
         }
-        $ids = array_keys($qty);
+        $ids = array_values(array_unique(array_map('intval', array_keys($qty))));
         $products = DB::table('products')->whereIn('id', $ids)->where('is_visible', true)->get(['id', 'brand_id', 'category_id'])->keyBy('id');
         $variants = DB::table('product_variants')->whereIn('product_id', $ids)->where('is_active', true)->orderBy('id')->get()
-            ->groupBy('product_id')->map(fn ($v) => $v->first());
+            ->groupBy('product_id');
+        $withOpts = ProductOptions::among($ids);
         $cats = DB::table('category_product')->whereIn('product_id', $ids)->get()->groupBy('product_id');
 
         $lines = [];
         $subtotal = 0.0;
         $count = 0;
-        foreach ($qty as $pid => $q) {
+        foreach ($qty as $k => $q) {
+            [$pid, $vid] = ProductOptions::parse('db-'.$k);
             $p = $products[$pid] ?? null;
-            $v = $variants[$pid] ?? null;
+            $v = ProductOptions::pickLine($variants[$pid] ?? collect(), isset($withOpts[$pid]), $vid);
             if (! $p || ! $v) {
                 continue;
             }
@@ -83,7 +86,7 @@ class Coupons
             if ($p->category_id && ! in_array((int) $p->category_id, $catIds, true)) {
                 $catIds[] = (int) $p->category_id;
             }
-            $lines[] = ['product_id' => $pid, 'qty' => $q, 'price' => $price, 'total' => round($price * $q, 3),
+            $lines[] = ['key' => (string) $k, 'product_id' => $pid, 'qty' => $q, 'price' => $price, 'total' => round($price * $q, 3),
                 'on_sale' => $old !== null && $old > $price, 'brand_id' => $p->brand_id ? (int) $p->brand_id : null, 'categories' => $catIds];
             $subtotal += $price * $q;
             $count += $q;

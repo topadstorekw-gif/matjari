@@ -97,7 +97,7 @@
   function bundle(s) {
     const m = s.main, url = '/p/' + encodeURIComponent(m.slug), n = s.items.length;
     [m, ...s.items].forEach(p => Catalog.dbCard(p));   // تسجيل المنتجات في Catalog.byId (نفس بيانات السلة لباقي البطاقات)
-    const inCart = () => typeof Cart !== 'undefined' && Cart.items().some(i => i.id === 'db-' + m.id);
+    const inCart = () => typeof Cart !== 'undefined' && Cart.items().some(i => String(i.id).split('-')[1] === String(m.id));
     const needMain = () => !!s.require_main && !inCart();
     let label = bundleLabel(s, needMain());
     const w = document.createElement('div');
@@ -132,6 +132,7 @@
       if ((!one && !all) || off() || typeof Cart === 'undefined') return;
       if (one) {
         const p = s.items.find(i => String(i.id) === one.dataset.id);
+        if (p.options) { location.href = '/p/' + encodeURIComponent(p.slug); return; }   // له خيارات: الاختيار من صفحة المنتج
         const c = put(p);
         flash(one, CHECK, PLUS);
         // السعر الخاص يظهر في التنبيه إذا لا يحتاج الجهاز، أو الجهاز في السلة
@@ -139,7 +140,14 @@
         return;
       }
       if (all.classList.contains('done')) return;   // ضغطتان متتاليتان لا تضيفان مرتين
-      const total = label.total, list = needMain() ? [m, ...s.items] : s.items, first = list.map(put)[0], k = list.length;
+      const total = label.total, list = needMain() ? [m, ...s.items] : s.items, opt = list.find(p => p.options);
+      if (opt) {
+        const has = p => Cart.items().some(i => String(i.id).split('-')[1] === String(p.id));
+        list.filter(p => !p.options && !has(p)).forEach(put);
+        location.href = '/p/' + encodeURIComponent((list.find(p => p.options && !has(p)) || opt).slug);
+        return;
+      }   // الباقي في السلة، وهذا يُختار خياره من صفحته
+      const first = list.map(put)[0], k = list.length;
       flash(all, `${CHECK}<span>أُضيفت للسلة</span>`, () => label.html);
       done({ name: k === 1 ? first.name : `${s.title}: ${k === 2 ? 'منتجان' : k + (k <= 10 ? ' منتجات' : ' منتجاً')}`, img: first.img, price: total });
     });

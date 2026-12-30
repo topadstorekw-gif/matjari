@@ -11,23 +11,33 @@
     $('pdNotFound').hidden = false;
     return;
   }
-  const gallery = x.images.length ? x.images.map(i => i.url) : [Catalog.IMG.placeholder];
-  const tn = x.images.length ? x.images.map(i => i.thumb || i.url) : gallery;
+  // خيارات المنتج (App\Services\ProductOptions): لكل خيار سعره وكميته ورمزه، وصور لونه أولاً ثم الصور العامة
+  const O = x.options && x.options.variants && x.options.variants.length ? x.options : null;
+  let V = O && (O.variants.find(v => v.id === O.selected) || O.variants[0]);
+  const gal = () => {   // نفس ProductOptions::gallery
+    if (!V) return x.images;
+    const ids = V.key.split('-'), own = x.images.filter(i => i.v && ids.includes(i.v)), any = x.images.filter(i => !i.v);
+    return own.length + any.length ? own.concat(any) : x.images;
+  };
+  const urls = l => l.length ? l.map(i => i.url) : [Catalog.IMG.placeholder];
+  const mini = l => l.length ? l.map(i => i.thumb || i.url) : urls(l);
+  const altsOf = l => l.length ? l.map(i => i.alt || x.name) : [x.name];
+  const first = gal(), gallery = urls(first), tn = mini(first);
   // صورة السلة = المصغّرة (تظهر صغيرة في السلة وإتمام الطلب)، والمعرض والشريط الثابت بالأصلية
-  const p = { id: 'db-' + x.id, name: x.name, price: x.price, old: x.old, stock: x.stock, img: tn[0], badge: null };
+  const p = { id: 'db-' + x.id + (V ? '-' + V.id : ''), name: x.name + (V ? ' — ' + V.name : ''), price: x.price, old: x.old, stock: x.stock, img: tn[0], badge: null };
   const d = { desc: x.short_description || '', highlights: x.highlights, gallery, thumbs: tn, sku: x.sku || '—' };
   const brand = x.brand ? { name: x.brand.name, logo: x.brand.logo, slug: x.brand.slug } : null;
   const specs = x.specs.map(s => [s.k, s.v]);
-  const alts = x.images.length ? x.images.map(i => i.alt || x.name) : [x.name];
+  let alts = altsOf(first);
   const crumbs = x.categories.map(c => `<a href="/c/${encodeURIComponent(c.slug)}">${esc(c.name)}</a><span aria-hidden="true">‹</span>`).join('');
-  const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
+  const offOf = () => p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
   // الخادم يرسم نفس المحتوى (StoreProductController::prerender): نكتب فقط إذا اختلف حتى لا تتحرك الصفحة
   const tpl = document.createElement('template');
   const setHtml = (el, h) => { tpl.innerHTML = h; if (el.innerHTML !== tpl.innerHTML) el.innerHTML = h; };
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 
   // ===== المسار =====
-  setHtml($('pdCrumbs'), `<a href="/">الرئيسية</a><span aria-hidden="true">‹</span>${crumbs}<b class="crumb-cur">${esc(p.name)}</b>`);
+  setHtml($('pdCrumbs'), `<a href="/">الرئيسية</a><span aria-hidden="true">‹</span>${crumbs}<b class="crumb-cur">${esc(x.name)}</b>`);
 
   // ===== المعلومات =====
   if (p.badge) {
@@ -35,7 +45,7 @@
     $('pdBadge').textContent = p.badge;
     $('pdBadge').classList.toggle('best', p.badge === 'الأكثر مبيعاً');
   }
-  setText($('pdTitle'), p.name);
+  setText($('pdTitle'), x.name);
   $('pdBrand').hidden = !brand;
   if (brand) {
     const bh = brand.slug ? `/b/${encodeURIComponent(brand.slug)}` : `/search?q=${encodeURIComponent(brand.name)}`;
@@ -76,11 +86,13 @@
       clearTimeout(skuBtn._t); skuBtn._t = setTimeout(() => { skuBtn.classList.remove('ok'); skuBtn.querySelector('.pd-sku-ok').hidden = true; }, 2000);
     };
   }
-  setText($('pdPrice'), kwd(p.price));
-  if (off) {
-    $('pdOld').hidden = false; setText($('pdOld'), kwd(p.old));
-    $('pdOff').hidden = false; setHtml($('pdOff'), `خصم <bdi dir="ltr">${off}%</bdi>`);
+  function drawPrice() {
+    const off = offOf();
+    setText($('pdPrice'), kwd(p.price));
+    $('pdOld').hidden = $('pdOff').hidden = !off;
+    if (off) { setText($('pdOld'), kwd(p.old)); setHtml($('pdOff'), `خصم <bdi dir="ltr">${off}%</bdi>`); }
   }
+  drawPrice();
   // مدة الضمان بصيغة واضحة: سنة كاملة، سنتين، 6 أشهر…
   function wrLabel(m) {
     m = +m;
@@ -88,7 +100,7 @@
     return m === 1 ? 'شهر واحد' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهر`;
   }
   // الحجز المسبق: المنتج النافد يُطلب الآن ويُشحن عند توفره
-  const pre = p.stock === 0 && !!x.preorder;
+  let pre = p.stock === 0 && !!x.preorder;
   // «آخر قطعة / متبقي 3 قطع» يمكن إيقافه من لوحة التحكم ← الإعدادات
   // الخادم يرسمه بالإعدادات الحقيقية (data-st): أول مرة لا نعيده بإعدادات آخر زيارة، وبعد store:status نكتب فقط إذا تغيّر
   const stEl = $('pdStock');
@@ -123,8 +135,8 @@
   document.querySelector('.pd-tabs [data-tab="specs"]').hidden = !specs.length;
 
   // ===== الكمية والشراء =====
-  const maxQty = pre ? 5 : Math.max(1, Math.min(p.stock || 1, 10));
-  let qty = 1;
+  const maxOf = () => pre ? 5 : Math.max(1, Math.min(p.stock || 1, 10));
+  let maxQty = maxOf(), qty = 1;
   function setQty(n) {
     qty = Math.max(1, Math.min(n, maxQty));
     setText($('pdQty'), String(qty));
@@ -136,51 +148,60 @@
   setQty(1);
 
   const addBtn = $('pdAdd'), nowBtn = $('pdNow');
-  if (pre) {
-    setText(addBtn, 'احجز الآن');
-    setText(nowBtn, 'احجز واطلب الآن');
-  } else if (p.stock === 0) {
-    [addBtn, nowBtn, $('pdPlus'), $('pdMinus')].forEach(b => { b.disabled = true; });
-    setText(addBtn, 'غير متوفر');
+  const ready = [addBtn.innerHTML, nowBtn.innerHTML];   // نص الزرين والمنتج متوفر (بأيقوناتهما)
+  function drawBuy() {
+    const out = p.stock === 0 && !pre, busy = addBtn.classList.contains('loading') || addBtn.classList.contains('done');
+    if (out) [$('pdPlus'), $('pdMinus')].forEach(b => { b.disabled = true; });
+    if (O || out) { nowBtn.disabled = out; if (!busy) addBtn.disabled = out; }
+    if (pre) {
+      if (!busy) setText(addBtn, 'احجز الآن');
+      setText(nowBtn, 'احجز واطلب الآن');
+    } else if (out) { if (!busy) setText(addBtn, 'غير متوفر'); }
+    else if (O && !busy) setHtml(addBtn, ready[0]);
+    if (O && !pre) setHtml(nowBtn, ready[1]);
   }
-  const addAll = () => { for (let i = 0; i < qty; i++) Cart.add({ id: p.id, name: p.name, img: p.img, price: p.price, old: p.old, ...(pre ? { preorder: true } : {}) }); };
+  drawBuy();
+  const addAll = () => { const l = { id: p.id, name: p.name, img: p.img, price: p.price, old: p.old, ...(pre ? { preorder: true } : {}) }, n = qty; return () => { for (let i = 0; i < n; i++) Cart.add(l); return [l, n]; }; };
   const addLabel = addBtn.innerHTML;
   addBtn.addEventListener('click', () => {
     if (addBtn.classList.contains('loading') || document.body.classList.contains('purchase-off')) return;
     addBtn.classList.add('loading');
     addBtn.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>جارٍ الإضافة…';
+    const add = addAll();   // الخيار وقت الضغط، حتى لو غيّر العميل اللون قبل ما تخلص الإضافة
     setTimeout(() => {
-      addAll();
+      const [item, n] = add();
       addBtn.classList.remove('loading');
       addBtn.classList.add('done');
       addBtn.textContent = '✓ تمت الإضافة';
-      window.CartPop?.show(p, qty);
+      window.CartPop?.show(item, n);
       const cartIcon = document.querySelector('.cart');
       cartIcon?.classList.remove('bump'); void cartIcon?.offsetWidth; cartIcon?.classList.add('bump');
-      setTimeout(() => { addBtn.innerHTML = addLabel; addBtn.classList.remove('done'); }, 1200);
+      setTimeout(() => { addBtn.innerHTML = addLabel; addBtn.classList.remove('done'); if (O) drawBuy(); }, 1200);
     }, 700);
   });
-  nowBtn.addEventListener('click', () => { if (document.body.classList.contains('purchase-off')) return; addAll(); location.href = '/checkout'; });
+  nowBtn.addEventListener('click', () => { if (document.body.classList.contains('purchase-off')) return; addAll()(); location.href = '/checkout'; });
 
   // ===== الصور: أسهم، عدّاد، حركة انتقال، وتكبير عند مرور الماوس =====
-  const imgs = d.gallery;
+  let imgs = d.gallery;
   const img = $('pdImg');
   let cur = 0;
-  setHtml($('pdThumbs'), imgs.map((src, i) =>
+  const drawThumbs = () => setHtml($('pdThumbs'), imgs.map((src, i) =>
     `<button type="button" role="tab" class="pd-thumb${i ? '' : ' on'}" aria-selected="${!i}" aria-label="الصورة ${i + 1}" data-i="${i}"><img src="${d.thumbs[i] || src}" alt="" loading="lazy"></button>`).join(''));
+  drawThumbs();
   // الصورة تُحمّل وتُفك قبل عرضها: لو بدأت الحركة قبلها تدخل الصورة القديمة مرة ثانية ثم تتبدل فجأة
-  const pics = [];
+  let pics = [];
   const pic = i => {
     i = (i + imgs.length) % imgs.length;
     if (!pics[i]) {
       const el = new Image();
       el.src = imgs[i];
-      const o = pics[i] = { el };
-      o.ready = el.decode().then(() => { o.ok = true; }, () => { pics[i] = null; });   // فشل التحميل: نعيد المحاولة المرة الجاية
+      const own = pics, o = own[i] = { el };
+      o.ready = el.decode().then(() => { o.ok = true; }, () => { own[i] = null; });   // فشل التحميل: نعيد المحاولة المرة الجاية
     }
     return pics[i].ready;
   };
-  const ahead = imgs.length > 1 && !navigator.connection?.saveData;
+  const aheadOf = () => imgs.length > 1 && !navigator.connection?.saveData;
+  let ahead = aheadOf();
   const near = () => { if (ahead) { pic(cur + 1); pic(cur - 1); } };   // العميل يقلّب الصور: المجاورة تجهز قبل دورها
   // ===== الانتقال بين الصور: القديمة تطلع والجديدة تدخل ملاصقة لها (سحب أو سهم أو مصغّرة).
   // الجديدة طبقة ثانية (.pd-gh) وتبقى فوق لين #pdImg يجهّز نفس الصورة ويرسمها، فلا وميض ولا قفزة
@@ -287,8 +308,9 @@
   thumbs.addEventListener('scroll', edges, { passive: true });
   addEventListener('resize', edges, { passive: true });
   requestAnimationFrame(edges);
-  const single = imgs.length < 2;
-  $('pdPrev').hidden = $('pdNext').hidden = $('pdCount').hidden = single;
+  let single = imgs.length < 2;
+  const arrows = () => { $('pdPrev').hidden = $('pdNext').hidden = $('pdCount').hidden = single; };
+  arrows();
   $('pdThumbs').addEventListener('click', e => {
     const t = e.target.closest('.pd-thumb');
     if (t) { const i = Number(t.dataset.i); if (i !== cur) slide(i, i > cur ? 1 : -1); }
@@ -354,7 +376,7 @@
   lb.hidden = true;
   lb.setAttribute('role', 'dialog');
   lb.setAttribute('aria-modal', 'true');
-  lb.setAttribute('aria-label', `صور ${p.name}`);
+  lb.setAttribute('aria-label', `صور ${x.name}`);
   lb.innerHTML = `
     <div class="lb-top">
       <button type="button" class="lb-btn lb-close" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -367,13 +389,16 @@
     <div class="lb-stage"><img alt="" draggable="false"><img alt="" draggable="false" hidden></div>
     <button type="button" class="lb-btn lb-nav lb-prev" aria-label="الصورة السابقة"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     <button type="button" class="lb-btn lb-nav lb-next" aria-label="الصورة التالية"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-    <div class="lb-thumbs">${imgs.map((src, i) => `<button type="button" data-i="${i}" aria-label="الصورة ${i + 1}"><img src="${d.thumbs[i] || src}" alt=""></button>`).join('')}</div>`;
+    <div class="lb-thumbs"></div>`;
+  const lbThumbs = () => { lb.querySelector('.lb-thumbs').innerHTML = imgs.map((src, i) => `<button type="button" data-i="${i}" aria-label="الصورة ${i + 1}"><img src="${d.thumbs[i] || src}" alt=""></button>`).join(''); };
+  lbThumbs();
   document.body.appendChild(lb);
   const stage = lb.querySelector('.lb-stage');
   let [lbImg, lbNext] = stage.querySelectorAll('img');   // الحالية، والمجاورة
   const MAX = 4;
   let li = 0, scale = 1, tx = 0, ty = 0, lastFocus = null;
-  lb.querySelectorAll('.lb-nav, .lb-count').forEach(el => { el.hidden = single; });
+  const lbArrows = () => lb.querySelectorAll('.lb-nav, .lb-count').forEach(el => { el.hidden = single; });
+  lbArrows();
 
   function clampPan() {
     const bx = Math.max(0, (lbImg.offsetWidth * scale - stage.clientWidth) / 2);
@@ -582,6 +607,86 @@
   stage.addEventListener('pointerup', end);
   stage.addEventListener('pointercancel', end);
   window.addEventListener('resize', () => { if (!lb.hidden) apply(false); });
+
+  // ===== خيارات المنتج: الضغط على لون أو قيمة يبدّل الصور والسعر والكمية والرمز بدون تحديث الصفحة =====
+  if (O) {
+    const box = $('pdVersionsBox');
+    const at = (g, id) => {   // الخيار بعد تبديل قيمة المجموعة g، وإلا أول خيار فيه هذه القيمة
+      const k = V.key.split('-'); k[g] = id;
+      return O.variants.find(v => v.key === k.join('-')) || O.variants.find(v => v.key.split('-')[g] === id);
+    };
+    const outOf = (g, id) => { const k = V.key.split('-'); k[g] = id; const v = O.variants.find(o => o.key === k.join('-')); return !v || v.stock === 0; };
+    // نفس ProductOptions::html — أي تعديل في الاثنين
+    const html = () => O.groups.map((g, i) => {
+      const key = V.key.split('-'), now = g.vals.find(v => v.id === key[i]);
+      return `<div class="pvo-g" role="radiogroup" aria-label="${esc(g.name)}"><p class="pvo-h">${esc(g.name)}: <b>${esc(now ? now.t : '')}</b></p><div class="pvo-l">${g.vals.map(v => {
+        const no = outOf(i, v.id), on = v.id === key[i], c = g.type === 'c', im = c && x.images.find(m => m.v === v.id);
+        return `<button type="button" role="radio" class="pvo-${c ? 'i' : 't'}${no ? ' pvo-x' : ''}" data-g="${i}" data-v="${v.id}" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(v.t)}${no ? ' — نفد' : ''}">${c ? `<i${im ? '' : ` style="background:${v.c}"`}>${im ? `<img src="${esc(im.thumb || im.url)}" alt="">` : ''}</i>` : ''}<span>${esc(v.t)}</span></button>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    box.hidden = false;
+    setHtml(box, html());
+    const mark = () => {   // بدون إعادة رسم: الصور لا ترمش والتركيز يبقى على الزر
+      const key = V.key.split('-');
+      box.querySelectorAll('.pvo-g').forEach((el, i) => {
+        const g = O.groups[i];
+        setText(el.querySelector('.pvo-h b'), (g.vals.find(v => v.id === key[i]) || {}).t || '');
+        el.querySelectorAll('button').forEach(b => {
+          const on = b.dataset.v === key[i], no = outOf(i, b.dataset.v), t = g.vals.find(v => v.id === b.dataset.v).t;
+          b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+          b.classList.toggle('pvo-x', no); b.setAttribute('aria-label', t + (no ? ' — نفد' : ''));
+        });
+      });
+    };
+    // صور الخيار مكان الصور الحالية: المصغّرة فوراً ثم الكبيرة أول ما توصل
+    const swap = async () => {
+      const l = gal(), next = urls(l);
+      if (next.join('|') === imgs.join('|')) return;
+      still();
+      if (sx !== null) { sx = null; if (side) { side = false; reveal(); } }
+      ghost?.remove(); ghost = null; gi = -1;
+      main.classList.remove('zooming');
+      imgs = next; d.thumbs = mini(l); alts = altsOf(l); pics = []; cur = 0;
+      single = imgs.length < 2; ahead = aheadOf();
+      drawThumbs(); arrows(); lbThumbs(); lbArrows();
+      thumbs.closest('.ppm-th')?.classList.toggle('ppm-one', single);
+      thumbs.scrollLeft = 0;
+      requestAnimationFrame(edges);
+      const my = ++turn;
+      meta();
+      pic(0);
+      const t = d.thumbs[0];
+      if (t && t !== imgs[0]) { const im = new Image(); im.src = t; await im.decode().catch(() => {}); if (my !== turn) return; }
+      if (!pics[0]?.ok && t) { img.decoding = 'sync'; img.src = t; img.alt = alts[0]; }
+      await pic(0);
+      if (my !== turn) return;
+      img.decoding = 'sync'; img.src = pics[0] || !t ? imgs[0] : t; img.alt = alts[0];
+      near();
+    };
+    const choose = v => {
+      if (!v || v === V) return;
+      V = v;
+      Object.assign(p, { id: `db-${x.id}-${v.id}`, name: `${x.name} — ${v.name}`, price: v.price, old: v.old, stock: v.stock });
+      pre = p.stock === 0 && !!x.preorder;
+      p.img = mini(gal())[0];
+      d.sku = v.sku || '—';
+      setText($('pdSku'), d.sku);
+      if (skuBtn) skuBtn.hidden = d.sku === '—';
+      document.querySelector('.pd-meta')?.classList.toggle('long', d.sku.length > 8);
+      drawPrice(); drawStock(true);
+      maxQty = maxOf(); setQty(qty);
+      drawBuy(); mark(); swap();
+      document.dispatchEvent(new CustomEvent('product:option', { detail: { name: p.name, price: kwd(p.price), img: p.img } }));
+    };
+    box.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) choose(at(+b.dataset.g, b.dataset.v)); });
+    box.addEventListener('keydown', e => {   // أسهم لوحة المفاتيح بين القيم
+      const b = e.target.closest('[data-v]'), step = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
+      if (!b || !step) return;
+      e.preventDefault();
+      const all = [...b.parentNode.children], n = all[(all.indexOf(b) + step + all.length) % all.length];
+      n.focus(); n.click();
+    });
+  }
 
   // ===== التبويبات =====
   document.querySelector('.pd-tabs').addEventListener('click', e => {

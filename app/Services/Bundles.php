@@ -96,28 +96,41 @@ class Bundles
     /**
      * خصم «كمّل جهازك» على سطور السلة (Coupons::lines)
      *
-     * @return ?array{discount: float, title: string, units: array<int, int>} units = عدد القطع بالسعر الخاص لكل منتج
+     * @return ?array{discount: float, title: string, units: array<int|string, int>} units = عدد القطع بالسعر الخاص لكل سطر (key)
      */
     public static function forLines(array $lines): ?array
     {
         if (! $lines || ! Has::table('home_sections')) {
             return null;
         }
-        $lines = array_column($lines, null, 'product_id');
+        $by = [];   // نفس المنتج بأكثر من لون = أكثر من سطر
+        foreach ($lines as $l) {
+            $by[$l['product_id']][] = $l;
+        }
         $best = [];
         foreach (DB::table('home_sections')->where('type', 'bundle')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get() as $s) {
             $c = self::config($s);
             if (! $c['main_id'] || ! DB::table('products')->where('id', $c['main_id'])->where('is_visible', true)->exists()) {
                 continue;   // الجهاز مخفي = القسم لا يظهر للعميل فلا سعر خاص
             }
-            $mains = $lines[$c['main_id']]['qty'] ?? 0;
+            $mains = array_sum(array_column($by[$c['main_id']] ?? [], 'qty'));
             foreach ($c['items'] as $i) {
-                $l = $lines[$i['id']] ?? null;
-                if (! $l || ! $i['active'] || ($special = self::special($i, $l['price'])) === null) {
+                if (! $i['active'] || empty($by[$i['id']])) {
                     continue;
                 }
-                $units = $c['require_main'] ? min($l['qty'], $mains) : $l['qty'];
-                $off = round(($l['price'] - $special) * $units, 3);
+                $left = $c['require_main'] ? $mains : PHP_INT_MAX;
+                $units = [];
+                $off = 0.0;
+                $ls = array_map(fn ($l) => $l + ['save' => ($s2 = self::special($i, $l['price'])) === null ? 0 : $l['price'] - $s2], $by[$i['id']]);
+                usort($ls, fn ($a, $b) => $b['save'] <=> $a['save']);   // قطعة لكل جهاز: الأوفر للعميل أولاً
+                foreach ($ls as $l) {
+                    if ($l['save'] > 0 && ($n = min($l['qty'], $left)) > 0) {
+                        $units[$l['key'] ?? $l['product_id']] = $n;
+                        $off += $l['save'] * $n;
+                        $left -= $n;
+                    }
+                }
+                $off = round($off, 3);
                 // نفس الكمالية في أكثر من قسم: الأوفر للعميل فقط (لا يُجمع الخصمان)
                 if ($off > 0 && $off > ($best[$i['id']]['off'] ?? 0)) {
                     $best[$i['id']] = ['off' => $off, 'units' => $units, 'title' => $s->title ?: self::TITLE];
@@ -126,7 +139,7 @@ class Bundles
         }
 
         return $best ? ['discount' => round(array_sum(array_column($best, 'off')), 3), 'title' => (string) reset($best)['title'],
-            'units' => array_map(fn ($b) => $b['units'], $best)] : null;
+            'units' => array_reduce($best, fn ($all, $b) => $all + $b['units'], [])] : null;
     }
 
     /** السطور بدون القطع التي أخذت السعر الخاص (الكوبون لا يُضاف فوقه على نفس القطعة) */
@@ -137,7 +150,7 @@ class Bundles
         }
         $out = [];
         foreach ($lines as $l) {
-            $q = $l['qty'] - ($bundle['units'][$l['product_id']] ?? 0);
+            $q = $l['qty'] - ($bundle['units'][$l['key'] ?? $l['product_id']] ?? 0);
             if ($q > 0) {
                 $out[] = ['qty' => $q, 'total' => round($l['price'] * $q, 3)] + $l;
             }

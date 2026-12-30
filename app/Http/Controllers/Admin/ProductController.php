@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Services\External;
 use App\Http\Controllers\Controller;
 use App\Services\HtmlSanitizer;
+use App\Services\ProductOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -46,16 +47,22 @@ class ProductController extends Controller
         $pos = \App\Services\Systempos\Inventory::ready();
         $filter = $pos ? (string) $request->query('filter', '') : '';
         $base = DB::table('products as p')
-            ->leftJoin('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->leftJoin('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(ProductOptions::pick()))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', "%$q%")->orWhere('p.name_en', 'like', "%$q%")->orWhere('v.sku', 'like', "%$q%")
-                ->when($pos, fn ($y) => $y->orWhere('v.barcode', $q))))
+                ->when($pos, fn ($y) => $y->orWhere('v.barcode', $q))
+                // رمز أو باركود أي خيار من خيارات المنتج
+                ->when(ProductOptions::enabled(), fn ($y) => $y->orWhereExists(fn ($e) => $e->from('product_variants as ov')->whereColumn('ov.product_id', 'p.id')->whereNotNull('ov.option_key')
+                    ->where(fn ($o) => $o->where('ov.sku', 'like', "%$q%")->when($pos, fn ($b) => $b->orWhere('ov.barcode', $q)))))))
             ->when($request->filled('category'), fn ($w) => $w->where(fn ($x) => $x->where('p.category_id', $request->integer('category'))
                 ->orWhereExists(fn ($e) => $e->from('category_product')->whereColumn('product_id', 'p.id')->where('category_id', $request->integer('category')))))
             ->when($request->filled('brand'), fn ($w) => $w->where('p.brand_id', $request->integer('brand')))
             ->when($request->query('status') === 'visible', fn ($w) => $w->where('p.is_visible', true))
             ->when($request->query('status') === 'hidden', fn ($w) => $w->where('p.is_visible', false))
             ->when($request->query('stock') === 'out', fn ($w) => External::own($w, 'p')->where('v.stock_qty', 0))
-            ->when($request->query('stock') === 'low', fn ($w) => External::own($w, 'p')->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
+            ->when($request->query('stock') === 'low', fn ($w) => External::own($w, 'p')->where(fn ($x) => $x->where(fn ($y) => $y->where('v.stock_qty', '>', 0)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold'))
+                // منتج له خيارات: أي خيار قارب على النفاد أو نفد والباقي متوفر
+                ->when(ProductOptions::enabled(), fn ($y) => $y->orWhere(fn ($z) => $z->where('v.stock_qty', '>', 0)->whereNotNull('p.options')->whereExists(fn ($e) => $e->from('product_variants as ov')
+                    ->whereColumn('ov.product_id', 'p.id')->where('ov.is_active', true)->whereNotNull('ov.option_key')->whereColumn('ov.stock_qty', '<=', 'ov.low_stock_threshold'))))))
             // «بدون وصف بحث»: لا وصف جوجل ولا وصف مختصر (نفس فحص صفحة SEO)
             ->when($request->query('seo') === 'no_desc', fn ($w) => self::noDesc($w, 'p'));
         // بدون أي بحث/فلتر: رأس المال يشمل كل شيء (حتى المخفي من اللوحة والأجهزة المستعملة) ليطابق «تقارير الشركة»
@@ -76,7 +83,9 @@ class ProductController extends Controller
         $total = (clone $base)->count();
         // ملخص فلتر «فيها تكلفة» (لمن يرى التكلفة): القطع وقيمتها بالتكلفة وبسعر البيع
         $costSum = $filter === 'has_cost' && $this->seesCost($request)
-            ? (clone $base)->selectRaw('COALESCE(SUM(v.stock_qty),0) as units, COALESCE(SUM(v.stock_qty * v.cost),0) as cost_value, COALESCE(SUM(v.stock_qty * v.price),0) as retail_value')->first()
+            ? (clone $base)->join('product_variants as sv', fn ($j) => $j->on('sv.product_id', '=', 'p.id')->where(fn ($x) => $x->whereColumn('sv.id', 'v.id')
+                ->when(ProductOptions::enabled(), fn ($y) => $y->orWhere(fn ($z) => $z->whereNotNull('p.options')->where('sv.is_active', true)->whereNotNull('sv.option_key')))))
+                ->selectRaw('COALESCE(SUM(sv.stock_qty),0) as units, COALESCE(SUM(sv.stock_qty * sv.cost),0) as cost_value, COALESCE(SUM(sv.stock_qty * sv.price),0) as retail_value')->first()
             : null;
         // رأس مال كل المنتجات المطابقة للبحث/الفلاتر (كل الصفحات وكل الخيارات): الكمية المتوفرة × سعر التكلفة — نفس حساب «تقارير الشركة»
         $capital = null;
@@ -93,24 +102,26 @@ class ProductController extends Controller
         $page = max(1, min($request->integer('page', 1), max(1, (int) ceil($total / $per))));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->orderByDesc('p.created_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.meta_description', 'p.short_description', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost', 'c.name_ar as category', 'b.name as brand', External::col(),
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.is_visible', 'p.meta_description', 'p.short_description', 'p.is_featured', 'p.updated_at', 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty', 'v.low_stock_threshold', 'v.cost', 'c.name_ar as category', 'b.name as brand', External::col(), ProductOptions::col(),
                 ...($pos ? ['v.barcode', 'p.in_dashboard', 'p.is_service'] : [])]);
         $seesCost = $this->seesCost($request);
+        $opts = $this->optionTotals($rows->where('has_options', 1)->pluck('id')->all());
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
         return response()->json([
             'products' => $rows->map(fn ($r) => [
                 'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar, 'sku' => $r->sku,
                 'price' => (float) $r->price, 'compare_at_price' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
-                'stock' => (int) $r->stock_qty, 'low_stock' => (int) $r->low_stock_threshold,
+                'stock' => $opts[$r->id]['stock'] ?? (int) $r->stock_qty, 'low_stock' => (int) $r->low_stock_threshold,
                 'category' => $r->category, 'brand' => $r->brand,
                 'is_visible' => (bool) $r->is_visible, 'is_featured' => (bool) $r->is_featured,
                 'image' => optional(($images[$r->id] ?? collect())->first())->url,
                 'no_desc' => trim((string) $r->meta_description) === '' && trim((string) $r->short_description) === '',
                 'is_external' => (bool) $r->is_external,
-            ] + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])
+            ] + (isset($opts[$r->id]) ? ['has_options' => true, 'option_count' => $opts[$r->id]['count'], 'option_out' => $opts[$r->id]['out']]
+                + ($seesCost ? ['cost_value' => $opts[$r->id]['value']] : []) : []) + ($pos ? ['barcode' => $r->barcode, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service] : [])
               + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : [])),
-            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost, 'external' => External::enabled(),
+            'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)), 'pos' => $pos, 'sees_cost' => $seesCost, 'external' => External::enabled(), 'option_sets' => ProductOptions::enabled(),
             'capital' => $capital,
             // عدد المنتجات الظاهرة في المتجر بدون وصف بحث (للتنبيه أعلى القائمة)
             'no_desc' => self::noDesc(DB::table('products as p')->where('p.is_visible', true), 'p')->count(),
@@ -167,6 +178,7 @@ class ProductController extends Controller
                 $request->merge([$k => null]);
             }
         }
+        ProductOptions::refuse($id, 'price');
         $seesCost = $this->seesCost($request);
         $ext = External::is($id);
         if ($ext) {   // منتج خارجي: «متوفر» أو «متوقف» فقط، بدون تكلفة
@@ -268,7 +280,10 @@ class ProductController extends Controller
         unset($data['barcode']);
         $data['is_visible'] = false;
         $data['category_ids'] = $src['category_ids'];
-        $data['images'] = collect($src['images'])->map(fn ($i) => ['url' => $i['url'], 'media_id' => $i['media_id'], 'alt' => $i['alt']])->all();
+        $data['images'] = collect($src['images'])->map(fn ($i) => ['url' => $i['url'], 'media_id' => $i['media_id'], 'alt' => $i['alt'], 'v' => $i['v'] ?? null])->all();
+        if (! empty($src['option_set'])) {   // نفس الخيارات والكميات بصفوف جديدة
+            $data['option_set']['rows'] = array_map(fn ($r) => array_diff_key($r, ['id' => 1]), $src['option_set']['rows']);
+        }
         $newId = DB::transaction(function () use ($data) {
             $nid = DB::table('products')->insertGetId($this->productRow($data) + ['created_at' => now()]);
             $this->saveRelations($nid, $data, true);
@@ -361,10 +376,11 @@ class ProductController extends Controller
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'device_ids' => ['sometimes', 'array', 'max:200'],   // «يناسب أي جهاز؟» (FitDevices)؛ بدون الحقل تبقى الأجهزة المحفوظة
             'device_ids.*' => ['integer'],
-            'images' => ['nullable', 'array', 'max:20'],
+            'images' => ['nullable', 'array', 'max:40'],
             'images.*.media_id' => ['nullable', 'integer', 'exists:media,id'],
             'images.*.url' => ['required_without:images.*.media_id', 'nullable', 'string', 'max:255'],
             'images.*.alt' => ['nullable', 'string', 'max:160'],
+            'images.*.v' => ['nullable', 'string', 'max:12'],   // صورة خيار (لون)
             'meta_title' => ['nullable', 'string', 'max:70'],
             'meta_description' => ['nullable', 'string', 'max:170'],
             'is_visible' => ['nullable', 'boolean'],
@@ -377,7 +393,7 @@ class ProductController extends Controller
             'in_dashboard' => ['sometimes', 'boolean'],
             'warranty_months' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:240'],
             'track_serial' => ['sometimes', 'boolean'],
-        ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []) : []), [
+        ] + ($seesCost ? ['cost' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999']] : []) : []) + ProductOptions::rules($seesCost), ProductOptions::MESSAGES + [
             'barcode.regex' => 'الباركود يقبل أحرفاً إنجليزية وأرقاماً فقط.',
             'cost.numeric' => 'التكلفة يجب أن تكون رقماً.',
             'name_ar.required' => 'اكتب اسم المنتج.',
@@ -397,7 +413,7 @@ class ProductController extends Controller
             'weight_kg.numeric' => 'الوزن يجب أن يكون رقماً.',
             'meta_title.max' => 'عنوان SEO طويل جداً (70 حرفاً كحد أقصى).',
             'meta_description.max' => 'وصف SEO طويل جداً (170 حرفاً كحد أقصى).',
-            'images.max' => 'الحد الأقصى 20 صورة للمنتج.',
+            'images.max' => 'الحد الأقصى 40 صورة للمنتج.',
             '*.exists' => 'عنصر مختار غير موجود.',
             'category_ids.*.exists' => 'قسم مختار غير موجود.',
         ]);
@@ -406,14 +422,16 @@ class ProductController extends Controller
             throw ValidationException::withMessages(['slug' => 'هذا الرابط مستخدم لمنتج آخر. غيّره قليلاً.']);
         }
         if (! empty($data['sku'])) {
-            $variantId = $id ? DB::table('product_variants')->where('product_id', $id)->min('id') : null;
-            if (DB::table('product_variants')->where('sku', $data['sku'])->when($variantId, fn ($q) => $q->where('id', '!=', $variantId))->exists()) {
+            $variantId = $id ? ProductOptions::mainId($id) : null;
+            if (DB::table('product_variants')->where('sku', $data['sku'])->when($variantId, fn ($q) => $q->where('id', '!=', $variantId))
+                ->when($id && ProductOptions::enabled(), fn ($q) => $q->where(fn ($w) => $w->where('product_id', '!=', $id)->orWhere('is_active', true)))->exists()) {
                 throw ValidationException::withMessages(['sku' => 'رمز SKU مستخدم لمنتج آخر.']);
             }
         }
         if (! empty($data['barcode'])) {
-            $variantId = $id ? DB::table('product_variants')->where('product_id', $id)->min('id') : null;
-            if (DB::table('product_variants')->where('barcode', $data['barcode'])->when($variantId, fn ($q) => $q->where('id', '!=', $variantId))->exists()) {
+            $variantId = $id ? ProductOptions::mainId($id) : null;
+            if (DB::table('product_variants')->where('barcode', $data['barcode'])->when($variantId, fn ($q) => $q->where('id', '!=', $variantId))
+                ->when($id && ProductOptions::enabled(), fn ($q) => $q->where(fn ($w) => $w->where('product_id', '!=', $id)->orWhere('is_active', true)))->exists()) {
                 throw ValidationException::withMessages(['barcode' => 'هذا الباركود مستخدم لمنتج آخر.']);
             }
         }
@@ -545,6 +563,49 @@ class ProductController extends Controller
         return ['stock_qty' => (int) $d['stock_qty']];
     }
 
+    /**
+     * خيارات المنتج في هذا الحفظ، أو null لمنتج عادي. بدون الحقل option_set (تطبيق الإدارة) تبقى الخيارات وكمياتها كما هي،
+     * والسعر الأساسي الجديد يطبَّق على الخيارات التي ليس لها سعر خاص.
+     */
+    private function optionGroups(int $id, array &$d, bool $new): ?array
+    {
+        if (! ProductOptions::enabled()) {
+            return null;
+        }
+        $o = $new ? null : ProductOptions::of($id);
+        if (array_key_exists('option_set', $d)) {
+            $groups = ProductOptions::clean($d['option_set']);
+            if (! $groups && $o) {   // أُوقفت الخيارات: يرجع منتجاً عادياً بكميته المكتوبة
+                $d += ['stock_seen' => null];
+                $total = ProductOptions::total($id, true);   // بقفل: بيع في نفس اللحظة لا يضيع
+                $d['stock_qty'] = self::stockWrite((object) ['stock_qty' => $total], $d)['stock_qty'] ?? $total;
+                $d['stock_seen'] = null;
+                ProductOptions::off($id);
+            }
+
+            return $groups;
+        }
+        if (! $o) {
+            return null;
+        }
+        $rows = array_map(fn ($r) => ['seen' => $r['qty']] + (array_key_exists('cost', $d) ? $r : array_diff_key($r, ['cost' => 1])), ProductOptions::admin($id, $o, true)['rows']);
+        if (External::is($id) && ! array_filter(array_column($rows, 'qty'))) {
+            $rows = array_map(fn ($r) => ['qty' => 1] + $r, $rows);
+        }
+        $d['option_set'] = ['rows' => $rows];
+        $d['stock_seen'] = 0;   // لا تُلمس كمية أي خيار
+
+        return $o['groups'];
+    }
+
+    /** مجموع خيارات كل منتج لقائمة المنتجات: [id => {stock, count, out, value}] */
+    private function optionTotals(array $ids): array
+    {
+        return ! $ids ? [] : DB::table('product_variants')->whereIn('product_id', $ids)->where('is_active', true)->whereNotNull('option_key')->groupBy('product_id')
+            ->selectRaw('product_id, SUM(stock_qty) as s, COUNT(*) as n, SUM(stock_qty = 0) as o, SUM(stock_qty * COALESCE(cost, 0)) as c')->get()
+            ->mapWithKeys(fn ($r) => [$r->product_id => ['stock' => (int) $r->s, 'count' => (int) $r->n, 'out' => (int) $r->o, 'value' => round((float) $r->c, 3)]])->all();
+    }
+
     private function saveRelations(int $id, array $d, bool $new): void
     {
         // السعر والمخزون: السعر الأصلي + سعر الخصم ← price = السعر الذي يدفعه العميل، compare_at_price = السعر قبل الخصم
@@ -556,9 +617,27 @@ class ProductController extends Controller
             'weight_grams' => isset($d['weight_kg']) && $d['weight_kg'] !== '' ? (int) round($d['weight_kg'] * 1000) : null,
             'updated_at' => now(),
         ] + array_intersect_key($d, ['barcode' => 1, 'cost' => 1]);
+        $groups = $this->optionGroups($id, $d, $new);
         $variantId = $new ? null : DB::table('product_variants')->where('product_id', $id)->min('id');
-        if ($variantId) {
+        if ($groups) {
+            // منتج له خيارات: السعر والكمية لكل خيار (App\Services\ProductOptions)
+            if (! $variantId) {
+                DB::table('product_variants')->insert($variant + ['stock_qty' => 0, 'product_id' => $id, 'sku' => $d['sku'] ?? ('P'.$id.'-'.Str::upper(Str::random(5))), 'created_at' => now()]);
+            }
+            $was = $new ? null : DB::table('product_variants')->where('id', ProductOptions::mainId($id))->first(['id', 'sku', 'barcode']);
+            ProductOptions::sync($id, $groups, $d, array_intersect_key($variant, ['low_stock_threshold' => 1, 'weight_grams' => 1]));
+            $code = (! empty($d['sku']) ? ['sku' => $d['sku']] : []) + array_intersect_key($d, ['barcode' => 1]);
+            $main = ProductOptions::mainId($id);
+            if ($was && (int) $was->id !== $main) {   // حُذف أول خيار: الخيار الذي بعده يبقى برمزه وباركوده (ملصقاته)، إلا إذا كُتب غيرها
+                $code = array_filter($code, fn ($c, $k) => (string) $c !== (string) $was->$k, ARRAY_FILTER_USE_BOTH);
+            }
+            if ($code) {
+                ProductOptions::release($id, $main, $code);
+                DB::table('product_variants')->where('id', $main)->update($code);
+            }
+        } elseif ($variantId) {
             $before = DB::table('product_variants')->where('id', $variantId)->lockForUpdate()->first();
+            ProductOptions::enabled() && ProductOptions::release($id, (int) $variantId, array_intersect_key($d, ['sku' => 1, 'barcode' => 1]));
             DB::table('product_variants')->where('id', $variantId)->update($variant + self::stockWrite($before, $d) + (! empty($d['sku']) ? ['sku' => $d['sku']] : []));
             \App\Services\Systempos\Inventory::compareVariant($before, (int) $variantId, 'dashboard', 'dashboard');
         } else {
@@ -567,7 +646,7 @@ class ProductController extends Controller
             ]);
             \App\Services\Systempos\Inventory::compareVariant(null, (int) $vid, 'dashboard', 'dashboard');
         }
-        External::setAvailable($id, $d['stock_qty']);   // كل خيارات المنتج الخارجي بنفس حالة التوفر
+        $groups || External::setAvailable($id, $d['stock_qty']);   // كل خيارات المنتج الخارجي بنفس حالة التوفر
 
         // الأقسام
         DB::table('category_product')->where('product_id', $id)->delete();
@@ -579,7 +658,10 @@ class ProductController extends Controller
             \App\Services\FitDevices::sync($id, $d['device_ids']);
         }
 
-        // الصور بالترتيب: الأولى هي الصورة الرئيسية
+        // الصور بالترتيب: الأولى هي الصورة الرئيسية. v = الخيار صاحب الصورة (واجهة لا ترسله: يبقى المحفوظ لنفس الصورة)
+        $hasV = ProductOptions::enabled();
+        $tags = $hasV && $groups ? array_merge(...array_map(fn ($g) => array_column($g['vals'], 'id'), $groups)) : [];
+        $was = $tags ? DB::table('product_images')->where('product_id', $id)->whereNotNull('option_value')->pluck('option_value', 'url')->all() : [];
         DB::table('product_images')->where('product_id', $id)->delete();
         foreach (array_values($d['images'] ?? []) as $i => $img) {
             $media = ! empty($img['media_id']) ? DB::table('media')->find($img['media_id']) : null;
@@ -590,7 +672,7 @@ class ProductController extends Controller
             DB::table('product_images')->insert([
                 'product_id' => $id, 'media_id' => $media->id ?? null, 'url' => $url,
                 'alt_ar' => $media->alt ?? ($img['alt'] ?? null), 'sort_order' => $i,
-            ]);
+            ] + ($hasV ? ['option_value' => in_array($tag = array_key_exists('v', $img) ? $img['v'] : ($was[$url] ?? null), $tags, true) ? $tag : null] : []));
         }
         \App\Services\StockAlerts::later([$id]);   // «أعلمني عند التوفر» إذا عاد المخزون
         Cache::forget('sitemap.xml');
@@ -644,11 +726,17 @@ class ProductController extends Controller
     public function full(int $id, bool $seesCost = false): array
     {
         $p = DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
-        $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->first();
+        $opt = ProductOptions::enabled() ? ProductOptions::decode($p->options ?? null) : null;
+        $v = DB::table('product_variants')->find($opt ? ProductOptions::mainId($id) : DB::table('product_variants')->where('product_id', $id)->min('id'));
+        if ($opt && $v) {   // سعر المنتج الأساسي وتكلفته، وكل الكمية
+            [$v->price, $v->compare_at_price] = $opt['base']['sale'] !== null ? [$opt['base']['sale'], $opt['base']['price']] : [$opt['base']['price'], null];
+            $v->cost = $opt['base']['cost'] ?? null;
+            $v->stock_qty = ProductOptions::total($id);
+        }
         $sale = $v && $v->compare_at_price !== null;
         $images = DB::table('product_images as i')->leftJoin('media as m', 'm.id', '=', 'i.media_id')
             ->where('i.product_id', $id)->orderBy('i.sort_order')->orderBy('i.id')
-            ->get(['i.url', 'i.media_id', 'm.alt', 'i.alt_ar', 'm.thumb_path']);
+            ->get(['i.url', 'i.media_id', 'm.alt', 'i.alt_ar', 'm.thumb_path', ...(ProductOptions::enabled() ? ['i.option_value'] : [])]);
 
         return [
             'id' => $p->id, 'slug' => $p->slug, 'name_ar' => $p->name_ar, 'name_en' => $p->name_en,
@@ -666,11 +754,12 @@ class ProductController extends Controller
             'category_id' => $p->category_id,
             'category_ids' => DB::table('category_product')->where('product_id', $id)->pluck('category_id')->map(fn ($x) => (int) $x)->all(),
             'brand_id' => $p->brand_id,
-            'images' => $images->map(fn ($i) => ['url' => $i->url, 'thumb' => $i->thumb_path ?: $i->url, 'media_id' => $i->media_id, 'alt' => $i->alt ?? $i->alt_ar])->all(),
+            'images' => $images->map(fn ($i) => ['url' => $i->url, 'thumb' => $i->thumb_path ?: $i->url, 'media_id' => $i->media_id, 'alt' => $i->alt ?? $i->alt_ar, 'v' => $i->option_value ?? null])->all(),
             'is_visible' => (bool) $p->is_visible, 'is_featured' => (bool) $p->is_featured,
             'preorder' => ! empty($p->preorder), 'preorder_note' => $p->preorder_note ?? null,
             'updated_at' => $p->updated_at,
-        ] + (\App\Services\FitDevices::enabled() ? ['device_ids' => \App\Services\FitDevices::of($id)] : [])
+        ] + (ProductOptions::enabled() ? ['option_set' => ProductOptions::admin($id, $opt, $seesCost), 'option_grid' => $opt ? [] : ProductOptions::grid($id, $seesCost), 'option_left' => $opt ? ProductOptions::left($id) : []] : [])
+          + (\App\Services\FitDevices::enabled() ? ['device_ids' => \App\Services\FitDevices::of($id)] : [])
           + (External::enabled() ? ['is_external' => (bool) $p->is_external] : []) + (\App\Services\Systempos\Inventory::ready() && $v ? [
             'barcode' => $v->barcode,
             'cost' => $seesCost && $v->cost !== null ? (float) $v->cost : null, 'sees_cost' => $seesCost,

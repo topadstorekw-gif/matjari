@@ -280,7 +280,7 @@
   const pBadges = p => `${!p.is_visible ? '<span class="badge y">المحل فقط</span>' : ''}${p.in_dashboard === false ? '<span class="badge b">مخفي من اللوحة</span>' : ''}`;
   const productRow = (p, attrs = '') => `<button class="li" ${attrs || `data-go="product/${p.id}"`}>
       <span class="th">${p.image ? `<img src="/${esc(p.image)}" alt="" loading="lazy">` : esc((p.name || '؟').trim().charAt(0))}</span>
-      <span class="tx"><b>${esc(p.name)}</b><small><span>${money(p.price)} د.ك</span>${p.cost != null ? `<span>تكلفة ${money(p.cost)}</span>` : ''}${pBadges(p)}${p.barcode ? `<span dir="ltr">${esc(p.barcode)}</span>` : ''}</small></span>
+      <span class="tx"><b${p.wrap ? ' class="pvn"' : ''}>${esc(p.name)}</b><small><span>${money(p.price)} د.ك</span>${p.cost != null ? `<span>تكلفة ${money(p.cost)}</span>` : ''}${pBadges(p)}${p.barcode ? `<span dir="ltr">${esc(p.barcode)}</span>` : ''}</small></span>
       <span class="end">${qtyPill(p)}</span></button>`;
 
   // المنتجات تُدار من صفحة «المنتجات» في لوحة التحكم (نفس المحرر)
@@ -380,9 +380,9 @@
       ${allowNew && S.can.edit_products ? `<button class="btn o sm" data-new style="margin-bottom:10px">${I.plus} منتج جديد</button>` : ''}<div data-res>${skeleton(4)}</div>` });
     const res = $('[data-res]', s.el);
     const load = async q => {
-      const d = src === 'used' ? await Api.get('used?' + qs({ q, status: 'in' })).then(r => ({ products: r.devices.map(x => ({ ...x, image: x.image && x.image.replace(/^\/+/, '') })) })) : await Api.get('products?' + qs({ q, per: 30 }));
-      res.innerHTML = d.products.length ? `<div class="list">${d.products.map(p => productRow(p, `data-pick="${p.id}"`)).join('')}</div>` : emptyState('لا توجد نتائج.');
-      $$('[data-pick]', res).forEach(b => b.onclick = () => { s.close(); onPick(d.products.find(x => String(x.id) === b.dataset.pick)); });
+      const d = src === 'used' ? await Api.get('used?' + qs({ q, status: 'in' })).then(r => ({ products: r.devices.map(x => ({ ...x, image: x.image && x.image.replace(/^\/+/, '') })) })) : await Api.get('products?' + qs({ q, per: 30, options: 1 }));
+      res.innerHTML = d.products.length ? `<div class="list">${d.products.map((p, k) => productRow(p.variant ? { ...p, name: p.name + ' — ' + p.variant, wrap: true } : p, `data-pick="${k}"`)).join('')}</div>` : emptyState('لا توجد نتائج.');
+      $$('[data-pick]', res).forEach(b => b.onclick = () => { s.close(); onPick(d.products[+b.dataset.pick]); });
     };
     $('input', s.el).addEventListener('input', debounce(e => load(e.target.value.trim()).catch(fail), 300));
     $$('[data-s]', s.el).forEach(b => b.onclick = () => { src = b.dataset.s; $$('[data-s]', s.el).forEach(x => x.classList.toggle('on', x === b)); res.innerHTML = skeleton(4); load($('input', s.el).value.trim()).catch(fail); });
@@ -605,7 +605,7 @@
     $('[data-act="pay"]', v)?.addEventListener('click', async () => {
       try { const d = await Api.get('suppliers/' + p.supplier_id); payForm(d.supplier, d.open_purchases, d.methods, { purchase_id: p.id, amount: d.open_purchases.find(o => o.id === p.id)?.remaining ?? remaining }); } catch (e) { fail(e); }
     });
-    $('[data-act="labels"]', v)?.addEventListener('click', () => { S.labelItems = p.items.filter(i => i.product_id).map(i => ({ id: i.product_id, name: i.name, qty: i.qty, price: i.price })); go('labels'); });
+    $('[data-act="labels"]', v)?.addEventListener('click', () => { S.labelItems = p.items.filter(i => i.product_id).map(i => ({ id: i.product_id, vid: i.variant_id, name: i.name, qty: i.qty, price: i.price })); go('labels'); });
   }
   // أمر الشراء (6، 9): موعد الوصول ثم الإرسال للمورد بالواتساب مع رابط PDF
   function orderForm(p) {
@@ -801,11 +801,11 @@
     const search = debounce(async () => {
       const t = q.value.trim(), my = ++seq;
       if (!t) { res.hidden = true; return; }
-      const d = await Api.get('products?' + qs({ q: t, per: 8 }));
+      const d = await Api.get('products?' + qs({ q: t, per: 8, options: 1 }));
       if (my !== seq || !alive()) return;
       found = d.products;
       res.hidden = false;
-      res.innerHTML = found.length ? found.map((x, k) => `<button type="button" class="po-hit" data-h="${k}">${thumb(x.image, x.name)}<span class="tx"><b>${esc(x.name)}</b><small>${x.barcode ? `<span dir="ltr">${esc(x.barcode)}</span>` : ''}<span>${x.is_external ? 'منتج خارجي' : 'المخزون ' + int(x.stock ?? 0)}</span>${x.cost != null ? `<span>آخر تكلفة ${money(x.cost)}</span>` : ''}</small></span><span class="po-plus">${I.plus}</span></button>`).join('') : `<p class="muted small" style="padding:10px">لا توجد نتائج لـ «${esc(t)}»</p>`;
+      res.innerHTML = found.length ? found.map((x, k) => `<button type="button" class="po-hit" data-h="${k}">${thumb(x.image, x.name)}<span class="tx"><b${x.variant ? ' class="pvn"' : ''}>${esc(x.name)}${x.variant ? ' — ' + esc(x.variant) : ''}</b><small>${x.barcode ? `<span dir="ltr">${esc(x.barcode)}</span>` : ''}<span>${x.is_external ? 'منتج خارجي' : 'المخزون ' + int(x.stock ?? 0)}</span>${x.cost != null ? `<span>آخر تكلفة ${money(x.cost)}</span>` : ''}</small></span><span class="po-plus">${I.plus}</span></button>`).join('') : `<p class="muted small" style="padding:10px">لا توجد نتائج لـ «${esc(t)}»</p>`;
       $$('[data-h]', res).forEach(b => b.onclick = () => { addItem(found[+b.dataset.h]); q.value = ''; res.hidden = true; });
     }, 250);
     q.oninput = () => search();
@@ -916,7 +916,7 @@
       <div class="card"><h3>معاينة</h3><div class="labels-prev" data-prev></div></div>
       <div class="actbar"><button class="btn" data-print>${I.print} طباعة الملصقات</button></div>`;
     const render = () => {
-      $('[data-items]', v).innerHTML = items.length ? `<div class="list">${items.map((i, n) => `<div class="li"><span class="tx"><b>${esc(i.name)}</b></span><span class="stepper"><button data-dec="${n}">−</button><input type="number" min="1" value="${i.qty}" data-q="${n}"><button data-inc="${n}">+</button></span><button class="ib" data-rm="${n}" style="width:36px;height:36px">${I.x}</button></div>`).join('')}</div>` : emptyState('أضف المنتجات التي تريد طباعة ملصقات لها.', I.tag);
+      $('[data-items]', v).innerHTML = items.length ? `<div class="list">${items.map((i, n) => `<div class="li${i.vid && i.name.includes(' — ') ? ' li-v' : ''}"><span class="tx"><b${i.vid && i.name.includes(' — ') ? ' class="pvn"' : ''}>${esc(i.name)}</b></span><span class="stepper"><button data-dec="${n}">−</button><input type="number" min="1" value="${i.qty}" data-q="${n}"><button data-inc="${n}">+</button></span><button class="ib" data-rm="${n}" style="width:36px;height:36px">${I.x}</button></div>`).join('')}</div>` : emptyState('أضف المنتجات التي تريد طباعة ملصقات لها.', I.tag);
       $$('[data-inc]', v).forEach(b => b.onclick = () => { items[+b.dataset.inc].qty++; render(); });
       $$('[data-dec]', v).forEach(b => b.onclick = () => { const i = items[+b.dataset.dec]; i.qty = Math.max(1, i.qty - 1); render(); });
       $$('[data-q]', v).forEach(inp => inp.onchange = () => { items[+inp.dataset.q].qty = Math.max(1, parseInt(inp.value, 10) || 1); render(); });
@@ -925,7 +925,7 @@
       pv.innerHTML = items.slice(0, 6).map(i => label({ name: i.name, barcode: i.barcode || '2000000000008', price: i.price, compare_at_price: i.compare_at_price }, S.boot.store.name)).join('') || '<p class="muted small">—</p>';
     };
     const label = (l, store) => `<div class="lbl al-${opts.align}${opts.invName ? ' inv-n' : ''}${opts.invPrice ? ' inv-p' : ''}">${opts.name ? `<div class="ln">${esc(l.name)}</div>` : ''}${PosBarcode.svg(l.barcode)}<div class="lc">${esc(l.barcode)}</div>${opts.price ? `<div class="lp">${money(l.price)} د.ك${l.compare_at_price ? `<s>${money(l.compare_at_price)}</s>` : ''}</div>` : ''}${opts.store ? `<div class="ls">${esc(store)}</div>` : ''}</div>`;
-    const add = p => { const ex = items.find(i => i.id === p.id); ex ? ex.qty++ : items.push({ id: p.id, name: p.name || p.name_ar, qty: 1, price: p.price ?? p.selling_price, barcode: p.barcode, compare_at_price: p.compare_at_price }); render(); return p.name || p.name_ar; };
+    const add = p => { const vr = p.variant ? p.variant_id : null, ex = items.find(i => i.id === p.id && (vr === null || i.vid === vr)); ex ? ex.qty++ : items.push({ id: p.id, vid: vr, name: (p.name || p.name_ar) + (p.variant ? ' — ' + p.variant : ''), qty: 1, price: p.price ?? p.selling_price, barcode: p.barcode, compare_at_price: p.compare_at_price }); render(); return p.name || p.name_ar; };
     S.onScan = { fn: async c => { const p = await lookup(c); if (!p) throw new Error('المنتج غير موجود'); return add(p); }, continuous: true };
     $('[data-add]', v).onclick = () => pickProduct({ title: 'أضف منتجاً', allowNew: false, used: true, onPick: add });
     $('[data-scan]', v).onclick = () => scan({ title: 'مسح للملصقات', continuous: true, onCode: S.onScan.fn });
@@ -939,7 +939,7 @@
     });
     $('[data-print]', v).onclick = e => busy(e.target, async () => {
       if (!items.length) return toast('أضف منتجاً أولاً', 'err');
-      const r = await Api.post('labels', { items: items.map(i => ({ id: i.id, qty: i.qty })) });
+      const r = await Api.post('labels', { items: items.map(i => ({ id: i.id, qty: i.qty, ...(i.vid ? { variant_id: i.vid } : {}) })) });
       let area = $('#printArea');
       if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
       area.className = 'pz lbl-' + opts.mode + (opts.mode === 'a4' ? ' a4' : ''); area.style.setProperty('--lw', opts.weight);
@@ -948,7 +948,7 @@
       if (!pg) { pg = document.createElement('style'); pg.id = 'pageStyle'; document.head.appendChild(pg); }
       pg.textContent = '@media print { ' + SIZES[opts.mode] + ' }';
       // تحديث الباركود المولّد للمنتجات التي لم يكن لها باركود
-      r.labels.forEach(l => { const i = items.find(x => x.id === l.id); if (i) i.barcode = l.barcode; });
+      r.labels.forEach(l => { const i = items.find(x => x.id === l.id && (!l.variant_id || x.vid === l.variant_id)); if (i) i.barcode = l.barcode; });
       render();
       // ننتظر تحميل خط Cairo قبل الطباعة
       try { await Promise.race([document.fonts.load(`${opts.weight} 10pt Cairo`, 'ملصق 123'), new Promise(ok => setTimeout(ok, 1500))]); } catch (x) {}

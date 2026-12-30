@@ -53,12 +53,21 @@ class OrderStock
      */
     public static function apply(array $before, array $after): void
     {
+        // خيارات المنتج أُوقفت بعد هذا الطلب: كميته على صف المنتج الأساسي
+        $home = fn (array $q) => collect($q)->reduce(function ($o, $n, $id) {
+            $id = ProductOptions::home((int) $id);
+            $o[$id] = ($o[$id] ?? 0) + $n;
+
+            return $o;
+        }, []);
+        [$before, $after] = [$home($before), $home($after)];
         $ids = array_unique(array_merge(array_keys($before), array_keys($after)));
         if (! $ids) {
             return;
         }
         $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.product_id', 'v.stock_qty', 'v.low_stock_threshold', 'p.name_ar', External::col()])->keyBy('id');
+            ->whereIn('v.id', $ids)->lockForUpdate()->get(['v.id', 'v.product_id', 'v.stock_qty', 'v.low_stock_threshold', 'p.name_ar', External::col(), ...(ProductOptions::enabled() ? ['v.option_key', 'v.name_ar as variant'] : [])])->keyBy('id');
+        $variants->each(fn ($v) => ($v->option_key ?? null) !== null && $v->name_ar .= ' — '.$v->variant);
         $short = [];
         $restocked = [];
         $low = [];
@@ -79,7 +88,7 @@ class OrderStock
                 // تنبيه المخزون: نزلت الكمية إلى حد التنبيه أو نفدت (مرة واحدة عند عبور الحد)
                 $left = $v->stock_qty - $delta;
                 if ($left <= (int) $v->low_stock_threshold && $v->stock_qty > (int) $v->low_stock_threshold || ($left === 0 && $v->stock_qty > 0)) {
-                    $low[$v->product_id] = ['name' => $v->name_ar, 'left' => $left];
+                    $low[($v->option_key ?? null) !== null ? 'v'.$id : $v->product_id] = ['pid' => $v->product_id, 'name' => $v->name_ar, 'left' => $left];
                 }
             } elseif ($delta < 0 && isset($variants[$id])) {
                 DB::table('product_variants')->where('id', $id)->increment('stock_qty', -$delta);
@@ -90,9 +99,9 @@ class OrderStock
         if ($short) {
             throw new StockException('المخزون لا يكفي: '.implode('، ', $short));
         }
-        foreach ($low as $pid => $l) {
+        foreach ($low as $l) {
             Apns::later('low_stock', $l['left'] === 0 ? '⛔ نفد المخزون' : '⚠️ مخزون منخفض',
-                $l['name'].' — '.($l['left'] === 0 ? 'نفدت الكمية.' : "باقي {$l['left']} فقط."), ['product_id' => $pid, 'stock' => $l['left']], null, ['owner', 'manager']);
+                $l['name'].' — '.($l['left'] === 0 ? 'نفدت الكمية.' : "باقي {$l['left']} فقط."), ['product_id' => $l['pid'], 'stock' => $l['left']], null, ['owner', 'manager']);
         }
         // رجوع كمية لمنتج كان نافداً (إلغاء طلب أو حذفه): إشعار «أعلمني عند التوفر»
         if ($restocked) {

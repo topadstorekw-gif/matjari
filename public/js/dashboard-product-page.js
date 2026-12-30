@@ -121,7 +121,8 @@
     qt = setTimeout(async () => {
       try {
         const r = await Api.get('admin/orders/products?q=' + encodeURIComponent(q));
-        box.innerHTML = r.products.length ? r.products.map(p => `<button type="button" data-pid="${p.product_id}" data-p="${esc(JSON.stringify({ id: p.product_id, name: p.name, image: p.image }))}">
+        const list = r.products.filter((p, k, l) => l.findIndex(o => o.product_id === p.product_id) === k);   // منتج له خيارات: سطر واحد
+        box.innerHTML = list.length ? list.map(p => `<button type="button" data-pid="${p.product_id}" data-p="${esc(JSON.stringify({ id: p.product_id, name: p.name, image: p.image }))}">
           <span class="or-img">${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}</span><span><b>${esc(p.name)}</b><small dir="ltr">${esc(p.sku)}</small></span><span class="oe-r-meta">${p.visible ? '' : '<small class="or-warn">مخفي</small>'}</span></button>`).join('') : '<p class="note">لا توجد نتائج</p>';
         box.hidden = false;
       } catch (err) { box.hidden = true; }

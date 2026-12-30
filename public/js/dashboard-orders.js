@@ -436,7 +436,7 @@
     $('oeItems').innerHTML = edit.items.length ? edit.items.map((i, n) => `
       <div class="oe-item" data-n="${n}">
         <span class="or-img">${i.image ? `<img src="${esc(i.image)}" alt="">` : ''}</span>
-        <span class="oe-iname">${i.variant_id ? `<b>${esc(i.name)}</b><small dir="ltr">${esc(i.sku || '')}</small>${i.external ? '<small>منتج خارجي</small>' : i.stock !== null && i.stock !== undefined ? `<small>المخزون: ${i.stock}</small>` : ''}` : `<input class="fi" data-f="name" value="${esc(i.name)}" placeholder="اسم المنتج" aria-label="اسم المنتج">`}</span>
+        <span class="oe-iname">${i.variant_id ? `<b>${esc(i.name)}</b>${i.variant ? `<small>${esc(i.variant)}</small>` : ''}<small dir="ltr">${esc(i.sku || '')}</small>${i.external ? '<small>منتج خارجي</small>' : i.stock !== null && i.stock !== undefined ? `<small>المخزون: ${i.stock}</small>` : ''}` : `<input class="fi" data-f="name" value="${esc(i.name)}" placeholder="اسم المنتج" aria-label="اسم المنتج">`}</span>
         <label class="oe-num"><small>السعر</small><input class="fi ltr" data-f="price" type="number" min="0" step="0.001" value="${i.price}" inputmode="decimal"></label>
         <label class="oe-num oe-qty"><small>الكمية</small><input class="fi ltr" data-f="qty" type="number" min="1" max="999" step="1" value="${i.qty}" inputmode="numeric"></label>
         <b class="oe-itotal">${kwd(num(i.price) * (parseInt(i.qty, 10) || 0))}</b>
@@ -479,11 +479,11 @@
     document.addEventListener('click', e => { if (!box.contains(e.target) && e.target !== input) box.hidden = true; });
   }
   searchBox($('oeProdQ'), $('oeProdRes'), async q => (await Api.get('admin/orders/products?q=' + encodeURIComponent(q))).products,
-    p => `<span class="or-img">${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}</span><span><b>${esc(p.name)}</b><small dir="ltr">${esc(p.sku)}</small></span><span class="oe-r-meta">${kwd(p.price)}<small class="${p.stock ? '' : 'or-warn'}">${p.external ? (p.stock ? 'منتج خارجي' : 'غير متوفر') : p.stock ? 'المخزون ' + p.stock : 'نفد'}${p.visible ? '' : ' · مخفي'}</small></span>`,
+    p => `<span class="or-img">${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}</span><span><b>${esc(p.name)}</b>${p.variant ? `<small>${esc(p.variant)}</small>` : ''}<small dir="ltr">${esc(p.sku)}</small></span><span class="oe-r-meta">${kwd(p.price)}<small class="${p.stock ? '' : 'or-warn'}">${p.external ? (p.stock ? 'منتج خارجي' : 'غير متوفر') : p.stock ? 'المخزون ' + p.stock : 'نفد'}${p.visible ? '' : ' · مخفي'}</small></span>`,
     p => {
       const ex = edit.items.find(i => i.variant_id === p.variant_id);
       if (ex) ex.qty = (parseInt(ex.qty, 10) || 0) + 1;
-      else edit.items.push({ product_id: p.product_id, variant_id: p.variant_id, name: p.name, sku: p.sku, price: p.price, qty: 1, image: p.image, stock: p.stock, external: p.external });
+      else edit.items.push({ product_id: p.product_id, variant_id: p.variant_id, name: p.name, variant: p.variant, sku: p.sku, price: p.price, qty: 1, image: p.image, stock: p.stock, external: p.external });
       drawItems();
     });
   searchBox($('oeCustQ'), $('oeCustRes'), async q => (await Api.get('admin/customers?q=' + encodeURIComponent(q))).customers,

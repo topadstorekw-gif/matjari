@@ -23,7 +23,7 @@ class ImageSearch
         }
         $rows = DB::table('products as p')
             ->join('product_images as im', fn ($j) => $j->on('im.product_id', '=', 'p.id')->whereRaw('im.id = (select id from product_images where product_id = p.id order by sort_order, id limit 1)'))
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->limit(5000)->get(['p.id', 'p.name_ar', 'im.url', 'v.id as variant_id', 'v.price', 'v.stock_qty', \App\Services\External::col()]);
         $cache = Cache::get(self::KEY, []);
         $dirty = false;

@@ -261,9 +261,6 @@
 .pd-off { background: #e3e6e8; color: #0f1111 }
 .pd-short { color: #cfd3d8 }
 .pd-features li::before { color: #4cf0cb }
-.pd-ver { border: 1px solid #333c47; background: #181c21 }
-.pd-ver:hover { border-color: #485463 }
-.pd-ver.on { border-color: #cdd1d6; box-shadow: 0 0 0 1px #cdd1d6 }
 .pd-qty { background: #15181d; border: 1px solid #333c47 }
 .pd-add .pc-spin { border-top-color: #cdd1d6 }
 .product-page:not(.pp-modern) .pd-qty { background: #181c21; border-color: #333c47 }
@@ -1032,3 +1029,6 @@ main.pp-modern, .ppm-bar {
 .rv .rv-more { background: #252d35; }
 /* شريط الشحن: خط أسفله بلون الهيدر الداكن */
 .snb-wrap { --snb-ring: #2c343c; }
+/* خيارات المنتج */
+.pvo { --pvo-sf: #3a3216; --pvo-ln: #38414a; --pvo-bg: #1b2127; --pvo-fg: #f1f3f5; --pvo-mu: #a5aeb7; --pvo-ti: #d5d9de; }
+.pvo-i img { mix-blend-mode: multiply; }

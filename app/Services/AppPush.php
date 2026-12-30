@@ -357,12 +357,12 @@ class AppPush
             return 0;
         }
         $cur = fn ($q) => $q->join('products as p', 'p.id', '=', 'f.product_id')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'));
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()));
         // ارتفع السعر: نحدّث المحفوظ حتى يُقاس النزول القادم من السعر الجديد
-        $up = $cur(DB::table('app_favorites as f'))->whereColumn('v.price', '>', 'f.price_seen')->pluck('f.id', 'f.id');
+        $up = $cur(DB::table('app_favorites as f'))->whereRaw(\App\Services\ProductOptions::lowest().' > f.price_seen')->pluck('f.id', 'f.id');
         foreach (array_chunk($up->keys()->all(), 500) as $chunk) {
-            DB::table('app_favorites as f')->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'f.product_id')->whereRaw('v.id = (select min(id) from product_variants where product_id = f.product_id)'))
-                ->whereIn('f.id', $chunk)->update(['f.price_seen' => DB::raw('v.price')]);
+            $cur(DB::table('app_favorites as f'))
+                ->whereIn('f.id', $chunk)->update(['f.price_seen' => DB::raw(\App\Services\ProductOptions::lowest())]);
         }
         $c = $this->cfg();
         if (empty($c['price_drop'] ?? true) || ! $this->ready()) {
@@ -444,7 +444,7 @@ class AppPush
             return 0;
         }
         $products = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->whereIn('p.id', $productIds)->where('p.is_visible', true)->where('v.stock_qty', '>', 0)
             ->get(['p.id', 'p.slug', 'p.name_ar']);
         $sent = 0;

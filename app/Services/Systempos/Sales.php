@@ -347,6 +347,7 @@ class Sales
             if ($q <= 0) {
                 continue;
             }
+            $l['variant_id'] = \App\Services\ProductOptions::home((int) $l['variant_id']);   // خياراته أُوقفت: الكمية على صف المنتج
             if ($sign < 0) {
                 $ok = DB::table('product_variants')->where('id', $l['variant_id'])->where('stock_qty', '>=', $q)->decrement('stock_qty', $q);
                 if (! $ok) {
@@ -632,7 +633,16 @@ class Sales
             // قطع أُلغيت أو رُجّعت والمنتج خارجي (بدون حركة): كميته كُتبت من جديد بعدها، فلا ترجع مرة ثانية
             $gave = External::own(DB::table('pos_sale_items as i'), 'i')->where('i.sale_id', $id)->whereNotNull('i.variant_id')->where('i.is_service', false)
                 ->groupBy('i.variant_id')->selectRaw('i.variant_id, SUM('.($s->status === 'void' ? 'i.qty' : 'i.returned_qty').') as q')->pluck('q', 'variant_id');
-            foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net, SUM(CASE WHEN qty_change > 0 THEN qty_change ELSE 0 END) as back')->get() as $m) {
+            // خيارات أُوقفت بعد البيع: حركاتها وحركات رجوعها على صف المنتج الأساسي تُجمع معاً
+            $home = fn ($id) => \App\Services\ProductOptions::home((int) $id);
+            $sum = [];
+            foreach ($gave as $vid => $q) {
+                $sum[$home($vid)] = ($sum[$home($vid)] ?? 0) + (int) $q;
+            }
+            $gave = $sum;
+            $rows = (clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net, SUM(CASE WHEN qty_change > 0 THEN qty_change ELSE 0 END) as back')->get()
+                ->groupBy(fn ($m) => $m->variant_id ? $home($m->variant_id) : 0)->map(fn ($g, $vid) => (object) ['variant_id' => $vid, 'net' => $g->sum('net'), 'back' => $g->sum('back')]);
+            foreach ($rows as $m) {
                 $net = (int) $m->net + (External::enabled() ? max(0, (int) ($gave[$m->variant_id] ?? 0) - (int) $m->back) : 0);
                 if ($m->variant_id && $net !== 0 && ! External::variant((int) $m->variant_id)) {
                     DB::table('product_variants')->where('id', $m->variant_id)->increment('stock_qty', -$net);

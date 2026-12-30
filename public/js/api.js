@@ -68,7 +68,7 @@ const Api = (function () {
       if (res.status === 423 && data.error?.code === 'admin_locked') window.dispatchEvent(new CustomEvent('admin:locked'));
       // جهاز الكاشير: صفحات اللوحة خارج نقطة البيع مقفلة لهذه الجلسة
       if (res.status === 403 && data.error?.code === 'pos_device') { window.PosDevice = true; if (!location.hash.startsWith('#pos')) location.replace('#pos/sell'); }
-      throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields, code: data.error?.code, email: data.error?.email, issues: data.error?.issues });
+      throw Object.assign(new Error(data.error?.message || data.message || 'حدث خطأ. حاول مرة أخرى.'), { status: res.status, fields: data.error?.fields, code: data.error?.code, email: data.error?.email, issues: data.error?.issues, key: data.error?.key, stock: data.error?.stock });
     }
     // حفظ في لوحة التحكم (عدا الدخول/الخروج ونبضة القفل كل 5 ثوانٍ، ونقطة البيع والطلبات: لا تغيّر هذه البيانات)
     if (method !== 'GET' && path.startsWith('admin/') && !/^admin\/(auth|systempos|orders)\//.test(path)) refreshPublic();

@@ -37,7 +37,7 @@ class Preorders
                 return;
             }
             $lines = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
-                ->where('i.variant_id', $variantId)->where('i.preorder', true)
+                ->whereIn('i.variant_id', ProductOptions::family($variantId))->where('i.preorder', true)
                 ->where(fn ($q) => $q->whereIn('o.status', self::OPEN)
                     ->orWhere(fn ($q) => $q->whereIn('o.status', self::SHIPPED)->where('o.created_at', '>=', self::SHIPPED_FROM)))
                 ->orderBy('o.created_at')->orderBy('o.id')->orderBy('i.id')->lockForUpdate()

@@ -33,9 +33,9 @@
     const off = i.old ? Math.round((1 - i.price / i.old) * 100) : 0;
     const name = i.name.replace(/"/g, '');
     return `<li class="citem" data-id="${i.id}">
-      <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-img"><img src="${i.img}" alt=""></a>
+      <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).split('-')[1] : '#'}" class="ci-img"><img src="${i.img}" alt=""></a>
       <div class="ci-info">
-        <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-name">${i.name}</a>
+        <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).split('-')[1] : '#'}" class="ci-name">${i.name}</a>
         ${i.preorder ? '<span class="ci-stock pre">حجز مسبق — يُشحن عند توفره</span>' : '<span class="ci-stock">متوفر في المخزون</span>'}
         <div class="ci-price">
           <b>${kwd(i.price)}</b>
@@ -59,9 +59,9 @@
   }
   function savedRow(i) {
     return `<li class="citem" data-id="${i.id}">
-      <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-img"><img src="${i.img}" alt=""></a>
+      <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).split('-')[1] : '#'}" class="ci-img"><img src="${i.img}" alt=""></a>
       <div class="ci-info">
-        <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).slice(3) : '#'}" class="ci-name">${i.name}</a>
+        <a href="${String(i.id).startsWith('db-') ? '/item/' + String(i.id).split('-')[1] : '#'}" class="ci-name">${i.name}</a>
         <div class="ci-price"><b>${kwd(i.price)}</b></div>
         <div class="ci-actions">
           <button type="button" class="btn-outline" data-act="move">نقل إلى السلة</button>
@@ -137,7 +137,7 @@
   // ===== قد يعجبك أيضاً: الأكثر مبيعاً من قاعدة البيانات (بدون منتجات السلة) =====
   let recKey = null;
   function renderRecommend(items) {
-    const ids = items.map(i => String(i.id)).filter(id => id.startsWith('db-')).map(id => id.slice(3)).sort();
+    const ids = [...new Set(items.map(i => String(i.id)).filter(id => id.startsWith('db-')).map(id => id.split('-')[1]))].sort();
     const key = ids.join(',');
     if (key === recKey) return;
     recKey = key;

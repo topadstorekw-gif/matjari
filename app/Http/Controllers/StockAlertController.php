@@ -23,7 +23,7 @@ class StockAlertController extends Controller
             'email.*' => 'البريد الإلكتروني غير صحيح.',
         ])['email'];
         $p = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->where('p.id', $id)->where('p.is_visible', true)->first(['p.id', 'v.stock_qty']) ?? abort(404, 'المنتج غير موجود.');
         if ($p->stock_qty > 0) {
             return response()->json(['message' => 'المنتج متوفر الآن! تستطيع طلبه مباشرة.', 'available' => true]);

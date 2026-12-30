@@ -62,6 +62,7 @@ class StockController extends Base
             'sizes' => ['nullable', 'array', 'max:20'], 'sizes.*' => ['nullable', 'string', 'max:40'],
             'colors' => ['nullable', 'array', 'max:20'], 'colors.*' => ['nullable', 'string', 'max:40'],
         ]);
+        \App\Services\ProductOptions::refuse($id, 'sizes');
         $clean = fn ($a) => array_values(array_unique(array_filter(array_map(fn ($x) => trim((string) $x), $a ?? []), fn ($x) => $x !== '')));
         $sizes = $clean($d['sizes'] ?? []) ?: [null];
         $colors = $clean($d['colors'] ?? []) ?: [null];
@@ -74,6 +75,8 @@ class StockController extends Base
             $ext = \App\Services\External::is($id);   // منتج خارجي: كل خياراته بنفس حالة التوفر
             $made = 0;
             $n = $all->count();
+            // منتج بخيار واحد (وخيارات متجر متوقفة لا تُحسب: صفوفها بلا مقاس ولا لون)
+            $single = $all->filter(fn ($v) => $v->is_active || $v->option1 !== null || $v->option2 !== null)->count() === 1;
             foreach ($sizes as $sz) {
                 foreach ($colors as $co) {
                     if ($all->first(fn ($v) => $v->option1 === $sz && $v->option2 === $co)) {
@@ -81,7 +84,7 @@ class StockController extends Base
                     }
                     $name = implode(' / ', array_filter([$sz, $co]));
                     // المنتج بخيار واحد بدون مقاس/لون: أول مربع يصبح هو الخيار الأساسي
-                    if ($all->count() === 1 && $main->option1 === null && $main->option2 === null && $made === 0) {
+                    if ($single && $main->option1 === null && $main->option2 === null && $made === 0) {
                         DB::table('product_variants')->where('id', $main->id)->update(['option1' => $sz, 'option2' => $co, 'name_ar' => $name, 'updated_at' => now()]);
                         $main->option1 = $sz;
                         $main->option2 = $co;
@@ -138,6 +141,7 @@ class StockController extends Base
                 }
                 if (array_key_exists('is_active', $c) && $c['is_active'] !== null && (int) $v->id !== (int) $mainId) {
                     $up['is_active'] = (bool) $c['is_active'];
+                    \App\Services\ProductOptions::refuse($id, "cells.$k.is_active");   // خيار المتجر يُضاف ويُحذف من تحرير المنتج
                 }
                 if ($up) {
                     DB::table('product_variants')->where('id', $v->id)->update($up + ['updated_at' => now()]);

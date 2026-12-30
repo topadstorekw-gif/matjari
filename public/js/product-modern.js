@@ -88,7 +88,7 @@
   // بالعربي: «السابقة» يمين و«التالية» يسار
   if (ready) { const [a1, a2] = th.querySelectorAll(':scope > .ppm-arw'); arw('', '', 'pdPrev', a1); arw('', '', 'pdNext', a2); }
   else th.append(arw('chevR', 'الصورة السابقة', 'pdPrev'), thumbs, arw('chevL', 'الصورة التالية', 'pdNext'));
-  if ((x.images || []).length < 2) th.classList.add('ppm-one');
+  if (thumbs.children.length < 2) th.classList.add('ppm-one');
 
   // ===== المعلومات: الاسم والوصف القصير، المخزون + الرمز، السعر + الكمية، الزران، شريط المزايا =====
   if (!info.querySelector(':scope > .ppm-hd')) {

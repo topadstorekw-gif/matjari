@@ -19,10 +19,12 @@ use Illuminate\Validation\ValidationException;
  */
 class ProductController extends Base
 {
-    private function base()
+    /** $options = كل خيار (لون…) سطر وحده، وإلا سطر واحد لكل منتج */
+    private function base(bool $options = false)
     {
         return DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'));
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->where(fn ($w) => $w->whereRaw(\App\Services\ProductOptions::pick())
+                ->when($options, fn ($x) => $x->orWhere(fn ($y) => $y->whereNotNull('p.options')->where('v.is_active', true)->whereNotNull('v.option_key')))));
     }
 
     /** GET systempos/products?q=&filter=all|store|pos_only|hidden_dash|low|out|service|no_cost|no_barcode&category=&page= */
@@ -30,7 +32,8 @@ class ProductController extends Base
     {
         $q = trim((string) $request->query('q', ''));
         $per = min(100, max(10, $request->integer('per', 40)));
-        $base = $this->base()
+        $options = $request->boolean('options') && \App\Services\ProductOptions::enabled();   // فاتورة الشراء والملصقات
+        $base = $this->base($options)
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', "%$q%")->orWhere('p.name_en', 'like', "%$q%")
                 ->orWhere('v.sku', 'like', "%$q%")->orWhere('v.barcode', $q)))
             ->when($request->filled('category'), fn ($w) => $w->where('p.category_id', $request->integer('category')));
@@ -49,9 +52,9 @@ class ProductController extends Base
         $pages = max(1, (int) ceil($total / $per));
         $page = max(1, min($request->integer('page', 1), $pages));
         $rows = $base->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
-            ->orderByDesc('p.updated_at')->orderByDesc('p.id')->offset(($page - 1) * $per)->limit($per)
+            ->orderByDesc('p.updated_at')->orderByDesc('p.id')->when($options, fn ($w) => $w->orderBy('v.sort_order')->orderBy('v.id'))->offset(($page - 1) * $per)->limit($per)
             ->get(['p.id', 'p.name_ar', 'p.is_visible', 'p.in_dashboard', 'p.is_service', 'v.id as variant_id', 'v.sku', 'v.barcode',
-                'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', External::col()]);
+                'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', External::col(), ...($options ? [DB::raw('IF(v.option_key IS NULL, NULL, v.name_ar) as variant')] : [])]);
 
         return response()->json([
             'products' => $this->present($rows, $this->seesCost($request)),
@@ -69,16 +72,15 @@ class ProductController extends Base
         $cols = ['p.id', 'p.name_ar', 'p.is_visible', 'p.in_dashboard', 'p.is_service', 'v.id as variant_id', 'v.sku', 'v.barcode',
             'v.price', 'v.compare_at_price', 'v.cost', 'v.stock_qty', 'v.low_stock_threshold', 'c.name_ar as category', External::col()];
         $row = $this->base()->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
-            ->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->first($cols);
-        $variant = null;
+            ->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))
+            ->when(\App\Services\ProductOptions::enabled(), fn ($w) => $w->whereNull('v.option_key'))->first($cols);   // خيار المنتج يُقرأ تحت باسمه
         if (! $row) {
             // خيار من شبكة المقاسات والألوان (المرحلة 5)
             $row = DB::table('products as p')->join('product_variants as v', 'v.product_id', '=', 'p.id')->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
                 ->where(fn ($x) => $x->where('v.barcode', $code)->orWhere('v.sku', $code))->first([...$cols, 'v.name_ar as variant']);
-            $variant = $row->variant ?? null;
         }
 
-        return response()->json(['product' => $row ? $this->present(collect([$row]), $this->seesCost($request))[0] + ($variant !== null ? ['variant' => $variant] : []) : null]);
+        return response()->json(['product' => $row ? $this->present(collect([$row]), $this->seesCost($request))[0] : null]);
     }
 
     /** GET systempos/products/{id} */
@@ -134,6 +136,7 @@ class ProductController extends Base
     public function update(Request $request, int $id): JsonResponse
     {
         DB::table('products')->where('id', $id)->exists() || abort(404, 'المنتج غير موجود.');
+        \App\Services\ProductOptions::refuse($id, 'price');
         $d = $this->validated($request, $id);
         $seesCost = $this->seesCost($request);
         if (External::is($id)) {   // منتج خارجي: بدون تكلفة وليس خدمة
@@ -188,6 +191,7 @@ class ProductController extends Base
             'qty' => ['required', 'integer', 'min:0', 'max:1000000'],
             'note' => ['required', 'string', 'max:300'],
         ], ['note.required' => 'اكتب سبب تعديل الكمية.', 'qty.*' => 'اكتب كمية صحيحة.']);
+        \App\Services\ProductOptions::refuse($id, 'qty');
         DB::transaction(function () use ($id, $d) {
             $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->lockForUpdate()->first() ?? abort(404, 'المنتج غير موجود.');
             $target = match ($d['mode']) {
@@ -209,7 +213,7 @@ class ProductController extends Base
     /** POST systempos/products/{id}/barcode — يولّد باركود EAN-13 داخلي (يبدأ بـ 200) */
     public function barcode(Request $request, int $id): JsonResponse
     {
-        $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->first() ?? abort(404, 'المنتج غير موجود.');
+        $v = DB::table('product_variants')->find(\App\Services\ProductOptions::mainId($id)) ?? abort(404, 'المنتج غير موجود.');
         $code = self::newBarcode();
         DB::table('product_variants')->where('id', $v->id)->update(['barcode' => $code, 'updated_at' => now()]);
 
@@ -247,12 +251,18 @@ class ProductController extends Base
     /** POST systempos/labels {items:[{id, qty}]} — بيانات ملصقات الباركود للطباعة */
     public function labels(Request $request): JsonResponse
     {
-        $d = $request->validate(['items' => ['required', 'array', 'min:1', 'max:200'], 'items.*.id' => ['required', 'integer'], 'items.*.qty' => ['required', 'integer', 'min:1', 'max:500']]);
+        $d = $request->validate(['items' => ['required', 'array', 'min:1', 'max:200'], 'items.*.id' => ['required', 'integer'], 'items.*.variant_id' => ['nullable', 'integer'], 'items.*.qty' => ['required', 'integer', 'min:1', 'max:500']]);
         $ids = collect($d['items'])->pluck('id')->all();
         $rows = $this->base()->whereIn('p.id', $ids)->get(['p.id', 'p.name_ar', 'v.id as variant_id', 'v.sku', 'v.barcode', 'v.price', 'v.compare_at_price'])->keyBy('id');
+        $cols = ['p.id', 'p.name_ar', 'v.id as variant_id', 'v.sku', 'v.barcode', 'v.price', 'v.compare_at_price', 'v.name_ar as variant'];
+        $opts = \App\Services\ProductOptions::enabled() ? $this->base(true)->whereNotNull('v.option_key')->whereIn('v.id', collect($d['items'])->pluck('variant_id')->filter()->all())->get($cols)->keyBy('variant_id') : collect();
+        $has = \App\Services\ProductOptions::among($ids);
         $out = [];
         foreach ($d['items'] as $it) {
-            $r = $rows[$it['id']] ?? null;
+            $r = $opts[$it['variant_id'] ?? 0] ?? (isset($has[(int) $it['id']]) ? null : ($rows[$it['id']] ?? null));   // ملصق الخيار المختار (لون…)
+            if (! $r && isset($has[(int) $it['id']])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => '«'.($rows[$it['id']]->name_ar ?? 'منتج').'» له خيارات (مثل اللون): احذفه من القائمة ثم اختر الخيار من البحث.']);
+            }
             if (! $r) {
                 continue;
             }
@@ -260,7 +270,7 @@ class ProductController extends Base
                 $r->barcode = self::newBarcode();
                 DB::table('product_variants')->where('id', $r->variant_id)->update(['barcode' => $r->barcode, 'updated_at' => now()]);
             }
-            $out[] = ['id' => $r->id, 'name' => $r->name_ar, 'barcode' => $r->barcode, 'price' => (float) $r->price,
+            $out[] = ['id' => $r->id, 'variant_id' => isset($has[(int) $r->id]) ? $r->variant_id : null, 'name' => $r->name_ar.(($r->variant ?? '') !== '' ? ' — '.$r->variant : ''), 'barcode' => $r->barcode, 'price' => (float) $r->price,
                 'compare_at_price' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null, 'qty' => $it['qty']];
         }
 
@@ -390,13 +400,13 @@ class ProductController extends Base
             'category' => $r->category ?? null,
             'is_visible' => (bool) $r->is_visible, 'in_dashboard' => (bool) $r->in_dashboard, 'is_service' => (bool) $r->is_service, 'is_external' => (bool) $r->is_external,
             'image' => optional(($images[$r->id] ?? collect())->first())->url,
-        ] + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : []))->values()->all();
+        ] + (($r->variant ?? null) !== null ? ['variant' => $r->variant] : []) + ($seesCost ? ['cost' => $r->cost !== null ? (float) $r->cost : null] : []))->values()->all();
     }
 
     public function full(int $id, bool $seesCost): array
     {
         $p = DB::table('products')->find($id) ?? abort(404, 'المنتج غير موجود.');
-        $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->first();
+        $v = DB::table('product_variants')->find(\App\Services\ProductOptions::mainId($id));
         $sale = $v && $v->compare_at_price !== null;
         $img = DB::table('product_images')->where('product_id', $id)->orderBy('sort_order')->orderBy('id')->first();
 

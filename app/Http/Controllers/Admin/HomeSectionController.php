@@ -295,7 +295,7 @@ class HomeSectionController extends Controller
             return \App\Services\ProductBlocks::cards(\App\Services\ProductBlocks::bestSellers($limit));
         }
         $q = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->where('p.is_visible', true);
 
         if ($s->source === 'category') {
@@ -327,7 +327,7 @@ class HomeSectionController extends Controller
         };
         $rows = $q->orderByDesc('p.created_at')->orderByDesc('p.id')
             ->limit(max(1, min(24, (int) $s->item_limit)))
-            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), 'v.price', 'v.compare_at_price', 'v.stock_qty']);
+            ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), \App\Services\ProductOptions::col(), 'v.price', 'v.compare_at_price', 'v.stock_qty']);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
         return $rows->map(function ($r) use ($images) {
@@ -336,7 +336,7 @@ class HomeSectionController extends Controller
             return [
                 'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
                 'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
-                'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $r->name_ar),
+                'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'options' => (bool) $r->has_options, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $r->name_ar),
                 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null),
             ];
         })->all();
@@ -700,7 +700,8 @@ class HomeSectionController extends Controller
             'items.*.value.*' => 'اكتب رقماً صحيحاً للسعر أو الخصم.',
         ]);
         $names = DB::table('products')->whereIn('id', array_column($d['items'], 'id'))->pluck('name_ar', 'id');
-        $prices = DB::table('product_variants')->whereIn('product_id', array_column($d['items'], 'id'))->orderByDesc('id')->pluck('price', 'product_id');   // أول نسخة لكل منتج
+        $prices = DB::table('products as p')->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
+            ->whereIn('p.id', array_column($d['items'], 'id'))->pluck('v.price', 'p.id');   // السعر المعروض لكل منتج
         $items = $errors = [];
         foreach (array_values($d['items']) as $n => $i) {
             $item = ['id' => (int) $i['id'], 'mode' => $i['mode'], 'value' => $i['mode'] === 'none' ? 0.0 : round((float) ($i['value'] ?? 0), 3), 'active' => (bool) ($i['active'] ?? true)];

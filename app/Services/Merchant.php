@@ -158,8 +158,9 @@ class Merchant
     {
         $products = DB::table('products')->where('is_visible', true)->orderBy('id')
             ->get(['id', 'slug', 'name_ar', 'description_ar', 'short_description', 'brand_id', 'category_id']);
+        $withOpts = ProductOptions::among($products->pluck('id'));
         $variants = DB::table('product_variants')->whereIn('product_id', $products->pluck('id'))->orderBy('id')->get()->groupBy('product_id');
-        $images = DB::table('product_images')->whereIn('product_id', $products->pluck('id'))->orderBy('sort_order')->orderBy('id')->get(['product_id', 'url'])->groupBy('product_id');
+        $images = DB::table('product_images')->whereIn('product_id', $products->pluck('id'))->orderBy('sort_order')->orderBy('id')->get(ProductOptions::enabled() ? ['product_id', 'url', 'option_value'] : ['product_id', 'url'])->groupBy('product_id');
         $brands = DB::table('brands')->pluck('name', 'id');
         $cats = DB::table('categories')->get(['id', 'parent_id', 'name_ar'])->keyBy('id');
         $trail = function ($id) use ($cats) {
@@ -173,8 +174,8 @@ class Merchant
         $items = [];
         $skipped = ['no_image' => 0, 'no_price' => 0];
         foreach ($products as $p) {
-            $v = ($variants[$p->id] ?? collect())->first();   // نفس المتغير المعروض في صفحة المنتج
-            $imgs = ($images[$p->id] ?? collect())->pluck('url')->all();
+            $v = ProductOptions::display($variants[$p->id] ?? collect(), isset($withOpts[$p->id]));   // نفس المتغير المعروض في صفحة المنتج
+            $imgs = array_column(ProductOptions::gallery(($images[$p->id] ?? collect())->map(fn ($r) => ['url' => $r->url, 'v' => $r->option_value ?? null])->all(), $v->option_key ?? null), 'url');   // صور الخيار المعروض أولاً
             if (! $v || (float) $v->price <= 0) {
                 $skipped['no_price']++;
 

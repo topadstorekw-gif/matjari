@@ -56,14 +56,15 @@ class ShippingController extends Controller
         $ship = $this->settings->get('shipping');
 
         // وزن السلة: المنتجات من قاعدة البيانات بوزنها، وغيرها بالوزن الافتراضي
-        $ids = collect($items)->map(fn ($i) => preg_match('/^db-(\d+)$/', $i['id'], $m) ? (int) $m[1] : null)->filter()->unique();
+        $ids = collect($items)->map(fn ($i) => \App\Services\ProductOptions::parse($i['id'])[0] ?? null)->filter()->unique();
         $grams = $ids->isEmpty() ? collect() : DB::table('product_variants')->whereIn('product_id', $ids)
-            ->orderBy('id')->get(['product_id', 'weight_grams'])->groupBy('product_id')->map(fn ($v) => $v->first()->weight_grams);
+            ->orderBy('id')->get(['id', 'product_id', 'weight_grams'])->groupBy('product_id');
         $default = (float) ($ship['default_weight_kg'] ?? 0.5);
         $weight = 0.0;
         foreach ($items as $i) {
-            $pid = preg_match('/^db-(\d+)$/', $i['id'], $m) ? (int) $m[1] : null;
-            $g = $pid ? ($grams[$pid] ?? null) : null;
+            [$pid, $vid] = \App\Services\ProductOptions::parse($i['id']) ?? [null, null];
+            $all = $pid ? ($grams[$pid] ?? collect()) : collect();
+            $g = ($all->firstWhere('id', $vid) ?? $all->first())->weight_grams ?? null;   // وزن الخيار المختار
             $weight += ($g !== null ? $g / 1000 : $default) * $i['qty'];
         }
         $weight = round($weight, 3);

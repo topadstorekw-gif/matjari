@@ -39,7 +39,7 @@ class StockAlerts
             return 0;   // تبقى القائمة حتى تُضبط إعدادات البريد
         }
         $products = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->whereIn('p.id', $productIds)->where('p.is_visible', true)->where('v.stock_qty', '>', 0)
             ->get(['p.id', 'p.slug', 'p.name_ar', 'v.price', 'v.compare_at_price']);
         $store = $this->settings->get('store')['name_ar'] ?? 'متجري';

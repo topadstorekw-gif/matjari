@@ -486,16 +486,18 @@ class OrderController extends Controller
         $q = trim((string) $request->query('q', ''));
         $like = '%'.addcslashes($q, '%_\\').'%';
         $rows = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->where(fn ($w) => $w->whereRaw(\App\Services\ProductOptions::pick())
+                // منتج له خيارات: كل خيار سطر وحده
+                ->when(\App\Services\ProductOptions::enabled(), fn ($x) => $x->orWhere(fn ($y) => $y->whereNotNull('p.options')->where('v.is_active', true)->whereNotNull('v.option_key')))))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('p.name_ar', 'like', $like)->orWhere('p.name_en', 'like', $like)->orWhere('v.sku', 'like', $like)))
-            ->orderByDesc('p.is_visible')->orderBy('p.name_ar')->limit(12)
-            ->get(['p.id', 'p.name_ar', 'p.is_visible', 'v.id as variant_id', 'v.sku', 'v.price', 'v.stock_qty', 'v.name_ar as variant', External::col()]);
+            ->orderByDesc('p.is_visible')->orderBy('p.name_ar')->orderBy('p.id')->orderBy('v.sort_order')->orderBy('v.id')->limit(\App\Services\ProductOptions::enabled() ? 30 : 12)
+            ->get(['p.id', 'p.name_ar', 'p.is_visible', 'v.id as variant_id', 'v.sku', 'v.price', 'v.stock_qty', 'v.name_ar as variant', External::col(), ...(\App\Services\ProductOptions::enabled() ? ['v.option_key'] : [])]);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
         return response()->json(['products' => $rows->map(fn ($r) => [
             'product_id' => $r->id, 'variant_id' => $r->variant_id, 'name' => $r->name_ar, 'variant' => $r->variant, 'sku' => $r->sku,
             'price' => (float) $r->price, 'stock' => (int) $r->stock_qty, 'external' => (bool) $r->is_external, 'visible' => (bool) $r->is_visible,
-            'image' => ($images[$r->id] ?? collect())->first()->url ?? null,
+            'image' => \App\Services\ProductOptions::imageOf($images[$r->id] ?? null, $r->option_key ?? null),
         ])]);
     }
 
@@ -583,7 +585,7 @@ class OrderController extends Controller
                 $vids = collect($d['items'])->pluck('variant_id')->filter()->unique();
                 $hasWr = \App\Support\Has::column('order_items', 'warranty_months') && \App\Support\Has::column('products', 'warranty_months');
                 $variants = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->whereIn('v.id', $vids)
-                    ->get(array_merge(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar', 'v.cost', 'v.stock_qty', External::col()], $hasWr ? ['p.warranty_months'] : []))->keyBy('id');
+                    ->get(array_merge(['v.id', 'v.product_id', 'v.sku', 'v.name_ar as variant', 'p.name_ar', 'v.cost', 'v.stock_qty', External::col(), ...(\App\Services\ProductOptions::enabled() ? ['v.option_key'] : [])], $hasWr ? ['p.warranty_months'] : []))->keyBy('id');
                 $images = DB::table('product_images')->whereIn('product_id', $variants->pluck('product_id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
                 $oldItems = $id ? DB::table('order_items')->where('order_id', $id)->get()->keyBy('variant_id') : collect();
                 $hasPre = \App\Support\Has::column('order_items', 'preorder');
@@ -607,11 +609,14 @@ class OrderController extends Controller
                     if ($v && $ext && ! $prev && (int) $v->stock_qty <= 0 && OrderStock::holds($id ? $old->status : $d['status'])) {
                         throw new StockException('غير متوفر للبيع: '.$v->name_ar);
                     }
+                    // خيارات المنتج أُوقفت بعد الطلب: اللون وصورته يبقيان كما اشتراهما العميل
+                    $gone = $prev && $prev->variant_ar !== null && ($v->option_key ?? null) === null && ($v->variant ?? null) === null;
+                    $stay = $gone || ($prev && $prev->variant_ar !== null && ($v->option_key ?? null) === null && $prev->image_url);
                     $items[] = [
                         'product_id' => $v->product_id ?? null, 'variant_id' => $v->id ?? null,
-                        'name_ar' => $v ? $v->name_ar : trim($i['name']), 'variant_ar' => $v->variant ?? null,
+                        'name_ar' => $v ? $v->name_ar : trim($i['name']), 'variant_ar' => $gone ? $prev->variant_ar : ($v->variant ?? null),
                         'sku' => $v->sku ?? ($prev->sku ?? 'MANUAL'),
-                        'image_url' => $v ? (($images[$v->product_id] ?? collect())->first()->url ?? ($prev->image_url ?? null)) : null,
+                        'image_url' => $stay && $prev->image_url ? $prev->image_url : ($v ? (\App\Services\ProductOptions::imageOf($images[$v->product_id] ?? null, $v->option_key ?? null) ?? ($prev->image_url ?? null)) : null),
                         'unit_price' => $price, 'qty' => (int) $i['qty'], 'line_total' => round($price * (int) $i['qty'], 3),
                     ] + ($hasExt ? ['is_external' => $ext] : []) + ($hasPre ? ['preorder' => ! empty($prev->preorder)] : [])   // منتج حجز مسبق يبقى كما هو (لا يُخصم من المخزون)
                       // IMEI والضمان يبقيان مع المنتج عند تعديل الطلب؛ المنتج الجديد يأخذ مدة ضمانه الحالية

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\BrandCard;
+use App\Services\ProductOptions;
 use App\Services\ProductTrust;
 use App\Services\Settings;
 use App\Services\Site;
@@ -29,9 +30,13 @@ class StoreProductController extends Controller
         if (! $p) {
             return null;
         }
-        $v = DB::table('product_variants')->where('product_id', $p->id)->orderBy('id')->first();
+        $vs = DB::table('product_variants')->where('product_id', $p->id)->orderBy('id')->get();
         $brand = $p->brand_id ? DB::table('brands')->find($p->brand_id) : null;
-        $images = DB::table('product_images')->where('product_id', $p->id)->orderBy('sort_order')->orderBy('id')->get(['url', 'alt_ar']);
+        $images = DB::table('product_images')->where('product_id', $p->id)->orderBy('sort_order')->orderBy('id')->get(['url', 'alt_ar', ...(ProductOptions::enabled() ? ['option_value'] : [])]);
+        $pics = $images->values()->map(fn ($i, $k) => ['url' => $i->url, 'thumb' => \App\Services\Catalog::thumb($i->url), 'alt' => \App\Services\Catalog::alt($i->alt_ar, $p->name_ar, $k + 1)]
+            + (($i->option_value ?? null) !== null ? ['v' => $i->option_value] : []))->all();
+        $opt = ProductOptions::forStore($p, $vs, $pics);   // خيارات المنتج، أو null لمنتج عادي
+        $v = $opt ? $vs->firstWhere('id', $opt['selected']) : $vs->first();
         // مسار الأقسام: الرئيسية ‹ القسم الأب ‹ القسم
         $trail = [];
         for ($c = $p->category_id ? DB::table('categories')->find($p->category_id) : null; $c; $c = $c->parent_id ? DB::table('categories')->find($c->parent_id) : null) {
@@ -53,11 +58,11 @@ class StoreProductController extends Controller
             'warranty_months' => (int) ($p->warranty_months ?? 0) ?: null,
             'weight_grams' => isset($v->weight_grams) ? (int) $v->weight_grams : null,
             'brand' => $brand ? ['name' => $brand->name, 'name_ar' => $brand->name_ar ?? $brand->name, 'logo' => $brand->logo_url, 'slug' => $brand->slug] : null,
-            'images' => $images->values()->map(fn ($i, $k) => ['url' => $i->url, 'thumb' => \App\Services\Catalog::thumb($i->url), 'alt' => \App\Services\Catalog::alt($i->alt_ar, $p->name_ar, $k + 1)])->all(),
+            'images' => $pics,
             'categories' => $trail,
             'rating' => \App\Services\Reviews::enabled() ? ['average' => (float) ($p->rating_avg ?? 0), 'count' => (int) ($p->rating_count ?? 0)] : null,
             'updated_at' => $p->updated_at,
-        ];
+        ] + ($opt ? ['options' => $opt] : []);
     }
 
     /** بطاقة العلامة في صفحة المنتج بالتطبيق والمتجر: عدد منتجات العلامة ولونها، ومنتجات منها للشكلين 1 و4 (الشكل 0 لا يحتاج شيئاً) */
@@ -109,6 +114,12 @@ class StoreProductController extends Controller
         $card = $d['brand'] ? BrandCard::html($this->settings->storeBrandStyle(), $d['brand'] + $this->brandCard($d['id'], $this->settings->storeBrandStyle())) : null;
         if ($card && $card['pics']) {
             $d['brand']['pics'] = $card['pics'];
+        }
+
+        // صور الخيار المعروض أولاً (نفس gal() في product-page.js)، وكل الصور تبقى في بيانات الصفحة
+        $all = $d['images'];
+        if ($opt = $d['options'] ?? null) {
+            $d['images'] = ProductOptions::gallery($all, collect($opt['variants'])->firstWhere('id', $opt['selected'])['key']);
         }
 
         $store = $this->storeName();
@@ -226,8 +237,12 @@ class StoreProductController extends Controller
             $html = preg_replace_callback('#<button type="button" class="pd-now" id="pdNow">.*?</button>#su', fn () => '<button type="button" class="pd-now" id="pdNow">احجز واطلب الآن</button>', $html, 1);
         }
 
+        if ($opt) {
+            $html = str_replace('<div class="pd-versions pvo" id="pdVersionsBox" hidden></div>', '<div class="pd-versions pvo" id="pdVersionsBox">'.ProductOptions::html($opt, $all).'</div>', $html);
+        }
         // المحتوى مرسوم من الخادم بنفس ما يكتبه product-page.js (أول رسم = الشكل النهائي، بدون قفز «أضف للسلة»)
         $html = $this->prerender($html, $d, $card);
+        $d['images'] = $all;
         if (! $d['super']) {
             $html = self::noSuper($html);
         }
@@ -479,7 +494,7 @@ class StoreProductController extends Controller
         $priceRow = $part('#<div class="pd-price-row">.*?</div>#su');
         $warranty = $part('#<p class="pd-warranty" id="pdWarranty"[^>]*>.*?</p>#su');
         $hl = $part('#<ul class="pd-features" id="pdHighlights">.*?</ul>#su');
-        $ver = $part('#<div class="pd-versions" id="pdVersionsBox"[^>]*>.*?</div>\s*</div>#su');
+        $ver = $part('#<div class="pd-versions pvo" id="pdVersionsBox"[^>]*>.*?</div><!--/pvo-->#su');
         $label = $part('#<span class="pd-label">الكمية</span>#u');
         $qty = $part('#<div class="pd-qty".*?</div>#su');
         $add = $part('#<button type="button" class="pd-add" id="pdAdd"[^>]*>.*?</button>#su');

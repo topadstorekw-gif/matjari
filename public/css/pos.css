@@ -252,6 +252,10 @@
 .pz .pcard .pimg img { width: 100%; height: 100%; object-fit: cover; }
 .pz .pcard .ph, .pz .th .ph { font-size: 22px; font-weight: 800; color: var(--mut); }
 .pz .pcard b { font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* اسم فيه خيار (اللون، الرام…): يظهر كاملاً حتى لا تتشابه الخيارات */
+.pz .tx b.pvn.pvn { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+@media (max-width: 480px) { .pz .li.li-v { flex-wrap: wrap; } .pz .li.li-v .tx { flex: 1 0 100%; } }
+.pz .pcard b.pvn { -webkit-line-clamp: 5; }
 .pz .pcard b small { color: var(--mut); font-weight: 600; }
 .pz .pcard .pp { display: flex; justify-content: space-between; align-items: baseline; margin-top: auto; }
 .pz .pcard .pp span { font-weight: 800; font-size: 15px; }

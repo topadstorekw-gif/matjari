@@ -42,7 +42,7 @@
   // الصورة صغيرة (56px في القائمة وفي السلة) ← النسخة الصغيرة thumb إن وجدت
   const fromDb = p => {
     const id = 'db-' + p.id, img = p.thumb || p.images_thumb?.[0] || p.image || Catalog.IMG.placeholder;
-    Catalog.byId[id] = { id, canonical: id, name: p.name, img, price: p.price, old: p.old, stock: p.stock };
+    Catalog.byId[id] = { id, canonical: id, name: p.name, img, price: p.price, old: p.old, stock: p.stock, ...(p.options ? { choose: '/p/' + encodeURIComponent(p.slug) } : {}) };
     return { id, name: p.name, img, url: '/p/' + encodeURIComponent(p.slug), stock: p.stock, price: p.price, old: p.old, sectionLabel: p.category || '' };
   };
   async function lookup(q) {
@@ -142,6 +142,7 @@
     if (!btn || btn.disabled || btn.classList.contains('loading')) return;
     if (document.body.classList.contains('purchase-off')) return;
     const p = Catalog.byId[btn.closest('.sr-item').dataset.id];
+    if (p.choose) { location.href = p.choose; return; }   // له خيارات: الاختيار من صفحة المنتج
     btn.classList.add('loading');
     btn.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>';
     setTimeout(() => {

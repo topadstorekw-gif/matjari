@@ -148,6 +148,7 @@
   }
   btn.onclick = () => {
     if (wait > 0 || document.body.classList.contains('purchase-off')) return;
+    if (items[at].options) { v.classList.add('hold'); location.href = '/p/' + encodeURIComponent(items[at].slug); return; }   // له خيارات: الاختيار من صفحة المنتج
     const ok = add(items[at]); btn.classList.add(ok ? 'ok' : 'full');
     btn.innerHTML = ok ? OK + '<span role="status">تمت الإضافة</span>' : '<span role="status">لا توجد كمية إضافية متوفرة</span>'; wait = 1500; tm = setTimeout(label, 1500);
   };

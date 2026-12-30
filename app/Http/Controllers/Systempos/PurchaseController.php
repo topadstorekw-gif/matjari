@@ -204,9 +204,19 @@ class PurchaseController extends Base
                 $items = DB::table('pos_purchase_items')->where('purchase_id', $id)->whereNotNull('variant_id')->get();
                 $short = [];
                 $items = $items->reject(fn ($it) => External::variant((int) $it->variant_id));   // صار منتجاً خارجياً بعد الشراء: كميته خرجت من المخزون عند التحويل
+                // خياراته أُوقفت بعد الاستلام وكميته انتقلت لصف المنتج ← تُسحب منه
+                $lines = $items->groupBy('variant_id')->map(fn ($g) => (int) $g->sum('qty'));
+                foreach ($items as $it) {
+                    $it->was = (int) $it->variant_id;
+                    if (\App\Services\ProductOptions::merged($it->was) >= $lines[$it->was]) {
+                        $it->variant_id = \App\Services\ProductOptions::home($it->was);
+                    }
+                }
                 foreach ($items as $it) {
                     $v = DB::table('product_variants')->where('id', $it->variant_id)->lockForUpdate()->first();
-                    if (! $v || $v->stock_qty < $it->qty) {
+                    $on = $items->where('variant_id', $it->variant_id);
+                    $need = $on->contains(fn ($x) => $x->was !== (int) $x->variant_id) ? (int) $on->sum('qty') : (int) $it->qty;
+                    if (! $v || $v->stock_qty < $need) {
                         $short[] = $it->name.' (المتوفر '.($v->stock_qty ?? 0).')';
                     }
                 }
@@ -214,8 +224,8 @@ class PurchaseController extends Base
                     throw ValidationException::withMessages(['purchase' => 'لا يمكن الإلغاء، الكمية بيعت جزئياً: '.implode('، ', $short)]);
                 }
                 $out = [];
-                foreach ($items->pluck('variant_id')->unique() as $vid) {
-                    $out[$vid] = self::movedOut($id, (int) $vid);   // قبل تسجيل حركات الإلغاء
+                foreach ($items as $it) {
+                    $out[$it->variant_id] = ($out[$it->variant_id] ?? false) || $it->was !== $it->variant_id || self::movedOut($id, $it->variant_id);   // قبل تسجيل حركات الإلغاء
                 }
                 foreach ($items as $it) {
                     $v = DB::table('product_variants')->find($it->variant_id);
@@ -300,15 +310,26 @@ class PurchaseController extends Base
             // تكلفة القطعة لكل منتج من كل سطوره (نفس المنتج في سطرين بسعرين ← متوسطهما بالكمية)
             $landed = DB::table('pos_purchase_items')->where('purchase_id', $id)->whereNotNull('variant_id')->groupBy('variant_id')
                 ->selectRaw('variant_id, SUM(qty * landed_cost) / NULLIF(SUM(qty), 0) as lc')->pluck('lc', 'variant_id');
-            foreach ((clone $mv)->groupBy('variant_id')->selectRaw('variant_id, SUM(qty_change) as net')->get() as $m) {
+            $rows = (clone $mv)->groupBy('variant_id')->selectRaw('variant_id, MAX(product_id) as product_id, SUM(qty_change) as net')->get();
+            $sum = $rows->groupBy('product_id')->map(fn ($g) => (int) $g->sum('net'));
+            foreach ($rows as $m) {
                 $net = (int) $m->net;
+                $was = (int) $m->variant_id;
+                if ($p->status === 'cancelled' && $sum[$m->product_id] >= 0) {
+                    continue;   // أُلغيت بعد إيقاف خيارات المنتج: حركة الإلغاء على صف المنتج الأساسي، والمجموع صفر
+                }
+                if ($net > 0 && \App\Services\ProductOptions::home($was) !== $was) {   // خيار متوقف: يُسحب من صف المنتج ما انتقل إليه فقط
+                    $net = min($net, \App\Services\ProductOptions::merged($was));
+                    $m->variant_id = \App\Services\ProductOptions::home($was);
+                }
+                $moved = $was !== (int) $m->variant_id;
                 $v = $m->variant_id ? DB::table('product_variants')->where('id', $m->variant_id)->lockForUpdate()->first() : null;
                 // ملغاة وصافيها موجب: أُلغيت والمنتج خارجي، وكميتها خرجت عند التحويل. (صافيها سالب = خدمة نقصت عند الإلغاء ← ترجع)
                 if (! $v || $net === 0 || ($p->status === 'cancelled' && $net > 0) || External::is((int) $v->product_id)) {
                     continue;
                 }
                 $left = max(0, (int) $v->stock_qty - $net);
-                $cost = $net > 0 ? self::reverseCost($v, $net, (float) ($landed[$v->id] ?? 0), self::movedOut($id, (int) $v->id)) : $v->cost;
+                $cost = $net > 0 ? self::reverseCost($v, $net, (float) ($landed[$v->id] ?? 0), $moved || self::movedOut($id, (int) $v->id)) : $v->cost;
                 DB::table('product_variants')->where('id', $v->id)->update(['stock_qty' => $left, 'cost' => $cost, 'updated_at' => now()]);
             }
             $mv->delete();
@@ -352,6 +373,24 @@ class PurchaseController extends Base
         return ! $in || DB::table('pos_stock_movements')->where('variant_id', $variantId)->where('id', '>', $in)->where('qty_change', '<', 0)->exists();
     }
 
+    /** خيار انحذف بعد حفظ المسودة: لا تدخل بضاعته على صف مخفي. خيارات أُوقفت كلها ← صف المنتج الأساسي */
+    private static function liveOptions(iterable $items): void
+    {
+        $has = \App\Services\ProductOptions::among(collect($items)->pluck('product_id')->filter());
+        foreach ($items as $it) {
+            if (! $it->variant_id) {
+                continue;
+            }
+            if (isset($has[(int) $it->product_id])) {
+                if (! DB::table('product_variants')->where('id', $it->variant_id)->where('is_active', true)->whereNotNull('option_key')->exists()) {
+                    throw ValidationException::withMessages(['items' => "خيار «{$it->name}» انحذف من المنتج. عدّل الفاتورة: احذف السطر ثم اختر الخيار من البحث."]);
+                }
+            } elseif (($to = \App\Services\ProductOptions::home((int) $it->variant_id)) !== (int) $it->variant_id) {
+                DB::table('pos_purchase_items')->where('id', $it->id)->update(['variant_id' => $it->variant_id = $to]);
+            }
+        }
+    }
+
     private function doReceive(int $id, Request $request): void
     {
         $p = DB::table('pos_purchases')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'الفاتورة غير موجودة.');
@@ -367,6 +406,7 @@ class PurchaseController extends Base
         // توزيع (الشحن + الجمارك − الخصم) على البنود حسب قيمتها
         $sub = (float) $p->subtotal;
         $spread = (float) $p->extras_total - (float) $p->discount;
+        self::liveOptions($items);
         foreach ($items as $it) {
             $share = $sub > 0 ? ((float) $it->line_total / $sub) * $spread : 0;
             $landed = max(0, round((float) $it->unit_cost + ($it->qty > 0 ? $share / $it->qty : 0), 3));
@@ -510,13 +550,18 @@ class PurchaseController extends Base
 
     private function saveItems(int $id, array $d): void
     {
-        $products = DB::table('products as p')->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+        $products = DB::table('products as p')->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->whereIn('p.id', collect($d['items'])->pluck('product_id'))->get(['p.id', 'p.name_ar', 'v.id as variant_id', 'v.price', 'v.compare_at_price'])->keyBy('id');
         // خيار محدد (مقاس/لون) إن أُرسل وكان من نفس المنتج
-        $opts = DB::table('product_variants')->whereIn('id', collect($d['items'])->pluck('variant_id')->filter())->get(['id', 'product_id', 'name_ar'])->keyBy('id');
+        $withOpts = \App\Services\ProductOptions::among($products->keys());
+        $opts = DB::table('product_variants')->whereIn('id', collect($d['items'])->pluck('variant_id')->filter())->get(['id', 'product_id', 'name_ar', 'is_active'])
+            ->filter(fn ($v) => $v->is_active || ! isset($withOpts[(int) $v->product_id]))->keyBy('id');   // خيار محذوف = لازم يُختار غيره
         foreach ($d['items'] as $it) {
             $p = $products[$it['product_id']];
             $opt = ! empty($it['variant_id']) && isset($opts[$it['variant_id']]) && (int) $opts[$it['variant_id']]->product_id === (int) $p->id ? $opts[$it['variant_id']] : null;
+            if (! $opt && isset($withOpts[(int) $p->id])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => "«{$p->name_ar}» له خيارات (مثل اللون): احذف السطر ثم اختر الخيار من البحث."]);
+            }
             DB::table('pos_purchase_items')->insert([
                 'purchase_id' => $id, 'product_id' => $p->id, 'variant_id' => $opt->id ?? $p->variant_id, 'name' => $p->name_ar.($opt && $opt->name_ar ? ' — '.$opt->name_ar : ''),
                 'qty' => $it['qty'], 'unit_cost' => round($it['unit_cost'], 3), 'line_total' => round($it['qty'] * $it['unit_cost'], 3),

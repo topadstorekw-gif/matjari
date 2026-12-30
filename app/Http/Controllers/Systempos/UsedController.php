@@ -75,6 +75,7 @@ class UsedController extends Base
     public function update(Request $request, int $id): JsonResponse
     {
         $p = DB::table('products')->where('id', $id)->where('is_used', true)->first() ?? abort(404, 'الجهاز غير موجود.');
+        \App\Services\ProductOptions::refuse($id, 'qty');
         $d = $this->validated($request, $id);
         DB::transaction(function () use ($d, $id) {
             $v = DB::table('product_variants')->where('product_id', $id)->orderBy('id')->lockForUpdate()->first();

@@ -162,7 +162,7 @@
     let products = [];
     const showImg = T.boot.settings.show_images;
     const cardHtml = p => `<button class="pcard ${!p.is_service && p.stock <= 0 ? 'out' : ''}" data-v="${p.variant_id}">
-      ${showImg ? `<span class="pimg">${img(p)}</span>` : ''}<b>${esc(p.name)}${p.variant ? ` <small>${esc(p.variant)}</small>` : ''}${p.used?.ram ? ` <small dir="ltr">${esc(p.used.ram)}</small>` : ''}</b>
+      ${showImg ? `<span class="pimg">${img(p)}</span>` : ''}<b${p.variant ? ' class="pvn"' : ''}>${esc(p.name)}${p.variant ? ` <small>${esc(p.variant)}</small>` : ''}${p.used?.ram ? ` <small dir="ltr">${esc(p.used.ram)}</small>` : ''}</b>
       <span class="pp"><span>${money(p.price)}</span>${p.is_external ? (p.stock > 0 ? '<small>متوفر</small>' : '<small class="neg">غير متوفر</small>') : p.is_service ? '<small>خدمة</small>' : `<small class="${p.stock <= 0 ? 'neg' : p.stock <= p.low_stock ? 'warn-t' : ''}">${int(p.stock)}</small>`}</span></button>`;
     function paint(list, empty) {
       products = list;

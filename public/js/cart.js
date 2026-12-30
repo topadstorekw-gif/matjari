@@ -54,7 +54,7 @@ const Cart = (function () {
   // ===== تتبع السلة (لوحة التحكم ← التتبع): نجمع الأحداث المتتالية لنفس المنتج في حدث واحد =====
   const Track = (function () {
     const pend = {};
-    const pid = id => { const m = String(id).match(/^db-(\d+)$/); return m ? Number(m[1]) : 0; };
+    const pid = id => { const m = String(id).match(/^db-(\d+)(?:-\d+)?$/); return m ? Number(m[1]) : 0; };
     function send(body) {
       try {
         const m = document.cookie.match('(?:^|; )XSRF-TOKEN=([^;]*)');

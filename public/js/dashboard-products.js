@@ -19,7 +19,7 @@
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   let canEdit = true, cats = [], brands = [], devices = null, refsLoaded = false;
-  let extReady = false;   // «منتج خارجي» جاهز (بعد تحديث قاعدة البيانات، من استجابة القائمة)
+  let extReady = false, optReady = false;   // «منتج خارجي» جاهز (بعد تحديث قاعدة البيانات، من استجابة القائمة)
   let posReady = null, listPromise = null, seesCost = false;   // نقطة البيع مفعّلة (من استجابة القائمة)
   let costSum = null, capAll = null;   // ملخص فلتر «فيها تكلفة»
 
@@ -59,7 +59,7 @@
       const r = await Api.get('admin/products?' + qs);
       if (token !== listToken) return;
       rows = r.products; page = r.page; pages = r.pages; total = r.total; listLoaded = true; costSum = r.cost_summary || null; capAll = r.capital || null; noDesc = r.no_desc || 0;
-      setPos(!!r.pos); seesCost = !!r.sees_cost; extReady = !!r.external;
+      setPos(!!r.pos); seesCost = !!r.sees_cost; extReady = !!r.external; optReady = !!r.option_sets;
       renderList();
       msg('');
     } catch (e) { msg(e.message, 'err'); }
@@ -81,12 +81,13 @@
           <span class="thumb cthumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ICON.img}</span>
           <div class="cname">
             <button type="button" class="pname" data-act="edit">${esc(p.name)}</button>
-            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_external ? '<span class="ptag b">منتج خارجي</span>' : p.is_service ? '<span class="ptag">خدمة</span>' : ''}${p.no_desc ? '<span class="ptag r" title="لا يوجد وصف بحث ولا وصف مختصر — يظهر ضعيفاً في جوجل">بدون وصف</span>' : ''}</small>
+            <small><span dir="ltr">${esc(p.sku || '')}</span>${p.category ? ` · ${esc(p.category)}` : ''}${p.brand ? ` · ${esc(p.brand)}` : ''}${p.is_featured ? ' · ⭐ مميز' : ''}${p.is_visible ? '' : ' · <em>مخفي</em>'}${p.in_dashboard === false ? '<span class="ptag b">مخفي من اللوحة</span>' : ''}${p.is_external ? '<span class="ptag b">منتج خارجي</span>' : p.is_service ? '<span class="ptag">خدمة</span>' : ''}${p.has_options ? `<span class="ptag">${p.option_count} خيارات${p.option_out && !p.is_external ? ` · نفد ${p.option_out}` : ''}</span>` : ''}${p.no_desc ? '<span class="ptag r" title="لا يوجد وصف بحث ولا وصف مختصر — يظهر ضعيفاً في جوجل">بدون وصف</span>' : ''}</small>
           </div>
           <div class="pnums">
             <div class="pprice"><small class="plbl">السعر</small><b>${kwd(p.price)}</b>${p.compare_at_price ? `<s>${kwd(p.compare_at_price)}</s>` : ''}</div>
             <div class="pqty"><small class="plbl">الكمية</small><span class="pstock ${st}">${p.is_external ? (p.stock ? 'متوفر' : 'غير متوفر') : p.is_service ? 'خدمة' : p.stock === 0 ? 'نفد' : p.stock}${st === 'low' && !p.is_service ? ' · منخفض' : ''}</span></div>
-            ${seesCost ? `<div class="pcap${p.is_service || p.is_external ? ' na' : p.cost > 0 ? '' : ' none'}"><small class="plbl">رأس المال</small>${p.is_service || p.is_external ? '<b>—</b>' : p.cost > 0
+            ${seesCost ? `<div class="pcap${p.is_service || p.is_external ? ' na' : (p.has_options ? p.cost_value : p.cost) > 0 ? '' : ' none'}"><small class="plbl">رأس المال</small>${p.is_service || p.is_external ? '<b>—</b>' : p.has_options && p.cost_value > 0
+              ? `<b>${kwd(p.cost_value)}</b><small>${p.stock} قطعة</small>` : p.cost > 0 && !p.has_options
               ? `<b>${kwd(Math.max(0, p.stock) * p.cost)}</b><small>${Math.max(0, p.stock)} قطعة × ${Number(p.cost).toFixed(3)}</small>` : '<b>بدون تكلفة</b>'}</div>` : ''}
           </div>
           <div class="cact">
@@ -183,7 +184,7 @@
     const act = b.dataset.act;
     if (act === 'edit') return openEditor(p.id);
     if (!canEdit) return;
-    if (act === 'quick') return quickEdit(p);
+    if (act === 'quick') return p.has_options ? openEditor(p.id) : quickEdit(p);   // له خيارات: السعر والكمية لكل خيار من المحرر
     if (act === 'visible') {
       b.disabled = true;
       try { const r = await Api.patch(`admin/products/${p.id}/visible`, { is_visible: !p.is_visible }); p.is_visible = !p.is_visible; renderList(); msg('✓ ' + r.message, 'ok'); }
@@ -489,11 +490,12 @@
   $('peSpecs').addEventListener('click', e => { const b = e.target.closest('[data-spic]'); if (b && ST) iconPicker(b.closest('li')); });
 
   // ===== الصور =====
+  const OE = window.OptionsEditor;
   let images = [];
   function renderImages() {
     $('peImgs').innerHTML = images.map((im, i) => `<li>
       <span class="pe-img"><img src="${esc(im.thumb || im.url)}" alt="">${i === 0 ? '<b class="pe-main-badge">الرئيسية</b>' : ''}</span>
-      <small class="${im.alt ? '' : 'warn'}">${im.alt ? esc(im.alt) : '⚠ بدون نص بديل'}</small>
+      <small class="${im.alt ? '' : 'warn'}">${im.alt ? esc(im.alt) : '⚠ بدون نص بديل'}</small>${im.v && OE?.label(im.v) ? `<small class="pox-tag">${esc(OE.label(im.v))}</small>` : ''}
       <div class="pe-img-act">
         <button type="button" class="cbtn" data-imv="-1" aria-label="تقديم الصورة"${i === 0 ? ' disabled' : ''}>${ICON.right}</button>
         <button type="button" class="cbtn" data-imv="1" aria-label="تأخير الصورة"${i === images.length - 1 ? ' disabled' : ''}>${ICON.left}</button>
@@ -502,12 +504,14 @@
     $('peImgsEmpty').hidden = images.length > 0;
     updateSeo();
   }
-  async function addImages() {
+  // v = الخيار (اللون) صاحب الصور الجديدة
+  async function addImages(v) {
     const list = await MediaLibrary.pick({ title: 'صور المنتج', multiple: true });
     if (!list || !list.length) return;
+    if (typeof v === 'string') images.forEach(i => { if (list.some(f => f.id === i.media_id)) i.v = v; });
     const have = new Set(images.map(i => i.media_id).filter(Boolean));
-    list.filter(f => !have.has(f.id)).forEach(f => images.push({ media_id: f.id, url: f.url, thumb: f.thumb, alt: f.alt }));
-    if (images.length > 20) images = images.slice(0, 20);
+    list.filter(f => !have.has(f.id)).forEach(f => images.push({ media_id: f.id, url: f.url, thumb: f.thumb, alt: f.alt, v: typeof v === 'string' ? v : null }));
+    if (images.length > 40) images = images.slice(0, 40);
     $('peImgErr').textContent = '';
     renderImages(); markDirty();
   }
@@ -690,6 +694,8 @@
     $('peWeight').value = p?.weight_kg ?? '';
     fillPos(p);
     fillExt(p);
+    OE?.set(p);   // «خيارات المنتج» (js/dashboard-options.js)
+    renderImages();
     $('peSlug').value = p?.slug || '';
     slugTouched = !!p;
     $('peSlug').placeholder = 'يُنشأ تلقائياً من الاسم';
@@ -731,10 +737,15 @@
     const on = isExt();
     $('peExtOnRow').hidden = !on;
     ['peStockWrap', 'peLowWrap', 'pePreRow', 'peSvcRow'].forEach(id => { $(id).hidden = on; });
+    const opt = !!OE?.active();   // الكمية لكل خيار من بطاقة «خيارات المنتج»
+    if (opt) $('peStockWrap').hidden = true;
     $('pePreNoteWrap').hidden = on || !isOn('pePreorder');
     if ($('pePos').hidden) return;
     $('peCostWrap').hidden = on || (state ? !state.sees_cost : !['owner', 'manager'].includes(window.AdminMe?.role));
-    $('peAdj').hidden = on || !!state?.is_external;   // بعد حفظه منتجاً عادياً
+    $('peAdj').hidden = on || opt || !!state?.is_external || !!state?.option_set;
+    $('peGrid').hidden = !state || !canEdit || (opt && !state.option_set);
+    if (state) $('peGrid').textContent = state.option_set ? 'باركود كل خيار' : state.options ? `المقاسات والألوان (${state.options + 1})` : 'إضافة مقاسات وألوان';
+    if (state?.option_set || opt) $('pePosInfo').hidden = true;   // بعد حفظه منتجاً عادياً
   }
   $('peExternal').addEventListener('click', async () => {
     if (!canEdit) return;
@@ -742,9 +753,17 @@
     // تنبيه: المنتج عنده كمية حقيقية ستخرج من المخزون ورأس المال
     if (on && state && !state.is_external && state.stock_qty > 0 &&
       !await confirmBox('تحويله إلى منتج خارجي؟', `عنده ${state.stock_qty} قطعة في المخزون. بعد الحفظ تخرج من المخزون ورأس المال. مبيعاته القديمة تبقى في التقارير كما هي.`, 'تحويل')) return;
-    tg('peExternal', on); syncExt(); markDirty();
+    tg('peExternal', on); syncExt(); OE?.external(); markDirty();
   });
-  $('peExtOn').addEventListener('click', () => { if (!canEdit) return; tg('peExtOn', !isOn('peExtOn')); markDirty(); });
+  $('peExtOn').addEventListener('click', () => { if (!canEdit) return; tg('peExtOn', !isOn('peExtOn')); if (isOn('peExtOn')) OE?.allOn(); markDirty(); });
+  // خيارات المنتج: اللون، الرام، السعة…
+  OE?.init({
+    canEdit: () => canEdit, confirm: confirmBox, dirty: () => markDirty(), enabled: () => optReady, external: isExt,
+    seesCost: () => !$('pePos').hidden && !$('peCostWrap').hidden,
+    price: () => $('peSale').value || $('pePrice').value || null, cost: () => $('peCost').value,
+    images: () => images, addImages: v => addImages(v), redrawImages: () => renderImages(), onToggle: () => syncExt()
+  });
+  ['pePrice', 'peSale', 'peCost'].forEach(id => $(id).addEventListener('input', () => OE?.prices()));
 
   // ===== نقطة البيع: الباركود وسعر المحل والتكلفة وسجل المخزون =====
   let posPreset = null;
@@ -822,14 +841,14 @@
       description: getHtml(),
       highlights: [...$('peHighlights').querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean),
       specs: [...$('peSpecs').children].map(li => { const [k, v] = li.querySelectorAll('input'); return { k: k.value.trim(), v: v.value.trim(), ...(ST ? { icon: li.dataset.icon || '' } : {}) }; }).filter(s => s.k && s.v),   // بدون spec-table.js لا يُرسل icon فتبقى المحفوظة
-      images: images.map(i => ({ media_id: i.media_id || null, url: i.url, alt: i.alt || null })),
+      images: images.map(i => ({ media_id: i.media_id || null, url: i.url, alt: i.alt || null, ...(OE?.get() !== undefined ? { v: i.v || null } : {}) })),
       category_ids: [...selectedCats],
       category_id: primaryCat,
       brand_id: $('peBrand').value ? Number($('peBrand').value) : null,
       ...($('peDevBox').hidden ? {} : { device_ids: [...$('peDevs').querySelectorAll('input:checked')].map(i => Number(i.value)) }),
       price: num($('pePrice').value),
       sale_price: num($('peSale').value),
-      stock_qty: num($('peStock').value),
+      stock_qty: OE?.active() ? OE.total() : num($('peStock').value),
       ...(editingId && state ? { stock_seen: state.stock_qty } : {}),   // الكمية عند فتح المحرر (انظر stockWrite في ProductController)
       low_stock_threshold: num($('peLow').value),
       sku: $('peSku').value.trim(),
@@ -844,11 +863,13 @@
       ...posPayload(num),
       ...(extReady ? { is_external: isExt(), external_on: isOn('peExtOn') } : {}),
       ...(window.SuperEditor ? { super: SuperEditor.get() } : {}),
+      ...(OE?.get() !== undefined ? { option_set: OE.get() } : {}),
       ...(window.SpecDesignEditor ? { spec_design: SpecDesignEditor.get() } : {})
     };
   }
   function fieldError(name, text) {
     const map = { category_ids: '[data-for="category_ids"]', images: '#peImgErr' };
+    if (name.startsWith('option_set')) return OE?.error(text) || null;
     if (name.startsWith('images')) { $('peImgErr').textContent = text; return $('peImgErr'); }
     if (name.startsWith('category_ids')) { const e = form.querySelector(map.category_ids); e.textContent = text; e.style.display = 'block'; return e; }
     const input = form.querySelector(`[name="${name.split('.')[0]}"]`);
@@ -870,6 +891,7 @@
     if (data.price === null) local.push(['price', 'اكتب سعر المنتج.']);
     if (data.stock_qty === null && !data.is_external) local.push(['stock_qty', 'اكتب الكمية المتوفرة.']);
     if (data.sale_price !== null && data.price !== null && data.sale_price >= data.price) local.push(['sale_price', 'سعر الخصم يجب أن يكون أقل من السعر الأصلي.']);
+    if (OE?.check()) local.push(['option_set', OE.check()]);
     if (local.length) {
       const first = local.map(([k, t]) => fieldError(k, t)).find(Boolean);
       first?.focus?.();
@@ -892,6 +914,7 @@
       if (err.code === 'stock_changed' && editingId) {
         try { const q = (await Api.get(`admin/products/${editingId}`)).product.stock_qty; if (state) state.stock_qty = q; $('peStock').value = q; } catch (e) { /* */ }
       }
+      if (err.code === 'option_stock_changed') OE?.stockChanged(err.key, err.stock);
       const els = Object.entries(err.fields || {}).map(([k, m]) => fieldError(k, m[0])).filter(Boolean);
       els[0]?.focus?.();
       els[0]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });

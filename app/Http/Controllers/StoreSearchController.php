@@ -46,12 +46,12 @@ class StoreSearchController extends Controller
     {
         return Cache::remember(self::CACHE_KEY, 600, function () {
             $rows = DB::table('products as p')
-                ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+                ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
                 ->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
                 ->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
                 ->where('p.is_visible', true)
                 ->orderByDesc('p.created_at')
-                ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty',
+                ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), \App\Services\ProductOptions::col(), 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty',
                     'b.name as brand', 'b.name_ar as brand_ar', 'c.name_ar as category', 'p.category_id']);
             $cats = DB::table('category_product as cp')->join('categories as c', 'c.id', '=', 'cp.category_id')
                 ->get(['cp.product_id', 'c.name_ar'])->groupBy('product_id');
@@ -66,7 +66,7 @@ class StoreSearchController extends Controller
                 return [
                     'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name_ar,
                     'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
-                    'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $r->name_ar),
+                    'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'options' => (bool) $r->has_options, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $r->name_ar),
                     'category' => $r->category, 'category_id' => $r->category_id, 'brand' => $r->brand,
                     // كلمات كل جزء: الاسم (الأهم)، العلامة وSKU، ثم الأقسام
                     't_name' => $words($r->name_ar.' '.$r->name_en),

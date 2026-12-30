@@ -93,7 +93,7 @@ class AppDeviceController extends Controller
             return response()->json(['error' => ['message' => 'فعّل الإشعارات في التطبيق أولاً.', 'code' => 'no_device']], 422);
         }
         $p = DB::table('products as p')
-            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
+            ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
             ->where('p.id', $d['product_id'])->where('p.is_visible', true)->first(['p.id', 'p.name_ar', 'v.stock_qty']) ?? abort(404, 'المنتج غير موجود.');
         if ($p->stock_qty > 0) {
             return response()->json(['message' => 'المنتج متوفر الآن! تستطيع طلبه مباشرة.', 'available' => true]);
@@ -129,8 +129,8 @@ class AppDeviceController extends Controller
             $new = array_diff($ids, $have);
             if ($new) {
                 $prices = DB::table('products as p')
-                    ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw('v.id = (select min(id) from product_variants where product_id = p.id)'))
-                    ->whereIn('p.id', $new)->pluck('v.price', 'p.id');
+                    ->join('product_variants as v', fn ($j) => $j->on('v.product_id', '=', 'p.id')->whereRaw(\App\Services\ProductOptions::pick()))
+                    ->whereIn('p.id', $new)->selectRaw('p.id, '.\App\Services\ProductOptions::lowest().' as price')->pluck('price', 'id');
                 DB::table('app_favorites')->insertOrIgnore(collect($new)->filter(fn ($id) => isset($prices[$id]))
                     ->map(fn ($id) => ['device_id' => $device, 'product_id' => $id, 'price_seen' => $prices[$id], 'created_at' => now()])->values()->all());
             }

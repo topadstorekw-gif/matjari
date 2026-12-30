@@ -150,6 +150,7 @@ class AppController extends Controller
             'qty' => ['required', 'integer', 'min:0', 'max:1000000'],
             'low_stock_threshold' => ['nullable', 'integer', 'min:0', 'max:100000'],
         ], ['qty.*' => 'اكتب كمية صحيحة.', 'mode.*' => 'إجراء غير صحيح.']);
+        \App\Services\ProductOptions::refuse($id, 'qty');
         [$before, $after, $name] = DB::transaction(function () use ($id, $d) {
             $v = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.product_id', $id)
                 ->orderBy('v.id')->lockForUpdate()->first(['v.id', 'v.stock_qty', 'p.name_ar']) ?? abort(404, 'المنتج غير موجود.');

@@ -80,6 +80,7 @@
     if (document.body.classList.contains('purchase-off')) return;
     const p = Catalog.byId[btn.closest('.pc')?.dataset.id];
     if (!p) return;
+    if (p.choose) { location.href = p.choose; return; }
     // حركة خفيفة لمدة ثانية قبل الإضافة
     btn.classList.add('loading');
     btn.disabled = true;

@@ -2612,3 +2612,46 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .am-wk-style .psx { align-content: start; }
 .am-wk-style .psx img { aspect-ratio: auto; height: auto; }
 .am-wk-style .hint { display: block; margin-top: 8px; color: var(--mut); font-size: 12.5px; }
+/* خيارات المنتج (js/dashboard-options.js) */
+#poxErr:not(:empty) { display: block; }
+.pox-g { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.pox-h { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pox-h .fi { flex: 1 1 130px; min-width: 0; height: 42px; }
+.pox-sg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--soft); }
+.pox-sg button { min-height: 36px; padding: 0 12px; border-radius: 8px; color: var(--fg); font-size: 14px; }
+.pox-sg button[aria-pressed="true"] { background: #fadb3f; color: #0f1111; font-weight: 700; }
+.pox-vs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pox-v { display: flex; align-items: center; gap: 6px; height: 46px; padding-inline-start: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); max-width: 100%; }
+.pox-v input[type="color"] { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.pox-v input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.pox-v input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(0,0,0,.2); border-radius: 50%; }
+.pox-v input[type="text"] { width: 92px; min-width: 0; height: 36px; border: 0; background: none; color: var(--fg); font: inherit; font-size: 16px; }
+.pox-pb { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); color: var(--link); font-size: 13px; white-space: nowrap; }
+.pox-x { flex: none; width: 38px; height: 42px; color: var(--mut); font-size: 20px; }
+.pox-ab { min-height: 46px; padding: 0 14px; border: 1px dashed var(--line); border-radius: 12px; color: var(--link); font-weight: 700; }
+.pox-t { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-top: 18px; }
+.pox-t h4 { margin: 0; font-size: 15px; }
+.pox-t small { color: var(--mut); }
+.pox-rows { display: grid; gap: 8px; margin-top: 10px; }
+.pox-r { display: grid; grid-template-columns: 44px minmax(0, 1fr) 112px 96px; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.pox-r.pox-c4 { grid-template-columns: 44px minmax(0, 1fr) 104px 104px 84px; }
+.pox-r > img, .pox-r > i { display: block; width: 44px; height: 44px; border-radius: 9px; background: #f1f3f5; object-fit: contain; }
+.pox-r > b { font-size: 14.5px; overflow-wrap: anywhere; }
+.pox-f label { display: block; margin-bottom: 3px; color: var(--mut); font-size: 12px; }
+.pox-f .fi { width: 100%; height: 40px; }
+.pox-av { display: grid; justify-items: center; gap: 5px; }
+.pox-av small { color: var(--mut); font-size: 12px; white-space: nowrap; }
+.pox-ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 12px 0; }
+.pox-ph button { position: relative; padding: 0; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; aspect-ratio: 1; }
+.pox-ph button[aria-pressed="true"] { border-color: #f0b400; }
+.pox-ph button[aria-pressed="true"]::after { content: "✓"; position: absolute; inset-block-start: 5px; inset-inline-start: 5px; width: 22px; height: 22px; border-radius: 50%; background: #fadb3f; color: #0f1111; font-size: 13px; font-weight: 700; line-height: 22px; }
+.pox-ph img { width: 100%; height: 100%; object-fit: contain; }
+.pox-ph small { position: absolute; inset-inline: 0; bottom: 0; padding: 2px 4px; background: rgba(255,255,255,.9); color: #0f1111; font-size: 11.5px; }
+.pe-imgs .pox-tag { display: block; color: var(--link); font-weight: 700; }
+@media (max-width: 640px) {
+  .pox-r, .pox-r.pox-c4 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .pox-r > img, .pox-r > i { grid-column: 1; width: 40px; height: 40px; }
+  .pox-r > b { grid-column: 2 / -1; }
+  .pox-f { grid-column: span 3; }
+  .pox-c4 .pox-f { grid-column: span 2; }
+}

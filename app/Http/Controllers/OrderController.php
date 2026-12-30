@@ -137,8 +137,8 @@ class OrderController extends Controller
                 $issues = [];
                 $ids = [];
                 foreach ($lines as $l) {
-                    if (preg_match('/^db-(\d+)$/', $l['id'], $m)) {
-                        $ids[] = (int) $m[1];
+                    if ($m = \App\Services\ProductOptions::parse($l['id'])) {
+                        $ids[] = $m[0];
                     } else {
                         $issues[] = ['id' => $l['id'], 'type' => 'unavailable', 'message' => 'هذا المنتج لم يعد متوفراً في المتجر.'];
                     }
@@ -147,21 +147,31 @@ class OrderController extends Controller
                 $hasWr = \App\Support\Has::column('order_items', 'warranty_months') && \App\Support\Has::column('products', 'warranty_months');
                 $hasExt = \App\Services\External::enabled();
                 $products = DB::table('products')->whereIn('id', $ids)->get(array_merge(['id', 'slug', 'name_ar', 'is_visible'], $hasPre ? ['preorder'] : [], $hasWr ? ['warranty_months'] : [], $hasExt ? ['is_external'] : []))->keyBy('id');
-                // أول نسخة من كل منتج، مع قفلها حتى ينتهي الطلب (لا يشتري عميلان نفس القطعة الأخيرة)
+                // نسخ كل منتج (الأولى للعادي، والمختارة لمنتج الخيارات)، مع قفلها حتى ينتهي الطلب (لا يشتري عميلان نفس القطعة الأخيرة)
                 $variants = DB::table('product_variants')->whereIn('product_id', $ids)->orderBy('id')->lockForUpdate()->get()
-                    ->groupBy('product_id')->map(fn ($v) => $v->first());
+                    ->groupBy('product_id');
+                $withOpts = \App\Services\ProductOptions::among($ids);
                 $images = DB::table('product_images')->whereIn('product_id', $ids)->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
                 $items = [];
                 $subtotal = 0.0;
                 foreach ($lines as $l) {
-                    if (! preg_match('/^db-(\d+)$/', $l['id'], $m)) {
+                    if (! $m = \App\Services\ProductOptions::parse($l['id'])) {
                         continue;
                     }
-                    $pid = (int) $m[1];
+                    [$pid, $vid] = $m;
                     $p = $products[$pid] ?? null;
-                    $v = $variants[$pid] ?? null;
+                    $has = isset($withOpts[$pid]);
+                    $v = \App\Services\ProductOptions::pickLine($variants[$pid] ?? collect(), $has, $vid);
                     $name = $p->name_ar ?? 'منتج';
+                    if ($p && $p->is_visible && ! $v && ($has || $vid !== null)) {
+                        // منتج له خيارات بدون اختيار (أو خيار انحذف): العميل يختار من صفحة المنتج
+                        $issues[] = ['id' => $l['id'], 'name' => $name, 'type' => 'unavailable', 'message' => $vid !== null ? 'هذا الخيار لم يعد متوفراً. افتح صفحة المنتج واختر من جديد.'
+                            : 'اختر اللون أو النوع من صفحة المنتج أولاً ثم أضفه للسلة.'.($source === 'web' ? '' : ' حدّث التطبيق إذا لا تظهر لك الخيارات.')];
+
+                        continue;
+                    }
+                    $name .= $has && $v ? ' — '.$v->name_ar : '';
                     if (! $p || ! $p->is_visible || ! $v || ! $v->is_active) {
                         $issues[] = ['id' => $l['id'], 'name' => $name, 'type' => 'unavailable', 'message' => 'هذا المنتج لم يعد متوفراً.'];
 
@@ -184,9 +194,8 @@ class OrderController extends Controller
                         $issues[] = ['id' => $l['id'], 'name' => $name, 'type' => 'price_changed', 'price' => $price, 'old' => $v->compare_at_price !== null ? (float) $v->compare_at_price : null,
                             'message' => 'تغيّر السعر إلى '.number_format($price, 3).' د.ك'];
                     }
-                    $img = ($images[$pid] ?? collect())->first();
                     $items[] = ['product_id' => $pid, 'variant_id' => $v->id, 'name_ar' => $p->name_ar, 'variant_ar' => $v->name_ar, 'sku' => $v->sku,
-                        'image_url' => $img->url ?? null, 'unit_price' => $price, 'qty' => $l['qty'], 'line_total' => round($price * $l['qty'], 3)]
+                        'image_url' => \App\Services\ProductOptions::imageOf($images[$pid] ?? null, $has ? $v->option_key : null), 'unit_price' => $price, 'qty' => $l['qty'], 'line_total' => round($price * $l['qty'], 3)]
                         + ($hasPre ? ['preorder' => $pre] : [])
                         + ($hasExt ? ['is_external' => (bool) $p->is_external] : [])   // منتج خارجي وقت الطلب (لا يدخل التقارير)
                         + ($hasWr ? ['warranty_months' => (int) ($p->warranty_months ?? 0) ?: null] : []);   // مدة الضمان وقت الطلب

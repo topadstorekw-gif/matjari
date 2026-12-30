@@ -250,6 +250,18 @@
     };
     btn?.addEventListener('click', () => { add.click(); label(); setTimeout(label, 800); setTimeout(label, 2100); }, { signal: ctrl.signal });
     label();
+    // تغيّر خيار المنتج (اللون…): نفس الاسم والسعر والصورة في الشريط
+    document.addEventListener('product:option', e => {
+      const o = e.detail, im = bar.querySelector('.sp-bar-p img');
+      bar.querySelector('.sp-bar-p b').textContent = o.name;
+      bar.querySelector('.sp-bar-p span').textContent = o.price;
+      if (im && o.img) im.src = o.img;
+      label();
+    }, { signal: ctrl.signal });
+    // زر الشراء يرجع لحالته بعد «تمت الإضافة» متأخراً: الشريط يتبعه
+    const mo = new MutationObserver(label);
+    mo.observe(add, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    ctrl.signal.addEventListener('abort', () => mo.disconnect());
     // الروابط: تمرير ناعم بحساب ارتفاع الهيدر والشريط
     bar.querySelectorAll('.sp-bar-n a').forEach(a => a.addEventListener('click', e => {
       const el = document.getElementById(a.getAttribute('href').slice(1));

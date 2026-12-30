@@ -101,7 +101,7 @@ class OverviewController extends Controller
             ->get(['x.name_ar', DB::raw('SUM(x.qty) as qty')]);
         $low = External::own(DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id'), 'p')
             ->where('v.is_active', true)->whereColumn('v.stock_qty', '<=', 'v.low_stock_threshold')
-            ->orderBy('v.stock_qty')->limit(8)->get(['p.id', 'p.name_ar', 'v.stock_qty']);
+            ->orderBy('v.stock_qty')->limit(8)->get(['p.id', 'p.name_ar', 'v.stock_qty', ...(\App\Services\ProductOptions::enabled() ? ['v.option_key', 'v.name_ar as variant'] : [])]);
 
         return response()->json([
             'days' => $days,
@@ -118,7 +118,7 @@ class OverviewController extends Controller
             'split' => ['online' => round($split['online'], 3), 'pos' => round($split['pos'], 3), 'online_count' => $splitN['online'], 'pos_count' => $splitN['pos']],
             'latest' => $latest->values(),
             'top' => $top->map(fn ($t) => ['name' => $t->name_ar, 'qty' => (int) $t->qty]),
-            'low_stock' => $low->map(fn ($l) => ['id' => $l->id, 'name' => $l->name_ar, 'stock' => (int) $l->stock_qty]),
+            'low_stock' => $low->map(fn ($l) => ['id' => $l->id, 'name' => $l->name_ar.(($l->option_key ?? null) !== null ? ' — '.$l->variant : ''), 'stock' => (int) $l->stock_qty]),
             'new_orders' => DB::table('orders')->where('status', 'new')->count(),
         ]);
     }
