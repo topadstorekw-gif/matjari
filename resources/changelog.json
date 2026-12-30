@@ -12,7 +12,7 @@
       "version": "1.0.26",
       "built": false,
       "ask": "ابني 1.0.26 وارسله testflight",
-      "commit": ""
+      "commit": "de88089"
     },
     {
       "id": "store-category-grid-4",
@@ -22,7 +22,7 @@
       "items": [
         "شبكة الأقسام 4 في السطر على الجوال بدل 3، بكل أشكال الكروت والصناديق"
       ],
-      "commit": ""
+      "commit": "746dd40"
     },
     {
       "id": "store-category-strip-grid",
