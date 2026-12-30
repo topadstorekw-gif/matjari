@@ -238,7 +238,7 @@ class StoreProductController extends Controller
         }
 
         if ($opt) {
-            $html = str_replace('<div class="pd-versions pvo" id="pdVersionsBox" hidden></div>', '<div class="pd-versions pvo" id="pdVersionsBox">'.ProductOptions::html($opt, $all).'</div>', $html);
+            $html = str_replace('<div class="pd-versions pvo" id="pdVersionsBox" hidden></div>', '<div class="pd-versions pvo" id="pdVersionsBox">'.ProductOptions::html($opt, $all, (bool) $d['preorder']).'</div>', $html);
         }
         // المحتوى مرسوم من الخادم بنفس ما يكتبه product-page.js (أول رسم = الشكل النهائي، بدون قفز «أضف للسلة»)
         $html = $this->prerender($html, $d, $card);

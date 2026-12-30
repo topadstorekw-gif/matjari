@@ -189,5 +189,6 @@ main.pp-modern, .ppm-bar {
 /* شريط الشحن: خط أسفله بلون الهيدر الداكن */
 .snb-wrap { --snb-ring: #2c343c; }
 /* خيارات المنتج */
-.pvo { --pvo-sf: #3a3216; --pvo-ln: #38414a; --pvo-bg: #1b2127; --pvo-fg: #f1f3f5; --pvo-mu: #a5aeb7; --pvo-ti: #d5d9de; }
+.pvo { --pvo-sf: #3a3216; --pvo-ln: #38414a; --pvo-bg: #1b2127; --pvo-fg: #f1f3f5; --pvo-mu: #a5aeb7; --pvo-ti: #e9ebee; --pvo-ok: #4fd8b0; --pvo-no: #ff9f8a; }
+.pvo-i { --pvo-b: var(--cd); }
 .pvo-i img { mix-blend-mode: multiply; }

@@ -246,29 +246,61 @@ class ProductOptions
         ];
     }
 
-    /** نفس markup الذي يرسمه product-page.js (drawOpts) — أي تعديل في الاثنين */
-    public static function html(array $o, array $images): string
+    /** إطار بطاقة اللون = لونه. الفاتح جداً يغمق على الصفحة الفاتحة [0]، والغامق يفتح على الداكنة [1] حتى يظهر. نفسها edge() في product-page.js */
+    private static function edge(string $c): array
+    {
+        [$r, $g, $b] = array_map('hexdec', str_split(substr($c, 1), 2));
+        $l = (.3 * $r + .59 * $g + .11 * $b) / 255;
+        $hex = fn ($k) => '#'.implode('', array_map(fn ($x) => str_pad(dechex((int) round($k < 0 ? $x * (1 + $k) : $x + (255 - $x) * $k)), 2, '0', STR_PAD_LEFT), [$r, $g, $b]));
+
+        return [$l > .8 ? $hex(-.38) : $c, $l < .35 ? $hex(.5) : $c];
+    }
+
+    /** السعر يختلف بين قيم المجموعة؟ عندها يظهر داخل كل بطاقة. نفسها vary() في product-page.js */
+    private static function vary(array $variants, int $g): bool
+    {
+        $seen = [];
+        foreach ($variants as $v) {
+            $k = explode('-', $v['key']);
+            unset($k[$g]);
+            $k = implode('-', $k);
+            if (($seen[$k] ??= $v['price']) !== $v['price']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** نفس markup الذي يرسمه product-page.js (html) — أي تعديل في الاثنين. $pre = المنتج يقبل الحجز المسبق وهو نافد */
+    public static function html(array $o, array $images, bool $pre = false): string
     {
         $e = fn ($s) => strtr((string) $s, ['&' => '&amp;', '<' => '&lt;', '>' => '&gt;', '"' => '&quot;']);
-        $sel = collect($o['variants'])->firstWhere('id', $o['selected']);
-        $key = explode('-', $sel['key']);
+        $all = collect($o['variants']);
+        $key = explode('-', $all->firstWhere('id', $o['selected'])['key']);
         $out = '';
         foreach ($o['groups'] as $i => $g) {
             $cur = collect($g['vals'])->firstWhere('id', $key[$i]);
+            $c = $g['type'] === 'c';
+            $vary = self::vary($o['variants'], $i);
             $btn = '';
             foreach ($g['vals'] as $v) {
                 $k = $key;
                 $k[$i] = $v['id'];
-                $hit = collect($o['variants'])->firstWhere('key', implode('-', $k));
-                $no = ! $hit || $hit['stock'] === 0;
+                $hit = $all->firstWhere('key', implode('-', $k));
+                $no = ! $hit || ($hit['stock'] === 0 && ! $pre);
+                $price = ($hit ?? $all->first(fn ($x) => explode('-', $x['key'])[$i] === $v['id']))['price'];
                 $on = $v['id'] === $key[$i];
-                $pic = $g['type'] === 'c' ? (collect($images)->firstWhere('v', $v['id']) ?? null) : null;
-                $btn .= '<button type="button" role="radio" class="pvo-'.($g['type'] === 'c' ? 'i' : 't').($no ? ' pvo-x' : '').'" data-g="'.$i.'" data-v="'.$v['id'].'" aria-checked="'.($on ? 'true' : 'false')
-                    .'" tabindex="'.($on ? '0' : '-1').'" aria-label="'.$e($v['t']).($no ? ' — نفد' : '').'">'
-                    .($g['type'] === 'c' ? '<i'.($pic ? '' : ' style="background:'.$v['c'].'"').'>'.($pic ? '<img src="'.$e($pic['thumb'] ?: $pic['url']).'" alt="">' : '').'</i>' : '')
-                    .'<span>'.$e($v['t']).'</span></button>';
+                $pic = $c ? (collect($images)->firstWhere('v', $v['id']) ?? null) : null;
+                [$l, $d] = $c ? self::edge($v['c']) : ['', ''];
+                $btn .= '<button type="button" role="radio" class="pvo-'.($c ? 'i' : 't').($no ? ' pvo-x' : '').'"'.($c ? ' style="--cl:'.$l.';--cd:'.$d.'"' : '').' data-g="'.$i.'" data-v="'.$v['id'].'" aria-checked="'.($on ? 'true' : 'false')
+                    .'" tabindex="'.($on ? '0' : '-1').'">'
+                    .($c ? '<i'.($pic ? '' : ' style="background:'.$v['c'].'"').'>'.($pic ? '<img src="'.$e($pic['thumb'] ?: $pic['url']).'" alt="">' : '').'</i>' : '')
+                    .'<span>'.$e($v['t']).'</span>'.($vary ? '<em><b>'.number_format($price, 3, '.', '').'</b> د.ك</em>' : '')
+                    .'<small>'.($no ? 'غير متوفر' : ($hit['stock'] === 0 ? 'حجز مسبق' : 'متوفر')).'</small></button>';
             }
-            $out .= '<div class="pvo-g" role="radiogroup" aria-label="'.$e($g['name']).'"><p class="pvo-h">'.$e($g['name']).': <b>'.$e($cur['t'] ?? '').'</b></p><div class="pvo-l">'.$btn.'</div></div>';
+            $out .= '<div class="pvo-g" role="radiogroup" aria-label="'.$e($g['name']).'"><p class="pvo-h">'.$e($g['name']).': <b>'.$e($cur['t'] ?? '').'</b></p><div class="pvo-w"><div class="pvo-l'
+                .($c ? (count($g['vals']) > 3 ? ' pvo-sc' : ' pvo-c') : '').'">'.$btn.'</div></div></div>';
         }
 
         return $out;

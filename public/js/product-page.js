@@ -615,28 +615,67 @@
       const k = V.key.split('-'); k[g] = id;
       return O.variants.find(v => v.key === k.join('-')) || O.variants.find(v => v.key.split('-')[g] === id);
     };
-    const outOf = (g, id) => { const k = V.key.split('-'); k[g] = id; const v = O.variants.find(o => o.key === k.join('-')); return !v || v.stock === 0; };
+    // قيمة مع باقي الاختيار الحالي: [غير متوفر؟، السعر، النص تحتها]
+    const info = (g, id) => {
+      const k = V.key.split('-'); k[g] = id;
+      const v = O.variants.find(o => o.key === k.join('-')), no = !v || (v.stock === 0 && !x.preorder);
+      return [no, Number((v || at(g, id)).price).toFixed(3), no ? 'غير متوفر' : v.stock === 0 ? 'حجز مسبق' : 'متوفر'];
+    };
+    // إطار البطاقة = لون الخيار، والسعر داخلها إذا يختلف بين قيم المجموعة: نفس ProductOptions::edge و vary
+    const edge = c => {
+      const n = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = (.3 * n[0] + .59 * n[1] + .11 * n[2]) / 255;
+      const hex = k => '#' + n.map(a => Math.round(k < 0 ? a * (1 + k) : a + (255 - a) * k).toString(16).padStart(2, '0')).join('');
+      return `--cl:${l > .8 ? hex(-.38) : c};--cd:${l < .35 ? hex(.5) : c}`;
+    };
+    const vary = O.groups.map((_, g) => {
+      const seen = {};
+      return O.variants.some(v => { const k = v.key.split('-').filter((_, i) => i !== g).join('-'); return (seen[k] ??= v.price) !== v.price; });
+    });
     // نفس ProductOptions::html — أي تعديل في الاثنين
     const html = () => O.groups.map((g, i) => {
-      const key = V.key.split('-'), now = g.vals.find(v => v.id === key[i]);
-      return `<div class="pvo-g" role="radiogroup" aria-label="${esc(g.name)}"><p class="pvo-h">${esc(g.name)}: <b>${esc(now ? now.t : '')}</b></p><div class="pvo-l">${g.vals.map(v => {
-        const no = outOf(i, v.id), on = v.id === key[i], c = g.type === 'c', im = c && x.images.find(m => m.v === v.id);
-        return `<button type="button" role="radio" class="pvo-${c ? 'i' : 't'}${no ? ' pvo-x' : ''}" data-g="${i}" data-v="${v.id}" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(v.t)}${no ? ' — نفد' : ''}">${c ? `<i${im ? '' : ` style="background:${v.c}"`}>${im ? `<img src="${esc(im.thumb || im.url)}" alt="">` : ''}</i>` : ''}<span>${esc(v.t)}</span></button>`;
-      }).join('')}</div></div>`;
+      const key = V.key.split('-'), now = g.vals.find(v => v.id === key[i]), c = g.type === 'c';
+      return `<div class="pvo-g" role="radiogroup" aria-label="${esc(g.name)}"><p class="pvo-h">${esc(g.name)}: <b>${esc(now ? now.t : '')}</b></p><div class="pvo-w"><div class="pvo-l${c ? (g.vals.length > 3 ? ' pvo-sc' : ' pvo-c') : ''}">${g.vals.map(v => {
+        const [no, price, st] = info(i, v.id), on = v.id === key[i], im = c && x.images.find(m => m.v === v.id);
+        return `<button type="button" role="radio" class="pvo-${c ? 'i' : 't'}${no ? ' pvo-x' : ''}"${c ? ` style="${edge(v.c)}"` : ''} data-g="${i}" data-v="${v.id}" aria-checked="${on}" tabindex="${on ? 0 : -1}">${c ? `<i${im ? '' : ` style="background:${v.c}"`}>${im ? `<img src="${esc(im.thumb || im.url)}" alt="">` : ''}</i>` : ''}<span>${esc(v.t)}</span>${vary[i] ? `<em><b>${price}</b> د.ك</em>` : ''}<small>${st}</small></button>`;
+      }).join('')}</div></div></div>`;
     }).join('');
     box.hidden = false;
     setHtml(box, html());
+    // 4 ألوان أو أكثر: سطر واحد ينسحب، والمختار يجي في وسطه. الأسهم للماوس فقط (style.css)
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rows = [...box.querySelectorAll('.pvo-sc')].map(l => {
+      const ar = [[1, 'السابق', 'm9 6 6 6-6 6'], [-1, 'التالي', 'm15 6-6 6 6 6']].map(([dir, t, path]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = `pvo-ar pvo-ar${dir > 0 ? 'r' : 'l'}`; b.tabIndex = -1; b.setAttribute('aria-label', t);
+        b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+        b.addEventListener('click', () => l.scrollBy({ left: dir * l.clientWidth * .7, behavior: calm ? 'auto' : 'smooth' }));
+        l.after(b);
+        return b;
+      });
+      const ends = () => { const n = Math.abs(l.scrollLeft), m = l.scrollWidth - l.clientWidth; ar[0].hidden = n < 4; ar[1].hidden = n > m - 4; };
+      l.addEventListener('scroll', ends, { passive: true });
+      new ResizeObserver(ends).observe(l);
+      return soft => {
+        const s = l.querySelector('[aria-checked="true"]'); if (!s) return;
+        const a = l.getBoundingClientRect(), b = s.getBoundingClientRect();
+        l.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, behavior: soft && !calm ? 'smooth' : 'auto' });
+      };
+    });
+    rows.forEach(f => f(false));
     const mark = () => {   // بدون إعادة رسم: الصور لا ترمش والتركيز يبقى على الزر
       const key = V.key.split('-');
       box.querySelectorAll('.pvo-g').forEach((el, i) => {
         const g = O.groups[i];
         setText(el.querySelector('.pvo-h b'), (g.vals.find(v => v.id === key[i]) || {}).t || '');
-        el.querySelectorAll('button').forEach(b => {
-          const on = b.dataset.v === key[i], no = outOf(i, b.dataset.v), t = g.vals.find(v => v.id === b.dataset.v).t;
+        el.querySelectorAll('[data-v]').forEach(b => {
+          const on = b.dataset.v === key[i], [no, price, st] = info(i, b.dataset.v);
           b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
-          b.classList.toggle('pvo-x', no); b.setAttribute('aria-label', t + (no ? ' — نفد' : ''));
+          b.classList.toggle('pvo-x', no);
+          setText(b.querySelector('small'), st);
+          if (vary[i]) setText(b.querySelector('em b'), price);
         });
       });
+      rows.forEach(f => f(true));
     };
     // صور الخيار مكان الصور الحالية: المصغّرة فوراً ثم الكبيرة أول ما توصل
     const swap = async () => {
@@ -684,7 +723,7 @@
       if (!b || !step) return;
       e.preventDefault();
       const all = [...b.parentNode.children], n = all[(all.indexOf(b) + step + all.length) % all.length];
-      n.focus(); n.click();
+      n.focus({ preventScroll: !!n.closest('.pvo-sc') }); n.click();
     });
   }
 

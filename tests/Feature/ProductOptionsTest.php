@@ -136,7 +136,9 @@ class ProductOptionsTest extends TestCase
         $this->assertStringNotContainsString('cost', json_encode($j['options']));
         $html = $this->get('/p/'.$p['slug'])->assertOk()->getContent();
         $this->assertStringContainsString('id="pdVersionsBox"><div class="pvo-g"', $html);
-        $this->assertStringContainsString('class="pvo-i pvo-x" data-g="0" data-v="v1"', $html);
+        // بطاقة اللون: الإطار بلونه، والسعر داخلها لأنه يختلف (أصفر 6)، والتوفر تحتها
+        $this->assertMatchesRegularExpression('#class="pvo-i pvo-x" style="--cl:\#[0-9a-f]{6};--cd:\#[0-9a-f]{6}" data-g="0" data-v="v1".*?<em><b>5\.000</b> د\.ك</em><small>غير متوفر</small>#u', $html);
+        $this->assertMatchesRegularExpression('#data-v="v3".*?<em><b>6\.000</b> د\.ك</em><small>متوفر</small>#u', $html);
         $this->assertMatchesRegularExpression('#<img id="pdImg" src="[^"]*uploads/o\.webp"#', $html);
         $this->assertStringContainsString('primaryImageOfPage', $html);
         $r = collect($this->getJson('/api/search?q='.rawurlencode('مسكة'))->assertOk()->json('products'))->firstWhere('id', $p['id']);
@@ -145,6 +147,22 @@ class ProductOptionsTest extends TestCase
         // منتج عادي لا يتغير
         $n = $this->save(['name_ar' => 'شاحن', 'price' => 9, 'stock_qty' => 2]);
         $this->assertStringContainsString('id="pdVersionsBox" hidden></div>', $this->get('/p/'.$n['slug'])->getContent());
+    }
+
+    public function test_cards_price_and_colors(): void
+    {
+        $o = fn ($prices, $n) => ['groups' => [['name' => 'اللون', 'type' => 'c', 'vals' => array_map(fn ($i) => ['id' => "v$i", 't' => "لون $i", 'c' => ['#ffffff', '#111111', '#f58220', '#d3302f'][$i]], range(0, $n - 1))]],
+            'variants' => array_map(fn ($i) => ['id' => $i + 1, 'key' => "v$i", 'price' => $prices[$i], 'stock' => $i === 1 ? 0 : 2], range(0, $n - 1)), 'selected' => 1];
+        $html = \App\Services\ProductOptions::html($o([5.0, 5.0, 5.0], 3), []);
+        $this->assertStringNotContainsString('<em>', $html); // نفس السعر: لا يتكرر داخل البطاقات
+        $this->assertStringContainsString('class="pvo-l pvo-c"', $html);
+        // الأبيض يغمق على الفاتح، والأسود يفتح على الداكن
+        $this->assertStringContainsString('--cl:#9e9e9e;--cd:#ffffff', $html);
+        $this->assertStringContainsString('--cl:#111111;--cd:#888888', $html);
+        $this->assertSame([2, 1], [substr_count($html, '>متوفر<'), substr_count($html, '>غير متوفر<')]);
+        $html = \App\Services\ProductOptions::html($o([5.0, 5.0, 6.5, 5.0], 4), [], true);
+        $this->assertStringContainsString('class="pvo-l pvo-sc"', $html); // 4 ألوان: سطر ينسحب
+        $this->assertSame([4, 1], [substr_count($html, '<em>'), substr_count($html, '>حجز مسبق<')]);
     }
 
     public function test_every_page_style_shows_options(): void
