@@ -590,7 +590,7 @@
     const from = document.querySelector('.pd-tabs button.on');
     document.querySelectorAll('.pd-tabs button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     document.querySelectorAll('.pd-panel').forEach(t => { t.hidden = t.dataset.panel !== b.dataset.tab; });
-    // الخلفية الكحلية تنزلق من التبويب السابق (زينة فقط: بدونها يتبدل المكان مباشرة)
+    // الخلفية الصفراء تنزلق من التبويب السابق (زينة فقط: بدونها يتبدل المكان مباشرة)
     if (!from || from === b || !b.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const f = from.getBoundingClientRect(), t = b.getBoundingClientRect();
     try {

@@ -1005,7 +1005,7 @@ main.pp-modern, .ppm-bar {
 .product-page .pd-meta .pd-stock[data-k="out"] { --st-c: #ff9b90; --st-b: #3a1a17; --st-l: #71332c; --st-on: #2b0d0a; }
 .product-page .pd-meta .pd-stock[data-k="pre"] { --st-c: #8dbdf7; --st-b: #142a45; --st-l: #2a4d78; --st-on: #0a1a2e; }
 /* تبويب الوصف والمواصفات */
-.product-page { --tb-b: #20282f; --tb-l: #3a4650; --tb-t: #a9b3b9; --tb-1: #435467; --tb-2: #3a4b5f; }
+.product-page, .product-page.pp-modern, .product-page.pp-clean { --tb-b: #252d35; --tb-t: #a9b3b9; --tb-1: #fadb3f; --tb-2: #1b2130; }
 
 /* شريط الأقسام: مربع الصورة رمادي فاتح حتى تذوب خلفية الصورة البيضاء فيه */
 .acr.cst { --cst-t: #d5d9de; --cst-n: #1b2026; --cst-w: #d5d9de; --cst-1: #1d2e42; --cst-2: #3b2c18; --cst-3: #1b3526; --cst-4: #2d2647; }
