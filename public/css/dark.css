@@ -1030,3 +1030,5 @@ main.pp-modern, .ppm-bar {
 .pq .rv-ic, .pq-item .pq-q, .pq .od-btn, .pq .rv-more, .pq-form textarea { background: #171b20; }
 .pq-logo { background: #fff; }
 .rv .rv-more { background: #252d35; }
+/* شريط الشحن: خط أسفله بلون الهيدر الداكن */
+.snb-wrap { --snb-ring: #2c343c; }

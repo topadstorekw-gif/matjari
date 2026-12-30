@@ -41,7 +41,7 @@ class ShipBar
         $f = fn (string $k) => str_replace('<svg ', '<svg aria-hidden="true" ', $flag[$k]);
 
         $bars = [
-            '<div class="snb snb-1 on"><div class="snb-side">'.$f('kw').'</div><div class="snb-main"><span class="snb-txt">الشحن داخل الكويت خلال</span>'
+            '<div class="snb snb-1 on"><div class="snb-side">'.$f('kw').'</div><div class="snb-main"><span class="snb-txt">التوصيل داخل الكويت خلال</span>'
                 .'<span class="snb-pill"><bdi dir="ltr">2-3</bdi> ساعات</span></div><i class="snb-div"></i><div class="snb-ico">'.$truck.'</div></div>',
             '<div class="snb snb-2" aria-hidden="true"><div class="snb-side"><div class="snb-flags">'.$f('bh').$f('om').$f('kw').$f('qa').$f('ae').$f('sa').'</div>'
                 .'<div class="snb-sub2">بسرعة وأمان</div></div><div class="snb-main"><span class="snb-txt">الشحن إلى دول الخليج خلال</span>'
