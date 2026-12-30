@@ -277,6 +277,7 @@
       try {
         const r = await Api.del('account', { password: $('dlPass').value, confirm: 'حذف' });
         try { localStorage.removeItem('mj-customer'); } catch (e) { /* */ }
+        accountLetter('');
         app.innerHTML = `<div class="acct-bye"><h1>${esc(r.message)}</h1><a href="/" class="btn-yellow">العودة للمتجر</a></div>`;
       } catch (err) { fieldErrs(dl, err.fields, { password: 'dlPass', confirm: 'dlConfirm' }); say(dl, esc(err.message)); }
     });

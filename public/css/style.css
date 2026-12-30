@@ -5637,3 +5637,12 @@ html[data-rs] :is(.prow-track:not(.cst-r), .pcg-track, .dl-track, .pw-track, .pw
 }
 @media (min-width: 1025px) and (pointer: fine) { .cst.cst-bx-plain h2 { margin-inline: 0; } .cst.cst-bx-plain .cst-r { padding-inline: 0; } }
 @media (max-width: 768px) { .acr-wrap.w-full:has(> :is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar)) { padding-inline: 10px; } .cst.cst-bx-bar h2 { font-size: 17px; } }
+
+/* ===== العميل المسجّل: أول حرف من اسمه مكان أيقونة الحساب (html[data-ac] و --ac-l من السكربت بعد الهيدر و main.js) ===== */
+.site-header, .nbar { --ac-bg: #fadb3f; --ac-fg: #131921; }
+.hd-orange { --ac-bg: #131921; --ac-fg: #ffd814; }
+html[data-ac] .site-header .account-mobile svg, html[data-ac] .nbar a[href="/account"] .ni svg { display: none; }
+html[data-ac] .site-header .account-mobile::after, html[data-ac] .nbar a[href="/account"] .ni::after { content: var(--ac-l); display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ac-bg); color: var(--ac-fg); font-size: 15px; font-weight: 800; line-height: 1; }
+html[data-ac] .hd-light .account, html[data-ac] .hd-light .account:hover { background: var(--ac-bg); }
+html[data-ac] .hd-light .account-mobile::after { font-size: 19px; }
+.nbar.nb-float a.on[href="/account"] { --ac-bg: transparent; --ac-fg: var(--nb-bg); }

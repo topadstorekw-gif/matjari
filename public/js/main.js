@@ -861,8 +861,15 @@ const CustomerAuth = (function () {
 window.AccountUI = window.AccountUI || {};
 
 // ===== حالة الدخول في الهيدر =====
+// أول حرف من اسم العميل مكان أيقونة الحساب في الهيدر والشريط السفلي (التصميم: --ac-l و html[data-ac] في style.css)
+function accountLetter(name) {
+  const h = document.documentElement, l = Array.from((name || '').trim())[0];
+  if (l) { h.style.setProperty('--ac-l', JSON.stringify(l.toUpperCase())); h.dataset.ac = '1'; }
+  else { h.style.removeProperty('--ac-l'); delete h.dataset.ac; }
+}
 function applyCustomer(c) {
   window.Customer = c || null;
+  accountLetter(c && c.name);
   // تذكّر الاسم لتحميل الصفحة القادمة (يظهر فوراً بدل «سجّل دخولك» للحظة)
   try {
     if (c) localStorage.setItem('mj-customer', JSON.stringify({ first: (c.name || '').trim().split(/\s+/)[0] }));
