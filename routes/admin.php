@@ -110,6 +110,9 @@ Route::middleware('admin.role:owner,manager')->group(function () {
 Route::get('bio', [\App\Http\Controllers\Admin\BioController::class, 'show']);
 Route::put('bio', [\App\Http\Controllers\Admin\BioController::class, 'update'])->middleware('admin.role:owner,manager');
 Route::post('bio/preview', [\App\Http\Controllers\Admin\BioController::class, 'preview'])->middleware('throttle:120,1,bio');
+// نافذة أول زيارة في المتجر (إعلانات popup)
+Route::get('popup', [\App\Http\Controllers\Admin\PopupController::class, 'show']);
+Route::put('popup', [\App\Http\Controllers\Admin\PopupController::class, 'update'])->middleware('admin.role:owner,manager');
 Route::get('changelog', [\App\Http\Controllers\Admin\ChangelogController::class, 'index']);
 // زر «حدّث المتجر» (المالك): مفتاح GitHub، فحص، تنزيل وتركيب، تحديث قاعدة البيانات، رجوع
 Route::middleware('admin.role:owner')->prefix('updater')->group(function () {

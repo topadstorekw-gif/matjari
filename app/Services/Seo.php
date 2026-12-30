@@ -293,6 +293,7 @@ class Seo
         // زر واتساب العائم أسفل يسار كل صفحات المتجر (اللي فيها الشريط السفلي)
         $html = self::waFloat($html);
         $html = self::nbarHide($html);
+        $html = StorePopup::inject($html);   // نافذة أول زيارة (لوحة التحكم ← إعلانات popup)
 
         // شريط الشحن فوق الهيدر (لوحة التحكم ← واجهة المتجر ← تشغيل/إيقاف)
         $html = ShipBar::inject($html);

@@ -67,6 +67,7 @@
     <button class="nav" data-v="notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>الإشعارات</button>
     <button class="nav" data-v="backups" id="navBackups" hidden><svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>النسخ الاحتياطي</button>
     <button class="nav" data-v="changelog"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/></svg>سجل التحديثات</button>
+    <button class="nav" data-v="popup"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8.5h18M8 13h8M10 16.5h4"/></svg>إعلانات popup</button>
     <button class="nav" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 
     <div class="me">
@@ -1737,6 +1738,60 @@
       </section>
 
       <!-- صفحة Bio (روابط إنستغرام /links) — js/dashboard-bio.js -->
+      <section id="popup" class="view" hidden>
+        <div class="head">
+          <div><h2>إعلانات popup</h2><p>نافذة تظهر مرة واحدة للعميل أول ما يدخل المتجر: يحمّل التطبيق ويتابع حساباتك</p></div>
+        </div>
+        <p class="readonly-note" id="sppReadonly" hidden>صلاحيتك تسمح بعرض الإعدادات فقط. التعديل للمالك أو المدير.</p>
+        <form class="bio-form" id="sppForm" novalidate>
+          <div class="card">
+            <div class="head mb">
+              <div><h3 id="lblSppOn">تشغيل النافذة</h3><p class="s" id="sppState">—</p></div>
+              <button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblSppOn" id="sppOn"></button>
+            </div>
+            <p class="hint">تظهر بعد 3 ثوانٍ من دخول العميل، وما تظهر في السلة ولا إتمام الطلب. والأشكال الكبيرة على الجوال تظهر في الرئيسية فقط، وما تظهر لمن جاء من بحث جوجل حتى ما يتأثر ترتيب المتجر.</p>
+          </div>
+          <div class="card">
+            <fieldset class="ps-pick bs-pick"><legend>الشكل على الجوال</legend><div class="ps-grid" id="sppStylesM" role="radiogroup" aria-label="شكل النافذة على الجوال"></div><small class="ferr" data-err="style_m"></small></fieldset>
+            <button type="button" class="btn o" id="sppTryM">جرّب الشكل في المتجر</button>
+          </div>
+          <div class="card">
+            <fieldset class="ps-pick spp-d"><legend>الشكل على الكمبيوتر والآيباد</legend><div class="ps-grid" id="sppStylesD" role="radiogroup" aria-label="شكل النافذة على الكمبيوتر"></div><small class="ferr" data-err="style_d"></small></fieldset>
+            <button type="button" class="btn o" id="sppTryD">جرّب الشكل في المتجر</button>
+          </div>
+          <div class="card">
+            <h3>كلام النافذة</h3>
+            <p class="s">الحقل الفارغ يأخذ الكلام المكتوب بالرمادي. وزر «جرّب الشكل في المتجر» يعرض آخر كلام محفوظ.</p>
+            <div id="sppTexts"></div>
+          </div>
+          <div class="card">
+            <div class="head mb">
+              <div><h3 id="lblSppApps">تحميل التطبيق</h3><p class="s" id="sppAppsState"></p></div>
+              <button type="button" class="tg on" role="switch" aria-checked="true" aria-labelledby="lblSppApps" id="sppApps"></button>
+            </div>
+            <div class="bio-logo">
+              <span class="spp-shot" id="sppShotPrev"></span>
+              <div class="bio-logo-act">
+                <button type="button" class="btn o" id="sppShotPick">تغيير الصورة</button>
+                <button type="button" class="btn o" id="sppShotReset">الصورة الأصلية</button>
+                <span class="hint">صورة شاشة التطبيق في شكل «صورة التطبيق». الأفضل لقطة شاشة طولية من جوالك.</span>
+              </div>
+            </div>
+            <small class="ferr" data-err="shot"></small>
+          </div>
+          <div class="card">
+            <h3>الحسابات</h3>
+            <p class="s">الروابط من «الصفحات والفوتر» أو صفحة Bio. فعّل اللي تبيه يظهر في النافذة.</p>
+            <div class="spp-nets" id="sppNets"></div>
+            <button type="button" class="btn o" data-v="pages">تعديل روابط الحسابات والتطبيق</button>
+          </div>
+          <div class="bio-save">
+            <span class="save-msg" id="sppMsg" role="status" aria-live="polite"></span>
+            <button type="submit" class="btn" id="sppSave">حفظ</button>
+          </div>
+        </form>
+      </section>
+
       <section id="bio" class="view" hidden>
         <div class="head">
           <div><h2>صفحة Bio</h2><p>صفحة الروابط التي تضعها في بايو إنستغرام: الشعار والاسم والأزرار وروابط التطبيق</p></div>
@@ -3526,6 +3581,7 @@
 <script src="js/dashboard-security.js"></script>
 <script src="js/dashboard-lock.js"></script>
 <script src="js/dashboard-bio.js"></script>
+<script src="js/dashboard-popup.js"></script>
 <script src="js/dashboard-changelog.js"></script>
 <script src="js/dashboard-settings-tabs.js"></script>
 <script src="js/dashboard-pages.js"></script>

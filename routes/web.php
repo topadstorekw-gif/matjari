@@ -76,6 +76,20 @@ Route::get('.well-known/apple-app-site-association', fn () => response()->json([
     'appIDs' => ['9FXY974VSP.com.topadstore.topad'],
     'components' => [['/' => '/p/*'], ['/' => '/c/*'], ['/' => '/b/*']],
 ]]]], 200, ['Cache-Control' => 'public, max-age=3600'], JSON_UNESCAPED_SLASHES));
+// رابط واحد للتطبيق (رمز QR في نافذة أول زيارة على الكمبيوتر): الآيفون لـ App Store والأندرويد لـ Google Play، وغيرهم لصفحة الروابط
+Route::get('app', function (\Illuminate\Http\Request $r) {
+    $a = \App\Services\StorePopup::apps();
+    $ua = (string) $r->userAgent();
+    $to = match (true) {
+        (bool) preg_match('/iPhone|iPad|iPod/i', $ua) => $a['ios'],
+        (bool) preg_match('/Android/i', $ua) => $a['android'],
+        default => null,
+    };
+
+    return redirect()->away($to ?? url('/links'), 302, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex']);
+});
+Route::get('app/qr', fn () => response(\App\Services\Systempos\Qr::svg(\App\Services\SiteUrl::to('/app')), 200,
+    ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=3600', 'X-Robots-Tag' => 'noindex']))->middleware('throttle:60,1,appqr');
 Route::get('feeds/google.xml', [StoreProductController::class, 'googleFeed'])->middleware('throttle:60,1,feed');
 
 // روابط البريد: تفعيل الحساب واستعادة كلمة المرور (روابط موقّعة)

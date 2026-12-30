@@ -123,6 +123,13 @@ class Settings
             'icons' => [],                  // أيقونات: col1 col2 quick (عناوين الأعمدة) أو رابط الصفحة => اسم من Site::FOOTER_ICONS
             'instagram' => '', 'snapchat' => '', 'tiktok' => '', 'x' => '', 'youtube' => '', 'facebook' => '', 'whatsapp' => '',
         ],
+        // نافذة أول زيارة في المتجر (لوحة التحكم ← إعلانات popup): App\Services\StorePopup — الأشكال StorePopup::STYLES
+        'popup' => [
+            'enabled' => false, 'style_m' => 'card', 'style_d' => 'photo',
+            'apps' => true, 'shot' => '',   // فارغ = صورة صفحة المنتج في التطبيق بشكلها المختار
+            'nets' => ['instagram', 'snapchat', 'tiktok', 'x', 'youtube', 'facebook'],   // تظهر المضاف رابطها فقط
+            'texts' => [],                  // [الشكل => [title, text, social, close]] والفارغ = StorePopup::TEXTS
+        ],
         // SEO ومحركات البحث (لوحة التحكم ← SEO ومحركات البحث)
         'seo' => [
             'home_title' => '',            // عنوان الصفحة الرئيسية في جوجل (فارغ = «اسم المتجر | وصف قصير»)

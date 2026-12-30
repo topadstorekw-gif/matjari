@@ -1,9 +1,10 @@
-// لوحة التحكم ← الإعدادات: شريط تبويبات (عام، حسابات العملاء، الشحن، الدفع، البريد، صفحة Bio، الإشعارات، الأمان)
+// لوحة التحكم ← الإعدادات: شريط تبويبات (إعلانات popup، عام، حسابات العملاء، الشحن، الدفع، البريد، صفحة Bio، الإشعارات، الأمان)
 // تبويبات «الدفع» و«صفحة Bio» و«الإشعارات» صفحات مستقلة في اللوحة، والشريط يظهر أعلاها أيضاً لتبدو كلها صفحة إعدادات واحدة
 (function () {
   const $ = id => document.getElementById(id);
   if (!$('settings')) return;
   const TABS = [
+    ['popup', 'إعلانات popup', '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8.5h18M8 13h8M10 16.5h4"/>', 'popup'],
     ['general', 'عام', '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/>'],
     ['accounts', 'حسابات العملاء', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/>'],
     ['shipping', 'الشحن', '<path d="M2 7h12v9H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>'],
@@ -18,7 +19,7 @@
   // الشريط نفسه في الإعدادات والدفع والإشعارات
   const bar = active => `<nav class="set-tabs" role="tablist" aria-label="أقسام الإعدادات">${TABS.map(([k, t, ico, v]) =>
     `<button type="button" role="tab" data-stab="${k}"${v ? ` data-sview="${v}"` : ''} aria-selected="${k === active}" class="${k === active ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg>${t}</button>`).join('')}</nav>`;
-  [['settings', 'general'], ['payments', 'payments'], ['bio', 'bio'], ['notifications', 'notifications']].forEach(([id, k]) => {
+  [['settings', 'general'], ['payments', 'payments'], ['bio', 'bio'], ['notifications', 'notifications'], ['popup', 'popup']].forEach(([id, k]) => {
     $(id)?.querySelector('.head')?.insertAdjacentHTML('afterend', bar(k));
   });
   // في الجوال: الشريط يتمرر، فنُظهر التبويب المفتوح

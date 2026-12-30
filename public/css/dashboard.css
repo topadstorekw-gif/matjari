@@ -2656,3 +2656,23 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
   .pox-f { grid-column: span 3; }
   .pox-c4 .pox-f { grid-column: span 2; }
 }
+
+/* ===== إعلانات popup (js/dashboard-popup.js) ===== */
+#sppStylesM .psx img { aspect-ratio: 300 / 600; }
+.spp-d .ps-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.spp-d .psx img { aspect-ratio: 480 / 300; object-fit: cover; }
+#sppForm .ps-pick + .btn { margin-top: 12px; }
+#sppForm .hint { color: var(--mut); font-size: 13px; line-height: 1.7; }
+.spp-tx + .spp-tx { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.spp-th { display: block; margin-bottom: 10px; }
+.spp-tg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.spp-shot { width: 72px; height: 148px; flex: none; border-radius: 14px; overflow: hidden; border: 3px solid #15181d; background: #fff; }
+.spp-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.spp-nets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 4px 16px; margin-bottom: 12px; }
+.spp-nets span { min-width: 0; }
+.spp-nets small { display: block; color: var(--mut); font-size: 12.5px; overflow-wrap: anywhere; text-align: start; }
+.spp-nets .spp-off { opacity: .6; }
+@media (max-width: 480px) { .spp-d .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#sppForm .head { flex-wrap: nowrap; }
+#sppForm .head > div { min-width: 0; }
+#sppForm .head .tg { flex: none; }
