@@ -182,32 +182,87 @@
   };
   const ahead = imgs.length > 1 && !navigator.connection?.saveData;
   const near = () => { if (ahead) { pic(cur + 1); pic(cur - 1); } };   // العميل يقلّب الصور: المجاورة تجهز قبل دورها
-  let turn = 0;
-  const slideIn = dir => {
-    img.style.setProperty('--dx', `${dir > 0 ? -26 : 26}px`);
-    img.classList.remove('slide'); void img.offsetWidth; img.classList.add('slide');
+  // ===== الانتقال بين الصور: القديمة تطلع والجديدة تدخل ملاصقة لها (سحب أو سهم أو مصغّرة).
+  // الجديدة طبقة ثانية (.pd-gh) وتبقى فوق لين #pdImg يجهّز نفس الصورة ويرسمها، فلا وميض ولا قفزة
+  const main = $('pdMain');
+  const wrap = i => (i + imgs.length) % imgs.length;
+  const px = (el, v) => { el.style.transition = 'none'; el.style.transform = `translateX(${v}px)`; };
+  const xOf = el => new DOMMatrix(getComputedStyle(el).transform).m41;
+  let turn = 0, ghost = null, gi = -1, move = null, resting = false;
+  const tile = i => {   // طبقة الصورة i: الكبيرة إن كانت جاهزة، وإلا المصغّرة فوراً
+    if (!ghost) {
+      ghost = new Image();
+      ghost.className = 'pd-gh'; ghost.alt = ''; ghost.decoding = 'sync'; ghost.draggable = false;
+      const g = ghost;
+      g.onload = () => main.fit?.(g);
+      main.append(g);
+    }
+    if (gi === i) return;
+    gi = i;
+    pic(i);
+    ghost.src = pics[i]?.ok ? imgs[i] : d.thumbs[i] || imgs[i];
+    if (ghost.complete) main.fit?.(ghost);
   };
-  async function show(i, dir) {
-    cur = (i + imgs.length) % imgs.length;
+  const reveal = () => {   // #pdImg مكان الطبقة
+    resting = false;
+    main.fit?.(img);
+    ghost?.remove(); ghost = null; gi = -1;
+    img.style.visibility = ''; img.style.transition = 'none'; img.style.transform = '';
+    void img.offsetWidth;
+    img.style.transition = '';
+  };
+  const sharp = async () => {   // المصغّرة تتبدل بالكبيرة أول ما توصل، وإذا انقطعت الشبكة تبقى المصغّرة
+    const at = cur, my = turn;
+    if (img.getAttribute('src') === imgs[at]) return;
+    await pic(at);
+    if (my === turn && pics[at]) { img.decoding = 'sync'; img.src = imgs[at]; }
+  };
+  const settle = now => {   // خلصت الحركة، أو قطعها العميل بحركة جديدة (now)
+    const { go, a, b } = move, g = ghost;
+    move = null;
+    if (go) {
+      img.style.visibility = 'hidden';
+      img.decoding = 'sync';
+      img.src = g.getAttribute('src');
+      img.alt = alts[cur] || p.name;
+      px(g, 0);
+      resting = true;
+    }
+    a.cancel(); b.cancel();
+    if (!go) return reveal();
+    if (now) reveal();
+    else img.decode().catch(() => {}).then(() => requestAnimationFrame(() => { if (resting && ghost === g) reveal(); }));
+    sharp();
+    near();
+  };
+  const still = () => { if (move) settle(true); if (resting) reveal(); };
+  const run = (dir, from, go) => {
+    const w = main.clientWidth, x = v => ({ transform: `translateX(${v}px)` });
+    const opt = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 280, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' };
+    move = { go, a: img.animate([x(from), x(go ? dir * w : 0)], opt), b: ghost.animate([x(from - dir * w), x(go ? 0 : -dir * w)], opt) };
+    move.b.onfinish = () => { if (move) settle(); };
+  };
+  const slide = (i, dir, from = 0) => {
+    still();
+    main.classList.remove('zooming');
+    tile(wrap(i));
+    turn++; cur = gi;
+    meta();
+    run(dir, from, true);
+  };
+  // بدون حركة: أول فتح الصفحة، والرجوع من معرض ملء الشاشة
+  async function show(i) {
+    still();
+    cur = wrap(i);
     const my = ++turn, at = cur;
     meta();
     if (img.src !== new URL(imgs[at], document.baseURI).href) {   // نفس الصورة من الخادم = لا نعيد تحميلها
-      const big = pic(at).then(() => true), small = d.thumbs[at];
-      // الكبيرة تأخرت (شبكة بطيئة): المصغّرة تظهر مكانها لين توصل، فالعميل يشوف ضغطته اشتغلت
-      if (dir && small && small !== imgs[at] && !(await Promise.race([big, new Promise(r => setTimeout(r, 80, false))]))) {
-        const t = new Image();
-        t.src = small;
-        const ok = await Promise.race([big.then(() => false), t.decode().then(() => true, () => false)]);
-        if (my !== turn) return;
-        if (ok) { img.decoding = 'sync'; img.src = small; img.alt = alts[at] || p.name; slideIn(dir); dir = 0; near(); }
-      }
-      await big;
+      await pic(at);
       if (my !== turn) return;   // انتقل لصورة ثانية قبل ما تجهز هذي
       img.decoding = 'sync';
-      img.src = pics[at] || !small ? imgs[at] : small;   // ما وصلت الكبيرة (انقطعت الشبكة): المصغّرة بدل صورة مكسورة
+      img.src = pics[at] || !d.thumbs[at] ? imgs[at] : d.thumbs[at];
     }
     if (img.alt !== (alts[at] || p.name)) img.alt = alts[at] || p.name;
-    if (dir) { slideIn(dir); near(); }
   }
   function meta() {
     setText($('pdCount'), `${cur + 1} / ${imgs.length}`);
@@ -236,10 +291,10 @@
   $('pdPrev').hidden = $('pdNext').hidden = $('pdCount').hidden = single;
   $('pdThumbs').addEventListener('click', e => {
     const t = e.target.closest('.pd-thumb');
-    if (t) { const i = Number(t.dataset.i); if (i !== cur) show(i, i > cur ? 1 : -1); }
+    if (t) { const i = Number(t.dataset.i); if (i !== cur) slide(i, i > cur ? 1 : -1); }
   });
-  $('pdNext').addEventListener('click', () => show(cur + 1, 1));
-  $('pdPrev').addEventListener('click', () => show(cur - 1, -1));
+  $('pdNext').addEventListener('click', () => slide(cur + 1, 1));
+  $('pdPrev').addEventListener('click', () => slide(cur - 1, -1));
   show(0);
   // الصورة التالية تتحمّل بعد ما تخلص الصفحة، فما تأثر على سرعة فتحها
   if (ahead) {
@@ -247,7 +302,6 @@
     if (document.readyState === 'complete') next(); else addEventListener('load', next, { once: true });
   }
 
-  const main = $('pdMain');
   main.addEventListener('mousemove', e => {
     if (!matchMedia('(hover: hover)').matches || e.target.closest('.pd-arrow')) { main.classList.remove('zooming'); return; }
     const r = main.getBoundingClientRect();
@@ -257,47 +311,25 @@
   main.addEventListener('mouseleave', () => main.classList.remove('zooming'));
   // السحب بالإصبع على الجوال: الصورة والمجاورة تمشيان مع الإصبع (مثل معرض ملء الشاشة).
   // اتجاه أول حركة يحدد القصد: نزول = الصفحة فقط، حتى لا تتبدل الصورة بالغلط والعميل نازل
-  let sx = null, sy = 0, side = false, ghost = null, gi = -1, settle = null;
-  const wrap = i => (i + imgs.length) % imgs.length;
-  const px = (el, v) => { el.style.transition = 'none'; el.style.transform = `translateX(${v}px)`; };
-  const clear = () => { ghost?.remove(); ghost = null; gi = -1; img.style.transition = 'none'; img.style.transform = ''; void img.offsetWidth; img.style.transition = ''; };
-  const drag = dx => {
-    const dir = dx > 0 ? 1 : -1, i = wrap(cur + dir);
-    if (!ghost) { ghost = new Image(); ghost.className = 'pd-gh'; ghost.alt = ''; ghost.decoding = 'sync'; ghost.draggable = false; main.append(ghost); }
-    if (gi !== i) { gi = i; pic(i); ghost.src = pics[i]?.ok ? imgs[i] : d.thumbs[i] || imgs[i]; }
-    px(img, dx);
-    px(ghost, dx - dir * main.clientWidth);
+  let sx = null, sy = 0, side = false, gap = 0, pos = 0;   // gap = فرق مكان الصورة عن الإصبع، pos = مكانها الآن
+  const drag = x => {
+    const dir = x > 0 ? 1 : -1;
+    tile(wrap(cur + dir));
+    px(img, pos = x);
+    px(ghost, x - dir * main.clientWidth);
   };
-  // ينهي الحركة: للصورة الجديدة، أو رجوع لمكانها
-  const release = (dx, go) => {
-    const dir = dx > 0 ? 1 : -1, w = main.clientWidth;
-    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 260;
-    const opt = { duration: ms, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' };
-    const x = v => ({ transform: `translateX(${v}px)` });
-    if (go) { turn++; cur = gi; meta(); }
-    const a = img.animate([x(dx), x(go ? dir * w : 0)], opt), b = ghost.animate([x(dx - dir * w), x(go ? 0 : -dir * w)], opt);
-    settle = () => {
-      settle = null;
-      if (go) { img.decoding = 'sync'; img.src = ghost.src; img.alt = alts[cur] || p.name; }
-      a.cancel(); b.cancel(); clear();
-      if (go) { show(cur); near(); }   // المصغّرة تتبدل بالكبيرة أول ما توصل
-    };
-    b.onfinish = () => settle?.();
-  };
-  const endDrag = (dx, ok) => {
+  const drop = dx => {   // dx = مسافة الإصبع، و0 = إلغاء
     sx = null;
     if (!side) return;
     side = false;
-    const go = ok && Math.abs(dx) > 40;
-    if (go && !(ghost.complete && ghost.naturalWidth)) { clear(); show(cur + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1); }   // لسه ما وصلت
-    else release(dx, go);
+    const dir = dx > 0 ? 1 : -1;
+    if (Math.abs(dx) > 40) slide(cur + dir, dir, pos);
+    else run(pos > 0 ? 1 : -1, pos, false);
   };
-  let last = 0;
   main.addEventListener('touchstart', e => {
     if (single) return;
-    if (e.touches.length > 1) { endDrag(last, false); return; }
-    settle?.();
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY; side = false; last = 0;
+    if (e.touches.length > 1) { drop(0); return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
   }, { passive: true });
   main.addEventListener('touchmove', e => {
     if (sx === null) return;
@@ -306,13 +338,15 @@
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.2) { sx = null; return; }
       side = true;
-      img.classList.remove('slide');
+      // تبدأ من مكانها بالضبط: بدون قفزة أول 8px، ولو الحركة السابقة لسه ماشية نكمل من مكانها
+      gap = (move ? xOf(move.go ? ghost : img) : 0) - dx;
+      still();
       main.classList.remove('zooming');
     }
-    drag(last = dx);
+    drag(dx + gap);
   }, { passive: true });
-  main.addEventListener('touchend', e => { if (sx !== null) endDrag(e.changedTouches[0].clientX - sx, true); });
-  main.addEventListener('touchcancel', () => { if (sx !== null) endDrag(last, false); });
+  main.addEventListener('touchend', e => { if (sx !== null) drop(e.changedTouches[0].clientX - sx); });
+  main.addEventListener('touchcancel', () => { if (sx !== null) drop(0); });
 
   // ===== معرض الصور بملء الشاشة: تكبير وتصغير وسحب وتنقل =====
   const lb = document.createElement('div');

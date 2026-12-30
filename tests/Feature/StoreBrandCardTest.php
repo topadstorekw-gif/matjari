@@ -59,7 +59,8 @@ class StoreBrandCardTest extends TestCase
                 $info = strpos($html, '<div class="pd-info">');
                 $card = strpos($html, 'class="bdc bdc-');
                 $this->assertTrue($info < strpos($html, 'id="pdTitle"') && strpos($html, 'id="pdTitle"') < $card && $card < strpos($html, 'id="pdPrice"'), $at);
-                $this->assertStringContainsString('<b>زيتا &amp; &quot;شركاه&quot;</b><small>'.($style === 3 ? 'تصفّح ' : '').'6 منتجات</small>', $html, $at);
+                $this->assertStringContainsString('<b>زيتا &amp; &quot;شركاه&quot;</b><small>6 منتجات</small>', $html, $at);
+                $this->assertSame(1, substr_count($html, '<span>تصفح جميع منتجات هذه العلامة التجارية</span>'), $at);
                 // جوجل: لا صورة لمنتج ثاني في الصفحة قبل حركة العميل (بياناتها فقط)
                 $body = preg_replace('#<script>window\.__PRODUCT__.*?</script>#s', '', $html);
                 $this->assertStringNotContainsString('pic-o', $body, $at);

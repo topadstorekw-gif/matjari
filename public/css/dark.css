@@ -339,13 +339,12 @@ main.pp-clean { background: #181c21 }
 .bdc-l svg { stroke: #c6cad0 }
 .bdc-t small { color: #c6cad0 }
 @media (hover: hover) {
-a.bdc:hover, .bdc-h:hover .bdc-t b { color: #f0934c }
+a.bdc:hover, .bdc-h:hover .bdc-t b, .bdc-4 .bdc-go:hover { color: #f0934c }
 a.bdc:hover { border-color: #44505e }
 }
 .bdc-p, .bdc-n { border: 1px solid #333c47; background: #181c21 }
 .bdc-n { background: #e3e6e8; color: #0f1111 }
-.bdc-all { color: #4cd8f0 }
-.bdc-h .bdc-a { color: #4cd8f0 }
+.bdc-go { border-top: 1px solid #2d353f }
 .bdc-im { border: 1px solid #333c47; background: #181c21 }
 .bdc-pr.sale { color: #f06d4c }
 @media (hover: hover) {

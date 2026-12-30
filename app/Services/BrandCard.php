@@ -30,6 +30,9 @@ class BrandCard
         $arrow = '<svg class="bdc-a" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
         $products = array_values(array_filter($b['products'] ?? [], fn ($p) => ! empty($p['image'])));
         $pics = array_map(fn ($p) => ($p['thumb'] ?? null) ?: $p['image'], $products);
+        // السطر الأخير في كل الأشكال (اعتمده المالك 30 ديسمبر)
+        $say = 'تصفح جميع منتجات هذه العلامة التجارية';
+        $go = '<span class="bdc-go"><span>'.$say.'</span>'.$arrow.'</span>';
         $a = fn (string $cls, string $in, string $attr = '') => '<a class="bdc '.$cls.'" href="'.e($href).'"'.$attr.'>'.$in.'</a><!--/bdc-->';
 
         if ($style === 1) {
@@ -44,15 +47,15 @@ class BrandCard
                 $tiles .= $b['count'] > $n ? '<span class="bdc-n bdc-n'.$n.($n === $k ? ' bdc-max' : '').'"><bdi dir="ltr">+'.($b['count'] - $n).'</bdi></span>' : '';
             }
 
-            return ['html' => $a('bdc-1', '<span class="bdc-in">'.$logo.$text($count).($k ? '<span class="bdc-ps" aria-hidden="true">'.$tiles.'</span>' : '').$arrow.'</span>'), 'pics' => $pics];
+            return ['html' => $a('bdc-1', '<span class="bdc-in">'.$logo.$text($count).($k ? '<span class="bdc-ps" aria-hidden="true">'.$tiles.'</span>' : '').'</span>'.$go), 'pics' => $pics];
         }
         if ($style === 2) {
-            return ['html' => $a('bdc-2', $logo.$text($count).'<span class="bdc-btn">تسوّق العلامة</span>'), 'pics' => []];
+            return ['html' => $a('bdc-2', '<span class="bdc-in">'.$logo.$text($count).'<span class="bdc-btn">تسوّق العلامة</span></span>'.$go), 'pics' => []];
         }
         if ($style === 3) {
             [$bg, $fg, $ln] = self::colors((string) ($b['color'] ?? ''));
 
-            return ['html' => $a('bdc-3', $logo.$text('تصفّح '.$count).'<span class="bdc-c">'.$arrow.'</span>', ' style="--bdc-bg:'.$bg.';--bdc-fg:'.$fg.';--bdc-ln:'.$ln.';--bdc-ar:'.($fg === '#ffffff' ? '#0f1111' : '#ffffff').'"'), 'pics' => []];
+            return ['html' => $a('bdc-3', '<span class="bdc-in">'.$logo.$text($count).'</span><span class="bdc-go"><span>'.$say.'</span><span class="bdc-c">'.$arrow.'</span></span>', ' style="--bdc-bg:'.$bg.';--bdc-fg:'.$fg.';--bdc-ln:'.$ln.';--bdc-ar:'.($fg === '#ffffff' ? '#0f1111' : '#ffffff').'"'), 'pics' => []];
         }
 
         $items = '';
@@ -61,8 +64,8 @@ class BrandCard
                 .'<b class="bdc-pr'.($p['old'] !== null && $p['old'] > $p['price'] ? ' sale' : '').'">'.number_format((float) $p['price'], 3, '.', '').' د.ك</b></a>';
         }
 
-        return ['html' => '<div class="bdc bdc-4"><a class="bdc-h" href="'.e($href).'">'.$logo.$text($count).'<span class="bdc-all">عرض الكل</span>'.$arrow.'</a>'
-            .($items !== '' ? '<div class="bdc-row">'.$items.'</div>' : '').'</div><!--/bdc-->', 'pics' => $pics];
+        return ['html' => '<div class="bdc bdc-4"><a class="bdc-h" href="'.e($href).'">'.$logo.$text($count).'</a>'
+            .($items !== '' ? '<div class="bdc-row">'.$items.'</div>' : '').'<a class="bdc-go" href="'.e($href).'"><span>'.$say.'</span>'.$arrow.'</a></div><!--/bdc-->', 'pics' => $pics];
     }
 
     /** لون العلامة، ولون الكلام الواضح فوقه: أبيض أو أسود (نفس BrandCard.colors في التطبيق)، وحد خفيف 18% بينهما */

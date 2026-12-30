@@ -53,13 +53,14 @@
   const mainBox = $('pdMain'), img = $('pdImg');
   // نسبة المربع من الصورة الأولى (1 إلى 2.2)، وكل صورة بنفس النسبة تقريباً تملأ المربع (cover) والباقي تظهر كاملة (contain)
   let boxAr = 0;
-  const ratio = () => {
-    if (!img.naturalWidth) return;
-    const r = img.naturalWidth / img.naturalHeight;
+  const ratio = (im = img) => {
+    if (!im.naturalWidth) return;
+    const r = im.naturalWidth / im.naturalHeight;
     if (!boxAr) { boxAr = Math.max(1, Math.min(2.2, r)); root.style.setProperty('--ppm-ar', String(boxAr)); }
-    mainBox.classList.toggle('ppm-wide', r >= 1.25 && Math.abs(r - boxAr) / boxAr < 0.12);
+    (im === img ? mainBox : im).classList.toggle('ppm-wide', r >= 1.25 && Math.abs(r - boxAr) / boxAr < 0.12);
   };
-  img.addEventListener('load', ratio);
+  img.addEventListener('load', () => ratio());
+  mainBox.fit = ratio;   // طبقة الانتقال في product-page.js لها قياسها من البداية، فلا تكبر الصورة فجأة بعد السحب
   if (img.complete) ratio();
 
   const vid = (x.super && Array.isArray(x.super.blocks) ? x.super.blocks : []).some(b => b && b.type === 'video');

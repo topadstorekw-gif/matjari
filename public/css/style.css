@@ -1836,9 +1836,7 @@ body:not([class*="mc-"]) .cd-btn { flex: 1 1 calc(50% - 4px); }
 }
 .pd-main img { width: 100%; height: 100%; object-fit: contain; padding: 7%; transition: transform .25s ease; }
 .pd-main.zooming img { transform: scale(2); }
-.pd-main img.slide { animation: pdslide .28s cubic-bezier(.25,.8,.25,1); }
-.pd-main img.pd-gh { position: absolute; inset: 0; }   /* المجاورة أثناء السحب بالإصبع (product-page.js) */
-@keyframes pdslide { from { opacity: 0; translate: var(--dx) 0; } to { opacity: 1; translate: 0 0; } }
+.pd-main img.pd-gh { position: absolute; inset: 0; pointer-events: none; }   /* الصورة الداخلة أثناء الانتقال (product-page.js) */
 .pd-arrow {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
   width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #111;
@@ -2145,7 +2143,7 @@ body:not([class*="mc-"]) .cd-btn { flex: 1 1 calc(50% - 4px); }
   .pd-card { padding: 14px 12px; }
   .pd-rows { gap: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .pd-main img { transition: none; } .pd-main img.slide { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pd-main img { transition: none; } }
 
 /* ===== تصاميم صفحة المنتج (لوحة التحكم ← واجهة المتجر ← تصميم صفحة المنتج) =====
  * الكلاس pp-<style> على main.product-page من الخادم (Site::PRODUCT_STYLES). classic = التصميم الأصلي أعلاه.
@@ -2285,9 +2283,9 @@ main.pp-clean { background: #fff; }
 .bdc-t b { font-size: 15.5px; font-weight: 700; line-height: 1.35; }
 .bdc-t small { font-size: 12.5px; color: #565959; }
 .bdc-a { flex: none; width: 20px; height: 20px; }
-@media (hover: hover) { a.bdc:hover, .bdc-h:hover .bdc-t b { color: #c45500; } a.bdc:hover { border-color: #aab2b2; } }
+@media (hover: hover) { a.bdc:hover, .bdc-h:hover .bdc-t b, .bdc-4 .bdc-go:hover { color: #c45500; } a.bdc:hover { border-color: #aab2b2; } }
 /* 1) صور من منتجات العلامة */
-.bdc-1 { display: block; container-type: inline-size; }
+.bdc-1, .bdc-2, .bdc.bdc-3 { display: block; container-type: inline-size; padding-bottom: 0; }
 .bdc-in { display: flex; align-items: center; gap: 12px; }
 .bdc-ps { flex: none; display: flex; }
 .bdc-p, .bdc-n { flex: none; width: 46px; height: 46px; display: grid; place-items: center; overflow: hidden; border: 1px solid #d5d9d9; border-radius: 12px; background: #fff; }
@@ -2295,6 +2293,14 @@ main.pp-clean { background: #fff; }
 .bdc-p img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
 .bdc-n { display: none; background: #0f1111; color: #fff; font-size: 13.5px; font-weight: 700; }
 .bdc-n.bdc-max { display: grid; }
+.bdc-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding: 10px 2px; border-top: 1px solid #e3e6e6; font-size: 13.5px; font-weight: 600; line-height: 1.5; }
+.bdc-go .bdc-a { width: 18px; height: 18px; }
+.bdc-3 .bdc-go { border-color: var(--bdc-ln); padding-inline: 0; }
+.bdc-3 .bdc-go .bdc-c { width: 28px; height: 28px; margin-block: -3px; }
+.bdc-4 .bdc-go { margin: 0 12px; }
+.bdc-4 .bdc-go:focus-visible { outline: 2px solid #e77600; outline-offset: -2px; }
+@container (max-width: 300px) { .bdc-go { font-size: 12.5px; } }
+@container (max-width: 266px) { .bdc-3 .bdc-go, .bdc-4 .bdc-go { gap: 4px; font-size: 12px; } .bdc-3 .bdc-go .bdc-c { width: 24px; height: 24px; margin-block: -1px; } }
 @container (max-width: 315px) {
   .bdc-p:nth-child(3), .bdc-n3 { display: none !important; }
   .bdc-n2 { display: grid; }
@@ -2306,7 +2312,7 @@ main.pp-clean { background: #fff; }
 }
 /* 2) نظيف مع زر أصفر */
 .bdc-btn { flex: none; padding: 7px 15px; border-radius: 20px; background: #ffd814; color: #0f1111; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
-@media (max-width: 350px) { .bdc-2 { gap: 8px; } .bdc-2 .bdc-btn { padding-inline: 12px; } }
+@media (max-width: 350px) { .bdc-2 .bdc-in { gap: 8px; } .bdc-2 .bdc-btn { padding-inline: 12px; } }
 /* 3) لون العلامة من لوحة التحكم (الألوان من الخادم، ثابتة في الليلي) */
 .bdc.bdc-3, a.bdc.bdc-3:hover { background: var(--bdc-bg); color: var(--bdc-fg); border-color: var(--bdc-ln); }
 .bdc-3 { padding: 14px; }
@@ -2314,12 +2320,10 @@ main.pp-clean { background: #fff; }
 .bdc-3 .bdc-t small { color: inherit; opacity: .9; }
 .bdc-c { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--bdc-fg); color: var(--bdc-ar); }
 /* 4) شريط منتجات العلامة بأسعارها */
-.bdc-4 { display: block; padding: 0; overflow: hidden; border-radius: 16px; }
+.bdc-4 { display: block; container-type: inline-size; padding: 0; overflow: hidden; border-radius: 16px; }
 .bdc-h { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .bdc-h:focus-visible, .bdc-i:focus-visible { outline-offset: -2px; }
 .bdc-4 .bdc-l { width: 42px; height: 42px; }
-.bdc-all { flex: none; font-size: 13.5px; font-weight: 600; color: #007185; }
-.bdc-h .bdc-a { margin-inline-start: -8px; color: #007185; }
 .bdc-row { display: flex; gap: 8px; padding: 0 12px 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .bdc-row::-webkit-scrollbar { display: none; }
 @media (hover: hover) and (pointer: fine) { .bdc-row { scrollbar-width: thin; } .bdc-row::-webkit-scrollbar { display: block; height: 6px; } }
@@ -2333,10 +2337,10 @@ main.pp-clean { background: #fff; }
 /* «داكن»: البطاقة على خلفيته الكحلية (متغيرات ثابتة في الليلي)؛ لون العلامة يبقى كما هو */
 .pp-dark .bdc:not(.bdc-3) { background: rgba(255,255,255,.06); border-color: var(--ppd-line); color: var(--ppd-tx); }
 .pp-dark .bdc:not(.bdc-3) .bdc-t small { color: var(--ppd-mut); }
+.pp-dark .bdc:not(.bdc-3) .bdc-go { border-color: var(--ppd-line); }
 .pp-dark .bdc-n { background: var(--ppd-tx); color: var(--ppd-bg); }
 .pp-dark .bdc-im, .pp-dark .bdc-l { border-color: var(--ppd-line); }
 .pp-dark .bdc-p, .pp-dark .bdc-n { border-color: #aeb6bf; }
-.pp-dark .bdc-all, .pp-dark .bdc-h .bdc-a { color: #7dd3fc; }
 .pp-dark .bdc-pr.sale { color: #febd69; }
 
 /* ===== معرض الصور بملء الشاشة ===== */
@@ -4918,7 +4922,7 @@ main.pp-modern { background: var(--ppm-bg); color: var(--ppm-ink); }
 .pp-modern .pd-gallery { gap: calc(8 * var(--u)); }
 .pp-modern .pd-main { aspect-ratio: var(--ppm-ar, 1); border: 0; border-radius: calc(10 * var(--u)); background: var(--ppm-gal); isolation: isolate; }
 .pp-modern .pd-main img { padding: 6%; }
-.pp-modern .pd-main.ppm-wide img { object-fit: cover; padding: 0; }
+.pp-modern .pd-main.ppm-wide img:not(.pd-gh), .pp-modern .pd-main img.pd-gh.ppm-wide { object-fit: cover; padding: 0; }
 .pp-modern .pd-arrow, .pp-modern .pd-rate, .pp-modern .pd-tag { display: none !important; }
 .pp-modern .pd-count {
   top: calc(8 * var(--u)); right: calc(8 * var(--u)); bottom: auto; left: auto; transform: none; height: calc(18 * var(--u)); padding: 0 calc(7 * var(--u)); border-radius: calc(9 * var(--u)); display: grid; place-items: center;
