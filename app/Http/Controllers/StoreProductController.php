@@ -232,6 +232,15 @@ class StoreProductController extends Controller
             $html = self::noSuper($html);
         }
 
+        // الأسئلة: العدد واسم المتجر وشعاره لرد المتجر (js/product-questions.js)
+        if (ProductQuestionController::enabled()) {
+            $st = $this->settings->get('store');
+            $d['questions'] = [
+                'count' => DB::table('product_questions')->where('product_id', $d['id'])->where('status', 'published')->whereNotNull('answer')->count(),
+                'name' => $this->storeName(), 'logo' => ($st['logo_small'] ?? '') ?: (($st['logo'] ?? '') ?: null),
+            ];
+        }
+
         return response($this->inject($html, $head, '<script>window.__PRODUCT__='.$json($d).';</script>'))
             ->header('Content-Type', 'text/html; charset=UTF-8');
     }

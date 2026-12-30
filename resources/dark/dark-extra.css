@@ -181,3 +181,8 @@ main.pp-modern, .ppm-bar {
 /* التقييمات: خلفية الأشرطة ودائرة الحرف والنجمة تبين على البطاقة الداكنة */
 .rv-dist i, .rv-ava, .rv-ic { background: #2f3741; }
 .rv .rv-stars-in { color: #4f5a66; }
+/* إطار التقييمات والأسئلة */
+.pd-card.rq { --rq-q: #20262d; --rq-y: #332d17; --rq-a: #2c3a52; --rq-at: #c5d6f5; background: #171b20; }
+.pq .rv-ic, .pq-item .pq-q, .pq .od-btn, .pq .rv-more, .pq-form textarea { background: #171b20; }
+.pq-logo { background: #fff; }
+.rv .rv-more { background: #252d35; }

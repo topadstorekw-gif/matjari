@@ -309,8 +309,7 @@
 .rv-reply { background: #161a1f }
 .rv-reply small { color: #b7bdc4 }
 .rv-reply p { color: #d8dbdf }
-.rv-more { border-top: 1px solid #2c343d; color: #4cd8f0 }
-.rv-more:hover { color: #f0934c }
+.rv-more { background: #15181d }
 main.pp-clean { background: #181c21 }
 .pp-clean .pd-main { background: #161a1f }
 .pp-clean .pd-thumb { background: #d5d9de }
@@ -700,13 +699,22 @@ html, body { background: #181c21 !important }
 .od-ret small { color: #b7bdc4 }
 .od-ret.st-approved, .od-ret.st-completed, .od-ret.st-received { background: #103720 }
 .od-ret.st-rejected { background: #371310 }
-.pq-item { border: 1px solid #293039 }
-.pq-a { color: #cfd3d8 }
-.pq-meta { color: #a8afb8 }
-.pq-form textarea { border: 1px solid #2c333d }
+.pd-card.rq { border: 1px solid #333c47; background: #181c21 }
+@media (max-width: 699px) {
+.rq > .rv:not([hidden]) ~ .pq { border-top: 1px solid #333c47 }
+}
+.pq .rv-ic { background: #181c21 }
+.pq-item .pq-q { border: 1px solid #2e3640; background: #181c21 }
+.pq-me small { color: #c6cad0 }
+.pq-re b svg { fill: #53abe9 }
+.pq-logo { border: 1px solid #2e3640; background: #d5d9de }
+.pq .rv-more { background: #181c21; border: 1px solid #333c47 }
+.pq-form textarea { border: 1px solid #333c47; background: #181c21 }
 .pq-msg.ok { color: #4cf0ab }
 .pq-msg.bad { color: #e85e54 }
-.pq-empty { color: #b7bdc4 }
+@media (min-width: 700px) {
+.rq > .rv:not([hidden]) ~ .pq { border-inline-start: 1px solid #333c47 }
+}
 .dl-card { background: #181c21; color: #e9ebed }
 .dl-card:focus-visible { outline: 3px solid var(--dl-fg, #22282f) }
 .dl-tags em { color: #e15c70 }
@@ -1017,3 +1025,8 @@ main.pp-modern, .ppm-bar {
 /* التقييمات: خلفية الأشرطة ودائرة الحرف والنجمة تبين على البطاقة الداكنة */
 .rv-dist i, .rv-ava, .rv-ic { background: #2f3741; }
 .rv .rv-stars-in { color: #4f5a66; }
+/* إطار التقييمات والأسئلة */
+.pd-card.rq { --rq-q: #20262d; --rq-y: #332d17; --rq-a: #2c3a52; --rq-at: #c5d6f5; background: #171b20; }
+.pq .rv-ic, .pq-item .pq-q, .pq .od-btn, .pq .rv-more, .pq-form textarea { background: #171b20; }
+.pq-logo { background: #fff; }
+.rv .rv-more { background: #252d35; }

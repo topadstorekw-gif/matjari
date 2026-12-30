@@ -218,6 +218,10 @@ class OrderRequestsTest extends TestCase
         $this->putJson("/api/admin/questions/{$id}", ['answer' => 'نعم، يدعم 20 واط.'])->assertOk();
         $this->getJson("/api/products/{$p}/questions")->assertOk()->assertJsonPath('total', 1)
             ->assertJsonPath('questions.0.answer', 'نعم، يدعم 20 واط.')->assertJsonPath('questions.0.name', 'منى');
+        // صفحة المنتج: التقييمات والأسئلة في إطار واحد، وعدد الأسئلة يصل مع الصفحة
+        $html = $this->get('/p/'.DB::table('products')->where('id', $p)->value('slug'))->assertOk()->getContent();
+        $this->assertStringContainsString('"questions":{"count":1,"name":', $html);
+        $this->assertStringContainsString('<div class="pd-card rq" id="rq">', $html);
         $this->deleteJson("/api/admin/questions/{$id}")->assertOk();
         $this->getJson("/api/products/{$p}/questions")->assertJsonPath('total', 0);
     }
