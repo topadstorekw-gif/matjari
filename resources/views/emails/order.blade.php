@@ -179,6 +179,7 @@
     @endif
   </td></tr>
 
+  @include('emails.partials.app', ['name' => $s['name']])
   <!-- التذييل -->
   <tr><td style="background:#232f3e;border-radius:0 0 14px 14px;padding:18px 26px;text-align:center;color:#d1d5db;font-size:12px;line-height:1.8;">
     وصلتك هذه الرسالة لأنك طلبت من <a href="{{ $s['url'] }}" style="color:#febd69;text-decoration:none;">{{ $s['name'] }}</a>.<br>

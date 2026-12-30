@@ -17,3 +17,6 @@
 @endforeach
 
 — {{ $storeName }}
+@if($app)
+@include('emails.partials.app-text', ['name' => $storeName])
+@endif

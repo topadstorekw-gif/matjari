@@ -31,3 +31,4 @@
 عرض الطلب والفاتورة: {{ $viewUrl }}
 
 {{ $order['store']['name'] }} — {{ $order['store']['url'] }}
+@include('emails.partials.app-text', ['name' => $order['store']['name']])

@@ -122,7 +122,7 @@ class OrderTrackController extends Controller
                     heading: 'رمز تتبع طلباتك',
                     lines: ['استخدم هذا الرمز في صفحة «تتبع طلبك» لعرض طلباتك وفواتيرها:'],
                     after: ['الرمز صالح لمدة 10 دقائق.', 'لا تشارك هذا الرمز مع أي أحد. إذا لم تطلبه تجاهل هذه الرسالة.'],
-                    storeName: $store, storeUrl: SiteUrl::to('/'), preheader: "رمز التحقق: {$code}", code: $code,
+                    storeName: $store, storeUrl: SiteUrl::to('/'), preheader: "رمز التحقق: {$code}", code: $code, app: true,
                 ));
             }
             if ($err) {

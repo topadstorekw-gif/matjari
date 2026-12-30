@@ -267,7 +267,7 @@ class CustomerAuthController extends Controller
             buttonText: 'اختيار كلمة مرور جديدة',
             buttonUrl: $url,
             after: ['الرابط صالح لمدة ساعة واحدة ويعمل مرة واحدة فقط.', 'إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.'],
-            storeName: $store['name'], storeUrl: $store['url'], preheader: 'رابط اختيار كلمة مرور جديدة لحسابك',
+            storeName: $store['name'], storeUrl: $store['url'], preheader: 'رابط اختيار كلمة مرور جديدة لحسابك', app: true,
         ));
     }
 
@@ -562,7 +562,7 @@ class CustomerAuthController extends Controller
             buttonText: 'تفعيل حسابي',
             buttonUrl: $url,
             after: ['رابط التفعيل صالح لمدة 48 ساعة.', 'إذا لم تنشئ حساباً لدينا، تجاهل هذه الرسالة ولن يُفعّل أي حساب.'],
-            storeName: $store['name'], storeUrl: $store['url'], preheader: 'اضغط زر التفعيل لإكمال إنشاء حسابك',
+            storeName: $store['name'], storeUrl: $store['url'], preheader: 'اضغط زر التفعيل لإكمال إنشاء حسابك', app: true,
         ));
     }
 
@@ -575,7 +575,7 @@ class CustomerAuthController extends Controller
             lines: ["مرحباً {$this->firstName($c)}،", 'حسابك جاهز الآن. تستطيع تتبّع طلباتك، وحفظ عناوين الشحن، والطلب بسرعة في كل مرة.'],
             buttonText: 'ابدأ التسوّق',
             buttonUrl: $store['url'],
-            storeName: $store['name'], storeUrl: $store['url'], preheader: 'حسابك جاهز، ابدأ التسوّق الآن',
+            storeName: $store['name'], storeUrl: $store['url'], preheader: 'حسابك جاهز، ابدأ التسوّق الآن', app: true,
         ));
     }
 

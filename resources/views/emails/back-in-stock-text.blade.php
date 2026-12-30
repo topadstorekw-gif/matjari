@@ -7,3 +7,4 @@
 
 هذا إشعار لمرة واحدة. إذا نفد المنتج مرة أخرى، اطلب إشعاراً جديداً من صفحة المنتج.
 {{ $storeName }} — {{ $storeUrl }}
+@include('emails.partials.app-text', ['name' => $storeName])

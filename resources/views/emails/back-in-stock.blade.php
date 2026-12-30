@@ -39,6 +39,7 @@
     </td></tr></table>
     <p style="margin:18px 0 0;font-size:12px;line-height:1.8;color:#6b7280;">هذا إشعار لمرة واحدة. إذا نفد المنتج مرة أخرى وأردت إشعاراً جديداً، اضغط «أعلمني عند التوفر» في صفحة المنتج.</p>
   </td></tr>
+  @include('emails.partials.app', ['name' => $storeName])
   <tr><td style="background:#232f3e;border-radius:0 0 14px 14px;padding:18px 26px;text-align:center;color:#d1d5db;font-size:12px;line-height:1.8;">
     وصلتك هذه الرسالة لأنك طلبت إشعار التوفر من <a href="{{ $storeUrl }}" style="color:#febd69;text-decoration:none;">{{ $storeName }}</a>.<br>© {{ date('Y') }} {{ $storeName }}. جميع الحقوق محفوظة.
   </td></tr>
