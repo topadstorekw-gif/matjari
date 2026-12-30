@@ -14,6 +14,15 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const label = id => id;
   const cardOf = p => Catalog.dbCard(p.db);
+  // 24 بطاقة ثم «عرض المزيد» (مثل صفحة القسم): رسم كل النتائج مرة وحدة يعلّق الجوال. العدد والتصفية على كل النتائج
+  const PAGE = 24;
+  let shown = Math.max(PAGE, Number(history.state?.spShown) || 0), current = [];   // الرجوع للصفحة: نفس العدد اللي كان ظاهراً
+  const keep = () => { try { history.replaceState({ ...history.state, spShown: shown }, ''); } catch (e) { /* لا يهم */ } };
+  const more = () => {
+    $('spMore').hidden = current.length <= shown;
+    $('spMore').textContent = `عرض المزيد (${current.length - shown})`;
+  };
+  const rerender = () => { shown = PAGE; keep(); render(); };
 
   // ===== الأقسام الموجودة في النتائج مع العدد =====
   function drawSections() {
@@ -50,7 +59,9 @@
     $('spFilterCount').textContent = n ? `(${n})` : '';
     $('spClear').hidden = !n;
 
-    $('spGrid').innerHTML = list.map(cardOf).join('');
+    current = list;
+    $('spGrid').innerHTML = list.slice(0, shown).map(cardOf).join('');
+    more();
     $('spGrid').hidden = !list.length;
     const empty = !list.length;
     $('spEmpty').hidden = !empty;
@@ -71,15 +82,19 @@
   }
 
   // ===== الأحداث =====
+  $('spMore').addEventListener('click', () => {   // نضيف الجديد فقط بدون إعادة رسم الموجود
+    $('spGrid').insertAdjacentHTML('beforeend', current.slice(shown, shown + PAGE).map(cardOf).join(''));
+    shown += PAGE; keep(); more();
+  });
   $('spSections').addEventListener('change', e => {
     if (e.target.checked) state.sections.add(e.target.value); else state.sections.delete(e.target.value);
-    render();
+    rerender();
   });
   const num = v => (v === '' || isNaN(Number(v)) ? null : Number(v));
   ['spMin', 'spMax'].forEach(id => $(id).addEventListener('input', () => {
     state.min = num($('spMin').value);
     state.max = num($('spMax').value);
-    render();
+    rerender();
   }));
   $('spPriceChips').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -89,15 +104,15 @@
     $('spMax').value = same ? '' : b.dataset.max;
     state.min = num($('spMin').value);
     state.max = num($('spMax').value);
-    render();
+    rerender();
   });
-  $('spInStock').addEventListener('change', e => { state.inStock = e.target.checked; render(); });
-  $('spOnSale').addEventListener('change', e => { state.onSale = e.target.checked; render(); });
-  $('spSort').addEventListener('change', e => { state.sort = e.target.value; render(); });
+  $('spInStock').addEventListener('change', e => { state.inStock = e.target.checked; rerender(); });
+  $('spOnSale').addEventListener('change', e => { state.onSale = e.target.checked; rerender(); });
+  $('spSort').addEventListener('change', e => { state.sort = e.target.value; rerender(); });
   $('spClear').addEventListener('click', () => {
     state.sections.clear(); state.min = state.max = null; state.inStock = state.onSale = false;
     document.querySelectorAll('#spFilters input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
-    render();
+    rerender();
   });
 
   // الجوال: الفلاتر تُفتح وتُغلق بزر «تصفية»

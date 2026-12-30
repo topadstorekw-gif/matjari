@@ -1836,7 +1836,8 @@ body:not([class*="mc-"]) .cd-btn { flex: 1 1 calc(50% - 4px); }
 }
 .pd-main img { width: 100%; height: 100%; object-fit: contain; padding: 7%; transition: transform .25s ease; }
 .pd-main.zooming img { transform: scale(2); }
-.pd-main img.slide { animation: pdslide .5s cubic-bezier(.25,.8,.25,1); }
+.pd-main img.slide { animation: pdslide .28s cubic-bezier(.25,.8,.25,1); }
+.pd-main img.pd-gh { position: absolute; inset: 0; }   /* المجاورة أثناء السحب بالإصبع (product-page.js) */
 @keyframes pdslide { from { opacity: 0; translate: var(--dx) 0; } to { opacity: 1; translate: 0 0; } }
 .pd-arrow {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
