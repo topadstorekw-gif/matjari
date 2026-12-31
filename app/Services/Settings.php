@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
  */
 class Settings
 {
+    /** أشكال صفحة تسجيل الدخول في التطبيق: 0 الحالي، والباقي بأرقام المعاينة اللي اعتمدها المالك (AuthDesigns.styles في التطبيق) */
+    public const AUTH_STYLES = [0, 1, 2, 4, 6, 7, 12, 15, 16];
+
     public const DEFAULTS = [
         // الوضع الليلي للمتجر: يتبع إعداد جهاز العميل تلقائياً (لوحة التحكم ← واجهة المتجر)
         'appearance' => [
@@ -291,6 +294,7 @@ class Settings
             'product_style' => 0,       // شكل صفحة المنتج في التطبيق (0 الأساسي، 1–3، من نسخة 1.0.8)
             'brand_style' => 0,         // بطاقة العلامة في صفحة المنتج بالتطبيق (0 الحالي، 1 صور من منتجاتها، 2 نظيف مع زر، 3 لون العلامة، 4 شريط منتجات، من 1.0.20)
             'brand_style_web' => null,  // نفس الأشكال لصفحة المنتج في المتجر (null = لم يُختر بعد: مثل التطبيق) — storeBrandStyle()
+            'auth_style' => 0,          // شكل صفحة تسجيل الدخول في التطبيق (0 الحالي، والباقي AUTH_STYLES، من 1.0.28)
             'bar_style' => 0,           // شكل شريط البحث والتصفية في صفحات الأقسام بالتطبيق (0 الأساسي، 1–3، من 0.11.57)
             'card_gallery' => true,     // تقليب صور المنتج داخل البطاقة بالسحب في التطبيق (من 0.11.58)
             'suggest_style' => 0,       // شكل اقتراحات البحث أثناء الكتابة في التطبيق (0 الأساسي، 1–3، من 0.11.60)
@@ -511,6 +515,7 @@ class Settings
             'cats_style' => max(0, min(6, (int) ($a['cats_style'] ?? 0))),
             'product_style' => max(0, min(3, (int) ($a['product_style'] ?? 0))),
             'brand_style' => max(0, min(4, (int) ($a['brand_style'] ?? 0))),
+            'auth_style' => in_array((int) ($a['auth_style'] ?? 0), self::AUTH_STYLES, true) ? (int) $a['auth_style'] : 0,
             'bar_style' => max(0, min(3, (int) ($a['bar_style'] ?? 0))),
             'card_gallery' => (bool) ($a['card_gallery'] ?? true),
             'suggest_style' => max(0, min(3, (int) ($a['suggest_style'] ?? 0))),

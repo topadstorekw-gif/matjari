@@ -5,6 +5,15 @@
 
 سجل تطبيق المتجر وتطبيق الإدارة في `docs/UPDATES.md` داخل مستودع كل واحد. ما قبل 21 ديسمبر في CLAUDE.md و resources/changelog.json.
 
+## 31 ديسمبر 2026
+
+### التحديثات والميزات
+
+- **شكل صفحة تسجيل الدخول في التطبيق** (31 ديسمبر، اعتمد المالك 8 أشكال من معاينة حية؛ للتطبيق فقط من 1.0.28):
+  - لوحة التحكم ← التطبيق: تحكم وإحصاءات ← «شكل صفحة تسجيل الدخول في التطبيق». `PUT admin/app-manage/look {auth_style}` ← `settings/public.app.auth_style`. بدون migration.
+  - القيمة = رقم التصميم المعتمد (`Settings::AUTH_STYLES`: 0 الحالي، 1، 2، 4، 6، 7، 12، 15، 16)، وليست متسلسلة. نفس القائمة في `AuthDesigns.styles` بالتطبيق و`AUTHS` في dashboard-appmanage.js، والصور في `public/images/aauth/`.
+  - الملفات: Settings.php، AppManageController::look، dashboard.html (#amAuthLook)، dashboard-appmanage.js، dashboard.css، AppAuthStyleTest
+
 ## 30 ديسمبر 2026
 
 ### التحديثات والميزات

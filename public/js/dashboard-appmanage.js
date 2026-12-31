@@ -64,18 +64,21 @@
   const SUGS = ['الأساسي (الحالي)', 'الشرائح والبطاقات', 'أمازون المرتب', 'العصري الجريء'];
   const PDS = ['الأساسي (الحالي)', 'الورقة', 'النظيف', 'العصري'];
   const BRDS = ['الحالي', 'صور من منتجاتها', 'نظيف مع زر', 'لون العلامة', 'شريط منتجات'];
+  // صفحة تسجيل الدخول: القيمة المحفوظة = رقم التصميم المعتمد (Settings::AUTH_STYLES)
+  const AUTHS = { 0: 'الحالي', 1: 'صور المنتجات', 2: 'أصفر كامل', 4: 'خطوة بخطوة', 6: 'فوق المتجر', 7: 'ليلي', 12: 'مرقّمة', 15: 'قسمين', 16: 'مع الفوائد' };
   const LOOKS = {
     nav_style: { box: 'amNavs', msg: 'amNavMsg', names: NAVS, img: 'an', cls: 'am-nav' },
     cats_style: { box: 'amCatsDesigns', msg: 'amCatsMsg', names: CATS, img: 'acat', cls: 'am-card' },
     bar_style: { box: 'amBars', msg: 'amBarMsg', names: BARS, img: 'abar', cls: 'am-nav am-bar' },
     suggest_style: { box: 'amSugs', msg: 'amSugMsg', names: SUGS, img: 'asug', cls: 'am-nav am-sug' },
     product_style: { box: 'amPds', msg: 'amPdMsg', names: PDS, img: 'apd', cls: 'am-nav am-pd' },
+    auth_style: { box: 'amAuths', msg: 'amAuthMsg', names: AUTHS, img: 'aauth', cls: 'am-nav am-pd' },
     brand_style: { box: 'amBrds', msg: 'amBrdMsg', names: BRDS, img: 'abrd', v: '?v=2', cls: 'am-nav am-brd' },
     brand_style_web: { box: 'amBrdsWeb', msg: 'amBrdWebMsg', names: BRDS, img: 'abrd', v: '?v=2', cls: 'am-nav am-brd' },
   };
   function drawLook(key, cur) {
     const L = LOOKS[key];
-    $(L.box).innerHTML = L.names.map((t, i) => `<button type="button" class="${L.cls}${i === cur ? ' on' : ''}" role="radio" aria-checked="${i === cur}" data-lk="${i}"><img src="/images/${L.img}/${i}.webp${L.v || ''}" alt="" loading="lazy"><b>${i ? i + ' · ' : ''}${esc(t)}</b></button>`).join('');
+    $(L.box).innerHTML = Object.keys(L.names).map(Number).map(i => `<button type="button" class="${L.cls}${i === cur ? ' on' : ''}" role="radio" aria-checked="${i === cur}" data-lk="${i}"><img src="/images/${L.img}/${i}.webp${L.v || ''}" alt="" loading="lazy"><b>${i ? i + ' · ' : ''}${esc(L.names[i])}</b></button>`).join('');
   }
   Object.entries(LOOKS).forEach(([key, L]) => {
     $(L.box).addEventListener('click', async e => {
@@ -111,6 +114,7 @@
       drawLook('bar_style', +c.bar_style || 0);
       drawLook('suggest_style', +c.suggest_style || 0);
       drawLook('product_style', +c.product_style || 0);
+      drawLook('auth_style', +c.auth_style || 0);
       drawLook('brand_style', +c.brand_style || 0);
       drawLook('brand_style_web', +(c.brand_style_web ?? c.brand_style) || 0);
       tg($('amGallery'), c.card_gallery !== false);
