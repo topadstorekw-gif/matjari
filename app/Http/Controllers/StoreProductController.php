@@ -566,6 +566,27 @@ class StoreProductController extends Controller
         return response()->json(['products' => \App\Services\ProductBlocks::cards(\App\Services\ProductBlocks::bestSellers($limit, $exclude))]);
     }
 
+    /** أقصى عدد منتجات في طلب واحد لـ GET /api/products */
+    public const MAX_IDS = 100;
+
+    /** GET /api/products?ids=3,1,2 — منتجات مفضلة التطبيق: الظاهرة فقط وبنفس ترتيب الأرقام، بشكل منتجات صفحة القسم */
+    public function byIds(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $ids = array_filter(array_map('trim', explode(',', \App\Support\Input::str($request->query('ids', '')))), fn ($v) => preg_match('/^\d{1,18}$/D', $v));
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', $ids)))), 0, self::MAX_IDS);
+        $cards = \App\Services\ProductBlocks::cards($ids);
+        $more = $cards ? DB::table('products as p')
+            ->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
+            ->whereIn('p.id', array_column($cards, 'id'))
+            ->get(['p.id', 'p.brand_id', 'b.name as brand', 'b.name_ar as brand_ar', 'p.category_id', 'c.name_ar as category', 'p.created_at'])->keyBy('id') : [];
+
+        return response()->json(['products' => array_map(fn ($p) => $p + [
+            'brand_id' => $more[$p['id']]->brand_id ?? null, 'brand' => ($more[$p['id']]->brand_ar ?? null) ?: ($more[$p['id']]->brand ?? null),
+            'category_id' => $more[$p['id']]->category_id ?? null, 'category' => $more[$p['id']]->category ?? null,
+            'created' => $more[$p['id']]->created_at ?? null,
+        ], $cards)]);
+    }
+
     /** GET /sitemap.xml — خريطة الموقع لمحركات البحث */
     public function sitemap(): Response
     {

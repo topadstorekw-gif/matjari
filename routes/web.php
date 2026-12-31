@@ -227,6 +227,9 @@ Route::prefix('api')->group(function () {
     // «عرض المزيد» في بطاقة الأقسام (/h/{section}/{card}) — للتطبيق
     Route::get('collections/{section}/{card}', [StoreCollectionController::class, 'json'])->whereNumber(['section', 'card']);
 
+    // منتجات بأرقامها (مفضلة تطبيق الجوال)
+    Route::get('products', [StoreProductController::class, 'byIds'])->middleware('throttle:120,1,productids');
+
     // بيانات منتج للعملاء
     Route::get('products/{slug}', [StoreProductController::class, 'json'])->where('slug', '[^/]+');
 

@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
  */
 class StoreSearchController extends Controller
 {
-    public const CACHE_KEY = 'search.index';
+    /** غيّر رقم النسخة عند إضافة حقل للفهرس، حتى لا يُستخدم الكاش القديم بعد التحديث (v2: created) */
+    public const CACHE_KEY = 'search.index.v2';
 
     public static function norm(string $s): string
     {
@@ -52,7 +53,7 @@ class StoreSearchController extends Controller
                 ->where('p.is_visible', true)
                 ->orderByDesc('p.created_at')
                 ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), \App\Services\ProductOptions::col(), 'v.sku', 'v.price', 'v.compare_at_price', 'v.stock_qty',
-                    'b.name as brand', 'b.name_ar as brand_ar', 'c.name_ar as category', 'p.category_id']);
+                    'b.name as brand', 'b.name_ar as brand_ar', 'c.name_ar as category', 'p.category_id', 'p.created_at']);
             $cats = DB::table('category_product as cp')->join('categories as c', 'c.id', '=', 'cp.category_id')
                 ->get(['cp.product_id', 'c.name_ar'])->groupBy('product_id');
             $images = DB::table('product_images')->orderBy('sort_order')->orderBy('id')->get(['product_id', 'url', 'alt_ar'])->groupBy('product_id');
@@ -68,6 +69,7 @@ class StoreSearchController extends Controller
                     'price' => (float) $r->price, 'old' => $r->compare_at_price !== null ? (float) $r->compare_at_price : null,
                     'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'options' => (bool) $r->has_options, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $r->name_ar),
                     'category' => $r->category, 'category_id' => $r->category_id, 'brand' => $r->brand,
+                    'created' => $r->created_at,
                     // كلمات كل جزء: الاسم (الأهم)، العلامة وSKU، ثم الأقسام
                     't_name' => $words($r->name_ar.' '.$r->name_en),
                     't_meta' => $words(implode(' ', array_filter([$r->brand, $r->brand_ar, $r->sku]))),
