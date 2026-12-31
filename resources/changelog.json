@@ -14,9 +14,9 @@
         "رقم الجوال ومعه رمز الدولة صار من اليسار"
       ],
       "version": "1.0.29",
-      "built": false,
+      "built": true,
       "ask": "ابني 1.0.29 وارسله testflight",
-      "commit": ""
+      "commit": "af79ac8"
     },
     {
       "id": "app-account-style",
