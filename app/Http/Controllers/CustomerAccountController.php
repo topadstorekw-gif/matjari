@@ -235,7 +235,7 @@ class CustomerAccountController extends Controller
     {
         return DB::table('customer_addresses')->where('customer_id', $customerId)
             ->orderByDesc('is_default')->orderByDesc('updated_at')->get()
-            ->map(fn ($a) => (array) $a + ['is_default' => (bool) $a->is_default])->all();
+            ->map(fn ($a) => ['is_default' => (bool) $a->is_default] + (array) $a)->all();
     }
 
     /** يتحقق من بيانات العنوان ويحفظه (إضافة أو تعديل)، ويرجع رقم العنوان */
@@ -320,7 +320,9 @@ class CustomerAccountController extends Controller
     public function orders(): JsonResponse
     {
         $orders = DB::table('orders')->where('customer_id', $this->me()->id)->orderByDesc('created_at')->limit(100)->get();
-        $items = DB::table('order_items')->whereIn('order_id', $orders->pluck('id'))->get()->groupBy('order_id');
+        $items = DB::table('order_items as i')->leftJoin('products as p', 'p.id', '=', 'i.product_id')->whereIn('i.order_id', $orders->pluck('id'))->orderBy('i.id')
+            ->get(['i.order_id', 'i.name_ar', 'i.variant_ar', 'i.image_url', 'i.unit_price', 'i.qty', 'i.line_total', 'p.slug'])->groupBy('order_id');
+        $history = DB::table('order_status_history')->whereIn('order_id', $orders->pluck('id'))->orderBy('created_at')->orderBy('id')->get(['order_id', 'to_status', 'created_at'])->groupBy('order_id');
 
         return response()->json(['orders' => $orders->map(fn ($o) => [
             'number' => \App\Services\OrderNumber::of($o),
@@ -329,6 +331,12 @@ class CustomerAccountController extends Controller
             'count' => (int) ($items[$o->id] ?? collect())->sum('qty'),
             'images' => ($items[$o->id] ?? collect())->pluck('image_url')->filter()->take(4)->values(),
             'shipment' => in_array($o->status, ['cancelled', 'refunded'], true) ? null : \App\Services\Shipment::present($o),
+            // أشكال «حسابي» في التطبيق (1.0.29): الدفع، ومتى تغيّرت الحالة، والمنتجات
+            'payment_method' => $o->payment_method, 'payment_label' => OrderController::PAYMENT_LABELS[$o->payment_method] ?? $o->payment_method,
+            'payment_status' => $o->payment_status, 'payment_status_ar' => OrderController::PAYMENT_STATUS[$o->payment_status] ?? $o->payment_status,
+            'pickup' => ! empty((json_decode((string) $o->shipping_address, true) ?: [])['pickup']),
+            'history' => ($history[$o->id] ?? collect())->map(fn ($h) => ['status' => $h->to_status, 'status_ar' => self::STATUS[$h->to_status] ?? $h->to_status, 'at' => \Carbon\CarbonImmutable::parse($h->created_at)->toIso8601String()])->values(),
+            'lines' => ($items[$o->id] ?? collect())->map(fn ($i) => ['name' => $i->name_ar, 'variant' => $i->variant_ar, 'image' => $i->image_url, 'slug' => $i->slug, 'qty' => (int) $i->qty, 'price' => (float) $i->unit_price, 'total' => (float) $i->line_total])->values(),
         ])]);
     }
 

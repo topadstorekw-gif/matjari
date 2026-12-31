@@ -66,7 +66,10 @@
   const BRDS = ['الحالي', 'صور من منتجاتها', 'نظيف مع زر', 'لون العلامة', 'شريط منتجات'];
   // صفحة تسجيل الدخول: القيمة المحفوظة = رقم التصميم المعتمد (Settings::AUTH_STYLES)
   const AUTHS = { 0: 'الحالي', 1: 'صور المنتجات', 2: 'أصفر كامل', 4: 'خطوة بخطوة', 6: 'فوق المتجر', 7: 'ليلي', 12: 'مرقّمة', 15: 'قسمين', 16: 'مع الفوائد' };
+  // صفحة «حسابي» وصفحاتها (تبويب «واجهات أخرى»): Settings::ACCOUNT_STYLES
+  const ACCS = ['الحالي', 'الطلب أولاً', 'رأس أصفر', 'قائمة نظيفة', 'كل شي بصفحة', 'خط الزمن', 'فاتورة'];
   const LOOKS = {
+    account_style: { box: 'amAccs', msg: 'amAccMsg', names: ACCS, img: 'aacc', cls: 'am-nav am-pd' },
     nav_style: { box: 'amNavs', msg: 'amNavMsg', names: NAVS, img: 'an', cls: 'am-nav' },
     cats_style: { box: 'amCatsDesigns', msg: 'amCatsMsg', names: CATS, img: 'acat', cls: 'am-card' },
     bar_style: { box: 'amBars', msg: 'amBarMsg', names: BARS, img: 'abar', cls: 'am-nav am-bar' },
@@ -89,6 +92,13 @@
       try { const r = await Api.put('admin/app-manage/look', { [key]: +b.dataset.lk }); say(L.msg, '✓ ' + r.message, 'ok'); }
       catch (err) { drawLook(key, +(prev || 0)); say(L.msg, err.message, 'err'); }
     });
+  });
+
+  // تبويبا الصفحة: «التحكم والإحصاءات» و«واجهات أخرى»
+  $('amTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-amt]');
+    if (!b) return;
+    $('amTabs').querySelectorAll('[data-amt]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); $(x.dataset.amt).hidden = !on; });
   });
 
   // تقليب صور المنتج داخل البطاقة (تشغيل/إيقاف، يُحفظ فوراً)
@@ -115,6 +125,7 @@
       drawLook('suggest_style', +c.suggest_style || 0);
       drawLook('product_style', +c.product_style || 0);
       drawLook('auth_style', +c.auth_style || 0);
+      drawLook('account_style', +c.account_style || 0);
       drawLook('brand_style', +c.brand_style || 0);
       drawLook('brand_style_web', +(c.brand_style_web ?? c.brand_style) || 0);
       tg($('amGallery'), c.card_gallery !== false);

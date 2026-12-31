@@ -9,6 +9,10 @@
 
 ### التحديثات والميزات
 
+- **شكل صفحة «حسابي» في التطبيق وتبويب «واجهات أخرى»** (31 ديسمبر، اعتمد المالك 6 أشكال من معاينة حية؛ للتطبيق فقط من 1.0.29):
+  - لوحة التحكم ← التطبيق: تحكم وإحصاءات صار فيها تبويبان (`#amTabs`): «التحكم والإحصاءات» (كل البطاقات السابقة) و«واجهات أخرى» (`#amPaneLooks`) وفيه «شكل صفحة حسابي». أي شكل صفحة جديد للتطبيق يوضع في التبويب الثاني.
+  - `PUT admin/app-manage/look {account_style}` ← `settings/public.app.account_style`. القيم `Settings::ACCOUNT_STYLES` ‏(0 الحالي … 6)، نفس `AccountDesigns.styles` في التطبيق و`ACCS` في dashboard-appmanage.js، والصور في `public/images/aacc/`. بدون migration.
+  - `GET account/orders`: زاد `payment_method/label/status`، و`history`، و`lines`، و`pickup` (الحقول السابقة كما هي). و`account/addresses`: ‏`is_default` صار true/false (كان 1/0 فلا يعرفه التطبيق). الاختبار: AppAccountStyleTest.
 - **شكل صفحة تسجيل الدخول في التطبيق** (31 ديسمبر، اعتمد المالك 8 أشكال من معاينة حية؛ للتطبيق فقط من 1.0.28):
   - لوحة التحكم ← التطبيق: تحكم وإحصاءات ← «شكل صفحة تسجيل الدخول في التطبيق». `PUT admin/app-manage/look {auth_style}` ← `settings/public.app.auth_style`. بدون migration.
   - القيمة = رقم التصميم المعتمد (`Settings::AUTH_STYLES`: 0 الحالي، 1، 2، 4، 6، 7، 12، 15، 16)، وليست متسلسلة. نفس القائمة في `AuthDesigns.styles` بالتطبيق و`AUTHS` في dashboard-appmanage.js، والصور في `public/images/aauth/`.

@@ -2700,6 +2700,11 @@
           <div><h2>التطبيق: تحكم وإحصاءات</h2><p>تحكم بتطبيق توباد على الجوال: التحديث الإجباري، وضع الصيانة، النافذة الإعلانية، وأرقام الاستخدام</p></div>
           <div class="tools"><button class="btn o" type="button" id="amRefresh">تحديث</button></div>
         </div>
+        <div class="cu-tabs" id="amTabs" role="tablist" aria-label="أقسام الصفحة">
+          <button type="button" class="on" id="amTabMain" role="tab" aria-selected="true" aria-controls="amPaneMain" data-amt="amPaneMain">التحكم والإحصاءات</button>
+          <button type="button" id="amTabLooks" role="tab" aria-selected="false" aria-controls="amPaneLooks" data-amt="amPaneLooks">واجهات أخرى</button>
+        </div>
+        <div id="amPaneMain" role="tabpanel" aria-labelledby="amTabMain">
         <div class="ap-stats" id="amKpis"></div>
         <div class="ap-grid">
           <form class="card" id="amControl" novalidate>
@@ -2868,6 +2873,15 @@
         <div class="card">
           <h3>إحصاءات التطبيق</h3>
           <div class="am-stats" id="amStats"><p class="hint">جارٍ التحميل…</p></div>
+        </div>
+        </div>
+        <div id="amPaneLooks" role="tabpanel" aria-labelledby="amTabLooks" hidden>
+          <div class="card" id="amAccLook">
+            <h3>شكل صفحة «حسابي» في التطبيق</h3>
+            <p class="hint">صفحة حسابي وكل صفحاتها: طلباتي وصفحة الطلب والإشعارات وعناويني ومعلوماتي والأمان والمفضلة، للجوال والآيباد وبالوضع الليلي (يحتاج نسخة 1.0.29). اضغط على الشكل ويتغير عند العملاء بدون تحديث التطبيق.</p>
+            <div class="am-navs" id="amAccs" role="radiogroup" aria-label="شكل صفحة حسابي"></div>
+            <span class="save-msg" id="amAccMsg" role="status"></span>
+          </div>
         </div>
       </section>
 
