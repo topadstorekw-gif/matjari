@@ -17,7 +17,7 @@
         "صور أخف وحركة أقل"
       ],
       "version": "1.0.32",
-      "built": false,
+      "built": true,
       "ask": "ابني 1.0.32 وارسله testflight",
       "commit": "0ed640e"
     },
@@ -44,7 +44,7 @@
         "إذا خرج الجوال لأن الحساب داخل من أكثر من 3 أجهزة، تظهر رسالة بالسبب"
       ],
       "version": "1.0.31",
-      "built": false,
+      "built": true,
       "ask": "ابني 1.0.31 وارسله testflight",
       "commit": "1e526be"
     },
