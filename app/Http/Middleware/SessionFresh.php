@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\CustomerDevices;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,12 +32,14 @@ class SessionFresh
                 $inactive = $g === 'admin' && ! $u->is_active;   // العميل الموقوف يتعامل معه CustomerActive برسالته
                 $sameUser = str_starts_with($saved, $u->getAuthIdentifier().':');
                 if ($inactive || ($sameUser && ! hash_equals($saved, $stamp))) {
-                    $guard->logout();
+                    // العميل: هذا الجهاز فقط، لأن logout() يلغي «تذكّرني» للجهاز الذي غيّر كلمة المرور أيضاً
+                    $g === 'customer' ? $guard->logoutCurrentDevice() : $guard->logout();
                     $request->session()->forget($key);
                 } elseif (! $sameUser) {
                     $request->session()->put($key, $stamp);
                 }
             }
+            CustomerDevices::check($request);   // الجوال الزائد عن 3 يخرج
         }
 
         return $next($request);

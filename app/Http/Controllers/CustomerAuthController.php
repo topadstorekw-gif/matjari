@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\StoreEmail;
 use App\Models\Customer;
 use App\Services\Activity;
+use App\Services\CustomerDevices;
 use App\Services\CodeQuota;
 use App\Services\Settings;
 use App\Services\SiteUrl;
@@ -112,7 +113,8 @@ class CustomerAuthController extends Controller
 
         if (! $needVerify) {
             $customer->forceFill(['email_verified_at' => now()])->save();
-            $this->loginNow($request, $customer, false);
+            // التطبيق يبقى داخلاً مثل تسجيل الدخول (بدونها يصير ضيفاً بعد ساعات ولا تصله إشعاراته)
+            $this->loginNow($request, $customer, CustomerDevices::fromApp($request));
             Activity::log('register', $flag ? 'مطابق لحساب محذوف' : null, null, null, $flag, $customer->id);
 
             return response()->json(['status' => 'ok', 'customer' => $customer->toPublic(), 'message' => 'تم إنشاء حسابك. أهلاً بك!'], 201);
@@ -200,19 +202,25 @@ class CustomerAuthController extends Controller
     {
         if ($id = $this->guard()->id()) {
             Activity::log('logout', null, null, null, [], (int) $id);
+            CustomerDevices::remove($request, (int) $id);
         }
-        $this->guard()->logout();
+        // هذا الجهاز فقط: logout() العادي يلغي «تذكّرني» لكل أجهزة العميل، فتصير بعد ساعات ضيفاً ولا تصلها إشعاراته
+        $this->guard()->logoutCurrentDevice();
         $request->session()->regenerateToken();
 
         return response()->json(['message' => 'تم تسجيل الخروج.']);
     }
 
     /** GET /api/account/me */
-    public function me(): JsonResponse
+    public function me(Request $request): JsonResponse
     {
         $c = $this->guard()->user();
+        if ($c) {
+            CustomerDevices::seen($request, (int) $c->id);
+        }
 
-        return response()->json(['customer' => $c?->toPublic()]);
+        // signed_out: خرج تلقائياً لأن الحساب داخل من جوالات أكثر من الحد (التطبيق يعرض السبب مرة واحدة)
+        return response()->json(['customer' => $c?->toPublic()] + (! $c && CustomerDevices::guest($request) ? ['signed_out' => true] : []));
     }
 
     /** POST /api/account/resend — إعادة إرسال رابط التفعيل (رد موحّد لا يكشف وجود البريد) */
@@ -601,6 +609,8 @@ class CustomerAuthController extends Controller
     {
         $this->guard()->login($c, $remember);
         $request->session()->regenerate();
+        \App\Http\Middleware\SessionFresh::refresh($request, 'customer');   // بصمة كلمة المرور من دخول سابق في نفس الجلسة لا تُخرجه
+        CustomerDevices::add($request, (int) $c->id);   // التطبيق: 3 جوالات بحد أقصى
         $c->forceFill(['last_login_at' => now()])->save();
     }
 

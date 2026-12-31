@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\AppInbox;
 use App\Services\AppPush;
+use App\Services\CustomerDevices;
 use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,19 +42,28 @@ class AppDeviceController extends Controller
         if (! empty($d['old'])) {
             try {
                 AppInbox::moveDevice($d['old'], $d['token']);
+                // نفس الجوال برمز جديد: الرمز القديم لا يأخذ مكان جهاز ثانٍ
+                if ($d['old'] !== $d['token']) {
+                    DB::table('app_devices')->where('token', $d['old'])->update(['customer_id' => null]);
+                }
             } catch (\Throwable $e) {
                 report($e);   // التسجيل نفسه أهم
             }
         }
         $c = Auth::guard('customer')->user();
+        $linked = $c && $c->status === 'active' ? (int) $c->id : null;
         DB::table('app_devices')->upsert([[
             'token' => $d['token'], 'platform' => $d['platform'],
-            'customer_id' => $c && $c->status === 'active' ? $c->id : null,
+            'customer_id' => $linked,
             'app_version' => $d['app_version'] ?? null, 'last_seen_at' => now(), 'created_at' => now(),
         ]], ['token'], ['platform', 'customer_id', 'app_version', 'last_seen_at']);
+        if ($linked) {
+            CustomerDevices::pushLinked($request, $linked, $d['token']);
+        }
         $push->runDueLater();
 
-        return response()->json(['ok' => true]);
+        // customer: من ربط المتجر هذا الجهاز به، حتى يتأكد التطبيق أنه نفس العميل الظاهر فيه
+        return response()->json(['ok' => true, 'customer' => $linked]);
     }
 
     public function cart(Request $request): JsonResponse
