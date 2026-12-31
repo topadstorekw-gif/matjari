@@ -220,6 +220,10 @@ class StoreProductController extends Controller
         if ($images) {
             $html = str_replace('<img id="pdImg" alt="">', '<img id="pdImg" src="'.e($images[0]).'" alt="'.e($d['name']).'" fetchpriority="high">', $html);
         }
+        // علامة «جديد» أعلى يمين صورة المنتج (بجانب pdMain وليس داخله: محتواه يتبدل مع تقليب الصور)
+        if ($new = \App\Services\Catalog::newBadge((int) $d['id'], ' nw-p')) {
+            $html = str_replace('<span class="pd-count" id="pdCount"></span>', $new.'<span class="pd-count" id="pdCount"></span>', $html);
+        }
         // الحالة الفعلية فقط في HTML (لا تضارب عند جوجل): المنتج موجود ← بدون نص «المنتج غير موجود» المخفي،
         // ونموذج «أعلمني عند التوفر» فقط للمنتج النافد (غير الحجز المسبق) وأزراره معطّلة من الخادم — نفس شروط product-page.js
         $html = preg_replace_callback('#\s*<section class="cbox sp-empty" id="pdNotFound" hidden>.*?</section>#su', fn () => '', $html, 1);

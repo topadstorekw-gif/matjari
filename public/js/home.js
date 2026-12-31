@@ -52,7 +52,7 @@
     const url = '/p/' + encodeURIComponent(p.slug);
     const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
     return `<a class="dl-card" href="${url}">
-        <span class="dl-img"><img src="${esc(p.thumb || p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"${Catalog.sync(p.thumb || p.image)}></span>
+        <span class="dl-img"><img src="${esc(p.thumb || p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"${Catalog.sync(p.thumb || p.image)}>${Catalog.fresh(p.id)}</span>
         <span class="dl-name">${esc(p.name)}</span>
         ${off > 0 ? `<span class="dl-tags"><b class="dl-off">خصم ${off}%</b><em>عرض لمدة محدودة</em></span>` : ''}
         <span class="dl-prices">${Catalog.priceHtml(p.price)}${p.old ? `<s>${Catalog.fmt(p.old)} د.ك</s>` : ''}</span>
@@ -104,7 +104,7 @@
     w.className = 'rows-wrap bnd-wrap';
     w.innerHTML = `<section class="bnd ${n > 6 ? 'bnd-lg' : n > 3 ? 'bnd-md' : 'bnd-sm'}${n === 1 ? ' bnd-1' : ''}${s.require_main ? ' bnd-req' : ''}" aria-labelledby="t-b${s.id}">
       <div class="bnd-head">
-        <a class="bnd-main" href="${url}" aria-label="${esc(m.name)}"><img src="${esc(m.image || m.thumb || Catalog.IMG.placeholder)}" alt="${esc(m.alt || m.name)}" loading="lazy"></a>
+        <a class="bnd-main" href="${url}" aria-label="${esc(m.name)}"><img src="${esc(m.image || m.thumb || Catalog.IMG.placeholder)}" alt="${esc(m.alt || m.name)}" loading="lazy">${Catalog.fresh(m.id)}</a>
         <div class="bnd-ht"><h2 id="t-b${s.id}"><a href="${url}">${esc(s.title)}</a></h2>${s.subtitle ? `<p>${esc(s.subtitle)}</p>` : ''}</div>
       </div>
       <ul class="bnd-list">${s.items.map(bundleRow).join('')}</ul>

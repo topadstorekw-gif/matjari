@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
             \App\Services\Settings::flushMemo();
             \App\Support\Has::flush();
             \App\Services\ProductBlocks::flushMemo();
+            \App\Services\Catalog::flushMemo();
         };
         $flush();
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, $flush);

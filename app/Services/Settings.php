@@ -433,6 +433,8 @@ class Settings
             'reviews' => (bool) ($this->get('features')['reviews'] ?? true),
             'low_stock' => (bool) ($this->get('features')['low_stock'] ?? true),
             'low_stock_max' => max(1, min(20, (int) ($this->get('features')['low_stock_max'] ?? 5))),
+            // علامة «جديد» في التطبيق على صور هذه المنتجات (المتجر: data-nw في Seo)
+            'new_products' => Catalog::newest(),
             'store_name' => $store['name_ar'],
             'store_logo' => $store['logo'] ?: null,
             'contact_email' => $store['email'],

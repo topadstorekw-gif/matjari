@@ -164,7 +164,7 @@ class ProductWeek
             $items .= '<div class="pw-item" role="group" aria-roledescription="منتج" aria-label="'.($i + 1).' من '.$n.'">'
                 .'<a class="pw-img" href="'.e($href).'" tabindex="-1" aria-hidden="true">'
                 .($img ? '<img src="'.e($img).'" alt="" loading="'.($i ? 'lazy' : 'eager').'" decoding="async" draggable="false">' : '')
-                .($off > 0 ? '<span class="pw-off">خصم '.$off.'%</span>' : '').'</a>'
+                .Catalog::newBadge((int) $p['id']).($off > 0 ? '<span class="pw-off">خصم '.$off.'%</span>' : '').'</a>'
                 .'<div class="pw-tx"><a class="pw-name" href="'.e($href).'">'.e($p['name']).'</a>'
                 .($d['note'] !== '' ? '<p class="pw-note">'.e($d['note']).'</p>' : '')
                 .'<div class="pw-pr"><b'.($p['old'] ? ' class="pw-sale"' : '').'>'.$fmt($p['price']).'</b>'.($p['old'] ? '<s>'.$fmt($p['old']).'</s>' : '').'</div>'
@@ -214,6 +214,7 @@ class ProductWeek
             $items .= '<div class="pwh-item"'.($n > 1 ? ' role="group" aria-roledescription="منتج" aria-label="'.($i + 1).' من '.$n.'"' : '').'><div class="pwh-card">'
                 .'<i class="pwh-disc" aria-hidden="true"></i>'
                 .($img ? '<span class="pwh-pic"><img src="'.e($img).'" alt="" loading="'.($i ? 'lazy' : 'eager').'" decoding="async" draggable="false"></span>' : '')
+                .Catalog::newBadge((int) $p['id'])
                 .'<div class="pwh-tx"><div class="pwh-tags">'.$pill.($off > 0 ? '<span class="pwh-off">خصم '.$off.'%</span>' : '').'</div>'
                 .'<p class="pwh-name">'.e(self::shortName($p['name'])).'</p>'
                 .($d['note'] !== '' ? '<p class="pwh-note">'.e($d['note']).'</p>' : '')

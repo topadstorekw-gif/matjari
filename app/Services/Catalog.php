@@ -14,6 +14,33 @@ class Catalog
         return self::$pre ??= \App\Support\Has::column('products', 'preorder');
     }
 
+    /** علامة «جديد»: آخر 15 منتجاً ظاهراً أُضيف للمتجر (طلب المالك). المتجر والتطبيق يقرؤون نفس القائمة */
+    public const NEW_COUNT = 15;
+
+    /** ذاكرة الطلب الحالي (تُمسح بعد كل طلب في AppServiceProvider) */
+    private static ?array $newest = null;
+
+    public static function flushMemo(): void
+    {
+        self::$newest = null;
+    }
+
+    /** @return int[] الأحدث أولاً */
+    public static function newest(): array
+    {
+        return self::$newest ??= DB::table('products')->where('is_visible', true)
+            ->orderByDesc('created_at')->orderByDesc('id')->limit(self::NEW_COUNT)
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** علامة «جديد» في الصفحات المرسومة من الخادم (نفس Catalog.fresh في products.js) */
+    public static function newBadge(int $id, string $class = ''): string
+    {
+        return in_array($id, self::newest(), true)
+            ? '<span class="nw-b'.$class.'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.500.500L9 4 6.500 9.500 1 12l5.500 2.500L9 20l2.500-5.500L17 12l-5.500-2.500zM19 15l-1.250 2.750L15 19l2.750 1.250L19 23l1.250-2.750L23 19l-2.750-1.250L19 15z"/></svg>جديد</span>'
+            : '';
+    }
+
     /** صور المنتج الإضافية لبطاقات التطبيق (تقليب الصور داخل البطاقة، 0.11.58): حتى 5 روابط بالترتيب، أو [] إذا صورة واحدة فقط */
     public static function gallery($images, int $max = 5): array
     {
