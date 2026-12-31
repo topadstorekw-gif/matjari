@@ -435,6 +435,7 @@ class Settings
             'low_stock_max' => max(1, min(20, (int) ($this->get('features')['low_stock_max'] ?? 5))),
             // علامة «جديد» في التطبيق على صور هذه المنتجات (المتجر: data-nw في Seo)
             'new_products' => Catalog::newest(),
+            'best_products' => Catalog::best(),   // و«الأكثر مبيعاً» (المتجر: data-bs)
             'store_name' => $store['name_ar'],
             'store_logo' => $store['logo'] ?: null,
             'contact_email' => $store['email'],

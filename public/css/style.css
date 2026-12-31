@@ -5685,24 +5685,38 @@ html[data-ac] .hd-light .account-mobile::after { font-size: 19px; }
 @media (hover: hover) and (pointer: fine) { .pvo-ar:not([hidden]) { display: grid; } }
 @media (max-width: 699px) { .pp-modern .pvo { --pvo-bl: calc(13 * var(--u)); } }
 
-/* ===== علامة «جديد» على صورة المنتج: آخر 15 منتجاً (Catalog::newest)، أعلى يمين الصورة في كل البطاقات وصفحة المنتج. نفس شكل التطبيق (NewBadge) ===== */
+/* ===== علامتا «جديد» (آخر 15 منتجاً) و«الأكثر مبيعاً» (أكثر 10 بيعاً) أعلى يمين صورة المنتج في كل البطاقات وصفحة المنتج. نفس شكل التطبيق (NewBadge) ===== */
+.nw-s { position: absolute; z-index: 2; top: 7px; right: 7px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
 .nw-b {
-  position: absolute; z-index: 2; top: 7px; right: 7px; display: inline-flex; align-items: center; gap: 2px;
-  padding: 2px 5px 2px 7px; border-radius: 20px; background: #067d62; color: #fff;
-  font-size: 10px; font-weight: 800; line-height: 1.2; white-space: nowrap; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px 2px 7px; border-radius: 20px;
+  background: #067d62; color: #fff; font-size: 10px; font-weight: 800; line-height: 1.2; white-space: nowrap;
 }
+.nw-h { background: #d95300; }
+.nw-b i { font-style: normal; }
 .nw-b svg { width: 11px; height: 11px; flex: none; fill: currentColor; stroke: none; }
-.nw-b.nw-p { top: 14px; right: 14px; gap: 4px; padding: 3px 8px 3px 10px; font-size: 12.5px; }
+.nw-s.nw-p { top: 14px; right: 14px; gap: 5px; }
+.nw-p .nw-b { gap: 4px; padding: 3px 8px 3px 10px; font-size: 12.5px; }
 .nw-p svg { width: 14px; height: 14px; }
 .pp-modern .nw-p ~ .pd-count { right: auto; left: calc(8 * var(--u)); }   /* عداد الصور للزاوية الثانية */
 /* ما كان في نفس الزاوية ينزل تحتها */
 :is(.ps-fab, .ps-tag, .ps-circle) .nw-c .pc-off { margin-top: 20px; }
-.pw-img .nw-b { top: 6px; right: 6px; }
-.pw-img .nw-b + .pw-off { top: 26px; }
+:is(.ps-fab, .ps-tag, .ps-circle) .nw-c2 .pc-off { margin-top: 39px; }
+.pw-img .nw-s { top: 6px; right: 6px; }
+.pw-img .nw-s + .pw-off { top: 26px; }
+.pw-img .nw-s:has(.nw-b + .nw-b) + .pw-off { top: 45px; }
 /* الدوائر: العلامة على حافة الدائرة وليست مقصوصة معها */
 :is(.ps-circle, .pv-circles) .nw-c .pc-img { overflow: visible; }
 :is(.ps-circle, .pv-circles) .nw-c .pcg-track { border-radius: 50%; }
-:is(.ps-circle, .pv-circles) .nw-b { top: 0; right: 0; }
-.pv-list .nw-b { top: 3px; right: 3px; }
+:is(.ps-circle, .pv-circles) .nw-s { top: 0; right: 0; }
+/* الصورة الصغيرة: أيقونة النار فقط */
+.bnd-pic, .sr-img { position: relative; }
+:is(.pv-list, .bnd-pic, .sr-img) .nw-s { top: 3px; right: 3px; }
+:is(.pv-list, .bnd-pic, .sr-img) .nw-h { padding: 2px 5px; }
+:is(.pv-list, .bnd-pic, .sr-img) .nw-h i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* أصغر الجوالات: السعر أو ملصق الخصم في الزاوية الثانية */
+@media (max-width: 360px) {
+  :is(.pv-bento, .ps-sticker) .nw-h { padding: 2px 5px; }
+  :is(.pv-bento, .ps-sticker) .nw-h i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .dl-img { position: relative; }
-.pwh-card > .nw-b { top: 12px; right: auto; left: 12px; }
+.pwh-card > .nw-s { top: 12px; right: auto; left: 12px; }

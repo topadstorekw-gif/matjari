@@ -20,9 +20,11 @@ class Catalog
     /** ذاكرة الطلب الحالي (تُمسح بعد كل طلب في AppServiceProvider) */
     private static ?array $newest = null;
 
+    private static ?array $best = null;
+
     public static function flushMemo(): void
     {
-        self::$newest = null;
+        self::$newest = self::$best = null;
     }
 
     /** @return int[] الأحدث أولاً */
@@ -33,12 +35,28 @@ class Catalog
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
-    /** علامة «جديد» في الصفحات المرسومة من الخادم (نفس Catalog.fresh في products.js) */
-    public static function newBadge(int $id, string $class = ''): string
+    /** علامة «الأكثر مبيعاً»: أكثر 10 منتجات بيعاً آخر 6 أشهر (نفس ترتيب قسم «الأكثر مبيعاً») */
+    public const BEST_COUNT = 10;
+
+    /** @return int[] */
+    public static function best(): array
     {
-        return in_array($id, self::newest(), true)
-            ? '<span class="nw-b'.$class.'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.500.500L9 4 6.500 9.500 1 12l5.500 2.500L9 20l2.500-5.500L17 12l-5.500-2.500zM19 15l-1.250 2.750L15 19l2.750 1.250L19 23l1.250-2.750L23 19l-2.750-1.250L19 15z"/></svg>جديد</span>'
-            : '';
+        return self::$best ??= ProductBlocks::topSold(self::BEST_COUNT);
+    }
+
+    /** علامتا «جديد» و«الأكثر مبيعاً» في الصفحات المرسومة من الخادم (نفس Catalog.marks في products.js) */
+    public static function marks(int $id, string $class = ''): string
+    {
+        $new = in_array($id, self::newest(), true);
+        $best = in_array($id, self::best(), true);
+        if (! $new && ! $best) {
+            return '';
+        }
+
+        return '<span class="nw-s'.$class.'">'
+            .($new ? '<span class="nw-b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.500.500L9 4 6.500 9.500 1 12l5.500 2.500L9 20l2.500-5.500L17 12l-5.500-2.500zM19 15l-1.250 2.750L15 19l2.750 1.250L19 23l1.250-2.750L23 19l-2.750-1.250L19 15z"/></svg><i>جديد</i></span>' : '')
+            .($best ? '<span class="nw-b nw-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 1c.600 4-1.300 5.700-3 7.500C8.800 10.300 9 11.500 9.300 13 7.800 12.300 7.200 11 7.300 9.300 5.300 11 4 13 4 15.500 4 20 7.600 23 12 23s8-3 8-7.500C20 9 16 6 13.500 1z"/></svg><i>الأكثر مبيعاً</i></span>' : '')
+            .'</span>';
     }
 
     /** صور المنتج الإضافية لبطاقات التطبيق (تقليب الصور داخل البطاقة، 0.11.58): حتى 5 روابط بالترتيب، أو [] إذا صورة واحدة فقط */

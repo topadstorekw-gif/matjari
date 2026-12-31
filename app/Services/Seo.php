@@ -258,9 +258,11 @@ class Seo
             $html = preg_replace('#<html\b([^>]*)>#', '<html$1 data-cg>', $html, 1);
         }
 
-        // علامة «جديد» على صور آخر 15 منتجاً: products.js (Catalog.fresh) يقرأ data-nw
-        if ($new = Catalog::newest()) {
-            $html = preg_replace('#<html\b([^>]*)>#', '<html$1 data-nw="'.implode(',', $new).'">', $html, 1);
+        // علامتا «جديد» و«الأكثر مبيعاً» على صور المنتجات: products.js (Catalog.marks) يقرأ data-nw و data-bs
+        foreach (['nw' => Catalog::newest(), 'bs' => Catalog::best()] as $k => $ids) {
+            if ($ids) {
+                $html = preg_replace('#<html\b([^>]*)>#', '<html$1 data-'.$k.'="'.implode(',', $ids).'">', $html, 1);
+            }
         }
 
         // شكل الهيدر والشريط السفلي من لوحة التحكم ← واجهة المتجر ← إعدادات أخرى

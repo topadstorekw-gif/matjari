@@ -22,6 +22,16 @@ class NewBadgeTest extends TestCase
         return $id;
     }
 
+    private function order(string $status, int $days): int
+    {
+        DB::table('currencies')->insertOrIgnore(['code' => 'KWD', 'name_ar' => 'دينار', 'rate_per_kwd' => 1, 'symbol' => 'د.ك', 'decimals' => 3]);
+        DB::table('countries')->insertOrIgnore(['code' => 'KW', 'name_ar' => 'الكويت', 'name_en' => 'Kuwait', 'dial_code' => '965', 'phone_length' => 8, 'phone_pattern' => '^\\d+$', 'currency_code' => 'KWD']);
+
+        return DB::table('orders')->insertGetId(['order_number' => uniqid('N-'), 'status' => $status, 'payment_status' => 'pending', 'payment_method' => 'cod', 'currency_code' => 'KWD',
+            'subtotal' => 1, 'total' => 1, 'customer_name' => 'محمد العلي', 'customer_email' => 'name@example.com', 'customer_phone' => '50000000', 'shipping_country' => 'KW', 'shipping_address' => '{}',
+            'created_at' => now()->subDays($days), 'updated_at' => now()]);
+    }
+
     public function test_last_fifteen_visible_products_carry_the_badge(): void
     {
         DB::table('products')->update(['is_visible' => false]);
@@ -51,8 +61,41 @@ class NewBadgeTest extends TestCase
             $s = app(Settings::class);
             $s->set('appearance', ['product_style' => $style] + $s->get('appearance'));
             Settings::flushMemo();
-            $this->assertMatchesRegularExpression('#id="pdMain".*?<span class="nw-b nw-p">.*?جديد</span><span class="pd-count"#su', $this->get('/p/p-16')->assertOk()->getContent(), $style);
+            $this->assertMatchesRegularExpression('#id="pdMain".*?<span class="nw-s nw-p"><span class="nw-b">.*?جديد</i></span></span><span class="pd-count"#su', $this->get('/p/p-16')->assertOk()->getContent(), $style);
             $this->assertStringNotContainsString('nw-p', $this->get('/p/p-1')->assertOk()->getContent(), $style);
         }
+    }
+
+    public function test_top_ten_really_sold_products_carry_the_best_seller_badge(): void
+    {
+        DB::table('products')->update(['is_visible' => false]);
+        $ids = array_map(fn ($m) => $this->product($m), range(1, 30));
+        $flush = function () {
+            \Illuminate\Support\Facades\Cache::flush();
+            \App\Services\ProductBlocks::flushMemo();
+            Catalog::flushMemo();
+        };
+        $flush();
+        $this->assertSame([], Catalog::best());   // بدون مبيعات لا علامة (لا يكمّل بالأحدث)
+        $this->assertStringNotContainsString('data-bs', $this->get('/')->getContent());
+
+        $order = fn (string $status, int $days, array $qty) => collect($qty)->each(fn ($q, $id) => DB::table('order_items')->insert([
+            'order_id' => $this->order($status, $days), 'product_id' => $id, 'name_ar' => 'x', 'sku' => 'x', 'unit_price' => 5, 'qty' => $q, 'line_total' => 5 * $q]));
+        $order('completed', 5, array_combine(array_slice($ids, 0, 12), range(20, 9)));   // 12 منتجاً مباعاً
+        $order('cancelled', 5, [$ids[20] => 99]);
+        $order('completed', 200, [$ids[21] => 99]);
+        DB::table('products')->where('id', $ids[0])->update(['is_visible' => false]);
+        $flush();
+
+        $want = array_slice($ids, 1, 10);
+        $this->assertSame($want, Catalog::best());
+        $this->assertSame($want, $this->getJson('/api/settings/public')->json('best_products'));
+        $this->assertStringContainsString(' data-bs="'.implode(',', $want).'"', $this->get('/')->getContent());
+        $this->assertMatchesRegularExpression('#<span class="nw-s nw-p"><span class="nw-b nw-h">.*?الأكثر مبيعاً#su', $this->get('/p/p-2')->getContent());
+
+        // جديد ومن الأكثر مبيعاً: الاثنتان
+        $order('completed', 1, [$ids[29] => 500]);
+        $flush();
+        $this->assertMatchesRegularExpression('#nw-p"><span class="nw-b">.*?جديد.*?<span class="nw-b nw-h">#su', $this->get('/p/p-30')->getContent());
     }
 }

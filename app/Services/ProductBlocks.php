@@ -86,7 +86,7 @@ class ProductBlocks
             return self::$memo['best'][$key];
         }
         // الترتيب (معرّفات فقط) محفوظ 5 دقائق، والظهور والاستبعاد يُفحصان مباشرة
-        $rank = self::$memo['rank'] ??= Cache::remember(self::RANK_CACHE, 300, fn () => self::rankQuery()->limit(self::RANK_SIZE)->pluck('i.product_id')->map(fn ($id) => (int) $id)->all());
+        $rank = self::rank();
         $skip = array_flip(array_map('intval', $exclude));
         $rest = array_values(array_filter($rank, fn ($id) => ! isset($skip[$id])));
         $visible = $rest ? array_flip(array_map('intval', DB::table('products')->whereIn('id', $rest)->where('is_visible', true)->pluck('id')->all())) : [];
@@ -97,6 +97,23 @@ class ProductBlocks
         }
 
         return self::$memo['best'][$key] = self::fill($ids, $limit, $exclude);
+    }
+
+    /** @return int[] أكثر المنتجات بيعاً فعلاً (بدون إكمال العدد بالأحدث): لعلامة «الأكثر مبيعاً» */
+    public static function topSold(int $limit): array
+    {
+        if (! $ids = self::rank()) {
+            return [];
+        }
+        $visible = array_flip(array_map('intval', DB::table('products')->whereIn('id', $ids)->where('is_visible', true)->pluck('id')->all()));
+
+        return array_slice(array_values(array_filter($ids, fn ($id) => isset($visible[$id]))), 0, $limit);
+    }
+
+    /** الترتيب (معرّفات فقط) محفوظ 5 دقائق */
+    private static function rank(): array
+    {
+        return self::$memo['rank'] ??= Cache::remember(self::RANK_CACHE, 300, fn () => self::rankQuery()->limit(self::RANK_SIZE)->pluck('i.product_id')->map(fn ($id) => (int) $id)->all());
     }
 
     /** ترتيب المنتجات حسب الكميات المباعة (آخر 180 يوم، بدون الطلبات الملغاة) */

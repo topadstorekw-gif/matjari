@@ -72,7 +72,7 @@
     const rawWords = q.trim().split(/\s+/);
     box.innerHTML = catsHtml + `<p class="sr-count">${results.length} ${results.length === 1 ? 'نتيجة' : 'نتائج'}</p>` + results.map((p, i) => `
       <div class="sr-item" role="option" id="sr-${i}" data-id="${p.id}" aria-selected="false">
-        <a href="${p.url}" class="sr-img" tabindex="-1"><img src="${esc(p.img)}" alt=""></a>
+        <a href="${p.url}" class="sr-img" tabindex="-1"><img src="${esc(p.img)}" alt="">${Catalog.marks(String(p.id).replace('db-', ''))}</a>
         <span class="sr-info">
           <a href="${p.url}" class="sr-name">${highlight(p.name, rawWords)}</a>
           <span class="sr-meta">${stockHtml(p.stock)}${p.sectionLabel ? `<span class="sr-sec">${esc(p.sectionLabel)}</span>` : ''}</span>

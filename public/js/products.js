@@ -15,9 +15,13 @@ const Catalog = (function () {
   // سفاري يرسم الصورة متأخرة عن البطاقة عند النزول (وحتى لو كانت محمّلة من قبل): sync = تُرسم معها. للنسخ المصغّرة فقط لأنها خفيفة
   const sync = u => String(u || '').includes('-thumb.') ? ' decoding="sync"' : '';
 
-  // علامة «جديد» على صورة المنتج: آخر 15 منتجاً (data-nw على <html> من الخادم، ونفس الشكل في التطبيق NewBadge)
-  const newest = new Set((document.documentElement.dataset.nw || '').split(',').filter(Boolean));
-  const fresh = id => newest.has(String(id)) ? '<span class="nw-b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.500.500L9 4 6.500 9.500 1 12l5.500 2.500L9 20l2.500-5.500L17 12l-5.500-2.500zM19 15l-1.250 2.750L15 19l2.750 1.250L19 23l1.250-2.750L23 19l-2.750-1.250L19 15z"/></svg>جديد</span>' : '';
+  // علامتا «جديد» (آخر 15 منتجاً) و«الأكثر مبيعاً» (أكثر 10 بيعاً) على صورة المنتج: data-nw و data-bs على <html> من الخادم، ونفس الشكل في التطبيق NewBadge
+  const idSet = k => new Set((document.documentElement.dataset[k] || '').split(',').filter(Boolean));
+  const newest = idSet('nw'), best = idSet('bs');
+  const NEW_B = '<span class="nw-b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.500.500L9 4 6.500 9.500 1 12l5.500 2.500L9 20l2.500-5.500L17 12l-5.500-2.500zM19 15l-1.250 2.750L15 19l2.750 1.250L19 23l1.250-2.750L23 19l-2.750-1.250L19 15z"/></svg><i>جديد</i></span>';
+  const BEST_B = '<span class="nw-b nw-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 1c.600 4-1.300 5.700-3 7.500C8.800 10.300 9 11.500 9.300 13 7.800 12.300 7.200 11 7.300 9.300 5.300 11 4 13 4 15.500 4 20 7.600 23 12 23s8-3 8-7.500C20 9 16 6 13.500 1z"/></svg><i>الأكثر مبيعاً</i></span>';
+  const markN = id => newest.has(String(id)) + best.has(String(id));
+  const marks = id => markN(id) ? `<span class="nw-s">${newest.has(String(id)) ? NEW_B : ''}${best.has(String(id)) ? BEST_B : ''}</span>` : '';
 
   // المنتجات المعروضة في الصفحة (لزر «أضف إلى السلة»)
   const byId = {};
@@ -39,12 +43,12 @@ const Catalog = (function () {
         <span class="pcg-dots" aria-hidden="true">${gal.map((u, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
         <span class="pcg-nav prev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
         <span class="pcg-nav next" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></span>
-        ${fresh(p.id)}
+        ${marks(p.id)}
       </a>`
       : `<a href="${url}" class="pc-img">
-        <img src="${escH(p.thumb || p.image || NO_IMG)}" alt="${alt}" loading="lazy"${sync(p.thumb || p.image)}>${fresh(p.id)}
+        <img src="${escH(p.thumb || p.image || NO_IMG)}" alt="${alt}" loading="lazy"${sync(p.thumb || p.image)}>${marks(p.id)}
       </a>`;
-    return `<article class="pc${newest.has(String(p.id)) ? ' nw-c' : ''}" data-id="${id}">
+    return `<article class="pc${['', ' nw-c', ' nw-c nw-c2'][markN(p.id)]}" data-id="${id}">
       ${media}
       <div class="pc-body">
         <a href="${url}" class="pc-name">${escH(p.name)}</a>
@@ -171,7 +175,7 @@ const Catalog = (function () {
     track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
   }, true);
 
-  return { sync, fresh, IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
+  return { sync, marks, IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
 })();
 
 /* آيفون وآيباد: صف ينسحب يمين ويسار (overflow auto) يرسمه سفاري كطبقة مستقلة، ولا يبدأ رسمها إلا لحظة دخوله الشاشة،
