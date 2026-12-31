@@ -23,6 +23,11 @@ class Settings
             'dark_mode' => true,
             // السعر السابق (المشطوب) بجانب سعر الخصم
             'old_price' => true,
+            // علامتا «جديد» و«الأكثر مبيعاً» على صور المنتجات (المتجر والتطبيق) وعلى كم منتج تظهر كل واحدة: Catalog::newest / best
+            'badge_new' => true,
+            'badge_new_count' => Catalog::NEW_COUNT,
+            'badge_best' => true,
+            'badge_best_count' => Catalog::BEST_COUNT,
             // تصميم صفحة المنتج: Site::PRODUCT_STYLES
             'product_style' => 'classic',
             // شكل الهيدر والشريط السفلي في الجوال: Site::HEADER_STYLES و Site::NBAR_STYLES

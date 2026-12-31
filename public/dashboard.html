@@ -1096,6 +1096,29 @@
           </div>
           <p class="save-msg" id="opMsg" role="status"></p>
         </section>
+        <!-- علامتا «جديد» و«الأكثر مبيعاً» على صور المنتجات (Catalog::badgeCount، PUT admin/appearance {badge_new|badge_best(_count)}) -->
+        <section class="card dk-card bd-card" id="bdCard" aria-labelledby="bdTitle">
+          <h3 id="bdTitle">🔥 علامات المنتجات</h3>
+          <p class="s">علامة أعلى يمين صورة المنتج في المتجر والتطبيق. يُحفظ مباشرة.</p>
+            <div class="sw-row">
+              <div>
+                <b id="lblNew">علامة «جديد»</b>
+                <p>خضراء، على آخر المنتجات المضافة للمتجر.</p>
+                <label class="low-max">عدد المنتجات <select class="fi" id="bdNewN" disabled><option value="5">5</option><option value="10">10</option><option value="15" selected>15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="40">40</option><option value="50">50</option></select></label>
+                <p class="save-msg" id="bdNewMsg" role="status"></p>
+              </div>
+              <button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblNew" id="bdNewOn" disabled></button>
+            </div>
+            <div class="sw-row">
+              <div>
+                <b id="lblBest">علامة «الأكثر مبيعاً»</b>
+                <p>برتقالية بالنار، على أكثر المنتجات بيعاً آخر 6 أشهر.</p>
+                <label class="low-max">عدد المنتجات <select class="fi" id="bdBestN" disabled><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="40">40</option><option value="50">50</option></select></label>
+                <p class="save-msg" id="bdBestMsg" role="status"></p>
+              </div>
+              <button type="button" class="tg" role="switch" aria-checked="false" aria-labelledby="lblBest" id="bdBestOn" disabled></button>
+            </div>
+        </section>
         <!-- شريط الشحن أعلى المتجر (App\Services\ShipBar، PUT admin/appearance {ship_bar}) -->
         <section class="card dk-card" id="sbCard" aria-labelledby="sbTitle">
           <div class="head">

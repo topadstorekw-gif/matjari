@@ -824,7 +824,7 @@
   document.addEventListener('admin:ready', e => applyRole(e.detail));
   // ===== الوضع الليلي للمتجر (يتبع جهاز العميل) =====
   // مفاتيح المظهر: الوضع الليلي (dkOn) والسعر السابق (opOn) وشريط الشحن (sbOn) وإخفاء الشريط السفلي (nhOn) وزر واتساب (waOn) ومربعات التحميل في الرئيسية (hlOn) — PUT admin/appearance {المفتاح: true|false}
-  const toggles = [['dkOn', 'dkMsg', 'dark_mode'], ['opOn', 'opMsg', 'old_price'], ['sbOn', 'sbMsg', 'ship_bar'], ['nhOn', 'nhMsg', 'nbar_hide'], ['waOn', 'waMsg', 'wa_float'], ['hlOn', 'hlMsg', 'home_loading']].map(([btn, box, key]) => {
+  const toggles = [['dkOn', 'dkMsg', 'dark_mode'], ['opOn', 'opMsg', 'old_price'], ['sbOn', 'sbMsg', 'ship_bar'], ['nhOn', 'nhMsg', 'nbar_hide'], ['waOn', 'waMsg', 'wa_float'], ['hlOn', 'hlMsg', 'home_loading'], ['bdNewOn', 'bdNewMsg', 'badge_new'], ['bdBestOn', 'bdBestMsg', 'badge_best']].map(([btn, box, key]) => {
     const el = $(btn);
     const set = on => { el.classList.toggle('on', !!on); el.setAttribute('aria-checked', String(!!on)); };
     const say = (t, type) => { $(box).textContent = t || ''; $(box).className = 'save-msg ' + (type || ''); };
@@ -837,6 +837,19 @@
       finally { el.disabled = !canEdit; }
     });
     return { el, set, say, key };
+  });
+  // علامتا «جديد» و«الأكثر مبيعاً»: على كم منتج تظهر — PUT admin/appearance {badge_new_count | badge_best_count}
+  const counts = [['bdNewN', 'badge_new'], ['bdBestN', 'badge_best']].map(([id, key]) => {
+    const el = $(id), t = toggles.find(x => x.key === key);
+    let last = el.value;
+    const set = n => { n = String(n); if (![...el.options].some(o => o.value === n)) el.add(new Option(n, n)); el.value = last = n; };
+    el.addEventListener('change', async () => {
+      el.disabled = true; t.say('جارٍ الحفظ…');
+      try { t.say('✓ ' + (await Api.put('admin/appearance', { [key + '_count']: Number(el.value) })).message, 'ok'); last = el.value; }
+      catch (e) { el.value = last; t.say(e.message, 'err'); }
+      finally { el.disabled = !canEdit; }
+    });
+    return { el, set, key: key + '_count' };
   });
   const DEVS = [['d', 'ديسكتوب', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>'],
     ['t', 'تابلت', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>'],
@@ -935,6 +948,7 @@
     try {
       const a = (await Api.get('admin/appearance')).appearance;
       toggles.forEach(t => { t.set(a[t.key] !== false); t.el.disabled = !canEdit; });
+      counts.forEach(c => { if (a[c.key]) c.set(a[c.key]); c.el.disabled = !canEdit; });
       ($('ppdStyles').querySelector(`input[value="${a.product_style || 'classic'}"]`) || $('ppdStyles').querySelector('input')).checked = true;
       $('ppdStyles').querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
       ppd.paint(a.per_device && a.per_device.product_style); ppd.dv.querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });

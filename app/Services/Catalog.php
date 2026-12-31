@@ -30,9 +30,9 @@ class Catalog
     /** @return int[] الأحدث أولاً */
     public static function newest(): array
     {
-        return self::$newest ??= DB::table('products')->where('is_visible', true)
-            ->orderByDesc('created_at')->orderByDesc('id')->limit(self::NEW_COUNT)
-            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        return self::$newest ??= ($n = self::badgeCount('new')) ? DB::table('products')->where('is_visible', true)
+            ->orderByDesc('created_at')->orderByDesc('id')->limit($n)
+            ->pluck('id')->map(fn ($id) => (int) $id)->all() : [];
     }
 
     /** علامة «الأكثر مبيعاً»: أكثر 10 منتجات بيعاً آخر 6 أشهر (نفس ترتيب قسم «الأكثر مبيعاً») */
@@ -41,7 +41,15 @@ class Catalog
     /** @return int[] */
     public static function best(): array
     {
-        return self::$best ??= ProductBlocks::topSold(self::BEST_COUNT);
+        return self::$best ??= ($n = self::badgeCount('best')) ? ProductBlocks::topSold($n) : [];
+    }
+
+    /** على كم منتج تظهر العلامة (new أو best)، و0 = موقوفة. لوحة التحكم ← واجهة المتجر (appearance.badge_*) */
+    public static function badgeCount(string $badge): int
+    {
+        $a = app(Settings::class)->get('appearance');
+
+        return ($a["badge_$badge"] ?? true) ? max(1, min(50, (int) ($a["badge_{$badge}_count"] ?? ($badge === 'new' ? self::NEW_COUNT : self::BEST_COUNT)))) : 0;
     }
 
     /** علامتا «جديد» و«الأكثر مبيعاً» في الصفحات المرسومة من الخادم (نفس Catalog.marks في products.js) */

@@ -5713,7 +5713,11 @@ html[data-ac] .hd-light .account-mobile::after { font-size: 19px; }
 :is(.pv-list, .bnd-pic, .sr-img) .nw-s { top: 3px; right: 3px; }
 :is(.pv-list, .bnd-pic, .sr-img) .nw-h { padding: 2px 5px; }
 :is(.pv-list, .bnd-pic, .sr-img) .nw-h i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* أصغر الجوالات: السعر أو ملصق الخصم في الزاوية الثانية */
+/* مربعات الفسيفساء الصغيرة (السعر في الزاوية الثانية)، وملصق الخصم الدائري في أصغر الجوالات */
+@media (max-width: 1023px) {
+  .pv-bento .pc:is(:nth-child(6n+3), :nth-child(6n+4)) .nw-h { padding: 2px 5px; }
+  .pv-bento .pc:is(:nth-child(6n+3), :nth-child(6n+4)) .nw-h i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (max-width: 360px) {
   :is(.pv-bento, .ps-sticker) .nw-h { padding: 2px 5px; }
   :is(.pv-bento, .ps-sticker) .nw-h i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

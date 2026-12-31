@@ -98,4 +98,50 @@ class NewBadgeTest extends TestCase
         $flush();
         $this->assertMatchesRegularExpression('#nw-p"><span class="nw-b">.*?جديد.*?<span class="nw-b nw-h">#su', $this->get('/p/p-30')->getContent());
     }
+
+    public function test_owner_turns_the_badges_off_and_picks_how_many_products(): void
+    {
+        $this->actingAs(\App\Models\Admin::create(['name' => 'O', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        DB::table('products')->update(['is_visible' => false]);
+        $ids = array_map(fn ($m) => $this->product($m), range(1, 25));
+        $order = $this->order('completed', 3);
+        foreach ($ids as $i => $id) {
+            DB::table('order_items')->insert(['order_id' => $order, 'product_id' => $id, 'name_ar' => 'x', 'sku' => 'x', 'unit_price' => 1, 'qty' => 50 - $i, 'line_total' => 50 - $i]);
+        }
+        \Illuminate\Support\Facades\Cache::flush();
+        \App\Services\ProductBlocks::flushMemo();
+        $new = array_reverse($ids);
+        $check = function (array $n, array $b) {
+            Catalog::flushMemo();
+            $s = $this->getJson('/api/settings/public')->json();
+            $this->assertSame([$n, $b], [$s['new_products'], $s['best_products']]);
+            Catalog::flushMemo();
+            $html = $this->get('/')->getContent();
+            $n ? $this->assertStringContainsString(' data-nw="'.implode(',', $n).'"', $html) : $this->assertStringNotContainsString('data-nw=', $html);
+            $b ? $this->assertStringContainsString(' data-bs="'.implode(',', $b).'"', $html) : $this->assertStringNotContainsString('data-bs=', $html);
+        };
+        $put = fn (array $d) => $this->putJson('/api/admin/appearance', $d);
+
+        $this->getJson('/api/admin/appearance')->assertOk()->assertJsonPath('appearance.badge_new', true)->assertJsonPath('appearance.badge_new_count', 15)
+            ->assertJsonPath('appearance.badge_best', true)->assertJsonPath('appearance.badge_best_count', 10);
+        $check(array_slice($new, 0, 15), array_slice($ids, 0, 10));
+
+        $put(['badge_new_count' => 10])->assertOk()->assertJsonPath('appearance.badge_new_count', 10)->assertJsonPath('appearance.badge_new', true);
+        $put(['badge_best_count' => 20])->assertOk();
+        $check(array_slice($new, 0, 10), array_slice($ids, 0, 20));
+
+        $put(['badge_new' => false])->assertOk()->assertJsonPath('message', 'تم إيقاف علامة «جديد» في المتجر والتطبيق.')->assertJsonPath('appearance.badge_new_count', 10);
+        $check([], array_slice($ids, 0, 20));
+        $this->assertStringNotContainsString('جديد</i>', $this->get('/p/p-25')->getContent());
+        $put(['badge_best' => false])->assertOk();
+        $check([], []);
+
+        // التشغيل يرجّع العدد المحفوظ، وتغيير إعداد ثانٍ لا يمسها
+        $put(['badge_new' => true])->assertOk();
+        $put(['old_price' => false])->assertOk()->assertJsonPath('appearance.badge_new_count', 10)->assertJsonPath('appearance.badge_best', false);
+        $check(array_slice($new, 0, 10), []);
+        foreach ([0, 51, 'x'] as $bad) {
+            $put(['badge_new_count' => $bad])->assertStatus(422);
+        }
+    }
 }
