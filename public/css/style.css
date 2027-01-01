@@ -5644,7 +5644,7 @@ html[data-ac] .hd-light .account-mobile::after { font-size: 19px; }
 .nbar.nb-float a.on[href="/account"] { --ac-bg: transparent; --ac-fg: var(--nb-bg); }
 
 /* خيارات المنتج (اللون، الرام…): بطاقات بصورة اللون وأزرار للنص — ProductOptions::html و product-page.js. الألوان في متغيرات (الليلي في dark-extra) */
-.pvo { --pvo-on: #fadb3f; --pvo-sf: #fffbe6; --pvo-ln: #dfe3e6; --pvo-bg: #fff; --pvo-fg: #131921; --pvo-mu: #5d666f; --pvo-ti: #fff; --pvo-ok: #046b53; --pvo-no: #b12704; --pvo-bl: 4px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.pvo { --pvo-on: #fadb3f; --pvo-sf: #fffbe6; --pvo-ln: #dfe3e6; --pvo-bg: #fff; --pvo-fg: #131921; --pvo-mu: #5d666f; --pvo-ti: #fff; --pvo-ok: #046b53; --pvo-no: #b12704; --pvo-bl: 22px; --pvo-in: 7px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .pvo[hidden], .pvo [hidden] { display: none; }
 .pp-modern .pd-versions.pvo { margin-top: calc(14 * var(--u)); }
 .pvo-h { margin: 0 0 10px; font-size: 18px; font-weight: 800; line-height: 1.35; color: var(--pvo-fg); overflow-wrap: anywhere; }
@@ -5674,16 +5674,25 @@ html[data-ac] .hd-light .account-mobile::after { font-size: 19px; }
 .pvo-i small { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--pvo-ok); }
 .pvo-i.pvo-x small { color: var(--pvo-no); }
 .pvo-i.pvo-x i { opacity: .4; }
-.pvo-sc { flex-wrap: nowrap; margin: -4px calc(-1 * var(--pvo-bl)); padding: 4px var(--pvo-bl); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+/* السطر يوصل لحافة الصندوق (--pvo-bl) ويبدأ قريباً منها (--pvo-in)، وعدد البطاقات الظاهرة دائماً «ونص» حتى يبان أن فيه ألواناً ثانية */
+.pvo-w { container-type: inline-size; }
+.pvo-sc { --n: 3.5; --g: 8px; gap: var(--g); flex-wrap: nowrap; margin: -4px calc(-1 * var(--pvo-bl)); padding: 4px var(--pvo-in, 4px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--pvo-in, 4px); scrollbar-width: none; }
 .pvo-sc::-webkit-scrollbar { display: none; }
-.pvo-sc .pvo-i { flex: none; width: min(132px, calc((100% - 20px) / 2.6)); scroll-snap-align: center; }
+.pvo-sc .pvo-i { flex: none; width: min(140px, calc((100% + var(--pvo-in, 4px) - (var(--n) - .5) * var(--g)) / var(--n))); scroll-snap-align: center; }
+.pvo-sc .pvo-i img { padding: 2px; }
+@container (min-width: 480px) { .pvo-sc { --n: 4.5; } }
+@container (min-width: 620px) { .pvo-sc { --n: 5.5; } }
 @media (max-width: 360px) { .pvo-i em { font-size: 10px; } .pvo-i em b { font-size: 12.5px; } }
 .pvo-ar { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 40px; height: 40px; margin-top: -20px; padding: 0; border: 1px solid var(--pvo-ln); border-radius: 50%; background: var(--pvo-ab, var(--pvo-bg)); color: var(--pvo-fg); cursor: pointer; }
 .pvo-ar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .pvo-arr { inset-inline-start: -14px; }
 .pvo-arl { inset-inline-end: -14px; }
 @media (hover: hover) and (pointer: fine) { .pvo-ar:not([hidden]) { display: grid; } }
-@media (max-width: 699px) { .pp-modern .pvo { --pvo-bl: calc(13 * var(--u)); } }
+.pp-clean .pvo, .pp-center .pvo, .pp-modern .pvo { --pvo-bl: 4px; --pvo-in: 4px; }
+.pp-card .pvo { --pvo-bl: 18px; }
+.pp-dark .pvo { --pvo-bl: 24px; }
+@media (max-width: 768px) { .pvo { --pvo-bl: 16px; } .pp-card .pvo, .pp-dark .pvo { --pvo-bl: 12px; } .pp-center .pvo { --pvo-bl: 14px; --pvo-in: 7px; } }
+@media (max-width: 699px) { .pp-modern .pvo { --pvo-bl: calc(13 * var(--u)); --pvo-in: 7px; } }
 
 /* ===== علامتا «جديد» (آخر 15 منتجاً) و«الأكثر مبيعاً» (أكثر 10 بيعاً) أعلى يمين صورة المنتج في كل البطاقات وصفحة المنتج. نفس شكل التطبيق (NewBadge) ===== */
 .nw-s { position: absolute; z-index: 2; top: 7px; right: 7px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
