@@ -60,4 +60,41 @@ class HomeStripTest extends TestCase
         $this->assertArrayNotHasKey('head', $home());
         $this->get('/')->assertDontSee('acr cst', false);
     }
+
+    /** «مربعات صغيرة» (strip-box): عدد الصفوف، والقياسات التي يرسمها الخادم */
+    public function test_small_squares_rows(): void
+    {
+        $this->actingAs(Admin::create(['name' => 'A', 'email' => 'o@x.com', 'password' => bcrypt('x12345678'), 'role' => 'owner', 'is_active' => true]), 'admin');
+        $ids = array_map(fn ($i) => DB::table('categories')->insertGetId(['slug' => "c$i", 'name_ar' => "قسم $i", 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]), range(1, 20));
+        $cards = array_map(fn ($c) => ['title' => 'x', 'category_ids' => $c], array_chunk($ids, 4));
+        $id = DB::table('home_sections')->where('type', 'categories')->value('id');
+        $home = fn () => collect($this->getJson('/api/home')->json('sections'))->firstWhere('type', 'categories');
+        $save = fn (array $d) => $this->postJson("/api/admin/home-sections/$id", $d + ['cards' => $cards]);
+
+        // الافتراضي صفين، والأشكال الثانية بدون rows
+        $save(['style' => 'strip'])->assertOk();
+        $this->assertArrayNotHasKey('rows', $home());
+        $save(['style' => 'strip-box'])->assertOk()->assertJsonPath('section.rows', 2);
+        $this->assertSame(2, $home()['rows']);
+        $this->get('/')->assertSee('acr cst cst-strip-box', false)->assertSee('style="--r:2;--c:10;--t:8;--d:10"', false)->assertSee('cst-d d3 d6 d8"', false)->assertSee('عرض الكل', false)->assertDontSee(' x4', false);
+
+        // متحرك: «كل الأقسام» ترجع صفين. ثابت: 0 = الكل، وما زاد عن الصفوف يختفي حسب المقاس
+        $save(['rows' => 3])->assertOk();
+        $save([])->assertOk();
+        $this->assertSame(3, $home()['rows']);
+        $save(['rows' => 0])->assertOk();
+        $this->assertSame(2, $home()['rows']);
+        $save(['view' => 'grid', 'rows' => 2])->assertOk();
+        $html = $this->get('/')->assertDontSee('cst-d ', false)->getContent();
+        foreach ([' x3' => 14, ' x4' => 12, ' x6' => 8, ' x8' => 4, ' x11' => 0] as $k => $n) {
+            $this->assertSame($n, preg_match_all('/class="cst-i[^"]*'.$k.'\b/', $html), $k);
+        }
+        $save(['rows' => 0])->assertOk()->assertJsonPath('section.rows', 0);
+        $this->get('/')->assertDontSee(' x3', false);
+        $save(['view' => 'scroll'])->assertOk();
+        $this->assertSame(2, $home()['rows']);
+        foreach ([5, -1, 'x'] as $bad) {
+            $save(['rows' => $bad])->assertStatus(422);
+        }
+    }
 }

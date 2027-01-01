@@ -313,7 +313,7 @@
   const MAX_CARDS = 8, MAX_CATS = 4;
   // شكل البطاقات في المتجر (نفس CARD_STYLES في HomeSectionController)
   const CARD_STYLES = [['classic', 'كلاسيكي'], ['soft', 'ناعم'], ['circles', 'دوائر'], ['dark', 'داكن'], ['pastel', 'ألوان باستيل'], ['feature', 'صورة كبيرة'], ['tiles', 'بطاقات عريضة'],
-    ['strip', 'شريط مربعات ناعمة'], ['strip-photo', 'شريط صور كبيرة'], ['strip-color', 'شريط بطاقات ملوّنة']];
+    ['strip', 'شريط مربعات ناعمة'], ['strip-photo', 'شريط صور كبيرة'], ['strip-color', 'شريط بطاقات ملوّنة'], ['strip-box', 'مربعات صغيرة']];
   $('ccStyles').innerHTML = CARD_STYLES.map(([v, t]) => `<label class="cs"><input type="radio" name="cc_style" value="${v}"><span class="cs-prev cs-${v}" aria-hidden="true"><i></i><span><b></b><b></b><b></b><b></b></span><u></u></span><span class="cs-t">${t}</span></label>`).join('');
   async function openCards(s) {
     ccSection = s;
@@ -326,6 +326,7 @@
     $('ccHead').value = s.head ?? '';
     $('ccView').querySelector(`input[value="${s.view === 'grid' ? 'grid' : 'scroll'}"]`).checked = true;
     $('ccBox').querySelectorAll('input').forEach(x => { x.checked = x.value === (s.box || 'classic'); });
+    ccRows = s.rows ?? 2;
     ccStrip();
     setW('cc', s);
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
@@ -352,8 +353,18 @@
   $('ccBox').insertAdjacentHTML('beforeend', [['classic', 'الحالي'], ['plain', 'بدون صندوق'], ['round', 'بطاقة مدوّرة'], ['tint', 'لون هادئ'], ['bar', 'عنوان في شريط']]
     .map(([v, t]) => `<label class="lp"><input type="radio" name="cc_box" value="${v}"${v === 'classic' ? ' checked' : ''}><span class="lp-card"><span class="lp-art lp-bx lp-bx-${v}"><i></i></span><b>${t}</b></span></label>`).join(''));
   $('ccBox').addEventListener('change', () => ccStrip());
+  // عدد الصفوف (لشكل «مربعات صغيرة» فقط): 1–4، و«كل الأقسام» للثابت
+  let ccRows = 2;
+  $('ccRows').addEventListener('change', e => { ccRows = Number(e.target.value); });
+  $('ccView').addEventListener('change', () => ccStrip());
   const ccStrip = () => {
-    const on = ($('ccStyles').querySelector('input:checked')?.value || '').startsWith('strip');
+    const style = $('ccStyles').querySelector('input:checked')?.value || '', on = style.startsWith('strip'), sq = style === 'strip-box';
+    const grid = $('ccView').querySelector('input:checked').value === 'grid';
+    $('ccRowsF').hidden = !sq;
+    if (!grid && !ccRows) ccRows = 2;
+    $('ccRows').innerHTML = [[1, 'صف واحد'], [2, 'صفين'], [3, '3 صفوف'], [4, '4 صفوف'], ...(grid ? [[0, 'كل الأقسام']] : [])].map(([v, t]) => `<option value="${v}"${v === ccRows ? ' selected' : ''}>${t}</option>`).join('');
+    $('ccRowsH').textContent = grid ? 'الأقسام اللي تزيد عن الصفوف يوصل لها العميل من «عرض الكل».' : 'الأقسام اللي تزيد تظهر بالسحب يمين ويسار.';
+    $('ccGridH').textContent = sq ? 'شبكة: 4 في السطر على الجوال، و8 على الآيباد' : 'شبكة: 4 في السطر على الجوال، و6 على الآيباد (الصور الكبيرة 4)';
     $('ccHeadF').hidden = $('ccView').hidden = $('ccBox').hidden = !on;
     $('ccWidth').hidden = on && $('ccBox').querySelector('input:checked').value !== 'classic';   // الأشكال الأربعة عرضها ثابت من تصميمها
   };
@@ -439,7 +450,7 @@
     btn.disabled = true;
     $('ccMsg').textContent = 'جارٍ الحفظ…'; $('ccMsg').className = 'save-msg';
     try {
-      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', head: $('ccHead').value.trim(), view: $('ccView').querySelector('input:checked').value, box: $('ccBox').querySelector('input:checked').value, width: getW('cc') });
+      const r = await Api.post(`admin/home-sections/${ccSection.id}`, { cards: ccCards.map(c => ({ title: c.title.trim(), category_ids: c.ids, subs: Object.fromEntries(c.ids.filter(id => (c.subs[id] || '').trim()).map(id => [id, c.subs[id].trim()])) })), style: $('ccStyles').querySelector('input:checked')?.value || 'classic', head: $('ccHead').value.trim(), view: $('ccView').querySelector('input:checked').value, box: $('ccBox').querySelector('input:checked').value, rows: ccRows, width: getW('cc') });
       ccDlg.close();
       await load();
       msg('✓ تم حفظ بطاقات الأقسام.', 'ok');

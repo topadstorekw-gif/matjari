@@ -37,11 +37,42 @@
 
   // «شريط الأقسام» (strip*): كل أقسام البلوك في صف واحد يُسحب يمين ويسار (الأسهم للماوس فقط) — .cst في style.css
   // view = grid: ثابت، شبكة 3 في السطر على الجوال (.cst-grid)
-  const stripItems = s => s.cards.flatMap(c => c.items).map(it => `<a class="cst-i" href="${esc(it.link)}"><span class="cst-im">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : `<i>${esc(it.name.trim().charAt(0))}</i>`}</span><b><span>${esc(it.name)}</span></b></a>`).join('');
-  const stripHtml = s => (s.head ? `<h2>${esc(s.head)}</h2>` : '') + (s.view === 'grid' ? `<div class="cst-r">${stripItems(s)}</div>` : `<div class="prow-scroll">
+  const stripItems = (s, lay) => s.cards.flatMap(c => c.items).map((it, i) => `<a class="cst-i${lay ? lay.hide(i) : ''}" href="${esc(it.link)}"><span class="cst-im">${it.image ? `<img src="${esc(it.thumb || it.image)}" alt="${esc(it.alt)}" loading="lazy"${Catalog.sync(it.thumb || it.image)}>` : `<i>${esc(it.name.trim().charAt(0))}</i>`}</span><b><span>${esc(it.name)}</span></b></a>`).join('');
+  // «مربعات صغيرة» (strip-box): صفوف بالعدد المختار. نفس HomeSectionController::boxLay حتى لا تتحرك الصفحة بعد مربعات التحميل
+  const boxLay = s => {
+    const n = s.cards.reduce((a, c) => a + c.items.length, 0), r = s.rows, grid = s.view === 'grid', c = r ? Math.ceil(n / r) : n;
+    const t = Math.min(8, Math.max(6, c)), d = Math.min(11, Math.max(8, c));
+    return {
+      style: ` style="--r:${r || 1};--c:${c};--t:${t};--d:${d}"`,
+      hide: i => grid && r ? [[3, 3], [4, 4], [6, 6], [t, 8], [d, 11]].map(([w, k]) => i >= r * w ? ' x' + k : '').join('') : '',
+      dots: grid ? '' : [3, 6, 8, 11].map(w => c > w ? ' d' + w : '').join('')
+    };
+  };
+  const stripHtml = s => {
+    const lay = s.style === 'strip-box' ? boxLay(s) : null, st = lay ? lay.style : '', h2 = s.head ? `<h2>${esc(s.head)}</h2>` : '';
+    return (lay && (h2 || s.view === 'grid') ? `<div class="cst-h">${h2}<a class="cst-all" href="/products">عرض الكل<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a></div>` : h2)
+      + (s.view === 'grid' ? `<div class="cst-r"${st}>${stripItems(s, lay)}</div>` : `<div class="prow-scroll">
       <button type="button" class="prow-arrow prev" aria-label="السابق" hidden><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-      <div class="prow-track cst-r">${stripItems(s)}</div>
-      <button type="button" class="prow-arrow next" aria-label="التالي" hidden><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`);
+      <div class="prow-track cst-r"${st}>${stripItems(s, lay)}</div>
+      <button type="button" class="prow-arrow next" aria-label="التالي" hidden><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>`)
+      + (lay && lay.dots ? `<div class="cst-d${lay.dots}" aria-hidden="true"></div>` : '');
+  };
+  // النقاط تتبع السحب
+  const boxWire = g => {
+    const d = g.querySelector('.cst-d'), tr = g.querySelector('.cst-r');
+    if (!d) return;
+    let on = -1, raf = 0;
+    const draw = () => {
+      raf = 0;
+      const w = tr.clientWidth, m = tr.scrollWidth - w, n = w && m > 4 ? Math.max(2, Math.ceil(tr.scrollWidth / w - .15)) : 0;
+      if (d.children.length !== n) { d.innerHTML = '<i></i>'.repeat(n); on = -1; }
+      const at = n ? Math.round(Math.min(1, Math.abs(tr.scrollLeft) / m) * (n - 1)) : -1;
+      if (at !== on) { d.children[on]?.classList.remove('on'); d.children[at]?.classList.add('on'); on = at; }
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    tr.addEventListener('scroll', ask, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(ask).observe(tr); else ask();
+  };
 
   // بوكس العروض: خلفية ملوّنة من لوحة التحكم + بطاقات بيضاء (الخصم «عرض لمدة محدودة» والسعر القديم مشطوب)
   const dealsFg = hex => {
@@ -292,7 +323,7 @@
         rows = null;
         if (s.type === 'categories') {
           if (!blocks.categories || !Array.isArray(s.cards) || !s.cards.length) return;
-          const strip = /^strip(-photo|-color)?$/.test(s.style);
+          const strip = /^strip(-photo|-color|-box)?$/.test(s.style);
           if (s.style === 'tiles' || strip) {   // بلوك مستقل لا يُدمج مع غيره
             cats = null;
             const el = blocks.categories.cloneNode(true), g = el.querySelector('.acr');
@@ -300,6 +331,7 @@
             g.setAttribute('aria-label', (strip && s.head) || 'تسوّق حسب القسم');
             g.className = strip ? 'acr cst cst-' + s.style + (s.view === 'grid' ? ' cst-grid' : '') + (/^(plain|round|tint|bar)$/.test(s.box) ? ' cst-bx-' + s.box : '') : 'acr ctl-on';
             g.innerHTML = strip ? stripHtml(s) : tilesHtml(s.cards);
+            if (s.style === 'strip-box') boxWire(g);
             el.dataset.block = 'categories';
             wide(el, s);
             frag.appendChild(el);

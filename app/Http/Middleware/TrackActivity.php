@@ -41,6 +41,7 @@ class TrackActivity
             '/' => Activity::log('page_view', 'الصفحة الرئيسية'),
             'brands' => Activity::log('page_view', 'كل العلامات التجارية'),
             'deals' => Activity::log('page_view', 'العروض والتخفيضات'),
+            'products' => Activity::log('page_view', 'كل المنتجات'),
             'cart' => Activity::log('view_cart'),
             'checkout' => Activity::log('checkout', 'صفحة إتمام الطلب'),
             'account' => Activity::log('view_account'),

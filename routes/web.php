@@ -15,6 +15,7 @@ use App\Http\Controllers\OrderTrackController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\StockAlertController;
 use App\Http\Controllers\StoreBrandController;
+use App\Http\Controllers\StoreAllController;
 use App\Http\Controllers\StoreCategoryController;
 use App\Http\Controllers\StoreCollectionController;
 use App\Http\Controllers\StoreDealsController;
@@ -60,6 +61,7 @@ Route::get('p/{slug}', [StoreProductController::class, 'page'])->where('slug', '
 Route::get('c/{slug}', [StoreCategoryController::class, 'page'])->where('slug', '[^/]+');
 Route::get('b/{slug}', [StoreBrandController::class, 'page'])->where('slug', '[^/]+');
 Route::get('deals', [StoreDealsController::class, 'page']);
+Route::get('products', [StoreAllController::class, 'page']);   // «كل المنتجات»
 Route::get('h/{section}/{card}', [StoreCollectionController::class, 'page'])->whereNumber(['section', 'card']);
 Route::get('page/{slug}', [StorePageController::class, 'page'])->where('slug', '[^/]+');
 // رابط قصير للمنتج برقمه (من السلة): يحوّل لصفحة المنتج
@@ -224,6 +226,7 @@ Route::prefix('api')->group(function () {
     Route::get('categories/{slug}', [StoreCategoryController::class, 'json'])->where('slug', '[^/]+');
     Route::get('brands/{slug}', [StoreBrandController::class, 'json'])->where('slug', '[^/]+');
     Route::get('deals', [StoreDealsController::class, 'json']);
+    Route::get('catalog', [StoreAllController::class, 'json']);   // «كل المنتجات» — للتطبيق
     // «عرض المزيد» في بطاقة الأقسام (/h/{section}/{card}) — للتطبيق
     Route::get('collections/{section}/{card}', [StoreCollectionController::class, 'json'])->whereNumber(['section', 'card']);
 

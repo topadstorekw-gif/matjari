@@ -4,7 +4,9 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PAGE = 24;
   const word = n => n === 0 ? 'لا توجد منتجات' : n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} منتجات` : `${n} منتجاً`;
-  const state = { subs: new Set(), brands: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'new', device: 0 };
+  const state = { subs: new Set(), brands: new Set(), min: null, max: null, inStock: false, onSale: false, sort: 'new', device: 0, q: '' };
+  // بدون فرق أ/ا، ة/ه، ى/ي (نفس StoreSearchController::norm)
+  const norm = s => s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   let data = null, shown = PAGE;
   // نفس الصفحة تعرض العلامة التجارية: /b/الرابط (منتجات الشركة مع التصفية حسب القسم)
   const isBrand = () => (data && data.kind === 'brand') || (window.__CATEGORY__ && window.__CATEGORY__.kind === 'brand') || new URLSearchParams(location.search).has('b');
@@ -47,7 +49,7 @@
     $('cgCrumbs').innerHTML = '<a href="/">الرئيسية</a>' +
       data.trail.map(t => `<span aria-hidden="true">‹</span><a href="${t.url ? esc(t.url) : '/c/' + encodeURIComponent(t.slug)}">${esc(t.name)}</a>`).join('') +
       `<span aria-hidden="true">‹</span><span aria-current="page">${esc(c.name)}</span>`;
-    const brand = isBrand(), deals = data.kind === 'deals', flat = brand || deals;
+    const brand = isBrand(), deals = data.kind === 'deals', flat = brand || deals || data.kind === 'all';
     $('cgTitle').textContent = brand && c.name_en && c.name_en !== c.name ? `${c.name} ${c.name_en}` : c.name;
     $('cgDesc').hidden = !(flat && c.description);
     $('cgDesc').textContent = (flat && c.description) || '';
@@ -91,7 +93,9 @@
   }
 
   function filtered() {
+    const words = state.q ? state.q.split(' ') : [];
     let list = data.products.filter(p =>
+      words.every(w => (p._t ??= norm(`${p.name} ${p.name_en || ''} ${p.brand || ''} ${p.brand_en || ''}`)).includes(w)) &&
       (!state.device || (p.devices || []).includes(state.device)) &&
       (!state.subs.size || p.subs.some(s => state.subs.has(s))) &&
       (!state.brands.size || state.brands.has(p.brand_id)) &&
@@ -120,7 +124,7 @@
     $('cgMore').hidden = list.length <= shown;
     $('cgMore').textContent = `عرض المزيد (${list.length - shown})`;
     $('cgEmpty').hidden = list.length > 0;
-    if (!list.length && total) { $('cgEmptyTitle').textContent = 'لا توجد منتجات بهذه الفلاتر'; $('cgEmptyText').textContent = 'غيّر الفلاتر أو اضغط «مسح الكل».'; }
+    if (!list.length && total) { $('cgEmptyTitle').textContent = 'لا توجد منتجات بهذه الفلاتر'; $('cgEmptyText').textContent = data.kind === 'all' ? 'جرّب كلمة ثانية أو اضغط «مسح الفلاتر».' : 'غيّر الفلاتر أو اضغط «مسح الكل».'; }
     document.querySelector('.sp-filters').hidden = !total;
     document.querySelector('.sp-tools').hidden = !total;
     document.querySelectorAll('#spPriceChips button').forEach(b => {
@@ -194,12 +198,61 @@
       document.querySelectorAll('.nbar a').forEach(a => { const on = a.dataset.nav === 'deals'; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     }
     head();
+    if (data.kind === 'all' && $('alBar')) allBar();
     render();
+  }
+
+  // ===== «كل المنتجات» /products: البحث والقسم والعلامة والسعر والترتيب فوق المنتجات =====
+  // المختار يبقى في الرابط، فالرجوع من صفحة المنتج يرجع لنفس النتيجة
+  function allBar() {
+    const el = { q: $('alQ'), c: $('alCat'), b: $('alBrand'), min: $('alMin'), max: $('alMax'), s: $('alSort') };
+    const box = $('alPriceBox'), btn = $('alPrice');
+    const read = () => {
+      state.q = norm(el.q.value);
+      state.subs = new Set(el.c && el.c.value ? [Number(el.c.value)] : []);
+      state.brands = new Set(el.b && el.b.value ? [Number(el.b.value)] : []);
+      state.min = num(el.min.value); state.max = num(el.max.value);
+      state.sort = el.s.value || 'new';
+      const { min, max } = state, price = min !== null || max !== null;
+      $('alPriceT').textContent = !price ? 'كل الأسعار' : max === null ? `من ${min}` : min === null ? `لين ${max}` : `${min} – ${max}`;
+      btn.classList.toggle('on', price);
+      [el.c, el.b].forEach(x => x && x.closest('.alp-s').classList.toggle('on', !!x.value));
+      $('alChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(price && String(min ?? '') === b.dataset.min && String(max ?? '') === b.dataset.max)));
+      $('alQx').hidden = !el.q.value;
+      $('alClear').hidden = !(state.q || state.subs.size || state.brands.size || price);
+    };
+    const go = () => {
+      read();
+      const u = new URLSearchParams();
+      Object.entries(el).forEach(([k, x]) => { const v = x ? x.value.trim() : ''; if (v && !(k === 's' && v === 'new')) u.set(k, v); });
+      // location.pathname: الصفحة فيها <base href="/">
+      history.replaceState(history.state, '', location.pathname + (u.size || String(u) ? '?' + u : ''));
+      rerender();
+    };
+    const from = new URLSearchParams(location.search);
+    Object.entries(el).forEach(([k, x]) => { if (x) { x.value = from.get(k) || (k === 's' ? 'new' : ''); if (x.tagName === 'SELECT' && x.selectedIndex < 0) x.selectedIndex = 0; } });
+    read();
+    let t = 0;
+    const later = () => { clearTimeout(t); t = setTimeout(go, 180); };
+    [el.q, el.min, el.max].forEach(x => x.addEventListener('input', later));
+    el.q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); go(); el.q.blur(); } });
+    [el.c, el.b, el.s].forEach(x => x && x.addEventListener('change', go));
+    $('alQx').addEventListener('click', () => { el.q.value = ''; go(); el.q.focus(); });
+    const open = on => { box.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    btn.addEventListener('click', () => open(box.hidden));
+    $('alChips').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const same = b.getAttribute('aria-pressed') === 'true';
+      el.min.value = same ? '' : b.dataset.min; el.max.value = same ? '' : b.dataset.max;
+      go();
+      if (!same) open(false);
+    });
+    $('alClear').addEventListener('click', () => { Object.entries(el).forEach(([k, x]) => { if (x && k !== 's') x.value = ''; }); open(false); go(); });
   }
   start();
   // الرجوع بزر المتصفح: يرجّع خانات التصفية كما تركها العميل بدون ما يخبر الصفحة، فنأخذ التصفية منها (وإلا تبقى الخانة مختارة والمنتجات كلها ظاهرة)
   addEventListener('pageshow', e => {
-    if (e.persisted || !data) return;
+    if (e.persisted || !data || data.kind === 'all') return;
     const ids = id => [...$(id).querySelectorAll('input:checked')].map(i => Number(i.value));
     const key = () => JSON.stringify([[...state.subs], [...state.brands], state.min, state.max, state.inStock, state.onSale, state.sort]);
     const was = key();

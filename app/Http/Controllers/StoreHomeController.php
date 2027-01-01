@@ -122,9 +122,13 @@ class StoreHomeController extends Controller
             // شريط الأقسام: مربعات التحميل بنفس مقاس الشريط وأسمائه (مخفية) حتى لا تتحرك الصفحة لما يرسمه home.js
             $s = $sections[$ci];
             $names = array_column(array_merge(...array_column($s['cards'] ?? [], 'items')), 'name');
+            $lay = $s['style'] === 'strip-box' ? \App\Http\Controllers\Admin\HomeSectionController::boxLay(count($names), $s['rows'], $s['view'] === 'grid') : null;
             $replace('#<section class="acr" (aria-label="[^"]*")>.*?</section>#su', '<section class="acr cst cst-'.e($s['style']).($s['view'] === 'grid' ? ' cst-grid' : '').($s['box'] !== 'classic' ? ' cst-bx-'.$s['box'] : '').'" aria-hidden="true">'
+                .($lay && ($s['head'] !== '' || $s['view'] === 'grid') ? '<div class="cst-h">' : '')
                 .($s['head'] !== '' ? '<h2><span class="skel-box">'.e($s['head']).'</span></h2>' : '')
-                .'<div class="cst-r">'.implode('', array_map(fn ($n) => '<span class="cst-i"><span class="cst-im skel-box"></span><b><span class="skel-box">'.e($n).'</span></b></span>', $names)).'</div></section>');
+                .($lay && ($s['head'] !== '' || $s['view'] === 'grid') ? '<span class="cst-all"><span class="skel-box">عرض الكل</span></span></div>' : '')
+                .'<div class="cst-r"'.($lay ? ' style="'.$lay['style'].'"' : '').'>'.implode('', array_map(fn ($n, $i) => '<span class="cst-i'.($lay ? $lay['hide']($i) : '').'"><span class="cst-im skel-box"></span><b><span class="skel-box">'.e($n).'</span></b></span>', $names, array_keys($names))).'</div>'
+                .($lay && $lay['dots'] !== '' ? '<div class="cst-d'.$lay['dots'].'"></div>' : '').'</section>');
         }
         if (! in_array('brands', $types, true)) {
             $replace('#\s*<!-- تسوق حسب العلامة التجارية -->\s*<div class="rows-wrap">.*?</section>\s*</div>#su', '');

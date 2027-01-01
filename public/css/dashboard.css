@@ -536,10 +536,10 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .cs-tiles b { position: relative; aspect-ratio: 547 / 206; border: 1px solid #ececf0; border-radius: 10.9% / 29%; background: linear-gradient(112deg, #fff 50%, #dcdde2); }
 .cs-tiles b::after { content: ""; position: absolute; left: 6%; bottom: 14%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: #f5c84c; }
 /* شريط الأقسام: ثلاثة أشكال */
-.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color) { border-radius: 9px; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 7px; }
-.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color) u { display: none; }
-.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color) > span { display: flex; gap: 4px; }
-.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color) b { flex: none; position: relative; border: 0; background: #e4e8ea; }
+.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color, .cs-strip-box) { border-radius: 9px; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 7px; }
+.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color, .cs-strip-box) u { display: none; }
+.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color, .cs-strip-box) > span { display: flex; gap: 4px; }
+.cs-prev:is(.cs-strip, .cs-strip-photo, .cs-strip-color, .cs-strip-box) b { flex: none; position: relative; border: 0; background: #e4e8ea; }
 .cs-strip b { width: 22px; border-radius: 6px !important; margin-bottom: 7px; }
 .cs-strip b::after { content: ""; position: absolute; inset: auto 3px -6px; height: 3px; border-radius: 2px; background: #0f1111; }
 .cs-strip-photo b { width: 32px; aspect-ratio: 138 / 172 !important; border-radius: 6px !important; }
@@ -547,6 +547,8 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .cs-strip-color b { width: 27px; aspect-ratio: 27 / 38 !important; background: linear-gradient(transparent 9px, #cfe2f7 9px) !important; border-radius: 6px !important; }
 .cs-strip-color b:nth-child(2) { background: linear-gradient(transparent 9px, #fbdcb0 9px) !important; } .cs-strip-color b:nth-child(3) { background: linear-gradient(transparent 9px, #c5e8d1 9px) !important; }
 .cs-strip-color b::after { content: ""; position: absolute; inset: 0 4px auto; height: 19px; border-radius: 5px; background: #fff; border: 1px solid #d5d9d9; }
+.cs-prev.cs-strip-box > span { display: grid; grid: repeat(2, 24px) / auto-flow 24px; gap: 4px; }
+.cs-prev.cs-strip-box b { width: 24px; height: 24px; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px !important; } .cs-strip-box b::before { content: ""; position: absolute; inset: 4px 7px 9px; border-radius: 2px; background: #c9cfd3; } .cs-strip-box b::after { content: ""; position: absolute; inset: auto 5px 3px; height: 2px; border-radius: 2px; background: #0f1111; }
 .cc-subs { display: grid; gap: 6px; margin-top: 10px; }
 .cc-subs > b { font-size: 13px; }
 .cc-subs .fld { display: grid; grid-template-columns: minmax(80px, 30%) 1fr; align-items: center; gap: 8px; margin: 0; }

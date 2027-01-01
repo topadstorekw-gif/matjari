@@ -168,7 +168,7 @@ class StoreCategoryController extends Controller
         $kind = $d['kind'] ?? 'category';
         $brand = $kind === 'brand';
         $deals = $kind === 'deals';
-        $flat = $brand || $deals;
+        $flat = $brand || $deals || $kind === 'all';
         $products = $d['products'] ?? [];
         $children = $d['children'] ?? [];
         $total = count($products);
