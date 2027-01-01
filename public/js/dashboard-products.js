@@ -16,7 +16,8 @@
     right: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
     up: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
-    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    clean: '<svg viewBox="0 0 24 24"><path d="M7 3v11a3 3 0 0 0 3 3h11M3 7h11a3 3 0 0 1 3 3v11"/></svg>'
   };
   let canEdit = true, cats = [], brands = [], devices = null, refsLoaded = false;
   let extReady = false, optReady = false;   // «منتج خارجي» جاهز (بعد تحديث قاعدة البيانات، من استجابة القائمة)
@@ -500,8 +501,9 @@
         <button type="button" class="cbtn" data-imv="-1" aria-label="تقديم الصورة"${i === 0 ? ' disabled' : ''}>${ICON.right}</button>
         <button type="button" class="cbtn" data-imv="1" aria-label="تأخير الصورة"${i === images.length - 1 ? ' disabled' : ''}>${ICON.left}</button>
         <button type="button" class="cbtn danger" data-irm aria-label="إزالة الصورة من المنتج">${ICON.x}</button>
-      </div></li>`).join('');
+      </div>${canEdit ? `<button type="button" class="icl-btn" data-icl>${ICON.clean}تبييض وقص</button>` : ''}</li>`).join('');
     $('peImgsEmpty').hidden = images.length > 0;
+    $('peClean').hidden = images.length < 2 || !canEdit;
     updateSeo();
   }
   // v = الخيار (اللون) صاحب الصور الجديدة
@@ -515,12 +517,28 @@
     $('peImgErr').textContent = '';
     renderImages(); markDirty();
   }
+  // «تبييض وقص»: الجديدة تأخذ مكان الأصلية في المنتج (بترتيبها وخيارها)، والأصلية تبقى في الوسائط
+  async function cleanImages(list) {
+    if ($('peSave').disabled) { $('peMsg').textContent = 'انتظر لين يخلص حفظ المنتج.'; return; }   // الحفظ يعيد بناء قائمة الصور
+    const ims = list.map(im => ({ id: im.media_id, url: im.url, name: im.url, alt: im.alt, src: im }));
+    const done = await MediaLibrary.clean(ims, 'الأصلية تبقى في الوسائط. بعدها اضغط حفظ المنتج حتى تظهر في المتجر.');
+    let n = 0;
+    done.forEach(({ im, file: f }) => {
+      const at = images.indexOf(im.src);
+      if (at < 0) return;
+      images[at] = { ...im.src, media_id: f.id, url: f.url, thumb: f.thumb, alt: f.alt || im.alt };
+      n++;
+    });
+    if (n) { renderImages(); markDirty(); }
+  }
+  $('peClean').addEventListener('click', () => { if (canEdit && images.length) cleanImages(images); });
   $('peAddImg').addEventListener('click', addImages);
   $('peImgsEmpty').addEventListener('click', addImages);
   $('peImgs').addEventListener('click', e => {
     const li = e.target.closest('li');
     if (!li) return;
     const i = [...$('peImgs').children].indexOf(li);
+    if (e.target.closest('[data-icl]')) { cleanImages([images[i]]); return; }
     if (e.target.closest('[data-irm]')) { images.splice(i, 1); renderImages(); markDirty(); }
     const mv = e.target.closest('[data-imv]');
     if (mv && !mv.disabled) {
@@ -923,7 +941,7 @@
   });
   // Ctrl/⌘ + S للحفظ
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !form.hidden) { e.preventDefault(); form.requestSubmit(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !form.hidden) { e.preventDefault(); if (!document.querySelector('dialog.icl[open]')) form.requestSubmit(); }
   });
 
   // ===== الصلاحيات والتحميل =====

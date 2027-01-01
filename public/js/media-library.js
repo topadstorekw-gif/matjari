@@ -14,6 +14,7 @@ const MediaLibrary = (function () {
     check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     home: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>',
+    clean: '<svg viewBox="0 0 24 24"><path d="M7 3v11a3 3 0 0 0 3 3h11M3 7h11a3 3 0 0 1 3 3v11"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'
   };
   let canEdit = true;
@@ -97,6 +98,10 @@ const MediaLibrary = (function () {
     } catch (e) { return file; }
   }
 
+  // «تبييض وقص» لصورة أو أكثر: ترجع ما انحفظ [{ im, file }]
+  const KEEP = 'كل صورة جديدة تنحفظ بجانب الأصلية، والأصلية تبقى كما هي.';
+  const clean = (ims, note) => ImageClean.open(ims, { upload: fd => xhrUpload(fd, () => {}), note });
+
   // ===== إنشاء مكتبة داخل عنصر =====
   function create(root, opts = {}) {
     const pick = !!opts.pick;
@@ -117,6 +122,7 @@ const MediaLibrary = (function () {
         <b class="ml-bulk-n"></b>
         <select class="fi ml-bulk-to" aria-label="نقل إلى مجلد"></select>
         <button type="button" class="btn o ml-bulk-move">نقل</button>
+        <button type="button" class="btn o ml-bulk-clean">${ICON.clean}تبييض وقص</button>
         <button type="button" class="btn danger ml-bulk-del">حذف</button>
         <button type="button" class="link ml-bulk-clear">إلغاء التحديد</button>
       </div>
@@ -238,6 +244,7 @@ const MediaLibrary = (function () {
           ${!f.alt ? '<p class="ml-warn">⚠ أضف نصاً بديلاً حتى تظهر الصورة في نتائج البحث.</p>' : ''}
           <div class="ml-side-btns">
             ${canEdit ? '<button type="submit" class="btn">حفظ</button>' : ''}
+            ${canEdit ? `<button type="button" class="btn o ml-clean">${ICON.clean}تبييض وقص</button>` : ''}
             <button type="button" class="btn o ml-copy">${ICON.link}نسخ الرابط</button>
             ${canEdit ? `<button type="button" class="btn o danger-o ml-del">${ICON.del}حذف</button>` : ''}
           </div>
@@ -273,6 +280,22 @@ const MediaLibrary = (function () {
         const url = new URL(active.url, location.origin + '/').href;
         try { await navigator.clipboard.writeText(url); side.querySelector('.ml-side-msg').textContent = '✓ تم نسخ الرابط'; }
         catch (err) { side.querySelector('.ml-side-msg').textContent = url; }
+        return;
+      }
+      if (t.closest('.ml-clean')) {
+        const f = active;
+        const typed = ['alt', 'title', 'description'].map(k => [k, side.querySelector(`[name="${k}"]`).value]).filter(([k, v]) => v !== (f[k] || ''));   // كتابة لم تُحفظ بعد
+        const n = (await clean([{ id: f.id, url: f.url, name: f.name }], KEEP))[0]?.file;
+        if (!n) return;
+        if (picked.has(f.id)) {   // الجديدة تأخذ مكان الأصلية في ترتيب الاختيار
+          const list = [...picked.values()].map(x => x.id === f.id ? n : x);
+          picked.clear(); list.forEach(x => picked.set(x.id, x));
+        }
+        await load();
+        active = files.find(x => x.id === n.id) || active;
+        render();
+        if (active?.id === n.id) typed.forEach(([k, v]) => { const i = side.querySelector(`[name="${k}"]`); i.value = v; i.dispatchEvent(new Event('input')); });
+        msg('✓ تم حفظ الصورة الجديدة.' + (typed.length ? ' اضغط «حفظ» حتى تنحفظ النصوص اللي كتبتها.' : ''), 'ok');
         return;
       }
       if (t.closest('.ml-del')) {
@@ -350,6 +373,14 @@ const MediaLibrary = (function () {
     $('.ml-bulk-move').addEventListener('click', async () => {
       const to = $('.ml-bulk-to').value ? Number($('.ml-bulk-to').value) : null;
       try { const r = await Api.post('admin/media/bulk', { action: 'move', ids: [...selected], folder_id: to }); selected.clear(); await load(); msg('✓ ' + r.message, 'ok'); } catch (err) { msg(err.message, 'err'); }
+    });
+    $('.ml-bulk-clean').addEventListener('click', async () => {
+      const list = files.filter(f => selected.has(f.id)).map(f => ({ id: f.id, url: f.url, name: f.name }));
+      const done = await clean(list, KEEP);
+      if (!done.length) return;
+      done.forEach(d => selected.delete(d.im.id));
+      await load();
+      msg(`✓ تم حفظ ${imgs(done.length)}.`, 'ok');
     });
     $('.ml-bulk-del').addEventListener('click', async () => {
       const list = files.filter(f => selected.has(f.id)), used = list.filter(f => f.used).length;
@@ -467,7 +498,7 @@ const MediaLibrary = (function () {
     return new Promise(r => { pickResolve = r; });
   }
 
-  return { create, pick };
+  return { create, pick, clean };
 })();
 
 // صفحة «الوسائط» في لوحة التحكم

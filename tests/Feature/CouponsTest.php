@@ -209,7 +209,7 @@ class CouponsTest extends TestCase
         $id = $this->postJson('/api/admin/coupons', [
             'code' => 'vip-25', 'title' => 'كبار العملاء', 'type' => 'percent', 'value' => 25, 'max_discount' => 5, 'free_shipping' => true,
             'applies_to' => 'products', 'target_ids' => [$p], 'countries' => ['KW'], 'customer_scope' => 'registered', 'min_items' => 2,
-            'usage_limit' => 100, 'per_customer_limit' => 1, 'starts_at' => '2026-01-01T10:00', 'ends_at' => '2027-01-01T10:00',
+            'usage_limit' => 100, 'per_customer_limit' => 1, 'starts_at' => '2026-01-01T10:00', 'ends_at' => '2037-01-01T10:00',
         ])->assertCreated()->assertJsonPath('coupon.code', 'VIP-25')->assertJsonPath('coupon.state', 'active')->json('coupon.id');
         $row = DB::table('coupons')->find($id);
         $this->assertSame('2026-01-01 07:00:00', (string) $row->starts_at);   // توقيت الكويت ← UTC

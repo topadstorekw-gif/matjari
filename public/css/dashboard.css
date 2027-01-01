@@ -960,6 +960,35 @@ a.cbtn { text-decoration: none; }
 .ml-warn { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--ybg); color: var(--y); }
 .ml-side-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .ml-msg:empty, .ml-side-msg:empty { display: none; }
+/* «تبييض وقص»: المعاينة على خلفية بطاقة المتجر الرمادية حتى يبان الفرق */
+.ml-side-btns .ml-clean svg { width: 18px; height: 18px; }
+.ml-bulk .ml-bulk-clean svg { width: 16px; height: 16px; }
+.icl-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 700px) { .icl-acts { flex: none; } }
+.icl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.icl-list li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.icl-list figure { margin: 0; display: grid; gap: 6px; }
+.icl-list figcaption { text-align: center; font-size: 14px; font-weight: 700; }
+.icl-st { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--mut); }
+.icl-st:empty { display: none; }
+.icl-st.ok { color: var(--g); } .icl-st.err { color: var(--r); }
+.icl-many .icl-list li { grid-template-columns: 28px 120px 120px minmax(0, 1fr); align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.icl-many .icl-st { grid-column: auto; }
+.icl-many .icl-list figcaption { font-size: 12px; font-weight: 600; color: var(--mut); }
+.icl-ck { display: grid; place-items: center; align-self: stretch; cursor: pointer; }
+.icl-ck input { width: 20px; height: 20px; margin: 0; accent-color: var(--b); cursor: pointer; }
+.icl-pic { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #f3f3f3; }
+.icl-pic img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 8px; object-fit: contain; mix-blend-mode: multiply; }
+.icl-pic img[hidden] { display: none; }
+@media (max-width: 560px) {
+  .icl-many .icl-list li { grid-template-columns: 28px repeat(2, minmax(0, 1fr)); }
+  .icl-many .icl-st { grid-column: 2 / -1; }
+}
+.icl-msg:empty, .icl-note:empty { display: none; }
+.icl-btn { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 36px; padding: 4px 6px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--link); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.icl-btn:hover { background: var(--soft); }
+.icl-btn:focus-visible { outline: 2px solid #e77600; outline-offset: -2px; }
+.icl-btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .dlg-lg { width: min(1180px, calc(100% - 24px)); height: min(88dvh, 900px); }
 .dlg-lg .dlg-body { flex: 1; min-height: 0; display: block; }
 .ml-pick-info { margin-inline-end: auto; font-size: 13px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

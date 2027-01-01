@@ -56,6 +56,7 @@ class MediaController extends Controller
             'file' => ['bail', 'required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:max_width=10000,max_height=10000'],
             'folder_id' => ['nullable', 'integer', 'exists:media_folders,id'],
             'alt' => ['nullable', 'string', 'max:160'],
+            'copy_of' => ['nullable', 'integer'],   // نسخة معدّلة من صورة: تأخذ مجلدها ونصوصها
         ], [
             'file.required' => 'اختر صورة للرفع.',
             'file.mimes' => 'الصورة يجب أن تكون JPG أو PNG أو WebP.',
@@ -71,14 +72,17 @@ class MediaController extends Controller
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
 
+        $from = ! empty($data['copy_of']) ? DB::table('media')->find($data['copy_of']) : null;
+
         // اقتراح نص بديل من اسم الملف (يمكن تعديله بعد ذلك)
         $name = pathinfo($request->file('file')->getClientOriginalName(), PATHINFO_FILENAME);
-        $alt = $data['alt'] ?? trim(preg_replace('/[-_]+/', ' ', $name));
+        $alt = $data['alt'] ?? $from?->alt ?? trim(preg_replace('/[-_]+/', ' ', $name));
 
         $id = DB::table('media')->insertGetId($info + [
-            'folder_id' => $data['folder_id'] ?? null,
+            'folder_id' => $data['folder_id'] ?? $from?->folder_id,
             'original_name' => mb_substr($request->file('file')->getClientOriginalName(), 0, 250),
             'alt' => mb_substr($alt, 0, 160) ?: null,
+            'title' => $from?->title, 'description' => $from?->description,
             'uploaded_by' => $request->user('admin')->id,
             'created_at' => now(), 'updated_at' => now(),
         ]);
