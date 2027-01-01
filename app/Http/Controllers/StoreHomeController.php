@@ -123,7 +123,7 @@ class StoreHomeController extends Controller
             $s = $sections[$ci];
             $names = array_column(array_merge(...array_column($s['cards'] ?? [], 'items')), 'name');
             $lay = $s['style'] === 'strip-box' ? \App\Http\Controllers\Admin\HomeSectionController::boxLay(count($names), $s['rows'], $s['view'] === 'grid') : null;
-            $replace('#<section class="acr" (aria-label="[^"]*")>.*?</section>#su', '<section class="acr cst cst-'.e($s['style']).($s['view'] === 'grid' ? ' cst-grid' : '').($s['box'] !== 'classic' ? ' cst-bx-'.$s['box'] : '').'" aria-hidden="true">'
+            $replace('#<section class="acr" (aria-label="[^"]*")>.*?</section>#su', '<section class="acr cst cst-'.e($s['style']).($s['view'] === 'grid' ? ' cst-grid' : '').($s['box'] !== 'classic' ? ' cst-bx-'.($s['box'] === 'wide' ? 'round cst-bx-wide' : $s['box']) : '').'" aria-hidden="true">'
                 .($lay && ($s['head'] !== '' || $s['view'] === 'grid') ? '<div class="cst-h">' : '')
                 .($s['head'] !== '' ? '<h2><span class="skel-box">'.e($s['head']).'</span></h2>' : '')
                 .($lay && ($s['head'] !== '' || $s['view'] === 'grid') ? '<span class="cst-all"><span class="skel-box">عرض الكل</span></span></div>' : '')

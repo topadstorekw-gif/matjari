@@ -18,7 +18,7 @@ class HomeSectionController extends Controller
     /** بطاقات الأقسام: الأشكال المتاحة (classic = التصميم الأصلي) */
     public const CARD_STYLES = ['classic', 'soft', 'circles', 'dark', 'pastel', 'feature', 'tiles', 'strip', 'strip-photo', 'strip-color', 'strip-box'];
     /** الصندوق الخارجي لشريط الأقسام (config.box): classic الأبيض الأصلي، plain بدون صندوق، round بطاقة مدوّرة، tint بلون هادئ، bar العنوان في شريط */
-    public const STRIP_BOXES = ['classic', 'plain', 'round', 'tint', 'bar'];
+    public const STRIP_BOXES = ['classic', 'plain', 'round', 'tint', 'bar', 'wide'];
     /** شريط الأقسام (strip*): العنوان الافتراضي فوق الشريط، والفارغ = بدون عنوان */
     public const STRIP_HEAD = 'تسوّق حسب القسم';
     /** أقسام المنتجات: أشكال بطاقة المنتج (classic = التصميم الأصلي) */
@@ -268,7 +268,10 @@ class HomeSectionController extends Controller
         $b = in_array($b, self::STRIP_BOXES, true) ? $b : 'classic';
 
         // «مربعات صغيرة» تصميمها بطاقة مدوّرة: بدون اختيار (أو «الحالي» من شكل سابق) = round، في المتجر والتطبيق
-        return $b === 'classic' && self::cardStyle($s) === 'strip-box' ? 'round' : $b;
+        // wide = نفس البطاقة من طرف الشاشة لطرفها، لـ«مربعات صغيرة» فقط (باقي الأشكال لها Box/Full)
+        $sq = self::cardStyle($s) === 'strip-box';
+
+        return $b === 'classic' && $sq ? 'round' : ($b === 'wide' && ! $sq ? 'classic' : $b);
     }
 
     /** شكل بطاقات المنتجات لقسم منتجات أو تبويبات أقسام (config.style) */

@@ -5695,8 +5695,13 @@ html[data-rs] :is(.prow-track:not(.cst-r), .pcg-track, .dl-track, .pw-track, .pw
   .acr-wrap:has(> .cst-bx-plain) { padding-inline: 0; }
   .acr-wrap.w-full:has(> :is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar)) { padding-inline: max(10px, 2vw); }
 }
+/* «بعرض الشاشة» (wide، لـ«مربعات صغيرة»): نفس البطاقة من طرف لطرف في الجوال والتابلت مثل Full */
+@media (max-width: 1024px), (pointer: coarse) and (max-width: 1400px) {
+  .acr-wrap:has(> .cst-bx-wide), .acr-wrap.w-full:has(> .cst-bx-wide) { padding-inline: 0; }
+  .acr.cst.cst-strip-box.cst-bx-wide { border-inline: 0; border-radius: 0; }
+}
 @media (min-width: 1025px) and (pointer: fine) { .cst.cst-bx-plain h2 { margin-inline: 0; } .cst.cst-bx-plain .cst-r { padding-inline: 0; } }
-@media (max-width: 768px) { .acr-wrap.w-full:has(> :is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar)) { padding-inline: 10px; } .cst.cst-bx-bar h2 { font-size: 17px; } }
+@media (max-width: 768px) { .acr-wrap.w-full:has(> :is(.cst-bx-round, .cst-bx-tint, .cst-bx-bar):not(.cst-bx-wide)) { padding-inline: 10px; } .cst.cst-bx-bar h2 { font-size: 17px; } }
 
 /* ===== العميل المسجّل: أول حرف من اسمه مكان أيقونة الحساب (html[data-ac] و --ac-l من السكربت بعد الهيدر و main.js) ===== */
 .site-header, .nbar { --ac-bg: #fadb3f; --ac-fg: #131921; }

@@ -329,7 +329,7 @@
             const el = blocks.categories.cloneNode(true), g = el.querySelector('.acr');
             g.removeAttribute('aria-hidden');
             g.setAttribute('aria-label', (strip && s.head) || 'تسوّق حسب القسم');
-            g.className = strip ? 'acr cst cst-' + s.style + (s.view === 'grid' ? ' cst-grid' : '') + (/^(plain|round|tint|bar)$/.test(s.box) ? ' cst-bx-' + s.box : '') : 'acr ctl-on';
+            g.className = strip ? 'acr cst cst-' + s.style + (s.view === 'grid' ? ' cst-grid' : '') + (s.box === 'wide' ? ' cst-bx-round cst-bx-wide' : /^(plain|round|tint|bar)$/.test(s.box) ? ' cst-bx-' + s.box : '') : 'acr ctl-on';
             g.innerHTML = strip ? stripHtml(s) : tilesHtml(s.cards);
             if (s.style === 'strip-box') boxWire(g);
             el.dataset.block = 'categories';

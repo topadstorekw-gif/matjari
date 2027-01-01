@@ -84,6 +84,10 @@ class HomeStripTest extends TestCase
         $this->get('/')->assertSee('acr cst cst-strip-box cst-bx-round', false);
         $save(['box' => 'bar'])->assertOk();
         $this->assertSame('bar', $home()['box']);
+        $save(['box' => 'wide'])->assertOk()->assertJsonPath('section.box', 'wide');
+        $this->get('/')->assertSee('acr cst cst-strip-box cst-bx-round cst-bx-wide', false);
+        $save(['style' => 'strip'])->assertOk();
+        $this->assertSame('classic', $home()['box']);   // «بعرض الشاشة» لـ«مربعات صغيرة» فقط
         $save(['style' => 'strip', 'box' => 'classic'])->assertOk();
         $this->assertSame('classic', $home()['box']);
         $save(['style' => 'strip-box'])->assertOk();
