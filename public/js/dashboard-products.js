@@ -512,7 +512,7 @@
     if (!list || !list.length) return;
     if (typeof v === 'string') images.forEach(i => { if (list.some(f => f.id === i.media_id)) i.v = v; });
     const have = new Set(images.map(i => i.media_id).filter(Boolean));
-    list.filter(f => !have.has(f.id)).forEach(f => images.push({ media_id: f.id, url: f.url, thumb: f.thumb, alt: f.alt, v: typeof v === 'string' ? v : null }));
+    list.filter(f => !have.has(f.id)).forEach(f => images.push({ media_id: f.id, url: f.url, thumb: f.thumb, alt: f.alt, v: typeof v === 'string' ? v : null, was: f.was }));
     if (images.length > 40) images = images.slice(0, 40);
     $('peImgErr').textContent = '';
     renderImages(); markDirty();
@@ -521,12 +521,12 @@
   async function cleanImages(list) {
     if ($('peSave').disabled) { $('peMsg').textContent = 'انتظر لين يخلص حفظ المنتج.'; return; }   // الحفظ يعيد بناء قائمة الصور
     const ims = list.map(im => ({ id: im.media_id, url: im.url, name: im.url, alt: im.alt, src: im }));
-    const done = await MediaLibrary.clean(ims, 'الأصلية تبقى في الوسائط. بعدها اضغط حفظ المنتج حتى تظهر في المتجر.');
+    const done = await MediaLibrary.clean(ims, 'بعدها اضغط حفظ المنتج: تظهر الجديدة في المتجر وتنحذف القديمة، إلا إذا يستخدمها منتج أو قسم ثاني.');
     let n = 0;
     done.forEach(({ im, file: f }) => {
       const at = images.indexOf(im.src);
       if (at < 0) return;
-      images[at] = { ...im.src, media_id: f.id, url: f.url, thumb: f.thumb, alt: f.alt || im.alt };
+      images[at] = { ...im.src, media_id: f.id, url: f.url, thumb: f.thumb, alt: f.alt || im.alt, was: [...(im.src.was || []), im.src.media_id].filter(Boolean) };
       n++;
     });
     if (n) { renderImages(); markDirty(); }
@@ -917,7 +917,7 @@
       $('peMsg').textContent = local[0][1]; $('peMsg').className = 'save-msg err';
       return;
     }
-    const btn = $('peSave');
+    const btn = $('peSave'), old = images.flatMap(i => i.was || []);   // القديمة بعد «تبييض وقص»: تُحذف بعد نجاح الحفظ فقط
     btn.disabled = true;
     $('peMsg').textContent = 'جارٍ الحفظ…'; $('peMsg').className = 'save-msg';
     try {
@@ -927,6 +927,7 @@
       dirty = false;
       if (pePushed && history.state && history.state.pe) history.replaceState({ pe: 1 }, '', peHash());
       fill(r.product);
+      if (old.length) MediaLibrary.dropOld(old);
       $('peMsg').textContent = '✓ ' + r.message; $('peMsg').className = 'save-msg ok';
     } catch (err) {
       if (err.code === 'stock_changed' && editingId) {

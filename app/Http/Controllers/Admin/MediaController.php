@@ -153,6 +153,22 @@ class MediaController extends Controller
         return response()->json(['message' => 'تم حذف الصورة.']);
     }
 
+    /** POST /api/admin/media/drop-old { ids } — بعد «تبييض وقص»: يحذف القديمة من الوسائط إذا لا يستخدمها شيء */
+    public function dropOld(Request $request, \App\Services\MediaCleaner $cleaner): JsonResponse
+    {
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer']]);
+        $gone = $cleaner->drop($data['ids']);
+        if ($gone) {
+            DB::table('audit_log')->insert([
+                'admin_id' => $request->user('admin')->id, 'action' => 'media.delete', 'entity' => 'media', 'entity_id' => count($gone) === 1 ? $gone[0]->id : null,
+                'details' => json_encode(['ids' => array_column($gone, 'id'), 'files' => array_column($gone, 'path'), 'replaced' => true], JSON_UNESCAPED_UNICODE),
+                'ip' => $request->ip(), 'created_at' => now(),
+            ]);
+        }
+
+        return response()->json(['deleted' => array_column($gone, 'id')]);
+    }
+
     // ===== المجلدات =====
 
     /** POST /api/admin/media/folders */

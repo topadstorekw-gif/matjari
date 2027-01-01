@@ -221,6 +221,7 @@ Route::get('media', [AdminMedia::class, 'index']);
 Route::middleware('admin.role:owner,manager')->group(function () {
     Route::post('media', [AdminMedia::class, 'store'])->middleware('throttle:120,1,media');
     Route::post('media/bulk', [AdminMedia::class, 'bulk']);
+    Route::post('media/drop-old', [AdminMedia::class, 'dropOld']);
     Route::post('media/folders', [AdminMedia::class, 'storeFolder']);
     Route::post('media/folders/{id}', [AdminMedia::class, 'updateFolder'])->whereNumber('id');
     Route::delete('media/folders/{id}', [AdminMedia::class, 'destroyFolder'])->whereNumber('id');
