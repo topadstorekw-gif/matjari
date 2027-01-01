@@ -191,7 +191,7 @@ class AppStoriesTest extends TestCase
             'created_at' => now()->subDay(), 'updated_at' => now()]);
         DB::table('order_items')->insert(['order_id' => $order, 'product_id' => $c, 'name_ar' => 'c', 'sku' => 'c', 'unit_price' => 1, 'qty' => 3, 'line_total' => 3]);
         $this->login();
-        $row = fn (int $id, int $count, string $sort = 'new') => ['type' => 'category', 'category_id' => $id, 'count' => $count, 'sort' => $sort];
+        $row = fn (int $id, int $count = 3, string $sort = 'new') => ['type' => 'category', 'category_id' => $id, 'count' => $count, 'sort' => $sort];
         $save = fn (array $items) => $this->putJson('/api/admin/app-manage/stories', ['enabled' => true, 'web' => true, 'seconds' => 6, 'items' => $items]);
         $slugs = fn (string $k = 'products') => array_column($this->getJson('/api/home')->assertOk()->json('stories.'.$k) ?? [], 'slug');
 
@@ -203,16 +203,27 @@ class AppStoriesTest extends TestCase
             $this->assertTrue($s['live']);
         }
         $this->assertSame($s, $this->getJson('/api/admin/app-manage')->json('stories'));
-        $this->assertArrayNotHasKey('items', $this->getJson('/api/home')->json('stories'));   // منتجات عادية: كل نسخ التطبيق تعرضها
+        // دائرة واحدة باسم القسم فيها منتجاته، والنسخ الأقدم من 1.0.37 تقرأ products
+        $home = $this->getJson('/api/home')->json('stories');
+        $this->assertArrayNotHasKey('items', $home);
+        $this->assertSame([['category', 'قسم audio', ['c', 'b', 'd']]], array_map(fn ($x) => [$x['type'], $x['name'], array_column($x['products'], 'slug')], $home['circles']));
 
-        // المنتج مرة واحدة: المختار بنفسه، ثم أول قسم فيه، والقسم الثاني يكمل من غيره
-        $s = $save([$row($audio, 2), ['type' => 'product', 'id' => $b, 'short' => 'قصير'], $row($other, 5)])->assertOk()->json('stories');
-        $this->assertSame(['d', 'c', 'b'], $slugs('items'));
-        $this->assertSame([2, 0], [$s['items'][0]['now'], $s['items'][2]['now']]);
-        $this->assertSame('empty', $s['items'][2]['off']);
+        // اسم يختاره المالك، والقسم كامل في دائرته حتى لو منتجه مضاف بنفسه أو في قسم ثاني؛ والنسخ الأقدم بدون تكرار
+        $s = $save([$row($audio, 2) + ['title' => ' سماعات مختارة '], ['type' => 'product', 'id' => $b, 'short' => 'قصير'], $row($other, 5)])->assertOk()->json('stories');
+        $this->assertSame([2, 1], [$s['items'][0]['now'], $s['items'][2]['now']]);
+        $this->assertSame(['قسم audio', 'سماعات مختارة', ''], [$s['items'][0]['name'], $s['items'][0]['title'], $s['items'][2]['title']]);
+        $home = $this->getJson('/api/home')->json('stories');
+        $this->assertSame(['سماعات مختارة', 'منتج b', 'قسم other'], array_column($home['circles'], 'name'));
+        $this->assertSame([['b', 'd'], ['d']], [array_column($home['circles'][0]['products'], 'slug'), array_column($home['circles'][2]['products'], 'slug')]);
+        $this->assertSame(['d', 'b'], array_column($home['items'], 'slug'));
+        $this->assertSame(['d', 'b'], array_column($home['products'], 'slug'));
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertSame(3, substr_count($html, 'class="stq-i"'));
+        $this->assertStringContainsString('<span class="stq-n">سماعات مختارة</span>', $html);
+        $this->assertStringContainsString('data-id="'.$b.' '.$d.'"', $html);
         $this->assertStringContainsString('"options":false', $html);
+        preg_match('#id="storiesData">(.*?)</script>#s', $html, $m);
+        $this->assertSame([[0, $b], [0, $d], [1, $b], [2, $d]], array_map(fn ($i) => [$i['c'], $i['id']], json_decode($m[1], true)['items']));
 
         // عشوائي: ثابت داخل الساعة ويتبدل بعدها، وكل الأقسام المخفية لا تظهر
         $save([$row($audio, 4, 'random')])->assertOk();
@@ -230,9 +241,12 @@ class AppStoriesTest extends TestCase
         $save([$row($hid, 3)])->assertOk()->assertJsonPath('stories.items.0.off', 'link')->assertJsonPath('stories.live', false);
         $this->assertSame([], $slugs());
 
-        foreach ([[$row(999, 3)], [$row($audio, 0)], [$row($audio, 21)], [$row($audio, 3, 'price')], [$row($audio, 2), $row($audio, 3)], [$row($audio, 20), $row($other, 20), $row($sub, 1)], [['type' => 'category', 'category_id' => $audio]]] as $bad) {
+        foreach ([[$row(999, 3)], [$row($audio, 0)], [$row($audio, 21)], [$row($audio, 3, 'price')], [$row($audio, 2), $row($audio, 3)], [$row($audio) + ['title' => str_repeat('ا', 41)]], [['type' => 'category', 'category_id' => $audio]]] as $bad) {
             $save($bad)->assertStatus(422);
         }
-        $save([$row($audio, 20), $row($other, 20)])->assertOk();
+        $save([$row($audio, 20), $row($other, 20), $row($sub, 20)])->assertOk();
+        $many = array_map(fn ($n) => $row($cat('m'.$n), 20), range(1, 6));
+        $save(array_slice($many, 0, 5))->assertOk();
+        $save($many)->assertStatus(422);   // المجموع حتى 100
     }
 }

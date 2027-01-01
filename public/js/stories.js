@@ -13,12 +13,16 @@
   let seen = []; try { seen = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { /* */ }
 
   // ===== الدوائر =====
-  const rail = $('.stq-in', box), dots = [...rail.children];
-  dots.forEach((b, i) => {
-    const s = items[i];
+  // الدائرة = منتج أو صورة أو قسم فيه عدة منتجات؛ c رقم دائرة العنصر، وfirst أول عنصر في كل دائرة
+  const rail = $('.stq-in', box), dots = [...rail.children], first = dots.map((_, c) => items.findIndex(s => s.c === c));
+  // خطوط الوقت: القسم له خطوطه، والمنتجات والصور المتجاورة خطوطها مع بعض. part[i] = [أولها، عددها]
+  const part = [];
+  items.forEach((s, i) => { const p = items[i - 1]; part.push(p && (s.g || p.g ? s.c === p.c : true) ? part[i - 1] : [i, 0]); part[i][1]++; });
+  dots.forEach((b, c) => {
+    const i = first[c], s = items[i];
     let im = $('img', b);
     if (!im) { im = new Image(); im.alt = ''; im.src = Catalog.IMG.placeholder; $('.stq-r>span', b).append(im); return bind(b, i); }
-    if (im && s.type !== 'image') { if (im.complete && im.naturalWidth) trim(im); else im.addEventListener('load', () => trim(im), { once: true }); }
+    if (s.type !== 'image') { if (im.complete && im.naturalWidth) trim(im); else im.addEventListener('load', () => trim(im), { once: true }); }
     bind(b, i);
   });
   function bind(b, i) {
@@ -46,14 +50,14 @@
   // ===== العارض =====
   // div جاهز ومخفي (visibility) وليس <dialog>: ‏showModal يعيد حساب الصفحة كاملة فتعلّق لحظة الفتح على الجوال الضعيف
   const v = el(`<div class="stv" role="dialog" aria-modal="true" aria-label="ستوري المنتجات"><div class="stv-bg"></div><button type="button" class="stv-s p" aria-label="السابق">${R}</button><div class="stv-b">
-    <div class="stv-h"><div class="stv-l${items.length > 20 ? ' many' : ''}">${items.map(() => '<i><b></b></i>').join('')}</div><div class="stv-t"><img alt=""><span></span><button type="button" class="stv-x" aria-label="إغلاق">${X}</button></div></div>
+    <div class="stv-h"><div class="stv-l"></div><div class="stv-t"><img alt=""><span></span><button type="button" class="stv-x" aria-label="إغلاق">${X}</button></div></div>
     <div class="stv-p"><img alt=""><div class="stv-z"><button type="button" aria-label="السابق"></button><button type="button" aria-label="التالي"></button></div></div>
     <div class="stv-c"><h3></h3><div class="stv-m"></div><button type="button" class="stv-g add"></button><a class="stv-g see">رؤية المنتج بالكامل</a></div>
     <div class="stv-v"><a class="stv-g go">زيارة</a></div></div><button type="button" class="stv-s n" aria-label="التالي">${L}</button></div>`);
   document.body.append(v);
   if (logo) $('.stv-t img', v).src = logo; else $('.stv-t img', v).hidden = true; $('.stv-t span', v).textContent = name;
-  const b = $('.stv-b', v), im = $('.stv-p>img', v), bars = [...v.querySelectorAll('.stv-l b')], btn = $('.add', v), [pv, nx] = v.querySelectorAll('.stv-z button');
-  let at = 0, t = 0, last = 0, on = false, down = false, wait = 0, tm = 0;
+  const b = $('.stv-b', v), im = $('.stv-p>img', v), lines = $('.stv-l', v), btn = $('.add', v), [pv, nx] = v.querySelectorAll('.stv-z button');
+  let bars = [], now = null, at = 0, t = 0, last = 0, on = false, down = false, wait = 0, tm = 0;
   const label = () => { btn.className = 'stv-g add'; btn.innerHTML = CART + `<span>${items[at].preorder && !items[at].stock ? 'احجز الآن' : items[at].options ? 'عرض الخيارات' : 'أضف للسلة'}</span>`; };
 
   function show(i) {
@@ -73,10 +77,12 @@
       const off = s.old > s.price ? Math.round((1 - s.price / s.old) * 100) : 0;
       $('.stv-m', v).innerHTML = `<bdi>${kd(s.price)}</bdi>` + (s.old > s.price ? `<s><bdi>${kd(s.old)}</bdi></s>` : '') + (off ? `<em>خصم ${off}%</em>` : '');
     }
-    bars.forEach((x, k) => { x.style.transform = `scaleX(${k < i ? 1 : 0})`; });
-    dots[i].classList.add('seen'); if (!seen.includes(String(s.id))) seen.push(String(s.id));
+    if (now !== part[i]) { now = part[i]; lines.innerHTML = '<i><b></b></i>'.repeat(now[1]); bars = [...lines.querySelectorAll('b')]; }
+    bars.forEach((x, k) => { x.style.transform = `scaleX(${now[0] + k < i ? 1 : 0})`; });
+    if (!seen.includes(String(s.id))) seen.push(String(s.id));
+    dots.forEach(d => { if (d.dataset.id.split(' ').every(x => seen.includes(x))) d.classList.add('seen'); });
     try { localStorage.setItem(KEY, JSON.stringify(seen.filter(x => items.some(s => String(s.id) === x)))); } catch (e) { /* */ }
-    const d = dots[i].getBoundingClientRect(), r = rail.getBoundingClientRect();
+    const d = dots[s.c].getBoundingClientRect(), r = rail.getBoundingClientRect();
     if (d.left < r.left) rail.scrollLeft += d.left - r.left - 8; else if (d.right > r.right) rail.scrollLeft += d.right - r.right + 8;
     $('.stv-s.p', v).disabled = i === 0;
     setTimeout(() => { if (on && at === i) ahead(items[i + 1]); }, 450);   // بعد حركة الدخول
@@ -113,7 +119,7 @@
     n.decode?.().then(() => { if (s.type === 'image') edges(s, n); }).catch(() => { /* */ });
   }
   function origin() {
-    const r = $('.stq-r', dots[at]).getBoundingClientRect(), p = b.getBoundingClientRect();
+    const r = $('.stq-r', dots[items[at].c]).getBoundingClientRect(), p = b.getBoundingClientRect();
     b.style.setProperty('--x', r.left + r.width / 2 - p.left + 'px'); b.style.setProperty('--y', r.top + r.height / 2 - p.top + 'px');
     const X = r.left + r.width / 2 - p.left, Y = r.top + r.height / 2 - p.top;
     b.style.setProperty('--far', Math.ceil(Math.hypot(Math.max(X, p.width - X), Math.max(Y, p.height - Y))) + 20 + 'px');
@@ -129,14 +135,14 @@
   }
   function close() {
     if (!on) return; on = false; origin(); v.classList.remove('on', 'drag'); b.style.transform = '';
-    dots[at].focus({ preventScroll: true });
+    dots[items[at].c].focus({ preventScroll: true });
     end = setTimeout(() => { v.classList.remove('up'); b.style.borderRadius = ''; }, still.matches ? 0 : 340);
   }
   function go(d) { const i = at + d; if (i >= items.length) close(); else show(Math.max(0, i)); }
-  function tick(now) {
-    if (!on) return; const dt = Math.max(0, Math.min(now - last, 100)); if (now > last) last = now;
+  function tick(ms) {
+    if (!on) return; const dt = Math.max(0, Math.min(ms - last, 100)); if (ms > last) last = ms;
     if (wait > 0) wait -= dt; else if (!down && !document.hidden && !v.classList.contains('hold')) t += dt;
-    bars[at].style.transform = `scaleX(${Math.min(1, t / seconds / 1000)})`; if (t >= seconds * 1000) go(1); requestAnimationFrame(tick);
+    bars[at - now[0]].style.transform = `scaleX(${Math.min(1, t / seconds / 1000)})`; if (t >= seconds * 1000) go(1); requestAnimationFrame(tick);
   }
   // نفس سلة المتجر، ولا نتجاوز الكمية المتوفرة (الحجز المسبق بلا حد)
   function add(s) {

@@ -218,18 +218,18 @@
 
   // «ستوري المنتجات» تحت البحث في التطبيق: منتجات وصور (برابط أو قسم) بالترتيب (حتى 20) + مدة العرض
   let stList = [], stT = 0, stN = 0, stCats = [], stEdit = -1, stImg = '', stAuto = {};
-  const ST_MAX = 20, ST_TOTAL = 40;
+  const ST_MAX = 20, ST_TOTAL = 100;
   const ST_SORT = { new: 'الأحدث', old: 'الأقدم', best: 'الأكثر مبيعاً', random: 'عشوائي' };
   const stSum = l => l.reduce((a, p) => a + (p.type === 'category' ? p.count : 1), 0);
   const ST_OFF = { empty: 'لا يوجد فيه منتج متوفر، لا يظهر الآن', stock: 'نافد، لا يظهر الآن', hidden: 'مخفي في المتجر، لا يظهر', image: 'الصورة محذوفة من المكتبة، لا يظهر', link: 'القسم مخفي أو محذوف، لا يظهر' };
   const stCat = id => stCats.find(c => c.id === +id);
   const stTo = p => p.link_type === 'category' ? 'قسم: ' + esc(stCat(p.link_id)?.name_ar || 'محذوف') : `<bdi dir="ltr">${esc(p.link_url)}</bdi>`;
   // سطر القسم: العدد والترتيب، وكم يظهر الآن إذا المتوفر أقل من المطلوب (بعد الحفظ)
-  const stCatLine = p => `قسم · ${ST_SORT[p.sort]} · ${p.count === 1 ? 'منتج واحد' : p.count === 2 ? 'منتجين' : p.count + (p.count < 11 ? ' منتجات' : ' منتج')}${p.now && p.now < p.count ? ` · المتوفر الآن ${p.now}` : ''}`;
+  const stCatLine = p => `قسم${p.title ? ' ' + esc(p.name) : ''} · ${ST_SORT[p.sort]} · ${p.count === 1 ? 'منتج واحد' : p.count === 2 ? 'منتجين' : p.count + (p.count < 11 ? ' منتجات' : ' منتج')}${p.now && p.now < p.count ? ` · المتوفر الآن ${p.now}` : ''}`;
   function drawStSel(list) {
     stList = list;
     $('amStoriesSel').innerHTML = list.length ? list.map((p, i) => `<div class="am-wk-pick${p.off ? ' off' : ''}">
-        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.name)}${p.type === 'image' ? `<small class="am-st-to">${stTo(p)}</small>` : p.type === 'category' ? `<small class="am-st-to">${stCatLine(p)}</small>` : ''}${p.off ? ` <small class="ferr">${ST_OFF[p.off]}</small>` : ''}${p.type === 'image' || p.type === 'category' ? '' : `<input class="fi am-st-short" data-short="${i}" maxlength="20" value="${esc(p.short || '')}" placeholder="اسم قصير (اختياري)" aria-label="الاسم القصير: ${esc(p.name)}" autocomplete="off">`}</b>
+        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.type === 'category' && p.title || p.name)}${p.type === 'image' ? `<small class="am-st-to">${stTo(p)}</small>` : p.type === 'category' ? `<small class="am-st-to">${stCatLine(p)}</small>` : ''}${p.off ? ` <small class="ferr">${ST_OFF[p.off]}</small>` : ''}${p.type === 'image' || p.type === 'category' ? '' : `<input class="fi am-st-short" data-short="${i}" maxlength="20" value="${esc(p.short || '')}" placeholder="اسم قصير (اختياري)" aria-label="الاسم القصير: ${esc(p.name)}" autocomplete="off">`}</b>
         <span>${p.price != null ? kwd(p.price) : ''}${p.old ? ` <s>${kwd(p.old)}</s>` : ''}</span>
         <span class="am-wk-act">
           ${p.type === 'image' || p.type === 'category' ? `<button type="button" class="btn o sm" data-st="edit" data-i="${i}">تعديل</button>` : ''}
@@ -250,8 +250,8 @@
   function stType() {
     const t = $('amStType').value;
     $('amStCatF').hidden = t === 'url'; $('amStUrlF').hidden = t !== 'url';
-    $('amStProdF').hidden = t !== 'products'; $('amStImgF').hidden = $('amStTitleF').hidden = t === 'products';
-    if (t === 'category') stFill();
+    $('amStProdF').hidden = t !== 'products'; $('amStImgF').hidden = t === 'products';
+    stFill();
   }
   function stOpen(i) {
     const p = i >= 0 ? stList[i] : null, out = [];
@@ -263,7 +263,7 @@
     $('amStType').value = p?.link_type || 'products';
     $('amStCat').value = cid && stCat(cid) ? String(cid) : '';
     $('amStCount').value = p?.count || 5; $('amStSort').value = p?.sort || 'new';
-    $('amStUrl').value = p?.link_url || ''; $('amStTitle').value = p?.type === 'image' ? p.name : '';
+    $('amStUrl').value = p?.link_url || ''; $('amStTitle').value = p?.type === 'image' ? p.name : p?.title || '';
     $('amStErr').textContent = ''; $('amStAdd').textContent = p ? 'تم' : 'إضافة';
     stDrawImg(p?.type === 'image' ? p.image : ''); stType();
     $('amStBox').hidden = false; $('amStNew').hidden = true;
@@ -290,17 +290,22 @@
     const count = Number($('amStCount').value), rest = stList.filter((_, i) => i !== stEdit), left = ST_TOTAL - stSum(rest);
     const m = !cat ? 'اختر القسم.' : !Number.isInteger(count) || count < 1 || count > ST_MAX ? `اكتب عدد المنتجات من 1 إلى ${ST_MAX}.`
       : rest.some(p => p.type === 'category' && p.category_id === cat.id) ? 'القسم مضاف من قبل، عدّل عدد منتجاته من القائمة.'
-      : rest.length >= ST_MAX ? `وصلت الحد (${ST_MAX}).` : count > left ? `الستوري كله حتى ${ST_TOTAL} دائرة، والباقي لك ${Math.max(0, left)}.` : '';
+      : rest.length >= ST_MAX ? `وصلت الحد (${ST_MAX}).` : count > left ? `الستوري كله حتى ${ST_TOTAL} منتج، والباقي لك ${Math.max(0, left)}.` : '';
     $('amStErr').textContent = m;
-    return !m && stPut({ type: 'category', category_id: cat.id, name: cat.name_ar, image: cat.image_url, count, sort: $('amStSort').value, off: cat.is_active ? null : 'link' });
+    const title = $('amStTitle').value.trim();
+    return !m && stPut({ type: 'category', category_id: cat.id, name: cat.name_ar, title: title === cat.name_ar ? '' : title, image: cat.image_url, count, sort: $('amStSort').value, off: cat.is_active ? null : 'link' });
   }
   $('amStNew').addEventListener('click', () => { if (loaded) stOpen(-1); });
   $('amStCancel').addEventListener('click', stClose);
   $('amStAdd').addEventListener('click', stCommit);
   $('amStType').addEventListener('change', stType);
-  $('amStCat').addEventListener('change', () => { if ($('amStType').value === 'category') stFill(); });
+  $('amStCat').addEventListener('change', () => { stFill(); });
   function stFill() {
-    const c = stCat($('amStCat').value); if (!c) return;
+    const c = stCat($('amStCat').value), t = $('amStType').value;
+    // منتجات القسم: الاسم فاضي = اسم القسم نفسه، فيتغير معه لو غيّرته
+    $('amStTitle').placeholder = t === 'products' && c ? c.name_ar : 'مثل: عروض الشتاء';
+    if (t === 'products' && $('amStTitle').value === (stAuto.title || c?.name_ar)) $('amStTitle').value = '';
+    if (!c || t !== 'category') return;
     if (!$('amStTitle').value.trim() || $('amStTitle').value === stAuto.title) $('amStTitle').value = stAuto.title = c.name_ar.slice(0, 40);
     if (c.image_url && !/^https?:/.test(c.image_url) && (!stImg || stImg === stAuto.image)) { stDrawImg(c.image_url); stAuto.image = stImg; }
   }
@@ -347,7 +352,7 @@
     if (!loaded) return;   // قبل وصول القائمة المحفوظة: الحفظ يمسحها
     if (!$('amStBox').hidden && !stCommit()) return;   // صورة مفتوحة لم تُضف بعد
     try {
-      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), web: isOn($('amStoriesWeb')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : p.type === 'category' ? { type: 'category', category_id: p.category_id, count: p.count, sort: p.sort } : { type: 'product', id: p.id, short: (p.short || '').trim() }), seconds: Number($('amStoriesSec').value) });
+      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), web: isOn($('amStoriesWeb')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : p.type === 'category' ? { type: 'category', category_id: p.category_id, count: p.count, sort: p.sort, title: p.title || '' } : { type: 'product', id: p.id, short: (p.short || '').trim() }), seconds: Number($('amStoriesSec').value) });
       errors($('amStories'), {}); drawStories(r.stories); if (r.stories.live || !(r.stories.enabled || r.stories.web)) say('amStoriesMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amStories'), err); say('amStoriesMsg', err.message, 'err'); }
   });

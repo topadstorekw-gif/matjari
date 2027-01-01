@@ -191,7 +191,7 @@ class AppManageController extends Controller
 
     /** PUT admin/app-manage/stories {enabled, web?, seconds, items[]} — «ستوري المنتجات» في رئيسية التطبيق (enabled) والمتجر (web؛ بدونه يبقى كما هو).
      *  items بالترتيب: {type: product, id} أو {type: image, id?, image, title, link_type: category|url, link_id?, link_url?}
-     *  أو {type: category, category_id, count, sort: new|old|best|random} = منتجات القسم نفسها. (product_ids وحدها = لوحة مفتوحة من قبل التحديث) */
+     *  أو {type: category, category_id, count, sort: new|old|best|random, title?} = دائرة واحدة فيها منتجات القسم (title فاضي = اسم القسم). (product_ids وحدها = لوحة مفتوحة من قبل التحديث) */
     public function stories(Request $request): JsonResponse
     {
         $max = \App\Services\AppStories::MAX;
@@ -215,7 +215,7 @@ class AppManageController extends Controller
             'items.*.count' => ['exclude_unless:items.*.type,category', 'required', 'integer', "between:1,$max"],
             'items.*.sort' => ['exclude_unless:items.*.type,category', 'required', Rule::in(\App\Services\AppStories::SORTS)],
         ], [
-            'items.max' => "أكثر عدد في الستوري $max.", 'items.*.title.max' => 'اسم الصورة طويل (40 حرفاً كحد أقصى).', 'items.*.count.*' => "عدد منتجات القسم من 1 إلى $max.", 'items.*.short.max' => 'الاسم القصير طويل (20 حرفاً كحد أقصى).', 'items.*' => 'أحد عناصر الستوري غير صحيح، حدّث الصفحة.',
+            'items.max' => "أكثر عدد في الستوري $max.", 'items.*.title.max' => 'الاسم تحت الدائرة طويل (40 حرفاً كحد أقصى).', 'items.*.count.*' => "عدد منتجات القسم من 1 إلى $max.", 'items.*.short.max' => 'الاسم القصير طويل (20 حرفاً كحد أقصى).', 'items.*' => 'أحد عناصر الستوري غير صحيح، حدّث الصفحة.',
             'seconds.*' => 'اكتب عدد الثواني من '.implode(' إلى ', \App\Services\AppStories::SECONDS).'.',
         ]);
         $fail = fn (string $m) => response()->json(['error' => ['message' => $m, 'fields' => ['items' => $m]]], 422);
@@ -226,13 +226,13 @@ class AppManageController extends Controller
         }
         $all = \App\Services\AppStories::TOTAL;
         if (array_sum(array_map(fn ($i) => $i['type'] === 'category' ? (int) $i['count'] : 1, $d['items'])) > $all) {
-            return $fail("مجموع الستوري مع منتجات الأقسام أكثر من $all. قلّل عدد المنتجات في أحد الأقسام.");
+            return $fail("مجموع الستوري مع منتجات الأقسام أكثر من $all منتج. قلّل العدد في أحد الأقسام.");
         }
         $items = $ids = $cats = [];
         foreach ($d['items'] as $i) {
             if ($i['type'] === 'category') {
                 $cats[] = $id = (int) $i['category_id'];
-                $items[] = ['type' => 'category', 'category_id' => $id, 'count' => (int) $i['count'], 'sort' => $i['sort']];
+                $items[] = ['type' => 'category', 'category_id' => $id, 'count' => (int) $i['count'], 'sort' => $i['sort']] + (($title = trim((string) ($i['title'] ?? ''))) !== '' ? ['title' => $title] : []);
 
                 continue;
             }
