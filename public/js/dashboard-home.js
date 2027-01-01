@@ -351,7 +351,7 @@
   // شكل «بطاقات عريضة»: لكل قسم جملة صغيرة تحت اسمه
   const ccTiles = () => $('ccStyles').querySelector('input:checked')?.value === 'tiles';
   // «شريط الأقسام»: عنوان واحد فوق الشريط بدل عناوين البطاقات، وحركته، وصندوقه الخارجي (نفس STRIP_BOXES)
-  $('ccBox').insertAdjacentHTML('beforeend', [['classic', 'الحالي'], ['plain', 'بدون صندوق'], ['round', 'بطاقة مدوّرة'], ['tint', 'لون هادئ'], ['bar', 'عنوان في شريط'], ['wide', 'بعرض الشاشة']]
+  $('ccBox').insertAdjacentHTML('beforeend', [['classic', 'الحالي'], ['plain', 'بدون صندوق'], ['round', 'بطاقة مدوّرة'], ['tint', 'لون هادئ'], ['bar', 'عنوان في شريط'], ['wide', 'Full width']]
     .map(([v, t]) => `<label class="lp"><input type="radio" name="cc_box" value="${v}"${v === 'classic' ? ' checked' : ''}><span class="lp-card"><span class="lp-art lp-bx lp-bx-${v}"><i></i></span><b>${t}</b></span></label>`).join(''));
   let ccOld = false;   // كان «الحالي» قبل اختيار «مربعات صغيرة»
   $('ccBox').addEventListener('change', () => { ccOld = false; ccStrip(); });
@@ -371,6 +371,13 @@
     const wd = $('ccBox').querySelector('input[value="wide"]');   // «بعرض الشاشة» لهذا الشكل فقط (الباقي لها Box/Full)
     if (!sq && wd.checked) cl.checked = true;
     wd.closest('label').hidden = !sq;
+    // معها «Full width» ثم «Box» (= بطاقة مدوّرة) أول خيارين مثل باقي الأقسام. الترتيب يتغير مع الشكل فقط، حتى لا يضيع التركيز
+    const rd = $('ccBox').querySelector('input[value="round"]').closest('label');
+    rd.querySelector('b').textContent = sq ? 'Box' : 'بطاقة مدوّرة';
+    if ((rd.previousElementSibling === wd.closest('label')) !== sq) {
+      (sq ? ['wide', 'round', 'plain', 'tint', 'bar', 'classic'] : ['classic', 'plain', 'round', 'tint', 'bar', 'wide'])
+        .forEach(v => $('ccBox').append($('ccBox').querySelector(`input[value="${v}"]`).closest('label')));
+    }
     if (!grid && !ccRows) ccRows = 2;
     $('ccRows').innerHTML = [[1, 'صف واحد'], [2, 'صفين'], [3, '3 صفوف'], [4, '4 صفوف'], ...(grid ? [[0, 'كل الأقسام']] : [])].map(([v, t]) => `<option value="${v}"${v === ccRows ? ' selected' : ''}>${t}</option>`).join('');
     $('ccRowsH').textContent = grid ? 'الأقسام اللي تزيد عن الصفوف يوصل لها العميل من «عرض الكل».' : 'الأقسام اللي تزيد تظهر بالسحب يمين ويسار.';
