@@ -838,16 +838,21 @@ html, body { background: #181c21 !important }
 .cst-i:hover b { color: #f0934c }
 }
 .cst-strip-box .cst-im { background: #181c21 }
-.cst-all { color: #c6cad0 }
-.alp-q { border: 1px solid #333c47; background: #181c21 }
+.cst-all { color: #c2c7cd }
+.acr.cst.cst-strip-box.cst-bx-round { background: #171b20 }
+.alp-q { border: 1px solid #272e36; background: #15191d }
 .alp-q svg { stroke: #b7bdc4 }
-.alp-s { border: 1px solid #333c47; background: #181c21 }
-.alp-s > span { color: #c6cad0 }
-.alp-s select option { background: #181c21; color: #e9ebed }
+.alp-s { border: 1px solid #2e3640; background: #181c21 }
 .alp-s.on { background: #373010 }
 .alp-pi em { color: #c6cad0 }
 .alp-pi input { border: 1px solid #333c47; background: #181c21 }
 .alp-pc button { border: 1px solid #333c47; background: #181c21 }
+@media (min-width: 1025px) {
+.alp-s:hover { border-color: #434f5d }
+}
+@media (max-width: 768px) {
+.alp .cg-head { background: #181c21 }
+}
 
 /* ===== إضافات يدوية ===== */
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */
@@ -1034,7 +1039,7 @@ main.pp-modern, .ppm-bar {
 .acr.cst.cst-bx-tint { --cst-bg: #182634; --cst-bd: #24384b; --cst-1: #2a4460; }
 .acr.cst.cst-bx-bar { --cst-bar: #2a3a4e; }
 .cst.cst-strip-box { --cst-k: #1d2229; --cst-kb: #2d343d; --cst-dt: #47515c; }
-.cst-strip-box .cst-im:not(.skel-box) { background: #fff; padding: 2px; } .cst-all { color: #a9b3b9; }
+.cst-strip-box .cst-im:not(.skel-box) { background: #fff; } .acr.cst.cst-strip-box.cst-bx-round { --cst-bd: #2d343d; background: #14171c; } .cst-all { color: #a9b3b9; }
 .alp-s::after { border-color: #a9b3b9; }
 /* التقييمات: خلفية الأشرطة ودائرة الحرف والنجمة تبين على البطاقة الداكنة */
 .rv-dist i, .rv-ava, .rv-ic { background: #2f3741; }

@@ -78,6 +78,16 @@ class HomeStripTest extends TestCase
         $this->assertSame(2, $home()['rows']);
         $this->get('/')->assertSee('acr cst cst-strip-box', false)->assertSee('style="--r:2;--c:10;--t:8;--d:10"', false)->assertSee('cst-d d3 d6 d8"', false)->assertSee('عرض الكل', false)->assertDontSee(' x4', false);
 
+        // الصندوق: «مربعات صغيرة» تصميمها بطاقة مدوّرة، فالمحفوظ «الحالي» من شكل سابق = round، والشكل السابق يبقى كما هو
+        $save(['box' => 'classic'])->assertOk()->assertJsonPath('section.box', 'round');
+        $this->assertSame('round', $home()['box']);
+        $this->get('/')->assertSee('acr cst cst-strip-box cst-bx-round', false);
+        $save(['box' => 'bar'])->assertOk();
+        $this->assertSame('bar', $home()['box']);
+        $save(['style' => 'strip', 'box' => 'classic'])->assertOk();
+        $this->assertSame('classic', $home()['box']);
+        $save(['style' => 'strip-box'])->assertOk();
+
         // متحرك: «كل الأقسام» ترجع صفين. ثابت: 0 = الكل، وما زاد عن الصفوف يختفي حسب المقاس
         $save(['rows' => 3])->assertOk();
         $save([])->assertOk();

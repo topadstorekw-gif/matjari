@@ -214,9 +214,15 @@
       state.min = num(el.min.value); state.max = num(el.max.value);
       state.sort = el.s.value || 'new';
       const { min, max } = state, price = min !== null || max !== null;
-      $('alPriceT').textContent = !price ? 'كل الأسعار' : max === null ? `من ${min}` : min === null ? `لين ${max}` : `${min} – ${max}`;
+      $('alPriceT').textContent = !price ? 'السعر' : (max === null ? `من ${min}` : min === null ? `لين ${max}` : `${min} – ${max}`) + ' د.ك';
       btn.classList.toggle('on', price);
-      [el.c, el.b].forEach(x => x && x.closest('.alp-s').classList.toggle('on', !!x.value));
+      // الكبسولة: اسم الفلتر، وبعد الاختيار الاسم المختار (بدون «— » والعدد)
+      [[el.c, 'القسم'], [el.b, 'العلامة'], [el.s, '']].forEach(([x, name]) => {
+        if (!x) return;
+        const w = x.closest('.alp-s'), on = !!x.value && x !== el.s;
+        w.classList.toggle('on', on);
+        w.querySelector('b').textContent = name && !on ? name : x.selectedOptions[0].textContent.replace(/^(— )+/, '').replace(/ \(\d+\)$/, '');
+      });
       $('alChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(price && String(min ?? '') === b.dataset.min && String(max ?? '') === b.dataset.max)));
       $('alQx').hidden = !el.q.value;
       $('alClear').hidden = !(state.q || state.subs.size || state.brands.size || price);

@@ -327,6 +327,7 @@
     $('ccView').querySelector(`input[value="${s.view === 'grid' ? 'grid' : 'scroll'}"]`).checked = true;
     $('ccBox').querySelectorAll('input').forEach(x => { x.checked = x.value === (s.box || 'classic'); });
     ccRows = s.rows ?? 2;
+    ccOld = false;
     ccStrip();
     setW('cc', s);
     $('ccDlgTitle').textContent = s.deletable ? `بطاقات «${s.title}»` : 'بطاقات الأقسام';
@@ -352,7 +353,8 @@
   // «شريط الأقسام»: عنوان واحد فوق الشريط بدل عناوين البطاقات، وحركته، وصندوقه الخارجي (نفس STRIP_BOXES)
   $('ccBox').insertAdjacentHTML('beforeend', [['classic', 'الحالي'], ['plain', 'بدون صندوق'], ['round', 'بطاقة مدوّرة'], ['tint', 'لون هادئ'], ['bar', 'عنوان في شريط']]
     .map(([v, t]) => `<label class="lp"><input type="radio" name="cc_box" value="${v}"${v === 'classic' ? ' checked' : ''}><span class="lp-card"><span class="lp-art lp-bx lp-bx-${v}"><i></i></span><b>${t}</b></span></label>`).join(''));
-  $('ccBox').addEventListener('change', () => ccStrip());
+  let ccOld = false;   // كان «الحالي» قبل اختيار «مربعات صغيرة»
+  $('ccBox').addEventListener('change', () => { ccOld = false; ccStrip(); });
   // عدد الصفوف (لشكل «مربعات صغيرة» فقط): 1–4، و«كل الأقسام» للثابت
   let ccRows = 2;
   $('ccRows').addEventListener('change', e => { ccRows = Number(e.target.value); });
@@ -361,6 +363,11 @@
     const style = $('ccStyles').querySelector('input:checked')?.value || '', on = style.startsWith('strip'), sq = style === 'strip-box';
     const grid = $('ccView').querySelector('input:checked').value === 'grid';
     $('ccRowsF').hidden = !sq;
+    // «مربعات صغيرة» بدون «الحالي»: تصميمها بطاقة مدوّرة، والرجوع لشكل ثاني يرجّع المختار قبلها
+    const cl = $('ccBox').querySelector('input[value="classic"]');
+    if (sq && cl.checked) { $('ccBox').querySelector('input[value="round"]').checked = true; ccOld = true; }
+    else if (!sq && ccOld) { cl.checked = true; ccOld = false; }
+    cl.closest('label').hidden = sq;
     if (!grid && !ccRows) ccRows = 2;
     $('ccRows').innerHTML = [[1, 'صف واحد'], [2, 'صفين'], [3, '3 صفوف'], [4, '4 صفوف'], ...(grid ? [[0, 'كل الأقسام']] : [])].map(([v, t]) => `<option value="${v}"${v === ccRows ? ' selected' : ''}>${t}</option>`).join('');
     $('ccRowsH').textContent = grid ? 'الأقسام اللي تزيد عن الصفوف يوصل لها العميل من «عرض الكل».' : 'الأقسام اللي تزيد تظهر بالسحب يمين ويسار.';

@@ -265,7 +265,10 @@ class HomeSectionController extends Controller
     {
         $b = json_decode($s->config ?? 'null', true)['box'] ?? null;
 
-        return in_array($b, self::STRIP_BOXES, true) ? $b : 'classic';
+        $b = in_array($b, self::STRIP_BOXES, true) ? $b : 'classic';
+
+        // «مربعات صغيرة» تصميمها بطاقة مدوّرة: بدون اختيار (أو «الحالي» من شكل سابق) = round، في المتجر والتطبيق
+        return $b === 'classic' && self::cardStyle($s) === 'strip-box' ? 'round' : $b;
     }
 
     /** شكل بطاقات المنتجات لقسم منتجات أو تبويبات أقسام (config.style) */
