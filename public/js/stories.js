@@ -24,7 +24,8 @@
   });
   function bind(b, i) {
     b.addEventListener('click', () => open(i));
-    b.addEventListener('pointerdown', () => ahead(items[i]));
+    // المحتوى يتجهز من أول لمسة، فتبدأ حركة الفتح بدون انتظار
+    b.addEventListener('pointerdown', () => { ahead(items[i]); if (!v.classList.contains('up')) draw(i); });
   }
   // المنتج أكبر داخل الدائرة: نقص الفراغ الأبيض حوله
   function trim(im) {
@@ -54,14 +55,14 @@
   document.body.append(v);
   if (logo) $('.stv-t img', v).src = logo; else $('.stv-t img', v).hidden = true; $('.stv-t span', v).textContent = name;
   const b = $('.stv-b', v), im = $('.stv-p>img', v), bars = [...v.querySelectorAll('.stv-l b')], btn = $('.add', v), [pv, nx] = v.querySelectorAll('.stv-z button');
-  let at = 0, t = 0, last = 0, on = false, down = false, wait = 0, tm = 0;
+  let at = 0, ready = -1, t = 0, last = 0, on = false, down = false, wait = 0, tm = 0;
   const label = () => { btn.className = 'stv-g add'; btn.innerHTML = CART + `<span>${items[at].preorder && !items[at].stock ? 'احجز الآن' : items[at].options ? 'عرض الخيارات' : 'أضف للسلة'}</span>`; };
 
-  function show(i) {
-    at = i; t = 0; wait = 0; clearTimeout(tm);
-    const s = items[i], pic = s.type === 'image';
+  function draw(i) {
+    at = ready = i;
+    const s = items[i], pic = s.type === 'image', small = !on && !pic && !s.full && s.thumb;   // الفتح بالصورة الصغيرة (جاهزة من الدائرة)، والكبيرة بعد الحركة
     v.classList.toggle('pic', pic); v.classList.remove('lt'); im.style.cssText = ''; im.parentNode.style.background = '';
-    im.onload = pic ? fill : null; im.src = s.image || Catalog.IMG.placeholder; im.alt = s.name; if (pic && im.complete) fill();
+    im.onload = pic ? fill : null; im.src = small || s.image || Catalog.IMG.placeholder; im.alt = s.name; if (pic && im.complete) fill();
     if (on && !still.matches) im.animate(pic ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.3,1)' });
     $('.stv-c', v).hidden = pic; $('.stv-v', v).hidden = !pic;
     if (pic) {
@@ -74,6 +75,11 @@
       const off = s.old > s.price ? Math.round((1 - s.price / s.old) * 100) : 0;
       $('.stv-m', v).innerHTML = `<bdi>${kd(s.price)}</bdi>` + (s.old > s.price ? `<s><bdi>${kd(s.old)}</bdi></s>` : '') + (off ? `<em>خصم ${off}%</em>` : '');
     }
+  }
+  function show(i) {
+    if (on || ready !== i) draw(i);
+    t = 0; wait = 0; clearTimeout(tm);
+    const s = items[i];
     bars.forEach((x, k) => { x.style.transform = `scaleX(${k < i ? 1 : 0})`; });
     if (!seen.includes(String(s.id))) seen.push(String(s.id));
     dots.forEach(d => { if (d.dataset.id.split(' ').every(x => seen.includes(x))) d.classList.add('seen'); });
@@ -81,7 +87,11 @@
     const d = dots[s.c].getBoundingClientRect(), r = rail.getBoundingClientRect();
     if (d.left < r.left) rail.scrollLeft += d.left - r.left - 8; else if (d.right > r.right) rail.scrollLeft += d.right - r.right + 8;
     $('.stv-s.p', v).disabled = i === 0;
-    setTimeout(() => { if (on && at === i) ahead(items[i + 1]); }, 450);   // بعد حركة الدخول
+    setTimeout(() => {   // بعد حركة الدخول
+      if (!on || at !== i) return;
+      ahead(items[i + 1]); ahead(s);
+      if (s.type !== 'image') s.done?.then(() => { if (on && at === i && s.image && !im.src.endsWith(s.image)) im.src = s.image; });
+    }, 450);
   }
   // صورة المالك كاملة بدون قص تحت الاسم، ولون أطرافها يكمل الباقي (FillPhoto في التطبيق)
   function fill() {
@@ -112,18 +122,17 @@
   function ahead(s) {
     if (!s?.image || s.ready) return;
     const n = s.ready = new Image(); n.src = s.image;
-    n.decode?.().then(() => { if (s.type === 'image') edges(s, n); }).catch(() => { /* */ });
+    s.done = (n.decode ? n.decode() : Promise.resolve()).then(() => { s.full = true; if (s.type === 'image') edges(s, n); }).catch(() => { /* */ });
   }
+  // مكان الدائرة وحجمها بالنسبة لوسط العارض: منها يكبر وإليها يرجع
   function origin() {
-    const r = $('.stq-r', dots[items[at].c]).getBoundingClientRect(), p = b.getBoundingClientRect();
-    b.style.setProperty('--x', r.left + r.width / 2 - p.left + 'px'); b.style.setProperty('--y', r.top + r.height / 2 - p.top + 'px');
-    const X = r.left + r.width / 2 - p.left, Y = r.top + r.height / 2 - p.top;
-    b.style.setProperty('--far', Math.ceil(Math.hypot(Math.max(X, p.width - X), Math.max(Y, p.height - Y))) + 20 + 'px');
+    const r = $('.stq-r', dots[items[at].c]).getBoundingClientRect(), set = (k, x) => b.style.setProperty(k, x);
+    set('--x', r.left + r.width / 2 - v.clientWidth / 2 + 'px'); set('--y', r.top + r.height / 2 - v.clientHeight / 2 + 'px'); set('--k', (r.width / b.offsetWidth).toFixed(4));
   }
   let end = 0;
   function open(i) {
     if (on) return;
-    clearTimeout(end); show(i); b.style.transform = b.style.borderRadius = ''; origin();
+    clearTimeout(end); show(i); b.style.transform = ''; origin();
     v.classList.add('up'); on = true; down = false; last = performance.now() + 420;
     // الحركة تبدأ بعد رسم المحتوى، فلا يأكل التجهيز أولها
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!on) return; v.classList.add('on'); $('.stv-x', v).focus({ preventScroll: true }); }));
@@ -132,7 +141,7 @@
   function close() {
     if (!on) return; on = false; origin(); v.classList.remove('on', 'drag'); b.style.transform = '';
     dots[items[at].c].focus({ preventScroll: true });
-    end = setTimeout(() => { v.classList.remove('up'); b.style.borderRadius = ''; }, still.matches ? 0 : 340);
+    ready = -1; end = setTimeout(() => v.classList.remove('up'), still.matches ? 0 : 330);
   }
   function go(d) { const i = at + d; if (i >= items.length) close(); else show(Math.max(0, i)); }
   function tick(ms) {
@@ -178,11 +187,11 @@
   b.addEventListener('pointerdown', e => { down = true; tap = true; y0 = e.clientY; x0 = e.clientX; t0 = performance.now(); dy = 0; });
   addEventListener('pointermove', e => {
     if (!down || !on) return; if (Math.hypot(e.clientY - y0, e.clientX - x0) > 10) tap = false;
-    dy = Math.max(0, e.clientY - y0); if (dy > 10) { v.classList.add('drag'); b.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy, 400) / 2600})`; b.style.borderRadius = Math.min(dy * 1.5, 28) + 'px'; }
+    dy = Math.max(0, e.clientY - y0); if (dy > 10) { v.classList.add('drag'); b.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy, 400) / 2600})`; }
   });
   const up = () => {
     if (!down) return; down = false; const fast = dy > 30 && dy / (performance.now() - t0) > .9, was = v.classList.contains('drag');
-    if (performance.now() - t0 > 400) tap = false; v.classList.remove('drag'); if (dy > 110 || fast) close(); else if (was) b.style.transform = b.style.borderRadius = '';
+    if (performance.now() - t0 > 400) tap = false; v.classList.remove('drag'); if (dy > 110 || fast) close(); else if (was) b.style.transform = '';
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   pv.onclick = e => { if (tap || !e.detail) go(-1); }; nx.onclick = e => { if (tap || !e.detail) go(1); };
