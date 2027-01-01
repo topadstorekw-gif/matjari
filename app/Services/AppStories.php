@@ -183,10 +183,9 @@ class AppStories
             $all = $x['type'] === 'category' ? $x['products'] : [$x];
             foreach ($all as $i) {
                 $image = $src($i['image']);
-                // c = رقم دائرته، g = من منتجات قسم
+                // c = رقم دائرته
                 $out[] = ['type' => $pic ? 'image' : 'product', 'c' => $n, 'id' => $i['id'], 'name' => $i['name'], 'image' => $image, 'thumb' => $src($i['thumb'] ?? null) ?? $image]
-                    + ($pic ? ['link' => $i['link']] : ['slug' => $i['slug'], 'price' => $i['price'], 'old' => $i['old'], 'stock' => $i['stock'], 'preorder' => $i['preorder'], 'options' => $i['options']])
-                    + ($x['type'] === 'category' ? ['g' => 1] : []);
+                    + ($pic ? ['link' => $i['link']] : ['slug' => $i['slug'], 'price' => $i['price'], 'old' => $i['old'], 'stock' => $i['stock'], 'preorder' => $i['preorder'], 'options' => $i['options']]);
             }
             $thumb = $src($all[0]['thumb'] ?? null) ?? $src($all[0]['image']);   // صورة القسم = أول منتج فيه
             $dots .= '<button type="button" class="stq-i'.($pic ? ' pic' : '').'" data-id="'.e(implode(' ', array_column($all, 'id'))).'" aria-label="'.e($x['name']).'"><span class="stq-r"><span>'
