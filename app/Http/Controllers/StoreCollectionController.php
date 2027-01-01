@@ -68,6 +68,7 @@ class StoreCollectionController extends Controller
                 'created' => $r->created_at,
             ];
         })->all();
+        $products = \App\Services\ProductOptions::withColors($products);
 
         $children = array_map(fn ($it) => [
             'id' => $it['id'], 'name' => $it['name'], 'slug' => ltrim(rawurldecode(substr($it['link'], 3)), '/'), 'image' => $it['image'], 'alt' => $it['alt'],

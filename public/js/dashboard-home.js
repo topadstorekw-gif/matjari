@@ -824,7 +824,7 @@
   document.addEventListener('admin:ready', e => applyRole(e.detail));
   // ===== الوضع الليلي للمتجر (يتبع جهاز العميل) =====
   // مفاتيح المظهر: الوضع الليلي (dkOn) والسعر السابق (opOn) وشريط الشحن (sbOn) وإخفاء الشريط السفلي (nhOn) وزر واتساب (waOn) ومربعات التحميل في الرئيسية (hlOn) — PUT admin/appearance {المفتاح: true|false}
-  const toggles = [['dkOn', 'dkMsg', 'dark_mode'], ['opOn', 'opMsg', 'old_price'], ['sbOn', 'sbMsg', 'ship_bar'], ['nhOn', 'nhMsg', 'nbar_hide'], ['waOn', 'waMsg', 'wa_float'], ['hlOn', 'hlMsg', 'home_loading'], ['bdNewOn', 'bdNewMsg', 'badge_new'], ['bdBestOn', 'bdBestMsg', 'badge_best']].map(([btn, box, key]) => {
+  const toggles = [['dkOn', 'dkMsg', 'dark_mode'], ['opOn', 'opMsg', 'old_price'], ['sbOn', 'sbMsg', 'ship_bar'], ['nhOn', 'nhMsg', 'nbar_hide'], ['waOn', 'waMsg', 'wa_float'], ['hlOn', 'hlMsg', 'home_loading'], ['ccoOn', 'ccoMsg', 'card_colors'], ['bdNewOn', 'bdNewMsg', 'badge_new'], ['bdBestOn', 'bdBestMsg', 'badge_best']].map(([btn, box, key]) => {
     const el = $(btn);
     const set = on => { el.classList.toggle('on', !!on); el.setAttribute('aria-checked', String(!!on)); };
     const say = (t, type) => { $(box).textContent = t || ''; $(box).className = 'save-msg ' + (type || ''); };

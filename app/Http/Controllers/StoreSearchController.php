@@ -129,7 +129,7 @@ class StoreSearchController extends Controller
             'query' => $q,
             'total' => count($found),
             'categories' => array_slice($cats, 0, 6),
-            'products' => array_map($strip, array_slice($found, 0, $limit)),
+            'products' => \App\Services\ProductOptions::withColors(array_map($strip, array_slice($found, 0, $limit))),   // خارج الفهرس المحفوظ
         ])->header('Cache-Control', 'public, max-age=30');
     }
 }

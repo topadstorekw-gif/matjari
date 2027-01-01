@@ -51,6 +51,7 @@ class StoreDealsController extends Controller
                 'created' => $r->created_at,
             ];
         })->all();
+        $products = \App\Services\ProductOptions::withColors($products);
         $order = $cats->keys()->all();
         $children = collect($products)->pluck('subs')->flatten()->unique()->sortBy(fn ($id) => array_search($id, $order))
             ->map(fn ($id) => ['id' => $id, 'name' => $cats[$id]->name_ar, 'slug' => $cats[$id]->slug, 'image' => $cats[$id]->image_url, 'alt' => $cats[$id]->name_ar,

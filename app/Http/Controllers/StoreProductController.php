@@ -119,6 +119,11 @@ class StoreProductController extends Controller
         // صور الخيار المعروض أولاً (نفس gal() في product-page.js)، وكل الصور تبقى في بيانات الصفحة
         $all = $d['images'];
         if ($opt = $d['options'] ?? null) {
+            // ?v= من دوائر الألوان على البطاقة: الصفحة تفتح على نفس اللون (الرابط الأساسي canonical بدونها)
+            if ($v = collect($opt['variants'])->firstWhere('id', (int) \App\Support\Input::str(request()->query('v', '')))) {
+                $d['options']['selected'] = $opt['selected'] = $v['id'];
+                $d = array_intersect_key($v, ['price' => 1, 'old' => 1, 'stock' => 1, 'sku' => 1]) + $d;
+            }
             $d['images'] = ProductOptions::gallery($all, collect($opt['variants'])->firstWhere('id', $opt['selected'])['key']);
         }
 

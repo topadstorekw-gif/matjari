@@ -928,6 +928,9 @@ main.product-page .pd-main { background: #d5d9de; }
 .pw .pw-ar { color: #e6e8eb; }
 .pw-card { box-shadow: none; }
 
+/* ألوان المنتج على البطاقة: إطار أفتح من اللون وحلقة فاتحة */
+.pcs { --pcs-r: #f1f3f5; }
+.pcs button::before { border-color: var(--d); }
 /* طرق عرض أقسام الرئيسية (.pv-*): المربعات الملوّنة بدرجات داكنة، والصور على مربع فاتح */
 .pv-featured .pc:first-child { --pv-f1: #2b2412; --pv-f2: #181c21; --pv-f3: #5a4a1c; }
 .pv-featured .pc:first-child .pc-img { background: #d5d9de; }

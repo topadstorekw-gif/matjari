@@ -56,6 +56,7 @@ class StoreBrandController extends Controller
                 'brand_id' => $b->id, 'brand' => $b->name_ar ?: $b->name, 'subs' => $subs, 'created' => $r->created_at,
             ];
         })->all();
+        $products = \App\Services\ProductOptions::withColors($products);
 
         // الأقسام الرئيسية التي فيها منتجات لهذه الشركة
         $children = collect($products)->pluck('subs')->flatten()->unique()

@@ -457,6 +457,36 @@ body.drawer-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .pc-spin { animation-duration: 1.6s; } .pc-add.done { animation: none; } }
 .pc-add:focus-visible { outline: 3px solid #e77600; outline-offset: 2px; }
 
+/* ===== ألوان المنتج تحت صورته (products.js swatches) =====
+   --c لون الدائرة، --e إطارها على الكرت الفاتح و--d على الداكن. الدائرة والحلقة تصغران مع الكرت الضيق */
+.pcs { --pcs-r: #131921; align-self: stretch; display: flex; height: 34px; margin: -6px -4px -4px; container-type: inline-size; }
+.pcs button, .pcs-m { flex: 0 1 34px; min-width: 0; height: 34px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pcs button::before, .pcs button::after { content: ""; grid-area: 1 / 1; box-sizing: border-box; aspect-ratio: 1; border-radius: 50%; }
+.pcs button::before { width: min(20px, 100% - 5px); background: var(--c); border: 1px solid var(--e); }
+.pcs button::after { width: min(26px, 100%); }
+.pcs button[aria-pressed="true"]::after { border: 1px solid var(--pcs-r); }
+.pcs-m { font-size: 12.5px; font-weight: 600; color: var(--pcs-r); direction: ltr; }
+.pcs-m.pcs-n { display: none; }
+@container (max-width: 125px) { .pcs:has(.pcs-n) button:nth-of-type(n+4), .pcs-m { display: none; } .pcs-m.pcs-n { display: grid; } }
+.pcs :focus-visible { outline: 2px solid #e77600; outline-offset: -3px; border-radius: 10px; }
+.pcs-in img { animation: pcsin .22s ease; }
+@keyframes pcsin { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pcs-in img { animation: none; } }
+/* كروت داكنة في المتجر الفاتح */
+.ps-dark .pcs, .ps-overlay .pcs, .pv-band .pcs { --pcs-r: #f1f3f5; }
+.ps-dark .pcs button::before, .ps-overlay .pcs button::before, .pv-band .pcs button::before { border-color: var(--d); }
+/* السعر فوق الألوان في هذا الشكل، فترجع الألوان تحت الصورة */
+.ps-price .pcs { order: -2; }
+.ps-top .pcs { margin-top: 0; }
+.pv-band .pcs { margin-top: 4px; }
+.pv-circles .pcs { margin-inline: 0; }
+.dl-card .pcs { margin: -5px -4px -6px; }
+/* الصورة بجانب النص: الاسم أولاً ثم الألوان */
+.ps-row .pc:has(.pcs) .pc-name, .pv-list .pc:has(.pcs) .pc-name { order: -1; min-height: 0; }
+.ps-row .pcs, .pv-list .pcs { margin-block: -4px; }
+.pv-list .pc:has(.pcs) .pc-add { grid-row: 1 / span 5; }
+@media (min-width: 769px) { .pv-spot .pc:has(.pcs) .pc-name { order: -1; } }
+
 /* ===== نافذة «تمت الإضافة إلى السلة» ===== */
 .cart-pop {
   position: fixed; z-index: 300;

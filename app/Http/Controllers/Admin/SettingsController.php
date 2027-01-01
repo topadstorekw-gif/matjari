@@ -11,6 +11,7 @@ use App\Services\Site;
 use App\Services\StoreMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -387,16 +388,17 @@ class SettingsController extends Controller
         }
 
         // header_style … = شكل الكمبيوتر، و per_device = شكل كل جهاز {d, t, m}
-        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'ship_bar' => (bool) ($a['ship_bar'] ?? true), 'home_loading' => (bool) ($a['home_loading'] ?? true), 'badge_new' => (bool) ($a['badge_new'] ?? true), 'badge_new_count' => (int) ($a['badge_new_count'] ?? Catalog::NEW_COUNT), 'badge_best' => (bool) ($a['badge_best'] ?? true), 'badge_best_count' => (int) ($a['badge_best_count'] ?? Catalog::BEST_COUNT),
+        return ['dark_mode' => (bool) ($a['dark_mode'] ?? true), 'old_price' => (bool) ($a['old_price'] ?? true), 'ship_bar' => (bool) ($a['ship_bar'] ?? true), 'home_loading' => (bool) ($a['home_loading'] ?? true), 'card_colors' => (bool) ($a['card_colors'] ?? true), 'badge_new' => (bool) ($a['badge_new'] ?? true), 'badge_new_count' => (int) ($a['badge_new_count'] ?? Catalog::NEW_COUNT), 'badge_best' => (bool) ($a['badge_best'] ?? true), 'badge_best_count' => (int) ($a['badge_best_count'] ?? Catalog::BEST_COUNT),
             'wa_size' => Site::waSize(), 'wa_float' => Site::waFloatOn(), 'nbar_style' => Site::nbarStyle(), 'nbar_hide' => Site::nbarHide(), 'font' => Site::font()]
             + array_map(fn ($m) => $m['d'], $per) + ['per_device' => $per];
     }
 
-    /** PUT /api/admin/appearance {dark_mode?, old_price?, badge_new?, badge_new_count? (1–50), badge_best?, badge_best_count?, ship_bar?, home_loading?, wa_size? (60–160), wa_float?, nbar_hide?, product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?, font?, devices?: [d|t|m]} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
+    /** PUT /api/admin/appearance {dark_mode?, old_price?, card_colors?, badge_new?, badge_new_count? (1–50), badge_best?, badge_best_count?, ship_bar?, home_loading?, wa_size? (60–160), wa_float?, nbar_hide?, product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?, font?, devices?: [d|t|m]} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
     public function saveAppearance(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'dark_mode' => ['required_without_all:old_price,ship_bar,home_loading,wa_size,wa_float,nbar_hide,product_style,header_style,nbar_style,drawer_style,auth_style,cart_style,checkout_style,minicart_style,font,badge_new,badge_new_count,badge_best,badge_best_count', 'boolean'],
+            'dark_mode' => ['required_without_all:old_price,ship_bar,home_loading,wa_size,wa_float,nbar_hide,product_style,header_style,nbar_style,drawer_style,auth_style,cart_style,checkout_style,minicart_style,font,badge_new,badge_new_count,badge_best,badge_best_count,card_colors', 'boolean'],
+            'card_colors' => ['sometimes', 'boolean'],
             'badge_new' => ['sometimes', 'boolean'],
             'badge_new_count' => ['sometimes', 'integer', 'between:1,50'],
             'badge_best' => ['sometimes', 'boolean'],
@@ -432,10 +434,14 @@ class SettingsController extends Controller
             }
         }
         $this->settings->set('appearance', $new);
+        if (array_key_exists('card_colors', $d)) {
+            Cache::forget(HomeSectionController::CACHE_KEY);   // منتجات الرئيسية محفوظة 5 دقائق
+        }
         $message = match (true) {
             array_key_exists('wa_size', $d) => 'تم حفظ حجم زر واتساب: '.$d['wa_size'].'%.',
             array_key_exists('badge_new_count', $d) => 'تم الحفظ: علامة «جديد» على آخر '.$d['badge_new_count'].' منتجاً.',
             array_key_exists('badge_best_count', $d) => 'تم الحفظ: علامة «الأكثر مبيعاً» على أكثر '.$d['badge_best_count'].' منتجاً مبيعاً.',
+            array_key_exists('card_colors', $d) => $d['card_colors'] ? 'تم تشغيل ألوان المنتج على البطاقات في المتجر والتطبيق.' : 'تم إيقاف ألوان المنتج على البطاقات في المتجر والتطبيق.',
             array_key_exists('badge_new', $d) => $d['badge_new'] ? 'تم تشغيل علامة «جديد» في المتجر والتطبيق.' : 'تم إيقاف علامة «جديد» في المتجر والتطبيق.',
             array_key_exists('badge_best', $d) => $d['badge_best'] ? 'تم تشغيل علامة «الأكثر مبيعاً» في المتجر والتطبيق.' : 'تم إيقاف علامة «الأكثر مبيعاً» في المتجر والتطبيق.',
             array_key_exists('wa_float', $d) => $d['wa_float'] ? 'تم تشغيل زر واتساب العائم في المتجر.' : 'تم إيقاف زر واتساب العائم: لا يظهر في المتجر.',

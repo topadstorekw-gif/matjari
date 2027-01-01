@@ -28,6 +28,8 @@ class Settings
             'badge_new_count' => Catalog::NEW_COUNT,
             'badge_best' => true,
             'badge_best_count' => Catalog::BEST_COUNT,
+            // دوائر ألوان المنتج تحت صورته في البطاقة (المتجر والتطبيق): ProductOptions::withColors
+            'card_colors' => true,
             // تصميم صفحة المنتج: Site::PRODUCT_STYLES
             'product_style' => 'classic',
             // شكل الهيدر والشريط السفلي في الجوال: Site::HEADER_STYLES و Site::NBAR_STYLES

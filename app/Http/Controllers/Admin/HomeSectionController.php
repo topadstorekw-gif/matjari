@@ -330,7 +330,7 @@ class HomeSectionController extends Controller
             ->get(['p.id', 'p.slug', 'p.name_ar', 'p.name_en', \App\Services\Catalog::preorderCol(), \App\Services\ProductOptions::col(), 'v.price', 'v.compare_at_price', 'v.stock_qty']);
         $images = DB::table('product_images')->whereIn('product_id', $rows->pluck('id'))->orderBy('sort_order')->orderBy('id')->get()->groupBy('product_id');
 
-        return $rows->map(function ($r) use ($images) {
+        return \App\Services\ProductOptions::withColors($rows->map(function ($r) use ($images) {
             $img = ($images[$r->id] ?? collect())->first();
 
             return [
@@ -339,7 +339,7 @@ class HomeSectionController extends Controller
                 'stock' => (int) $r->stock_qty, 'preorder' => (bool) $r->preorder, 'options' => (bool) $r->has_options, 'name_en' => $r->name_en, 'image' => $img->url ?? null, 'thumb' => \App\Services\Catalog::thumb($img->url ?? null), 'alt' => \App\Services\Catalog::alt($img->alt_ar ?? null, $r->name_ar),
                 'images' => \App\Services\Catalog::gallery($images[$r->id] ?? null), 'images_thumb' => \App\Services\Catalog::galleryThumbs($images[$r->id] ?? null),
             ];
-        })->all();
+        })->all());
     }
 
     /** GET /api/admin/home-sections */

@@ -48,11 +48,12 @@
     const n = parseInt(String(hex).slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.4 ? '#0f1111' : '#fff';   // نص فاتح على الخلفية الغامقة والعكس
   };
-  const dealCard = p => {
-    const url = '/p/' + encodeURIComponent(p.slug);
+  const dealCard = src => {
+    const p = Catalog.tinted(src), url = Catalog.urlOf(src);
     const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
     return `<a class="dl-card" href="${url}">
         <span class="dl-img"><img src="${esc(p.thumb || p.image || Catalog.IMG.placeholder)}" alt="${esc(p.alt || p.name)}" loading="lazy"${Catalog.sync(p.thumb || p.image)}>${Catalog.marks(p.id)}</span>
+        ${p.colors ? Catalog.swatches(p) : ''}
         <span class="dl-name">${esc(p.name)}</span>
         ${off > 0 ? `<span class="dl-tags"><b class="dl-off">خصم ${off}%</b><em>عرض لمدة محدودة</em></span>` : ''}
         <span class="dl-prices">${Catalog.priceHtml(p.price)}${p.old ? `<s>${Catalog.fmt(p.old)} د.ك</s>` : ''}</span>
@@ -65,6 +66,23 @@
       <div class="dl-track">${s.products.map(dealCard).join('')}</div>
     </section>`;
   };
+  // لون على بطاقة العرض: البطاقة كلها رابط، فالضغط يبدّل صورتها وسعرها بدون ما يفتحها
+  const dealColors = (w, products) => w.addEventListener('click', async e => {
+    const b = e.target.closest('.pcs button');
+    if (!b) return;
+    e.preventDefault();
+    const card = b.closest('.dl-card'), src = products[[...card.parentNode.children].indexOf(card)];
+    if (!src || b.getAttribute('aria-pressed') === 'true') return;
+    Catalog.press(b);
+    const t = document.createElement('template');
+    t.innerHTML = dealCard({ ...src, color: b.dataset.c, picked: true });
+    const now = t.content.firstElementChild;
+    if (!await Catalog.ready(now.querySelector('.dl-img img').src, b)) return;
+    now.querySelector('.dl-img').classList.add('pcs-in');
+    now.querySelector('.pcs').replaceWith(b.parentNode);
+    card.href = now.href;
+    card.replaceChildren(...now.childNodes);
+  });
 
   // «كمّل جهازك» (bundle): جهاز + كمالياته. السلة تأخذ السعر العادي دائماً، والسعر الخاص يحسبه الخادم كخصم في السلة (Bundles.php)
   const kwd = n => Catalog.fmt(n) + ' د.ك';
@@ -259,6 +277,7 @@
         const w = document.createElement('div');
         w.className = 'rows-wrap deals-wrap';
         w.innerHTML = dealsHtml(s);
+        dealColors(w, s.products);
         wide(w.firstElementChild, s);
         frag.appendChild(w);
         return;

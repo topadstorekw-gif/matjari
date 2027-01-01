@@ -26,13 +26,40 @@ const Catalog = (function () {
   // المنتجات المعروضة في الصفحة (لزر «أضف إلى السلة»)
   const byId = {};
 
+  // دوائر ألوان المنتج تحت صورته (p.colors من ProductOptions::withColors، ونفس الشكل في التطبيق CardColors): حتى 5، والأكثر 4 و«+عدد»
+  const edge = c => {   // إطار الدائرة من درجة لونها: أغمق على الكرت الفاتح [0] وأفتح على الداكن [1]
+    const n = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    return [n.map(a => Math.round(a * .45)), n.map(a => Math.round(a * .7 + 76))].map(a => `rgb(${a.join(' ')})`);
+  };
+  const more = (url, k, n) => url ? `<a href="${url}" class="pcs-m${k}" aria-label="كل الألوان">+${n}</a>` : `<span class="pcs-m${k}">+${n}</span>`;
+  const swatches = (p, url) => {   // url للعدد الزائد، وبدونه (بطاقة كلها رابط) يصير نصاً
+    const all = p.colors, n = all.length > 5 ? 4 : all.length, show = all.slice(0, n), on = all.find(c => c.id === p.color);
+    if (on && !show.includes(on)) show[n - 1] = on;
+    return `<div class="pcs" role="group" aria-label="الألوان">${show.map(c => { const e = edge(c.hex); return `<button type="button" data-c="${escH(c.id)}" aria-pressed="${c === on}" aria-label="${escH(c.name)}" title="${escH(c.name)}" style="--c:${escH(c.hex)};--e:${e[0]};--d:${e[1]}"></button>`; }).join('')}${all.length > n ? more(url, '', all.length - n) : ''}${all.length > 4 ? more(url, ' pcs-n', all.length - 3) : ''}</div>`;   // pcs-n: في الكرت الضيق 3 ألوان والباقي عدد
+  };
+  // المنتج بلونه المختار: صوره وسعره. images: null (طرق عرض بدون تقليب) والصورة الكبيرة (cartImg) تبقى كما طلبها home.js
+  const tinted = p => {
+    const c = p.colors?.find(c => c.id === p.color);
+    return !c ? p : { ...p, price: c.price, old: c.old, stock: c.stock, ...(!c.image ? {} : { image: c.image, ...(p.cartImg ? { cartImg: c.thumb || c.image } : { thumb: c.thumb, images_thumb: c.images_thumb }), images: p.images === null ? null : c.images }) };
+  };
+
+  // رابط المنتج، وبعد اختيار لون على البطاقة يفتح على نفس اللون
+  const urlOf = p => '/p/' + encodeURIComponent(p.slug) + (p.picked ? '?v=' + p.colors.find(c => c.id === p.color).v : '');
+  const press = b => b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  // تنتظر صورة اللون حتى تجهز، و false إذا ضغط لوناً ثانياً قبلها
+  const ready = async (url, b) => {
+    const im = new Image(); im.src = url;
+    await Promise.race([im.decode().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+    return b.getAttribute('aria-pressed') === 'true';
+  };
+
   // بطاقة منتج من قاعدة البيانات
-  function dbCard(p) {
-    const id = 'db-' + p.id;
+  function dbCard(src) {
+    const p = tinted(src), id = 'db-' + p.id;
     // صورة السلة/السلة الجانبية/الدفع تُعرض صغيرة ← النسخة الصغيرة thumb إن وجدت
     byId[id] = { id, canonical: id, name: p.name, img: p.cartImg || p.thumb || p.images_thumb?.[0] || p.image || NO_IMG, price: p.price, old: p.old, stock: p.stock, preorder: p.stock === 0 && !!p.preorder };
-    const url = '/p/' + encodeURIComponent(p.slug);
-    if (p.options) byId[id].choose = url;   // له خيارات (لون…): الاختيار من صفحة المنتج
+    const url = urlOf(src);
+    if (p.options) Object.assign(byId[id], { choose: url, src });   // له خيارات (لون…): الاختيار من صفحة المنتج
     const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
     // تقليب صور المنتج داخل البطاقة (نفس مفتاح التطبيق في لوحة التحكم ← التطبيق: تحكم وإحصاءات ← data-cg على <html> من الخادم)
     const gal = document.documentElement.hasAttribute('data-cg') && Array.isArray(p.images) && p.images.length > 1 ? p.images : null;
@@ -50,7 +77,7 @@ const Catalog = (function () {
       </a>`;
     return `<article class="pc${['', ' nw-c', ' nw-c nw-c2'][markN(p.id)]}" data-id="${id}">
       ${media}
-      <div class="pc-body">
+      <div class="pc-body">${p.colors ? swatches(p, url) : ''}
         <a href="${url}" class="pc-name">${escH(p.name)}</a>
         <div class="pc-prices">
           ${off ? `<span class="pc-off">-${off}%</span>` : ''}
@@ -62,6 +89,25 @@ const Catalog = (function () {
       </div>
     </article>`;
   }
+
+  // الضغط على لون: صورة البطاقة وسعرها ورابطها لهذا اللون، بعد ما تجهز صورته (بدون وميض)
+  document.addEventListener('click', async e => {
+    const b = e.target.closest?.('.pcs button');
+    if (!b) return;
+    const card = b.closest('.pc'), src = byId[card?.dataset.id]?.src;
+    if (!src || b.getAttribute('aria-pressed') === 'true') return;
+    press(b);
+    const t = document.createElement('template');
+    t.innerHTML = dbCard({ ...src, color: b.dataset.c, picked: true });
+    const now = t.content.querySelector('.pc-img');
+    if (!await ready(now.querySelector('img').src, b)) return;
+    now.classList.add('pcs-in');
+    card.querySelector('.pc-img').replaceWith(now);
+    const row = b.parentNode, rest = [...t.content.querySelector('.pc-body').children].slice(1);
+    while (row.nextSibling) row.nextSibling.remove();
+    row.after(...rest);
+    row.querySelectorAll('a').forEach(a => { a.href = now.href; });
+  });
 
   // بطاقات تحميل (رمادية) تظهر حتى تصل المنتجات من قاعدة البيانات
   const skeleton = n => Array.from({ length: n }, () => `<article class="pc pc-skel" aria-hidden="true"><span class="pc-img"></span><div class="pc-body"><i></i><i></i><i class="s"></i></div></article>`).join('');
@@ -175,7 +221,7 @@ const Catalog = (function () {
     track.scrollBy({ left: (b.classList.contains('next') ? -1 : 1) * track.clientWidth, behavior: 'smooth' });
   }, true);
 
-  return { sync, marks, IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
+  return { sync, marks, swatches, tinted, urlOf, press, ready, IMG, byId, dbCard, fmt, priceHtml, skeleton, row, rowBody, psClass, arrows, VIEWS };
 })();
 
 /* آيفون وآيباد: صف ينسحب يمين ويسار (overflow auto) يرسمه سفاري كطبقة مستقلة، ولا يبدأ رسمها إلا لحظة دخوله الشاشة،

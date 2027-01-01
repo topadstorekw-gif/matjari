@@ -220,6 +220,57 @@ class ProductOptions
         return self::gallery($all, $key)[0]['url'] ?? null;
     }
 
+    // ===== ألوان المنتج على بطاقته =====
+
+    /**
+     * يضيف لكل منتج له ألوان: colors = [{id, name, hex, v, price, old, stock, image, thumb, images, images_thumb}] و color = المختار أولاً.
+     * products.js والتطبيق يرسمان الدوائر تحت الصورة، والضغط يبدّل صورة البطاقة وسعرها. v = أفضل خيار بهذا اللون (/p/slug?v=).
+     * الألوان النافدة لا تظهر إلا إذا نفد المنتج كله، ولون واحد لا يُعرض. الإيقاف من لوحة التحكم (appearance.card_colors).
+     */
+    public static function withColors(array $items): array
+    {
+        $ids = array_column(array_filter($items, fn ($p) => ! empty($p['options'])), 'id');
+        if (! $ids || ! self::enabled() || ! (app(Settings::class)->get('appearance')['card_colors'] ?? true)) {
+            return $items;
+        }
+        $set = DB::table('products')->whereIn('id', $ids)->pluck('options', 'id');
+        $vars = DB::table('product_variants')->whereIn('product_id', $ids)->get()->groupBy('product_id');
+        $pics = DB::table('product_images')->whereIn('product_id', $ids)->orderBy('sort_order')->orderBy('id')->get(['product_id', 'url', 'option_value'])->groupBy('product_id');
+        foreach ($items as &$p) {
+            if (empty($p['options'])) {
+                continue;
+            }
+            $imgs = ($pics[$p['id']] ?? collect())->map(fn ($i) => ['url' => $i->url] + ($i->option_value !== null ? ['v' => $i->option_value] : []))->all();
+            $o = self::forStore((object) ['options' => $set[$p['id']] ?? null], $vars[$p['id']] ?? collect(), $imgs);
+            $g = $o ? array_search('c', array_column($o['groups'], 'type'), true) : false;
+            if ($g === false) {
+                continue;
+            }
+            $of = fn ($v) => explode('-', $v['key'])[$g] ?? null;
+            $any = ! empty($p['preorder']) || array_filter($o['variants'], fn ($v) => $v['stock'] > 0);
+            $sel = collect($o['variants'])->firstWhere('id', $o['selected']);
+            $out = [];
+            foreach ($o['groups'][$g]['vals'] as $c) {
+                // الخيار المعروض لهذا اللون: المختار أصلاً، وإلا المتوفر ثم الأرخص (نفس pick)
+                $v = $of($sel) === $c['id'] ? $sel : collect($o['variants'])->filter(fn ($v) => $of($v) === $c['id'])->sortBy([fn ($a, $b) => [$a['stock'] === 0, $a['price']] <=> [$b['stock'] === 0, $b['price']]])->first();
+                if (! $v || ($any && $v['stock'] === 0 && empty($p['preorder']))) {
+                    continue;
+                }
+                $urls = array_slice(array_values(array_unique(array_column(self::gallery($imgs, $v['key']), 'url'))), 0, 5);
+                $small = array_map(fn ($u) => Catalog::thumb($u), $urls);
+                $out[] = ['id' => $c['id'], 'name' => $c['t'], 'hex' => $c['c'], 'v' => $v['id'], 'price' => $v['price'], 'old' => $v['old'], 'stock' => $v['stock'],
+                    'image' => $urls[0] ?? null, 'thumb' => $small[0] ?? null,
+                    'images' => count($urls) > 1 ? $urls : [], 'images_thumb' => count($urls) > 1 ? array_map(fn ($t, $u) => $t ?? $u, $small, $urls) : []];
+            }
+            if (count($out) > 1) {
+                $p['colors'] = $out;
+                $p['color'] = $of($sel);
+            }
+        }
+
+        return $items;
+    }
+
     // ===== صفحة المنتج =====
 
     /** للمتجر والتطبيق: {groups, variants[{id, key, price, old, stock, sku}], selected} أو null */

@@ -1096,6 +1096,14 @@
           </div>
           <p class="save-msg" id="opMsg" role="status"></p>
         </section>
+        <!-- ألوان المنتج على بطاقته (ProductOptions::withColors، PUT admin/appearance {card_colors}) -->
+        <section class="card dk-card" id="ccoCard" aria-labelledby="ccoTitle">
+          <div class="head">
+            <div><h3 id="ccoTitle">🎨 ألوان المنتج على البطاقة</h3><p class="s">دوائر الألوان تحت صورة المنتج الذي له خيار لون، والضغط على لون يبدّل الصورة. في المتجر والتطبيق وبكل أشكال البطاقات. يُحفظ مباشرة.</p></div>
+            <button type="button" class="tg" role="switch" aria-checked="false" aria-label="إظهار ألوان المنتج على البطاقة" id="ccoOn" disabled></button>
+          </div>
+          <p class="save-msg" id="ccoMsg" role="status"></p>
+        </section>
         <!-- علامتا «جديد» و«الأكثر مبيعاً» على صور المنتجات (Catalog::badgeCount، PUT admin/appearance {badge_new|badge_best(_count)}) -->
         <section class="card dk-card bd-card" id="bdCard" aria-labelledby="bdTitle">
           <h3 id="bdTitle">🔥 علامات المنتجات</h3>

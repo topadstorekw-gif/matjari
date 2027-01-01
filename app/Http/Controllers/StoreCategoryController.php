@@ -73,6 +73,7 @@ class StoreCategoryController extends Controller
                 'created' => $r->created_at,
             ];
         })->all();
+        $products = \App\Services\ProductOptions::withColors($products);
 
         $children = collect($kids[$cat->id] ?? [])->map(fn ($c) => [
             'id' => $c->id, 'name' => $c->name_ar, 'slug' => $c->slug, 'image' => $c->image_url, 'image_thumb' => \App\Services\Catalog::thumb($c->image_url) ?? $c->image_url, 'alt' => $c->alt ?: $c->name_ar,

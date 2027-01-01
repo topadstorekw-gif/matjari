@@ -53,7 +53,7 @@ class ProductBlocks
             }
         }
 
-        return $out;
+        return ProductOptions::withColors($out);
     }
 
     /** معرّفات المنتجات الظاهرة (المتوفرة أولاً ثم الأحدث) */
