@@ -124,15 +124,16 @@
     const n = s.ready = new Image(); n.src = s.image;
     s.done = (n.decode ? n.decode() : Promise.resolve()).then(() => { s.full = true; if (s.type === 'image') edges(s, n); }).catch(() => { /* */ });
   }
-  // مكان الدائرة وحجمها بالنسبة لوسط العارض: منها يكبر وإليها يرجع
   function origin() {
-    const r = $('.stq-r', dots[items[at].c]).getBoundingClientRect(), set = (k, x) => b.style.setProperty(k, x);
-    set('--x', r.left + r.width / 2 - v.clientWidth / 2 + 'px'); set('--y', r.top + r.height / 2 - v.clientHeight / 2 + 'px'); set('--k', (r.width / b.offsetWidth).toFixed(4));
+    const r = $('.stq-r', dots[items[at].c]).getBoundingClientRect(), p = b.getBoundingClientRect();
+    b.style.setProperty('--x', r.left + r.width / 2 - p.left + 'px'); b.style.setProperty('--y', r.top + r.height / 2 - p.top + 'px');
+    const X = r.left + r.width / 2 - p.left, Y = r.top + r.height / 2 - p.top;
+    b.style.setProperty('--far', Math.ceil(Math.hypot(Math.max(X, p.width - X), Math.max(Y, p.height - Y))) + 20 + 'px');
   }
   let end = 0;
   function open(i) {
     if (on) return;
-    clearTimeout(end); show(i); b.style.transform = ''; origin();
+    clearTimeout(end); show(i); b.style.transform = b.style.borderRadius = ''; origin();
     v.classList.add('up'); on = true; down = false; last = performance.now() + 420;
     // الحركة تبدأ بعد رسم المحتوى، فلا يأكل التجهيز أولها
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!on) return; v.classList.add('on'); $('.stv-x', v).focus({ preventScroll: true }); }));
@@ -141,7 +142,7 @@
   function close() {
     if (!on) return; on = false; origin(); v.classList.remove('on', 'drag'); b.style.transform = '';
     dots[items[at].c].focus({ preventScroll: true });
-    ready = -1; end = setTimeout(() => v.classList.remove('up'), still.matches ? 0 : 330);
+    ready = -1; end = setTimeout(() => { v.classList.remove('up'); b.style.borderRadius = ''; }, still.matches ? 0 : 340);
   }
   function go(d) { const i = at + d; if (i >= items.length) close(); else show(Math.max(0, i)); }
   function tick(ms) {
@@ -187,11 +188,11 @@
   b.addEventListener('pointerdown', e => { down = true; tap = true; y0 = e.clientY; x0 = e.clientX; t0 = performance.now(); dy = 0; });
   addEventListener('pointermove', e => {
     if (!down || !on) return; if (Math.hypot(e.clientY - y0, e.clientX - x0) > 10) tap = false;
-    dy = Math.max(0, e.clientY - y0); if (dy > 10) { v.classList.add('drag'); b.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy, 400) / 2600})`; }
+    dy = Math.max(0, e.clientY - y0); if (dy > 10) { v.classList.add('drag'); b.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy, 400) / 2600})`; b.style.borderRadius = Math.min(dy * 1.5, 28) + 'px'; }
   });
   const up = () => {
     if (!down) return; down = false; const fast = dy > 30 && dy / (performance.now() - t0) > .9, was = v.classList.contains('drag');
-    if (performance.now() - t0 > 400) tap = false; v.classList.remove('drag'); if (dy > 110 || fast) close(); else if (was) b.style.transform = '';
+    if (performance.now() - t0 > 400) tap = false; v.classList.remove('drag'); if (dy > 110 || fast) close(); else if (was) b.style.transform = b.style.borderRadius = '';
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   pv.onclick = e => { if (tap || !e.detail) go(-1); }; nx.onclick = e => { if (tap || !e.detail) go(1); };

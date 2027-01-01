@@ -21,10 +21,10 @@
 /* العارض: فاتح دائماً لأن صور المنتجات على أبيض */
 .stv{position:fixed;inset:0;z-index:1500;visibility:hidden;contain:layout style;color:#0f1111;overflow:hidden;color-scheme:light;touch-action:none;overscroll-behavior:contain}
 .stv.up{visibility:visible}.stv-bg{position:absolute;inset:0;background:#0b0e12;opacity:0;transition:opacity .3s}.stv.on .stv-bg{opacity:.82}
-.stv-b{position:absolute;inset:0;display:flex;flex-direction:column;background:#ecedee;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;opacity:0;transform:translate3d(var(--x,0),var(--y,-30%),0) scale(var(--k,.2));transition:transform .32s cubic-bezier(.32,.1,.3,1),opacity .14s .16s}
-/* الفتح والإغلاق transform وopacity فقط (يرسمها معالج الرسوميات): clip-path يعيد رسم الشاشة كلها مع كل إطار فيتقطع في Safari */
-.stv.up .stv-b,.stv.up .stv-bg{will-change:transform,opacity}
-.stv.on .stv-b{opacity:1;transform:none;transition:transform .4s cubic-bezier(.2,.75,.2,1),opacity .07s}.stv.drag .stv-b{transition:none}.stv.drag .stv-b,.stv.up:not(.on) .stv-b{border-radius:28px}
+.stv-b{position:absolute;inset:0;display:flex;flex-direction:column;background:#ecedee;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;clip-path:circle(0 at var(--x,50%) var(--y,20%));transition:clip-path .34s cubic-bezier(.25,.6,.4,1),transform .22s,border-radius .22s}
+.stv.on .stv-b{clip-path:circle(var(--far,300%) at var(--x,50%) var(--y,20%));transition:clip-path .38s cubic-bezier(.3,0,.2,1),transform .22s,border-radius .22s}.stv.drag .stv-b{transition:none}
+/* طبقة مستقلة وقت العارض: الدائرة تكبر وتصغر كقناع فوقها بدون إعادة رسم المحتوى مع كل إطار (Safari) */
+.stv.up .stv-b{will-change:transform}.stv.up .stv-bg{will-change:opacity}
 .stv-h{position:relative;z-index:3}.stv-l{display:flex;gap:4px;padding:calc(env(safe-area-inset-top) + 14px) 12px 0}.stv-l.many{gap:2px}.stv-l.x2{gap:1px}.stv-l i{flex:1;height:3px;border-radius:2px;background:#0f111126;overflow:hidden}.stv-l b{display:block;height:100%;transform:scaleX(0);transform-origin:right;background:#ff9900}
 .stv-t{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:15px;font-weight:700}.stv-t img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#fff}.stv-t span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stv-x{width:44px;height:44px;border:0;border-radius:50%;background:#0f11110f;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}
