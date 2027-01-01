@@ -20,9 +20,9 @@
         "صندوق «بعرض الشاشة» لأقسام الرئيسية إذا اخترته من لوحة التحكم"
       ],
       "version": "1.0.40",
-      "built": false,
+      "built": true,
       "ask": "ابني 1.0.40 وارسله testflight",
-      "commit": ""
+      "commit": "cc39d07"
     },
     {
       "id": "category-squares-match-design",
@@ -45,9 +45,9 @@
         "نفس خلفية القسم والمربعات والإطار والمسافات في المتجر والمعاينة"
       ],
       "version": "1.0.39",
-      "built": false,
+      "built": true,
       "ask": "ابني 1.0.39 وارسله testflight",
-      "commit": ""
+      "commit": "c0439af"
     },
     {
       "id": "category-squares-all-products",
@@ -71,9 +71,9 @@
         "«عرض الكل» يفتح كل المنتجات مع البحث والأقسام والتصفية والترتيب"
       ],
       "version": "1.0.38",
-      "built": false,
+      "built": true,
       "ask": "ابني 1.0.38 وارسله testflight",
-      "commit": ""
+      "commit": "f7cfcba"
     },
     {
       "id": "stories-smooth-open",
