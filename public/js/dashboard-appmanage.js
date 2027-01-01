@@ -218,17 +218,21 @@
 
   // «ستوري المنتجات» تحت البحث في التطبيق: منتجات وصور (برابط أو قسم) بالترتيب (حتى 20) + مدة العرض
   let stList = [], stT = 0, stN = 0, stCats = [], stEdit = -1, stImg = '', stAuto = {};
-  const ST_MAX = 20;
-  const ST_OFF = { stock: 'نافد، لا يظهر الآن', hidden: 'مخفي في المتجر، لا يظهر', image: 'الصورة محذوفة من المكتبة، لا يظهر', link: 'القسم مخفي أو محذوف، لا يظهر' };
+  const ST_MAX = 20, ST_TOTAL = 40;
+  const ST_SORT = { new: 'الأحدث', old: 'الأقدم', best: 'الأكثر مبيعاً', random: 'عشوائي' };
+  const stSum = l => l.reduce((a, p) => a + (p.type === 'category' ? p.count : 1), 0);
+  const ST_OFF = { empty: 'لا يوجد فيه منتج متوفر، لا يظهر الآن', stock: 'نافد، لا يظهر الآن', hidden: 'مخفي في المتجر، لا يظهر', image: 'الصورة محذوفة من المكتبة، لا يظهر', link: 'القسم مخفي أو محذوف، لا يظهر' };
   const stCat = id => stCats.find(c => c.id === +id);
   const stTo = p => p.link_type === 'category' ? 'قسم: ' + esc(stCat(p.link_id)?.name_ar || 'محذوف') : `<bdi dir="ltr">${esc(p.link_url)}</bdi>`;
+  // سطر القسم: العدد والترتيب، وكم يظهر الآن إذا المتوفر أقل من المطلوب (بعد الحفظ)
+  const stCatLine = p => `قسم · ${ST_SORT[p.sort]} · ${p.count === 1 ? 'منتج واحد' : p.count === 2 ? 'منتجين' : p.count + (p.count < 11 ? ' منتجات' : ' منتج')}${p.now && p.now < p.count ? ` · المتوفر الآن ${p.now}` : ''}`;
   function drawStSel(list) {
     stList = list;
     $('amStoriesSel').innerHTML = list.length ? list.map((p, i) => `<div class="am-wk-pick${p.off ? ' off' : ''}">
-        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.name)}${p.type === 'image' ? `<small class="am-st-to">${stTo(p)}</small>` : ''}${p.off ? ` <small class="ferr">${ST_OFF[p.off]}</small>` : ''}${p.type === 'image' ? '' : `<input class="fi am-st-short" data-short="${i}" maxlength="20" value="${esc(p.short || '')}" placeholder="اسم قصير (اختياري)" aria-label="الاسم القصير: ${esc(p.name)}" autocomplete="off">`}</b>
+        <em>${i + 1}</em>${wkImg(p)}<b>${esc(p.name)}${p.type === 'image' ? `<small class="am-st-to">${stTo(p)}</small>` : p.type === 'category' ? `<small class="am-st-to">${stCatLine(p)}</small>` : ''}${p.off ? ` <small class="ferr">${ST_OFF[p.off]}</small>` : ''}${p.type === 'image' || p.type === 'category' ? '' : `<input class="fi am-st-short" data-short="${i}" maxlength="20" value="${esc(p.short || '')}" placeholder="اسم قصير (اختياري)" aria-label="الاسم القصير: ${esc(p.name)}" autocomplete="off">`}</b>
         <span>${p.price != null ? kwd(p.price) : ''}${p.old ? ` <s>${kwd(p.old)}</s>` : ''}</span>
         <span class="am-wk-act">
-          ${p.type === 'image' ? `<button type="button" class="btn o sm" data-st="edit" data-i="${i}">تعديل</button>` : ''}
+          ${p.type === 'image' || p.type === 'category' ? `<button type="button" class="btn o sm" data-st="edit" data-i="${i}">تعديل</button>` : ''}
           <button type="button" class="btn o sm" data-st="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="لفوق">↑</button>
           <button type="button" class="btn o sm" data-st="down" data-i="${i}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="لتحت">↓</button>
           <button type="button" class="btn o sm" data-st="del" data-i="${i}" aria-label="حذف">✕</button>
@@ -241,45 +245,65 @@
     tg($('amStoriesOn'), s.enabled); tg($('amStoriesWeb'), s.web); drawStSel(s.items); $('amStoriesSec').value = s.seconds;
     say('amStoriesMsg', s.enabled || s.web ? (s.live ? '● يظهر في ' + (s.enabled && s.web ? 'التطبيق والمتجر' : s.web ? 'المتجر فقط' : 'التطبيق فقط') : '⚠️ لا يظهر الآن (كل ما اخترته نافد أو مخفي)') : '', s.live ? 'ok' : 'err');
   }
-  // نافذة «صورة أو قسم»: اختيار القسم يعبّي صورته واسمه، وتقدر تغيّرهم
+  // نافذة «قسم أو صورة»: منتجات القسم (عدد وترتيب)، أو صورة تفتح قسماً أو رابطاً (اختيار القسم يعبّي صورته واسمه، وتقدر تغيّرهم)
   function stDrawImg(url) { stImg = String(url || '').replace(/^\//, ''); $('amStImg').innerHTML = stImg ? `<img src="/${esc(stImg)}" alt="">` : '<span>بدون صورة</span>'; }
-  function stType() { const c = $('amStType').value === 'category'; $('amStCatF').hidden = !c; $('amStUrlF').hidden = c; }
+  function stType() {
+    const t = $('amStType').value;
+    $('amStCatF').hidden = t === 'url'; $('amStUrlF').hidden = t !== 'url';
+    $('amStProdF').hidden = t !== 'products'; $('amStImgF').hidden = $('amStTitleF').hidden = t === 'products';
+    if (t === 'category') stFill();
+  }
   function stOpen(i) {
     const p = i >= 0 ? stList[i] : null, out = [];
     stEdit = i; stAuto = {};
     const walk = (pid, d) => stCats.filter(c => (c.parent_id || null) === pid).forEach(c => { out.push(`<option value="${c.id}">${'— '.repeat(d)}${esc(c.name_ar)}${c.is_active ? '' : ' (مخفي)'}</option>`); walk(c.id, d + 1); });
     walk(null, 0);
     $('amStCat').innerHTML = '<option value="">اختر القسم</option>' + out.join('');
-    $('amStType').value = p?.link_type || 'category';
-    $('amStCat').value = p?.link_id && stCat(p.link_id) ? String(p.link_id) : '';
-    $('amStUrl').value = p?.link_url || ''; $('amStTitle').value = p?.name || '';
+    const cid = p?.category_id || p?.link_id;
+    $('amStType').value = p?.link_type || 'products';
+    $('amStCat').value = cid && stCat(cid) ? String(cid) : '';
+    $('amStCount').value = p?.count || 5; $('amStSort').value = p?.sort || 'new';
+    $('amStUrl').value = p?.link_url || ''; $('amStTitle').value = p?.type === 'image' ? p.name : '';
     $('amStErr').textContent = ''; $('amStAdd').textContent = p ? 'تم' : 'إضافة';
-    stDrawImg(p?.image); stType();
+    stDrawImg(p?.type === 'image' ? p.image : ''); stType();
     $('amStBox').hidden = false; $('amStNew').hidden = true;
     $('amStType').focus();
   }
   function stClose() { $('amStBox').hidden = true; $('amStNew').hidden = false; stEdit = -1; }
   function stCommit() {
     const type = $('amStType').value, title = $('amStTitle').value.trim(), url = $('amStUrl').value.trim(), cat = stCat($('amStCat').value);
+    if (type === 'products') return stCommitCat(cat);
     const m = type === 'category' && !cat ? 'اختر القسم.' : type === 'url' && !url ? 'اكتب الرابط.' : !stImg ? 'اختر الصورة من المكتبة.' : !title ? 'اكتب الاسم تحت الدائرة.' : !stList[stEdit] && stList.length >= ST_MAX ? `وصلت الحد (${ST_MAX}).` : '';
     $('amStErr').textContent = m;
     if (m) return false;
-    const old = stList[stEdit], it = { type: 'image', id: old?.id || null, name: title, image: stImg, link_type: type, link_id: cat && type === 'category' ? cat.id : null, link_url: type === 'url' ? url : '', off: type === 'category' && !cat.is_active ? 'link' : null };
+    const old = stList[stEdit]?.type === 'image' ? stList[stEdit] : null, it = { type: 'image', id: old?.id || null, name: title, image: stImg, link_type: type, link_id: cat && type === 'category' ? cat.id : null, link_url: type === 'url' ? url : '', off: type === 'category' && !cat.is_active ? 'link' : null };
+    return stPut(it);
+  }
+  function stPut(it) {
     const l = stList.slice();
-    if (old) l[stEdit] = it; else l.push(it);
+    if (stList[stEdit]) l[stEdit] = it; else l.push(it);
     stClose(); drawStSel(l);
     say('amStoriesMsg', 'اضغط «حفظ» حتى يوصل العملاء.');
     return true;
+  }
+  function stCommitCat(cat) {
+    const count = Number($('amStCount').value), rest = stList.filter((_, i) => i !== stEdit), left = ST_TOTAL - stSum(rest);
+    const m = !cat ? 'اختر القسم.' : !Number.isInteger(count) || count < 1 || count > ST_MAX ? `اكتب عدد المنتجات من 1 إلى ${ST_MAX}.`
+      : rest.some(p => p.type === 'category' && p.category_id === cat.id) ? 'القسم مضاف من قبل، عدّل عدد منتجاته من القائمة.'
+      : rest.length >= ST_MAX ? `وصلت الحد (${ST_MAX}).` : count > left ? `الستوري كله حتى ${ST_TOTAL} دائرة، والباقي لك ${Math.max(0, left)}.` : '';
+    $('amStErr').textContent = m;
+    return !m && stPut({ type: 'category', category_id: cat.id, name: cat.name_ar, image: cat.image_url, count, sort: $('amStSort').value, off: cat.is_active ? null : 'link' });
   }
   $('amStNew').addEventListener('click', () => { if (loaded) stOpen(-1); });
   $('amStCancel').addEventListener('click', stClose);
   $('amStAdd').addEventListener('click', stCommit);
   $('amStType').addEventListener('change', stType);
-  $('amStCat').addEventListener('change', () => {
+  $('amStCat').addEventListener('change', () => { if ($('amStType').value === 'category') stFill(); });
+  function stFill() {
     const c = stCat($('amStCat').value); if (!c) return;
     if (!$('amStTitle').value.trim() || $('amStTitle').value === stAuto.title) $('amStTitle').value = stAuto.title = c.name_ar.slice(0, 40);
     if (c.image_url && !/^https?:/.test(c.image_url) && (!stImg || stImg === stAuto.image)) { stDrawImg(c.image_url); stAuto.image = stImg; }
-  });
+  }
   $('amStPick').addEventListener('click', async () => { const f = await MediaLibrary.pick({ title: 'صورة الستوري (1080×1920)' }); if (f) stDrawImg(f.url); });
   $('amStBox').addEventListener('input', () => { $('amStErr').textContent = ''; });
   $('amStBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); stCommit(); } });
@@ -323,7 +347,7 @@
     if (!loaded) return;   // قبل وصول القائمة المحفوظة: الحفظ يمسحها
     if (!$('amStBox').hidden && !stCommit()) return;   // صورة مفتوحة لم تُضف بعد
     try {
-      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), web: isOn($('amStoriesWeb')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : { type: 'product', id: p.id, short: (p.short || '').trim() }), seconds: Number($('amStoriesSec').value) });
+      const r = await Api.put('admin/app-manage/stories', { enabled: isOn($('amStoriesOn')), web: isOn($('amStoriesWeb')), items: stList.map(p => p.type === 'image' ? { type: 'image', id: p.id, image: p.image, title: p.name, link_type: p.link_type, link_id: p.link_id, link_url: p.link_url } : p.type === 'category' ? { type: 'category', category_id: p.category_id, count: p.count, sort: p.sort } : { type: 'product', id: p.id, short: (p.short || '').trim() }), seconds: Number($('amStoriesSec').value) });
       errors($('amStories'), {}); drawStories(r.stories); if (r.stories.live || !(r.stories.enabled || r.stories.web)) say('amStoriesMsg', '✓ ' + r.message, 'ok');
     } catch (err) { errors($('amStories'), err); say('amStoriesMsg', err.message, 'err'); }
   });

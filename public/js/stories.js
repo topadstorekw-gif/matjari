@@ -46,7 +46,7 @@
   // ===== العارض =====
   // div جاهز ومخفي (visibility) وليس <dialog>: ‏showModal يعيد حساب الصفحة كاملة فتعلّق لحظة الفتح على الجوال الضعيف
   const v = el(`<div class="stv" role="dialog" aria-modal="true" aria-label="ستوري المنتجات"><div class="stv-bg"></div><button type="button" class="stv-s p" aria-label="السابق">${R}</button><div class="stv-b">
-    <div class="stv-h"><div class="stv-l">${items.map(() => '<i><b></b></i>').join('')}</div><div class="stv-t"><img alt=""><span></span><button type="button" class="stv-x" aria-label="إغلاق">${X}</button></div></div>
+    <div class="stv-h"><div class="stv-l${items.length > 20 ? ' many' : ''}">${items.map(() => '<i><b></b></i>').join('')}</div><div class="stv-t"><img alt=""><span></span><button type="button" class="stv-x" aria-label="إغلاق">${X}</button></div></div>
     <div class="stv-p"><img alt=""><div class="stv-z"><button type="button" aria-label="السابق"></button><button type="button" aria-label="التالي"></button></div></div>
     <div class="stv-c"><h3></h3><div class="stv-m"></div><button type="button" class="stv-g add"></button><a class="stv-g see">رؤية المنتج بالكامل</a></div>
     <div class="stv-v"><a class="stv-g go">زيارة</a></div></div><button type="button" class="stv-s n" aria-label="التالي">${L}</button></div>`);
@@ -54,7 +54,7 @@
   if (logo) $('.stv-t img', v).src = logo; else $('.stv-t img', v).hidden = true; $('.stv-t span', v).textContent = name;
   const b = $('.stv-b', v), im = $('.stv-p>img', v), bars = [...v.querySelectorAll('.stv-l b')], btn = $('.add', v), [pv, nx] = v.querySelectorAll('.stv-z button');
   let at = 0, t = 0, last = 0, on = false, down = false, wait = 0, tm = 0;
-  const label = () => { btn.className = 'stv-g add'; btn.innerHTML = CART + `<span>${items[at].preorder && !items[at].stock ? 'احجز الآن' : 'أضف للسلة'}</span>`; };
+  const label = () => { btn.className = 'stv-g add'; btn.innerHTML = CART + `<span>${items[at].preorder && !items[at].stock ? 'احجز الآن' : items[at].options ? 'عرض الخيارات' : 'أضف للسلة'}</span>`; };
 
   function show(i) {
     at = i; t = 0; wait = 0; clearTimeout(tm);

@@ -2634,7 +2634,9 @@ a.tr-who:hover, a.tr-ip:hover { text-decoration: underline; }
 .am-st-short { width: 100%; max-width: 300px; margin-top: 6px; font-weight: 400; }
 @media (max-width: 600px) { .am-st-short { max-width: none; } }
 .am-st-box { display: grid; gap: 12px; margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
-.am-st-box[hidden], .am-st-box .fld[hidden] { display: none; }
+.am-st-box[hidden], .am-st-box .fld[hidden], .am-st-box .am-pop[hidden], .am-st-two[hidden] { display: none; }
+.am-st-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.am-st-two .hint { grid-column: 1 / -1; }
 .am-st-box .fld, .am-st-box .am-pop { margin: 0; }
 .am-st-box .am-pop-img { aspect-ratio: 9/16; width: 84px; background: var(--card); }
 .am-st-box .am-pop-img img { object-fit: contain; }

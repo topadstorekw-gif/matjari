@@ -190,7 +190,8 @@ class AppManageController extends Controller
     }
 
     /** PUT admin/app-manage/stories {enabled, web?, seconds, items[]} — «ستوري المنتجات» في رئيسية التطبيق (enabled) والمتجر (web؛ بدونه يبقى كما هو).
-     *  items بالترتيب: {type: product, id} أو {type: image, id?, image, title, link_type: category|url, link_id?, link_url?}. (product_ids وحدها = لوحة مفتوحة من قبل التحديث) */
+     *  items بالترتيب: {type: product, id} أو {type: image, id?, image, title, link_type: category|url, link_id?, link_url?}
+     *  أو {type: category, category_id, count, sort: new|old|best|random} = منتجات القسم نفسها. (product_ids وحدها = لوحة مفتوحة من قبل التحديث) */
     public function stories(Request $request): JsonResponse
     {
         $max = \App\Services\AppStories::MAX;
@@ -202,7 +203,7 @@ class AppManageController extends Controller
             'web' => ['sometimes', 'boolean'],
             'seconds' => ['required', 'integer', 'between:'.implode(',', \App\Services\AppStories::SECONDS)],
             'items' => ['present', 'array', 'max:'.$max],
-            'items.*.type' => ['required', Rule::in(['product', 'image'])],
+            'items.*.type' => ['required', Rule::in(['product', 'image', 'category'])],
             'items.*.id' => ['nullable', 'max:20'],
             'items.*.image' => ['nullable', 'string', 'max:300'],
             'items.*.title' => ['nullable', 'string', 'max:40'],
@@ -210,8 +211,11 @@ class AppManageController extends Controller
             'items.*.link_type' => ['nullable', Rule::in(['category', 'url'])],
             'items.*.link_id' => ['nullable', 'integer'],
             'items.*.link_url' => ['nullable', 'string', 'max:500'],
+            'items.*.category_id' => ['exclude_unless:items.*.type,category', 'required', 'integer'],
+            'items.*.count' => ['exclude_unless:items.*.type,category', 'required', 'integer', "between:1,$max"],
+            'items.*.sort' => ['exclude_unless:items.*.type,category', 'required', Rule::in(\App\Services\AppStories::SORTS)],
         ], [
-            'items.max' => "أكثر عدد في الستوري $max.", 'items.*.title.max' => 'اسم الصورة طويل (40 حرفاً كحد أقصى).', 'items.*.short.max' => 'الاسم القصير طويل (20 حرفاً كحد أقصى).', 'items.*' => 'أحد عناصر الستوري غير صحيح، حدّث الصفحة.',
+            'items.max' => "أكثر عدد في الستوري $max.", 'items.*.title.max' => 'اسم الصورة طويل (40 حرفاً كحد أقصى).', 'items.*.count.*' => "عدد منتجات القسم من 1 إلى $max.", 'items.*.short.max' => 'الاسم القصير طويل (20 حرفاً كحد أقصى).', 'items.*' => 'أحد عناصر الستوري غير صحيح، حدّث الصفحة.',
             'seconds.*' => 'اكتب عدد الثواني من '.implode(' إلى ', \App\Services\AppStories::SECONDS).'.',
         ]);
         $fail = fn (string $m) => response()->json(['error' => ['message' => $m, 'fields' => ['items' => $m]]], 422);
@@ -220,8 +224,18 @@ class AppManageController extends Controller
         if (($d['enabled'] || $web) && ! $d['items']) {
             return $fail('أضف منتجاً أو صورة واحدة على الأقل.');
         }
-        $items = $ids = [];
+        $all = \App\Services\AppStories::TOTAL;
+        if (array_sum(array_map(fn ($i) => $i['type'] === 'category' ? (int) $i['count'] : 1, $d['items'])) > $all) {
+            return $fail("مجموع الستوري مع منتجات الأقسام أكثر من $all. قلّل عدد المنتجات في أحد الأقسام.");
+        }
+        $items = $ids = $cats = [];
         foreach ($d['items'] as $i) {
+            if ($i['type'] === 'category') {
+                $cats[] = $id = (int) $i['category_id'];
+                $items[] = ['type' => 'category', 'category_id' => $id, 'count' => (int) $i['count'], 'sort' => $i['sort']];
+
+                continue;
+            }
             if ($i['type'] === 'product') {
                 $ids[] = $id = (int) ($i['id'] ?? 0);
                 $short = trim((string) ($i['short'] ?? ''));
@@ -256,6 +270,12 @@ class AppManageController extends Controller
         }
         if (count($ids) !== count(array_unique($ids)) || DB::table('products')->whereIn('id', $ids)->count() !== count($ids)) {
             return $fail('أحد المنتجات مكرر أو غير موجود، حدّث الصفحة.');
+        }
+        if (count($cats) !== count(array_unique($cats))) {
+            return $fail('نفس القسم مضاف مرتين، خلّه مرة واحدة وزد عدد منتجاته.');
+        }
+        if (DB::table('categories')->whereIn('id', $cats)->count() !== count($cats)) {
+            return $fail('أحد الأقسام محذوف، احذفه من قائمة الستوري.');
         }
         $this->settings->set('app_stories', ['enabled' => (bool) $d['enabled'], 'web' => $web, 'product_ids' => $ids, 'items' => $items, 'seconds' => (int) $d['seconds']]);
 

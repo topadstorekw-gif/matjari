@@ -174,4 +174,65 @@ class AppStoriesTest extends TestCase
         $put(['enabled' => false, 'web' => true, 'items' => []])->assertStatus(422);
         $put(['enabled' => true, 'web' => 'x'])->assertStatus(422);
     }
+
+    public function test_category_shows_its_products_with_count_and_order(): void
+    {
+        $cat = fn (string $slug, ?int $parent = null, bool $on = true) => DB::table('categories')->insertGetId(['slug' => $slug, 'name_ar' => 'قسم '.$slug, 'parent_id' => $parent, 'is_active' => $on]);
+        [$audio, $other, $hid] = [$cat('audio'), $cat('other'), $cat('hid', null, false)];
+        $sub = $cat('sub', $audio);
+        $put = fn (string $slug, int $c, int $day, int $stock = 4) => tap($this->product($slug, $stock), fn ($id) => DB::table('products')->where('id', $id)->update(['category_id' => $c, 'created_at' => now()->subDays($day)]));
+        [$a, $b, $c, $d] = [$put('a', $audio, 9), $put('b', $sub, 1), $put('c', $audio, 5), $put('d', $other, 2)];
+        $put('sold', $audio, 0, 0);
+        DB::table('category_product')->insert(['category_id' => $audio, 'product_id' => $d]);   // d في القسمين
+        DB::table('currencies')->insertOrIgnore(['code' => 'KWD', 'name_ar' => 'دينار', 'rate_per_kwd' => 1, 'symbol' => 'د.ك', 'decimals' => 3]);
+        DB::table('countries')->insertOrIgnore(['code' => 'KW', 'name_ar' => 'الكويت', 'name_en' => 'Kuwait', 'dial_code' => '965', 'phone_length' => 8, 'phone_pattern' => '^\\d+$', 'currency_code' => 'KWD']);
+        $order = DB::table('orders')->insertGetId(['order_number' => uniqid('N-'), 'status' => 'completed', 'payment_status' => 'pending', 'payment_method' => 'cod', 'currency_code' => 'KWD',
+            'subtotal' => 1, 'total' => 1, 'customer_name' => 'محمد العلي', 'customer_email' => 'name@example.com', 'customer_phone' => '50000000', 'shipping_country' => 'KW', 'shipping_address' => '{}',
+            'created_at' => now()->subDay(), 'updated_at' => now()]);
+        DB::table('order_items')->insert(['order_id' => $order, 'product_id' => $c, 'name_ar' => 'c', 'sku' => 'c', 'unit_price' => 1, 'qty' => 3, 'line_total' => 3]);
+        $this->login();
+        $row = fn (int $id, int $count, string $sort = 'new') => ['type' => 'category', 'category_id' => $id, 'count' => $count, 'sort' => $sort];
+        $save = fn (array $items) => $this->putJson('/api/admin/app-manage/stories', ['enabled' => true, 'web' => true, 'seconds' => 6, 'items' => $items]);
+        $slugs = fn (string $k = 'products') => array_column($this->getJson('/api/home')->assertOk()->json('stories.'.$k) ?? [], 'slug');
+
+        // القسم وفروعه، النافد لا يأخذ مكان متوفر، وبنفس الترتيب المختار
+        foreach (['new' => ['b', 'd', 'c'], 'old' => ['a', 'c', 'd'], 'best' => ['c', 'b', 'd']] as $sort => $want) {
+            $s = $save([$row($audio, 3, $sort)])->assertOk()->json('stories');
+            $this->assertSame($want, $slugs(), $sort);
+            $this->assertSame([3, null, 'قسم audio', $sort], [$s['items'][0]['now'], $s['items'][0]['off'], $s['items'][0]['name'], $s['items'][0]['sort']]);
+            $this->assertTrue($s['live']);
+        }
+        $this->assertSame($s, $this->getJson('/api/admin/app-manage')->json('stories'));
+        $this->assertArrayNotHasKey('items', $this->getJson('/api/home')->json('stories'));   // منتجات عادية: كل نسخ التطبيق تعرضها
+
+        // المنتج مرة واحدة: المختار بنفسه، ثم أول قسم فيه، والقسم الثاني يكمل من غيره
+        $s = $save([$row($audio, 2), ['type' => 'product', 'id' => $b, 'short' => 'قصير'], $row($other, 5)])->assertOk()->json('stories');
+        $this->assertSame(['d', 'c', 'b'], $slugs('items'));
+        $this->assertSame([2, 0], [$s['items'][0]['now'], $s['items'][2]['now']]);
+        $this->assertSame('empty', $s['items'][2]['off']);
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertSame(3, substr_count($html, 'class="stq-i"'));
+        $this->assertStringContainsString('"options":false', $html);
+
+        // عشوائي: ثابت داخل الساعة ويتبدل بعدها، وكل الأقسام المخفية لا تظهر
+        $save([$row($audio, 4, 'random')])->assertOk();
+        $this->travelTo(now()->startOfHour()->addMinute());
+        $first = $slugs();
+        $this->assertEqualsCanonicalizing(['a', 'b', 'c', 'd'], $first);
+        $this->travel(50)->minutes();
+        $this->assertSame($first, $slugs());
+        $seen = [];
+        for ($i = 0; $i < 8; $i++) {
+            $this->travel(1)->hours();
+            $seen[] = implode($slugs());
+        }
+        $this->assertGreaterThan(1, count(array_unique($seen)));
+        $save([$row($hid, 3)])->assertOk()->assertJsonPath('stories.items.0.off', 'link')->assertJsonPath('stories.live', false);
+        $this->assertSame([], $slugs());
+
+        foreach ([[$row(999, 3)], [$row($audio, 0)], [$row($audio, 21)], [$row($audio, 3, 'price')], [$row($audio, 2), $row($audio, 3)], [$row($audio, 20), $row($other, 20), $row($sub, 1)], [['type' => 'category', 'category_id' => $audio]]] as $bad) {
+            $save($bad)->assertStatus(422);
+        }
+        $save([$row($audio, 20), $row($other, 20)])->assertOk();
+    }
 }

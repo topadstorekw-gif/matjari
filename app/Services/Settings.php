@@ -315,7 +315,7 @@ class Settings
             'enabled' => false,
             'web' => null,              // الظهور في واجهة المتجر (null = مثل enabled، حفظ قديم)
             'product_ids' => [],        // المنتجات وحدها بالترتيب (حتى AppStories::MAX)
-            'items' => null,            // الكل بالترتيب: {type product, id, short?} أو {type image, id, image, title, link_type, link_id, link_url}؛ null = المنتجات فقط (حفظ قديم)
+            'items' => null,            // الكل بالترتيب: {type product, id, short?} أو {type image, id, image, title, link_type, link_id, link_url} أو {type category, category_id, count, sort}؛ null = المنتجات فقط (حفظ قديم)
             'seconds' => 6,             // كم ثانية يبقى المنتج مفتوحاً
         ],
         // «منتج الأسبوع» في رئيسية التطبيق (لوحة التحكم ← التطبيق: تحكم وإحصاءات)
