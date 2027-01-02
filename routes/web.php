@@ -78,6 +78,16 @@ Route::get('.well-known/apple-app-site-association', fn () => response()->json([
     'appIDs' => ['9FXY974VSP.com.topadstore.topad'],
     'components' => [['/' => '/p/*'], ['/' => '/c/*'], ['/' => '/b/*']],
 ]]]], 200, ['Cache-Control' => 'public, max-age=3600'], JSON_UNESCAPED_SLASHES));
+// نفسه لتطبيق الأندرويد (App Links): بصمات شهادات التوقيع، وهي علنية وليست المفتاح. تُقبل أي واحدة منها، فلا تُحذف القديمة
+Route::get('.well-known/assetlinks.json', fn () => response()->json([[
+    'relation' => ['delegate_permission/common.handle_all_urls'],
+    'target' => ['namespace' => 'android_app', 'package_name' => 'com.topadstore.app', 'sha256_cert_fingerprints' => [
+        'BA:23:BB:E0:B1:26:7A:93:FB:BC:28:ED:AD:FC:17:12:2E:BF:76:64:D0:35:74:1E:2E:5D:A0:B9:B7:0C:E1:C3', // Google Play: أندرويد 16 وأقل
+        '51:7D:52:41:45:83:C0:62:27:0F:7F:DA:98:16:BA:E8:8D:38:63:DA:9C:CA:4B:12:CA:5E:FA:0D:98:85:42:8E', // Google Play: أندرويد 17 وأعلى
+        '2B:51:03:F9:F1:5E:21:5B:21:02:45:78:F3:91:2B:B5:7B:66:7F:15:00:83:07:AD:E5:76:0A:9C:FB:9C:DA:8F', // Google Play: أندرويد 17 وأعلى (المفتاح الثاني)
+        'D9:FD:49:0E:2B:FE:CF:4C:24:89:84:94:A3:E3:59:9C:B8:F8:D5:40:36:C2:AE:CF:C5:F4:29:DF:56:75:44:C2', // مفتاح الرفع: هواوي ونسخ التجربة
+    ]],
+]], 200, ['Cache-Control' => 'public, max-age=3600'], JSON_UNESCAPED_SLASHES));
 // رابط واحد للتطبيق (رمز QR في نافذة أول زيارة على الكمبيوتر): الآيفون لـ App Store والأندرويد لـ Google Play، وغيرهم لصفحة الروابط
 Route::get('app', function (\Illuminate\Http\Request $r) {
     $a = \App\Services\StorePopup::apps();
