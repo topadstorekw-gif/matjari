@@ -12,7 +12,7 @@
         "في كل أشكال صفحة المنتج، نهاري وداكن"
       ],
       "version": "1.0.41",
-      "built": false,
+      "built": true,
       "ask": "ابني 1.0.41 وارسله testflight",
       "commit": "5013a79"
     },
