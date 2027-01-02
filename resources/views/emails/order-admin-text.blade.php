@@ -11,7 +11,7 @@
 
 المنتجات:
 @foreach($o['items'] as $i => $it)
-- {{ $it['name'] }} (SKU {{ $it['sku'] }}) × {{ $it['qty'] }} = {{ number_format($it['total'], 3) }} د.ك @if(isset($extra['stock'][$i]['stock'])) — المتبقي: {{ $extra['stock'][$i]['stock'] }} @endif
+- {{ $it['name'] }}{{ empty($it['variant']) ? '' : ' — '.$it['variant'] }} (SKU {{ $it['sku'] }}) × {{ $it['qty'] }} = {{ number_format($it['total'], 3) }} د.ك @if(isset($extra['stock'][$i]['stock'])) — المتبقي: {{ $extra['stock'][$i]['stock'] }} @endif
 
 @endforeach
 المجموع الفرعي: {{ number_format($o['subtotal'], 3) }} د.ك

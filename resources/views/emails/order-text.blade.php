@@ -17,7 +17,7 @@
 
 المنتجات:
 @foreach($order['items'] as $it)
-- {{ $it['name'] }} × {{ $it['qty'] }} = {{ number_format($it['total'], 3) }} د.ك
+- {{ $it['name'] }}{{ empty($it['variant']) ? '' : ' — '.$it['variant'] }} × {{ $it['qty'] }} = {{ number_format($it['total'], 3) }} د.ك
 @endforeach
 
 المجموع الفرعي: {{ number_format($order['subtotal'], 3) }} د.ك

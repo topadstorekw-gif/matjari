@@ -141,6 +141,34 @@ class InvoicePdfTest extends TestCase
         $this->assertCount(1, $sent);
     }
 
+    public function test_new_order_messages_name_the_chosen_option(): void
+    {
+        app(\App\Services\Settings::class)->set('notifications', [
+            'whatsapp_enabled' => true, 'provider' => 'evolution', 'evo_url' => 'http://127.0.0.1:8080',
+            'evo_key' => \Illuminate\Support\Facades\Crypt::encryptString('k-1'), 'evo_instance' => 'topad',
+            'merchant_whatsapp' => true, 'merchant_numbers' => ['96550000000'],
+        ]);
+        DB::table('order_items')->insert(['order_id' => $this->order->id, 'name_ar' => 'شاحن', 'sku' => 'C-1', 'unit_price' => 1, 'qty' => 1, 'line_total' => 1]);
+        $sent = [];
+        \Illuminate\Support\Facades\Http::fake(function ($req) use (&$sent) {
+            $sent[] = $req->data();
+
+            return \Illuminate\Support\Facades\Http::response(str_contains($req->url(), 'whatsappNumbers') ? [['exists' => true, 'jid' => '96550000000@s.whatsapp.net']] : ['key' => ['id' => 'x']], 201);
+        });
+        app(\App\Services\OrderNotifier::class)->send($this->order->id, 'admin_new');
+        $text = collect($sent)->pluck('text')->filter()->implode("\n");
+        $this->assertStringContainsString('• سماعة جيمنج — أحمر × 2', $text);
+        $this->assertStringContainsString('• شاحن × 1', $text);   // بدون خيار: كما كان
+
+        foreach (['placed', 'admin_new'] as $view) {
+            $mail = new OrderEmail($this->present(), $view, 'https://x/o');
+            $c = $mail->content();
+            $body = view($c->text, $c->with + get_object_vars($mail))->render();
+            $this->assertStringContainsString('- سماعة جيمنج — أحمر ', $body, $view);
+            $this->assertStringNotContainsString('شاحن —', $body, $view);
+        }
+    }
+
     public function test_webp_product_image_is_embedded(): void
     {
         $dir = public_path('uploads/test-inv');

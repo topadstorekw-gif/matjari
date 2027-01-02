@@ -123,7 +123,7 @@ class OrderNotifier
             'country' => $data['address']['country_name'] ?? $o->shipping_country, 'store' => $data['store']['name'],
             'link' => SiteUrl::to($orders->viewUrl($o)), 'admin_link' => SiteUrl::to('/dashboard#orders/'.$o->id),
             'eta' => (new OrderEmail($data, 'placed', ''))->deliveryText() ?: '—',
-            'items' => collect($data['items'])->take(15)->map(fn ($i) => '• '.$i['name'].' × '.$i['qty'])->implode("\n"),
+            'items' => collect($data['items'])->take(15)->map(fn ($i) => '• '.$i['name'].(empty($i['variant']) ? '' : ' — '.$i['variant']).' × '.$i['qty'])->implode("\n"),
             'tracking' => ($t = Shipment::text($data['shipment'] ?? null)) ? $t."\n" : '',
         ];
         // عند الشحن: شركة الشحن ورقم التتبع ورابطه داخل رسالة تحديث الحالة (تعمل مع القوالب المحفوظة بدون {tracking})
