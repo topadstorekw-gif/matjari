@@ -565,7 +565,30 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .ppd-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
 /* واجهة المتجر: تبويب «إعدادات أخرى» (#sfOther) — شكل الهيدر والشريط السفلي */
 #storefront.sf-other > :not(.head):not(.sf-tabs):not(#sfOther):not(#hsReadonly) { display: none !important; }
-#storefront.sf-other > .head .tools > :not(a) { display: none; }
+#storefront.sf-width > :not(.head):not(.sf-tabs):not(#sfWidth):not(#hsReadonly) { display: none !important; }
+#storefront:is(.sf-other, .sf-width) > .head .tools > :not(a) { display: none; }
+#storefront:not(.sf-width) > #sfWidth { display: none; }
+/* «عرض المتجر»: بطاقة لكل جهاز فيها خياران برسمة صغيرة (الرمادي شاشة الجهاز والأصفر المحتوى) */
+.pwd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 4px; }
+.pwd-c { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.pwd-c legend { float: inline-start; width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 0; }
+.pwd-c legend svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.pwd-c legend b { display: block; font-size: 15px; } .pwd-c legend small { display: block; font-size: 12.5px; font-weight: 400; color: var(--mut); }
+.pwd-o { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pwd-o label { position: relative; min-width: 0; cursor: pointer; } .pwd-o input { position: absolute; opacity: 0; pointer-events: none; }
+.pwd-b { display: grid; justify-items: center; align-content: end; gap: 2px; height: 100%; padding: 12px 6px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: center; }
+.pwd-b b { font-size: 14.5px; } .pwd-b small { font-size: 12.5px; color: var(--mut); }
+.pwd-o input:checked + .pwd-b { border-color: #e0b400; background: color-mix(in srgb, #fadb3f 20%, var(--card)); box-shadow: inset 0 0 0 1px #e0b400; }
+.pwd-o input:focus-visible + .pwd-b { outline: 2px solid #e77600; outline-offset: 2px; }
+.pwd-o input:disabled + .pwd-b { cursor: default; }
+.pwd-i { display: grid; align-content: start; gap: 4px; width: 84px; height: 56px; margin-bottom: 7px; padding: 6px 15px; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); overflow: hidden; }
+.pwd-i.pwd-m { width: 36px; height: 62px; padding: 6px 7px; border-radius: 9px; } .pwd-i.pwd-t { width: 56px; height: 62px; padding: 6px 11px; border-radius: 9px; }
+.pwd-i.is-full { padding-inline: 0; }
+.pwd-i i { height: 12px; border-radius: 3px; background: #f0c419; } .pwd-i i:first-child { height: 7px; } .pwd-i.is-full i { border-radius: 0; }
+.pwd-c .save-msg { margin: 9px 0 0; } .save-msg#pwMsg:empty { display: none; }
+@media (max-width: 760px) { .pwd { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .sf-tabs button { padding: 9px 8px; font-size: 13.5px; } .sf-tabs button svg { display: none; } }
+@media (max-width: 359px) { .sf-tabs button { padding: 9px 5px; font-size: 12.5px; } }   /* التبويبات الثلاثة تظهر كلها على الهاتف */
 #storefront:not(.sf-other) > #sfOther { display: none; }
 #sfOther { display: grid; gap: 16px; }
 #sfOther > .card { margin: 0; }
@@ -578,7 +601,7 @@ button.img-drop { padding: 0; font: inherit; color: inherit; }
 .hn-pick { margin: 12px 0; padding: 0; }
 .hn-pick .ps-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .hn-pick .psx img { aspect-ratio: auto; height: auto; object-fit: contain; background: #e9edf0; }
-@media (max-width: 480px) { .hn-pick .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .hn-pick .psx { padding: 4px; } .hn-pick .psx span { font-size: 12.5px; } .sf-tabs button { padding: 9px 10px; } }
+@media (max-width: 480px) { .hn-pick .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .hn-pick .psx { padding: 4px; } .hn-pick .psx span { font-size: 12.5px; } }
 .bs-pick { margin: 0; padding: 0; }
 .bs-pick .ps-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .bs-pick .psx img { aspect-ratio: 300 / 500; object-fit: cover; object-position: top; }

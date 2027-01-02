@@ -269,5 +269,5 @@
   document.addEventListener('admin:ready', e => setRole(e.detail));
   document.addEventListener('dash:view', e => { if (e.detail === 'pages') load(); if (e.detail === 'storefront') loadHero(); });
   if (location.hash === '#pages') load();
-  if (location.hash === '#storefront') loadHero();
+  if (/^#storefront(\/|$)/.test(location.hash)) loadHero();   // ومعه ‎#storefront/width و ‎/other
 })();

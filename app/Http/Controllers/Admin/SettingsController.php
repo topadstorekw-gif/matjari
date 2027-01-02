@@ -393,11 +393,11 @@ class SettingsController extends Controller
             + array_map(fn ($m) => $m['d'], $per) + ['per_device' => $per];
     }
 
-    /** PUT /api/admin/appearance {dark_mode?, old_price?, card_colors?, badge_new?, badge_new_count? (1–50), badge_best?, badge_best_count?, ship_bar?, home_loading?, wa_size? (60–160), wa_float?, nbar_hide?, product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?, font?, devices?: [d|t|m]} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
+    /** PUT /api/admin/appearance {dark_mode?, old_price?, card_colors?, badge_new?, badge_new_count? (1–50), badge_best?, badge_best_count?, ship_bar?, home_loading?, wa_size? (60–160), wa_float?, nbar_hide?, product_style?, header_style?, nbar_style?, drawer_style?, auth_style?, cart_style?, checkout_style?, minicart_style?, page_width?, font?, devices?: [d|t|m]} (المالك والمدير؛ الحقل غير المرسل يبقى كما هو) */
     public function saveAppearance(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'dark_mode' => ['required_without_all:old_price,ship_bar,home_loading,wa_size,wa_float,nbar_hide,product_style,header_style,nbar_style,drawer_style,auth_style,cart_style,checkout_style,minicart_style,font,badge_new,badge_new_count,badge_best,badge_best_count,card_colors', 'boolean'],
+            'dark_mode' => ['required_without_all:old_price,ship_bar,home_loading,wa_size,wa_float,nbar_hide,product_style,header_style,nbar_style,drawer_style,auth_style,cart_style,checkout_style,minicart_style,page_width,font,badge_new,badge_new_count,badge_best,badge_best_count,card_colors', 'boolean'],
             'card_colors' => ['sometimes', 'boolean'],
             'badge_new' => ['sometimes', 'boolean'],
             'badge_new_count' => ['sometimes', 'integer', 'between:1,50'],
@@ -417,8 +417,9 @@ class SettingsController extends Controller
             'cart_style' => ['sometimes', Rule::in(Site::CART_STYLES)],
             'checkout_style' => ['sometimes', Rule::in(Site::CHECKOUT_STYLES)],
             'minicart_style' => ['sometimes', Rule::in(Site::MINICART_STYLES)],
+            'page_width' => ['sometimes', Rule::in(Site::PAGE_WIDTHS)],
             'font' => ['sometimes', Rule::in(Site::FONTS)],
-        ], ['badge_new_count.between' => 'العدد بين 1 و 50 منتجاً.', 'badge_best_count.between' => 'العدد بين 1 و 50 منتجاً.', 'wa_size.between' => 'حجم زر واتساب بين 60% و 160%.', 'product_style.in' => 'تصميم صفحة المنتج غير معروف.', 'header_style.in' => 'شكل الهيدر غير معروف.', 'nbar_style.in' => 'شكل الشريط السفلي غير معروف.', 'drawer_style.in' => 'شكل نافذة الأقسام غير معروف.', 'auth_style.in' => 'شكل نافذة الدخول غير معروف.', 'cart_style.in' => 'شكل صفحة السلة غير معروف.', 'checkout_style.in' => 'شكل صفحة إتمام الطلب غير معروف.', 'minicart_style.in' => 'شكل السلة الجانبية غير معروف.', 'font.in' => 'الخط غير معروف.']);
+        ], ['badge_new_count.between' => 'العدد بين 1 و 50 منتجاً.', 'badge_best_count.between' => 'العدد بين 1 و 50 منتجاً.', 'wa_size.between' => 'حجم زر واتساب بين 60% و 160%.', 'product_style.in' => 'تصميم صفحة المنتج غير معروف.', 'header_style.in' => 'شكل الهيدر غير معروف.', 'nbar_style.in' => 'شكل الشريط السفلي غير معروف.', 'drawer_style.in' => 'شكل نافذة الأقسام غير معروف.', 'auth_style.in' => 'شكل نافذة الدخول غير معروف.', 'cart_style.in' => 'شكل صفحة السلة غير معروف.', 'checkout_style.in' => 'شكل صفحة إتمام الطلب غير معروف.', 'minicart_style.in' => 'شكل السلة الجانبية غير معروف.', 'page_width.in' => 'عرض الصفحات: Box أو Full Width فقط.', 'font.in' => 'الخط غير معروف.']);
         // devices: الأجهزة اللي يظهر عليها الشكل المختار (بدونها = كل الأجهزة)؛ الأجهزة الأخرى تبقى على شكلها
         $devs = $request->validate(['devices' => ['sometimes', 'array', 'min:1'], 'devices.*' => ['string', Rule::in(Site::DEVICES)]],
             ['devices.min' => 'اختر جهازاً واحداً على الأقل.', 'devices.*.in' => 'جهاز غير معروف.'])['devices'] ?? Site::DEVICES;
@@ -447,6 +448,7 @@ class SettingsController extends Controller
             array_key_exists('wa_float', $d) => $d['wa_float'] ? 'تم تشغيل زر واتساب العائم في المتجر.' : 'تم إيقاف زر واتساب العائم: لا يظهر في المتجر.',
             array_key_exists('nbar_hide', $d) => $d['nbar_hide'] ? 'تم التشغيل: الشريط السفلي يختفي عند النزول ويرجع عند الصعود.' : 'تم الإيقاف: الشريط السفلي ظاهر دائماً.',
             array_key_exists('font', $d) => $d['font'] === 'default' ? 'تم الحفظ: المتجر يستخدم خط جهاز العميل.' : 'تم حفظ خط المتجر، ويظهر الآن في كل الصفحات.',
+            array_key_exists('page_width', $d) => 'تم الحفظ: صفحات المتجر الآن '.($d['page_width'] === 'full' ? 'Full Width (بعرض الشاشة)' : 'Box (داخل صندوق)').'.',
             array_key_exists('product_style', $d) => 'تم حفظ تصميم صفحة المنتج.',
             (bool) array_intersect(array_keys($d), ['header_style', 'nbar_style', 'drawer_style', 'auth_style', 'cart_style', 'checkout_style', 'minicart_style']) => 'تم حفظ الشكل.',
             array_key_exists('home_loading', $d) => $d['home_loading'] ? 'تم تشغيل مربعات التحميل: تظهر نصف ثانية عند فتح الرئيسية.' : 'تم إيقاف مربعات التحميل: المنتجات تظهر مباشرة في الرئيسية.',

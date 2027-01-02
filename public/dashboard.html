@@ -1077,6 +1077,7 @@
         </div>
         <nav class="set-tabs sf-tabs" role="tablist" aria-label="أقسام واجهة المتجر">
           <button type="button" role="tab" data-sft="main" aria-selected="true" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>الأقسام والتصميم</button>
+          <button type="button" role="tab" data-sft="width" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M9 12H6m0 0 1.8-1.8M6 12l1.8 1.8M15 12h3m0 0-1.8-1.8M18 12l-1.8 1.8"/></svg>عرض المتجر</button>
           <button type="button" role="tab" data-sft="other" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>إعدادات أخرى</button>
         </nav>
         <p class="readonly-note" id="hsReadonly" hidden>صلاحيتك تسمح بالعرض فقط. التعديل للمالك أو المدير.</p>
@@ -1285,6 +1286,15 @@
             <span class="save-msg" id="ppMsg" role="status"></span>
             <button type="button" class="btn" id="ppSave">حفظ صفوف صفحة المنتج</button>
           </div>
+        </div>
+        <!-- تبويب «عرض المتجر»: Full Width أو Box لكل جهاز (js/dashboard-home.js، PUT admin/appearance {page_width, devices}) -->
+        <div id="sfWidth">
+          <section class="card" aria-labelledby="pwTitle">
+            <h3 id="pwTitle">↔️ عرض صفحات المتجر</h3>
+            <p class="s">يشمل كل صفحات المتجر: الأقسام والعلامات والبحث والمنتج والسلة والدفع والحساب وباقي الصفحات. الصفحة الرئيسية لها خياراتها داخل كل قسم. اختر لكل جهاز لحاله، ويُحفظ مباشرة.</p>
+            <div class="pwd" id="pwList"></div>
+            <p class="save-msg" id="pwMsg" role="status"></p>
+          </section>
         </div>
         <!-- تبويب «إعدادات أخرى»: الخطوط، مربعات التحميل، الهيدر، الأقسام، الشريط السفلي، نافذة الدخول، السلة الجانبية، صفحة السلة، إتمام الطلب (js/dashboard-home.js، PUT admin/appearance) -->
         <div id="sfOther">

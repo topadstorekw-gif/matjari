@@ -52,6 +52,8 @@ class Settings
             'cart_style' => 'classic',
             'checkout_style' => 'classic',
             'minicart_style' => 'classic',
+            // عرض صفحات المتجر عدا الرئيسية: Site::PAGE_WIDTHS (classic = Box، full = Full Width)
+            'page_width' => 'classic',
             // خط المتجر: Site::FONTS (default = خط جهاز العميل)
             'font' => 'default',
         ],

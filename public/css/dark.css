@@ -853,6 +853,17 @@ html, body { background: #181c21 !important }
 @media (max-width: 768px) {
 .alp .cg-head { background: #181c21 }
 }
+.search-page :is(.cg-dev, .cg-bs, .cg-subs) { border-color: #2a313a }
+.search-page .cg-subs { background: #181c21 }
+@media (max-width: 1024px) {
+.search-page :is(.sp-filters, .sp-cats) { border-color: #2a313a }
+}
+.vwt { background: #13171b }
+.vwt button { color: #c4c9ce }
+@media (min-width: 769px) {
+.alp .vwt { background: #181c21 }
+}
+.vw-list .sp-grid .pc { border-color: #2c333c }
 
 /* ===== إضافات يدوية ===== */
 /* الوضع الليلي: المتغيرات وإصلاحات يدوية (تُضاف لآخر public/css/dark.css عند التوليد: php artisan store:dark-css) */

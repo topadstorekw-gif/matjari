@@ -304,5 +304,5 @@
   if (window.AdminMe) applyRole(window.AdminMe);
   document.addEventListener('admin:ready', e => applyRole(e.detail));
   document.addEventListener('dash:view', e => { if (e.detail === 'storefront') load(); });
-  if (location.hash === '#storefront') load();
+  if (/^#storefront(\/|$)/.test(location.hash)) load();   // ومعه ‎#storefront/width و ‎/other
 })();

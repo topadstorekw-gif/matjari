@@ -5836,15 +5836,137 @@ html[data-ac] .hd-light .account-mobile::after { font-size: 19px; }
 .alp-x { flex: none; min-height: 34px; } .alp-x[hidden] { display: none; }
 @media (min-width: 1025px) { .alp-bar { grid-template-columns: minmax(260px, 420px) minmax(0, 1fr); align-items: center; } .alp-f { margin: 0; padding: 0; } .alp-p { grid-column: 1 / -1; } .alp-s:hover { border-color: #aab1b8; } .alp .sp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 1300px) { .alp .sp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-/* الجوال: من طرف الشاشة لطرفها، والعنوان والبحث والفلاتر في صندوق واحد تحت الهيدر مباشرة (المسار مكرر مع العنوان فيختفي) */
+/* الجوال: العنوان والبحث والفلاتر في صندوق واحد تحت الهيدر مباشرة (المسار مكرر مع العنوان فيختفي). من طرف الشاشة لطرفها أو Box: «عرض المتجر» تحت */
 @media (max-width: 768px) {
-  .alp .cpg-wrap { gap: 8px; padding: 0 0 16px; }
   .alp .crumbs { display: none; }
-  .alp .cg-head { margin-bottom: -8px; padding: 9px 12px 0; min-height: 0; border-radius: 0; background: #fff; }
+  .alp .cg-head { padding: 9px 12px 0; min-height: 0; background: #fff; }
   .alp .cg-head h1 { font-size: 17px; line-height: 1.4; } .alp-x { min-height: 24px; }
   .alp-bar { gap: 9px; padding: 7px 12px 10px; }
-  .alp .cbox:not(.cg-head), .alp .sp-grid { border-inline: 0; border-radius: 0; }
   .alp-s { flex: 1 0 auto; justify-content: space-between; }
   .alp-pi { width: 100%; } .alp-pi input { flex: 1; min-width: 0; }
 }
 @media (max-width: 359px) { .alp-f { gap: 5px; } .alp-s { padding: 0 9px; gap: 5px; } .alp-s b { font-size: 13px; } }
+
+/* ===== صفحات المنتجات (الأقسام والعلامات والبحث والعروض وكل المنتجات): الأقسام لازقة ببعض =====
+   بدون فراغ رمادي بين العنوان والفلاتر والشرائط (ومعها المنتجات في الجوال والتابلت): صندوق واحد، زواياه المدورة في أوله وآخره فقط.
+   الكمبيوتر: تحت العنوان والشرائط عمود الفلاتر بجانب المنتجات فيبقى بينها فراغ، إلا «كل المنتجات» (بدون عمود) */
+.search-page .cpg-wrap { gap: 0; }
+.search-page .crumbs { margin-bottom: 12px; }
+.search-page :is(.cg-dev, .cg-bs, .cg-subs) { margin: 0; border-style: solid; border-width: 1px 0 0; border-color: #e9ecef; border-radius: 0; }   /* خصائص منفصلة: dark.css ينسخ اللون فقط */
+.search-page .cg-subs { padding: 8px 10px; background: #fff; }
+.search-page .sp-head { border-radius: 8px 8px 0 0; }
+.search-page .sp-layout { margin-top: 16px; }
+.search-page :is(.sp-head, .cg-dev, .cg-bs, .cg-subs):not(:has(~ :is(.cg-dev, .cg-bs, .cg-subs):not([hidden]))) { border-end-start-radius: 8px; border-end-end-radius: 8px; }
+.alp .sp-layout { margin-top: 0; }
+@media (min-width: 1025px) { .search-page .cpg-wrap > .sp-empty { margin-top: 16px; } }   /* «القسم غير موجود» */
+@media (max-width: 1024px) {
+  .search-page .sp-layout { gap: 0; margin-top: 0; }
+  .search-page .crumbs { margin-bottom: 10px; }
+  .search-page :is(.sp-head, .cg-dev, .cg-bs, .cg-subs):not(:has(~ :is(.cg-dev, .cg-bs, .cg-subs):not([hidden]))) { border-end-start-radius: 0; border-end-end-radius: 0; }
+  .search-page :is(.sp-filters, .sp-cats) { margin: 0; border-style: solid; border-width: 1px 0 0; border-color: #e9ecef; border-radius: 0; }
+  .search-page :is(.sp-grid, .sp-empty) { border-radius: 0 0 8px 8px; }
+  .search-page .cg-about { margin-top: 10px; }
+}
+.alp .cpg-wrap { gap: 0; }
+.alp .crumbs { margin-bottom: 8px; }
+.alp .cg-head { margin-bottom: 12px; }
+.alp .alp-bar { border-radius: 8px 8px 0 0; }
+.alp :is(.sp-grid, .sp-empty) { border-radius: 0 0 8px 8px; }
+@media (max-width: 768px) {
+  .alp .cg-head { min-height: 49px; margin-bottom: 0; gap: 8px; } .alp .sp-count { font-size: 12px; white-space: nowrap; }   /* ارتفاع ثابت: خانة البحث لا تتحرك وقت الكتابة */
+  .alp .alp-bar { border-radius: 0; }
+}
+
+/* ===== شبكة أو قائمة (js/list-view.js): زر فوق المنتجات، والقائمة بطاقة «صندوق» — الصورة ملتصقة بالحافة والزر بجانب السعر ===== */
+.vwt { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: #e9ecee; }
+.vwt button { display: grid; place-items: center; width: 42px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: none; color: #565d61; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html:not(.vw-list) .vwt [data-view="grid"], html.vw-list .vwt [data-view="list"] { background: #fadb3f; border-color: #edcb2c; color: #0f1111; }
+.vwt button:focus-visible { outline: 2px solid #e77600; outline-offset: 2px; }
+.vwt svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.alp .sp-tools { display: flex; width: auto; margin-inline-start: auto; } .alp .sp-tools > :not(.vwt) { display: none; }   /* «كل المنتجات»: فلاترها في شريطها، والزر بجانب العنوان */
+.alp .cg-head .alp-x + .sp-tools { margin-inline-start: 0; } .alp .cg-head .alp-x[hidden] + .sp-tools { margin-inline-start: auto; }
+@media (max-width: 768px) {
+  .search-page:not(.alp) .sp-tools .sp-sort { flex: 1; min-width: 0; } .search-page:not(.alp) .sp-tools .sp-sort select { width: 100%; max-width: none; min-width: 0; }
+  .alp .vwt { padding: 2px; } .alp .vwt button { height: 30px; }
+}
+@media (max-width: 360px) { .vwt button { width: 36px; } }
+@media (max-width: 359px) { .vwt { padding: 2px; } .vwt button { width: 31px; } .search-page .sp-tools { gap: 6px; } .search-page .sp-filter-btn { padding-inline: 9px; } .search-page .sp-filter-btn svg { display: none; } .search-page .sp-sort select { padding-inline: 7px; } }
+@media (min-width: 360px) and (max-width: 379px) { .vwt button { width: 36px; } .search-page .sp-filter-btn { padding-inline: 10px; } .search-page .sp-filter-btn svg { display: none; } }
+@media (min-width: 769px) { .alp .vwt { background: #fff; } .search-page .sp-tools { margin-inline-start: auto; } }   /* الرأس فوق خلفية الصفحة الرمادية، والأدوات دائماً لليسار */
+
+html.vw-list .search-page .sp-grid { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 8px; }
+.vw-list .sp-grid .pc { flex-direction: row; align-items: stretch; gap: 0; padding: 0; border-color: #e6e9eb; border-radius: 10px; overflow: hidden; }
+.vw-list .sp-grid .pc-img { flex: none; align-self: stretch; width: 112px; min-height: 114px; aspect-ratio: auto; border-radius: 0; }
+.vw-list .sp-grid :is(.pc-img:not(.pc-gal), .pcg-s) { display: grid; place-items: center; }
+.vw-list .sp-grid .pc-img img { width: 100%; height: auto; aspect-ratio: 1; padding: 0; transform: scale(calc(var(--z, 1) * .9)) translate(var(--x, 0), var(--y, 0)); transition: none; }
+.vw-fit.vw-list .sp-grid .pc-img img:not(.fz) { opacity: 0; }
+.vw-list .sp-grid .pc-img .nw-s { zoom: .84; top: 6px; right: 6px; }
+.vw-list .sp-grid .pc-body { flex: 1; min-width: 0; display: grid; grid-template: auto auto 1fr auto auto / auto minmax(min-content, 1fr) fit-content(50%); gap: 0 6px; padding: 9px 11px; }
+.vw-list .sp-grid .pc-name { grid-area: 1 / 1 / 2 / -1; min-height: 0; font-size: 14px; line-height: 1.42; }
+.vw-list .sp-grid .pcs { grid-area: 2 / 1 / 3 / -1; height: 28px; margin: 1px -6px 0; }
+.vw-list .sp-grid .pcs :is(button, .pcs-m) { flex-basis: 28px; height: 28px; }
+.vw-list .sp-grid .pcs button::before { width: 15px; } .vw-list .sp-grid .pcs button::after { width: 21px; }
+.vw-list .sp-grid .pc-prices { display: contents; }
+.vw-list .sp-grid .pc-price { grid-area: 3 / 1 / 4 / 3; align-self: end; justify-self: start; margin-top: 4px; } .vw-list .sp-grid .pc-whole { font-size: 19px; }
+.vw-list .sp-grid .pc-off { grid-area: 4 / 1; align-self: center; margin-top: 1px; font-size: 13px; }
+.vw-list .sp-grid .pc-old { grid-area: 4 / 2; align-self: center; margin-top: 1px; font-size: 0; } .vw-list .sp-grid .pc-old s { font-size: 12px; }
+.vw-list .sp-grid .pc-stock { grid-area: 5 / 1 / 6 / 3; margin-top: 1px; }
+.vw-list .sp-grid .pc-add { grid-area: 3 / 3 / 6 / 4; align-self: end; height: auto; min-height: 32px; margin: 0; padding: 3px 12px; font-size: 12px; line-height: 1.3; }   /* خط الجهاز المكبّر: الزر سطرين ولا يغطي السعر */
+.vw-list .sp-grid .pc-skel .pc-body { display: block; }
+@media (max-width: 400px) { .vw-list .sp-grid .pc-off { font-size: 12px; } .vw-list .sp-grid .pc-old s { font-size: 11px; } .vw-list .sp-grid .pc-add { padding-inline: 9px; } }   /* «عرض الخيارات» مع سعر قديم طويل بسطر واحد */
+@media (max-width: 389px) {
+  .vw-list .sp-grid .pc-img { width: 96px; min-height: 104px; } .vw-list .sp-grid .pc-body { gap: 0 4px; padding: 8px 9px; } .vw-list .sp-grid .pc-name { font-size: 13.5px; }
+  .vw-list .sp-grid .pc-add { padding-inline: 9px; font-size: 11.5px; } .vw-list .sp-grid .pc-off { font-size: 12px; } .vw-list .sp-grid .pc-old s { font-size: 11px; }
+}
+@media (max-width: 359px) {
+  .vw-list .sp-grid .pc-img { width: 84px; } .vw-list .sp-grid .pc-body { padding-inline: 7px; } .vw-list .sp-grid .pc-add { padding-inline: 6px; font-size: 11px; }
+  .vw-list .sp-grid .pc-off { font-size: 11px; } .vw-list .sp-grid .pc-old s { font-size: 10px; }
+}
+@media (min-width: 700px) { html.vw-list .search-page .sp-grid { gap: 10px; padding: 10px; } .vw-list .sp-grid .pc-img { width: 124px; min-height: 124px; } }
+@media (min-width: 800px) { html.vw-list .search-page .sp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1025px) and (max-width: 1099px) { .vw-list .sp-grid .pc-img { width: 104px; } }   /* عمود الفلاتر يضيّق البطاقتين */
+@media (min-width: 1100px) { .vw-list .sp-grid .pc-img { width: 138px; min-height: 134px; } .vw-list .sp-grid .pc-body { padding: 11px 13px; } }
+
+/* ===== عرض المتجر (لوحة التحكم ← واجهة المتجر ← عرض المتجر): data-pw="full" على <html> من الخادم حسب جهاز الزائر (Seo::deviceTag) =====
+   كل الصفحات عدا الرئيسية. الكمبيوتر: المحتوى يأخذ عرض الشاشة وبينه وبين طرفها 24px. الجوال والتابلت: من طرف الشاشة لطرفها بدون حواف مدورة */
+@media (min-width: 1025px) {
+  html[data-pw] :is(main:not(.ck-single, .ct-stack) .cpg-wrap, .acct, .account-card, .buy-off-note) { max-width: none; }   /* ck-single و ct-stack و pp-center شكلها عمود بالوسط */
+  html[data-pw] .buy-off-note { width: calc(100% - 48px); }
+  html[data-pw] .cpg-wrap { padding-inline: 24px; }
+  html[data-pw] .account-page { padding-inline: 24px; }
+  html[data-pw] :is(.tk-box, .tk-results) > * { max-width: 560px; margin-inline: auto; }
+}
+@media (min-width: 1401px) {
+  html[data-pw]:not(.vw-list) .search-page .sp-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  html[data-pw] .bp-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  html[data-pw] .product-page .pd-main { width: 100%; max-height: max(560px, 100vh - 190px); }   /* صورة المنتج كاملة بدون نزول على الشاشات العريضة */
+}
+@media (min-width: 1700px) { html[data-pw].vw-list .search-page .sp-grid { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); } }
+@media (max-width: 1024px), (pointer: coarse) and (max-width: 1400px) {
+  html[data-pw] .cpg-wrap { max-width: none; padding-inline: 0; }
+  html[data-pw] :is(.crumbs, .co-title, .alp .cg-head) { padding-inline: 12px; }
+  html[data-pw] .bp-grid { padding-inline: 8px; }
+  html[data-pw] .pd-thumbs { margin-inline: 0; padding-inline: 12px; scroll-padding-inline: 12px; }
+  html[data-pw] .cart-page :is(.cbox, .sp-grid, .cg-dev, .cg-bs, .cg-subs, .sp-cats, .bp-hero, .prow) { border-inline-width: 0; border-radius: 0; }
+  html[data-pw] .product-page { --hp: 0px; }
+  html[data-pw] .product-page :is(.pd-info, .pd-card), html[data-pw] .product-page:not(.pp-card, .pp-dark) .pd-main, html[data-pw] :is(.pp-card, .pp-dark) .pd { margin-inline: 0; border-inline-width: 0; border-radius: 0; }
+  html[data-pw] :is(.pp-clean, .pp-modern) .pd-info { padding-inline: 12px; }   /* أشكال بدون صناديق: النص لا يلزق بطرف الشاشة */
+  html[data-pw] .pp-center :is(.pd, .pd-card) { max-width: none; }
+  html[data-pw] .ct-cards :is(.cbox-head, .citem, .cart-subline, .ci-qty) { border-radius: 0; }
+  html[data-pw] .ck-steps .co-step { padding-inline: 60px 12px; } html[data-pw] .ck-steps .co-step::before { right: 28px; } html[data-pw] .ck-steps .co-num { right: 12px; }
+  html[data-pw] .ck-line .co-step { padding-inline: 12px; }
+  html[data-pw] .ck-split .cart-layout { border-radius: 0; } html[data-pw] .ck-split .co-title { padding-inline: 0; }
+  html[data-pw] .search-page :is(.sp-head, .cg-dev, .cg-bs, .cg-subs):not(:has(~ :is(.cg-dev, .cg-bs, .cg-subs):not([hidden]))) { border-end-start-radius: 0; border-end-end-radius: 0; }
+  html[data-pw] .pp-wide .pd-gallery, html[data-pw] .ct-receipt .cbox.sum { margin-inline: 0; }
+  html[data-pw] :is(.tk-box, .tk-results) > * { max-width: 560px; margin-inline: auto; }
+  html[data-pw] :is(.account-page, .account-page:has(.acct:not([hidden]))) { padding-inline: 0; }
+  html[data-pw] .acct { max-width: none; }
+  html[data-pw] :is(.acct-side, .acct-panel) { border-inline-width: 0; border-radius: 0; }
+  html[data-pw] .account-card { max-width: none; border-radius: 0; box-shadow: none; }
+  html[data-pw] .account-card > .auth-box { width: 100%; max-width: 560px; margin-inline: auto; }
+}
+@media (min-width: 600px) { html[data-pw] .product-page.pp-center .pd-main { border-inline-width: 1px; border-radius: 20px; } }   /* الصورة بالوسط ولا تلمس الطرف */
+@media (max-width: 768px) {
+  html[data-pw] .alp .cpg-wrap { padding-top: 0; }
+  html[data-pw] .ck-steps .co-step { padding-inline-start: 50px; } html[data-pw] .ck-steps .co-step::before { right: 25px; }
+}

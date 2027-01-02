@@ -384,7 +384,9 @@ class Seo
             $m = Site::deviceStyles($k);
             $diff = $diff || $m['d'] !== $m['t'];
         }
-        $html = preg_replace('#<html\b#', '<html data-dv="'.$dv.'"'.($diff ? ' data-dvx' : ''), $html, 1);
+        // عرض الصفحة بعرض الشاشة لهذا الجهاز (كل الصفحات عدا الرئيسية: أقسامها لها Box/Full خاص فيها)
+        $pw = ! str_contains($html, '<main class="home') && Site::styleFor('page_width', $dv) === 'full' ? ' data-pw="full"' : '';
+        $html = preg_replace('#<html\b#', '<html data-dv="'.$dv.'"'.($diff ? ' data-dvx' : '').$pw, $html, 1);
         $js = "<script>(function(){var h=document.documentElement,u=navigator.userAgent;if(/iPhone|iPod|Android|iPad|Tablet|Silk|Kindle|PlayBook|Windows Phone|IEMobile|Opera Mini/i.test(u))return;"
             ."var c=/Macintosh/.test(u)&&navigator.maxTouchPoints>0?'t':'d';if(new RegExp('(^|; )".Site::DEVICE_COOKIE."='+c+'(;|$)').test(document.cookie))return;"
             ."document.cookie='".Site::DEVICE_COOKIE."='+c+';path=/;max-age=31536000;SameSite=Lax';"

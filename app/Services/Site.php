@@ -104,6 +104,9 @@ class Site
     /** شكل السلة الجانبية: الكلاس mc-<style> على body (النافذة تُنشأ من cart.js) */
     public const MINICART_STYLES = ['classic', 'right', 'sheet', 'modal', 'full', 'float', 'tiles'];
 
+    /** عرض صفحات المتجر عدا الرئيسية (لوحة التحكم ← واجهة المتجر ← عرض المتجر): classic = Box، و full = <html data-pw="full"> من Seo::deviceTag */
+    public const PAGE_WIDTHS = ['classic', 'full'];
+
     /** الأشكال الأربعة أعلاه من appearance بمفتاحها: auth_style cart_style checkout_style minicart_style (حسب جهاز الزائر) */
     public static function styleOf(string $key, array $list): string
     {
@@ -115,7 +118,7 @@ class Site
      * appearance.<key> = شكل الكمبيوتر (والافتراضي لكل الأجهزة)، و appearance.per_device.<key> = {d, t, m}.
      */
     public const DEVICE_STYLES = ['product_style' => self::PRODUCT_STYLES, 'header_style' => self::HEADER_STYLES, 'drawer_style' => self::DRAWER_STYLES, 'auth_style' => self::AUTH_STYLES,
-        'minicart_style' => self::MINICART_STYLES, 'cart_style' => self::CART_STYLES, 'checkout_style' => self::CHECKOUT_STYLES];
+        'minicart_style' => self::MINICART_STYLES, 'cart_style' => self::CART_STYLES, 'checkout_style' => self::CHECKOUT_STYLES, 'page_width' => self::PAGE_WIDTHS];
 
     public const DEVICES = ['d', 't', 'm'];
 

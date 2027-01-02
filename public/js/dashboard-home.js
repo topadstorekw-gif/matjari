@@ -960,17 +960,41 @@
     try { fnSay('✓ ' + (await Api.put('admin/appearance', { font: $('fnStyles').querySelector('input:checked')?.value || 'default' })).message, 'ok'); }
     catch (e) { $('fnSave').disabled = false; fnSay(e.message, 'err'); }
   });
-  // شريط تبويبات واجهة المتجر: «الأقسام والتصميم» و«إعدادات أخرى» (#storefront/other)
+  // تبويب «عرض المتجر»: Box أو Full Width لكل صفحات المتجر عدا الرئيسية، كل جهاز لحاله (Site::PAGE_WIDTHS) — PUT admin/appearance {page_width, devices: [جهاز]}
+  const PW = [['m', 'الهاتف', 'كل الهواتف'], ['t', 'التابلت والآيباد', 'بالطول والعرض'], ['d', 'الديسكتوب', 'الكمبيوتر واللابتوب']];
+  const pwSay = (t, type) => { $('pwMsg').textContent = t || ''; $('pwMsg').className = 'save-msg ' + (type || ''); };
+  $('pwList').innerHTML = PW.map(([d, t, s]) => `<fieldset class="pwd-c" data-dv="${d}"><legend>${DEVS.find(x => x[0] === d)[2]}<span><b>${t}</b><small>${s}</small></span></legend><div class="pwd-o">${
+    [['classic', 'Box', 'داخل صندوق'], ['full', 'Full Width', 'بعرض الشاشة']].map(([v, n, h]) => `<label><input type="radio" name="pw-${d}" value="${v}" disabled><span class="pwd-b"><span class="pwd-i pwd-${d} ${v === 'full' ? 'is-full' : ''}" aria-hidden="true"><i></i><i></i><i></i></span><b dir="ltr">${n}</b><small>${h}</small></span></label>`).join('')}</div></fieldset>`).join('');
+  let pwNow = {};
+  const pwShow = (map, on = canEdit) => {
+    pwNow = { ...pwNow, ...map };
+    $('pwList').querySelectorAll('input').forEach(x => { x.checked = (pwNow[x.name.slice(3)] || 'classic') === x.value; x.disabled = !on; });
+  };
+  $('pwList').addEventListener('change', async e => {
+    const d = e.target.name.slice(3), v = e.target.value, name = PW.find(x => x[0] === d)[1];
+    $('pwList').querySelectorAll('input').forEach(x => { x.disabled = true; });   // حفظ واحد كل مرة: الخادم يحفظ الأجهزة مع بعض
+    e.target.closest('.pwd-c').append($('pwMsg'));   // الرسالة تحت الجهاز نفسه (تبان على الهاتف بدون نزول)
+    pwSay('جارٍ الحفظ…');
+    try {
+      const r = await Api.put('admin/appearance', { page_width: v, devices: [d] });
+      pwShow(r.appearance.per_device.page_width);
+      pwSay(`✓ تم الحفظ: ${name} الآن ${v === 'full' ? 'بعرض الشاشة (Full Width)' : 'داخل صندوق (Box)'}.`, 'ok');
+    } catch (err) { pwShow({}); pwSay(err.message, 'err'); }
+  });
+  // شريط تبويبات واجهة المتجر: «الأقسام والتصميم» و«عرض المتجر» (#storefront/width) و«إعدادات أخرى» (#storefront/other)
+  const SF = { width: 'sf-width', other: 'sf-other' };
   function sfTab(k) {
-    k = k === 'other' ? 'other' : 'main';
-    $('storefront').classList.toggle('sf-other', k === 'other');
+    k = SF[k] ? k : 'main';
+    Object.entries(SF).forEach(([t, c]) => $('storefront').classList.toggle(c, t === k));
     $('storefront').querySelectorAll('[data-sft]').forEach(b => { const on = b.dataset.sft === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    if (!$('storefront').hidden) history.replaceState(null, '', k === 'other' ? '#storefront/other' : '#storefront');
+    if (!$('storefront').hidden) history.replaceState(null, '', k === 'main' ? '#storefront' : '#storefront/' + k);
   }
   $('storefront').querySelector('.sf-tabs').addEventListener('click', e => { const b = e.target.closest('[data-sft]'); if (b) sfTab(b.dataset.sft); });
   document.addEventListener('dash:open', e => { if (e.detail.view === 'storefront') sfTab(e.detail.id); });
-  if (/^#storefront\/other/.test(location.hash)) sfTab('other');
-  document.addEventListener('dash:view', e => { if (e.detail === 'storefront') setTimeout(() => sfTab($('storefront').classList.contains('sf-other') ? 'other' : 'main'), 0); });
+  // رابط القائمة لبطاقة داخل الصفحة (مثل «البنرات والسلايدر»): يفتح التبويب الأول أولاً ثم ينزل لها
+  document.addEventListener('click', e => { if (e.target.closest('[data-v="storefront"][data-go]')) sfTab('main'); });
+  sfTab((location.hash.match(/^#storefront\/(width|other)/) || [])[1]);
+  document.addEventListener('dash:view', e => { if (e.detail === 'storefront') setTimeout(() => sfTab(Object.keys(SF).find(t => $('storefront').classList.contains(SF[t]))), 0); });
 
   async function dkLoad() {
     try {
@@ -981,6 +1005,7 @@
       $('ppdStyles').querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
       ppd.paint(a.per_device && a.per_device.product_style); ppd.dv.querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
       $('ppdSave').disabled = true; ppdSay('');
+      pwShow(a.per_device && a.per_device.page_width); pwSay('');
       HN.forEach(h => {
         (h.box.querySelector(`input[value="${a[h.key] || 'classic'}"]`) || h.box.querySelector('input')).checked = true;
         h.box.querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
@@ -991,7 +1016,7 @@
       $('fnStyles').querySelectorAll('input').forEach(x => { x.disabled = !canEdit; });
       $('fnSave').disabled = true; fnSay('');
       wfShow(a.wa_size || 100); $('wfSize').disabled = !canEdit;
-    } catch (e) { toggles[0].say(e.message, 'err'); }
+    } catch (e) { toggles[0].say(e.message, 'err'); pwSay(e.message, 'err'); }
   }
 
   // حجم زر واتساب العائم (60–160%) — معاينة مباشرة، والحفظ عند ترك الشريط: PUT admin/appearance {wa_size}

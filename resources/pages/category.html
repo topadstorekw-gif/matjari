@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>القسم | متجري</title>
   <link rel="stylesheet" href="css/style.css">
+  <!-- اختيار العميل «قائمة» يُطبَّق قبل رسم الصفحة (js/list-view.js) -->
+  <script>try{if(localStorage.getItem('mj-view')==='list')document.documentElement.classList.add('vw-list')}catch(e){}</script>
 </head>
 <body>
 
@@ -205,11 +207,16 @@
           <span>ترتيب حسب</span>
           <select id="spSort">
             <option value="new">الأحدث</option>
-            <option value="price-asc">السعر: من الأقل للأعلى</option>
-            <option value="price-desc">السعر: من الأعلى للأقل</option>
+            <option value="price-asc">الأقل سعراً</option>
+            <option value="price-desc">الأعلى سعراً</option>
             <option value="discount">الخصم الأكبر</option>
           </select>
         </label>
+        <!-- طريقة عرض المنتجات: شبكة أو قائمة (js/list-view.js، وتُحفظ في جهاز العميل) -->
+        <div class="vwt" role="group" aria-label="طريقة عرض المنتجات">
+          <button type="button" data-view="grid" aria-pressed="true" aria-label="شبكة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
+          <button type="button" data-view="list" aria-pressed="false" aria-label="قائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="4" width="6.5" height="6.5" rx="1.5"/><path d="M10.5 5.8h-7M10.5 9H6"/><rect x="14" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M10.5 15.3h-7M10.5 18.5H6"/></svg></button>
+        </div>
       </div>
     </div>
 
@@ -309,6 +316,7 @@
 <script src="js/products.js"></script>
 <script src="js/search.js"></script>
 <script src="js/add-to-cart.js"></script>
+<script src="js/list-view.js"></script>
 <script src="js/category-page.js"></script>
 </body>
 </html>

@@ -130,6 +130,7 @@
   });
 
   $('ppSave').addEventListener('click', async () => {
+    if (!loaded) return;   // قبل وصول الصفوف: الحفظ يمسحها
     if (!canEdit) return;
     const btn = $('ppSave'); btn.disabled = true; msg('جارٍ الحفظ…');
     try {
@@ -154,5 +155,5 @@
   if (window.AdminMe) applyRole(window.AdminMe);
   document.addEventListener('admin:ready', e => applyRole(e.detail));
   document.addEventListener('dash:view', e => { if (e.detail === 'storefront') load(); });
-  if (location.hash === '#storefront') load();
+  if (/^#storefront(\/|$)/.test(location.hash)) load();   // ومعه ‎#storefront/width و ‎/other
 })();
