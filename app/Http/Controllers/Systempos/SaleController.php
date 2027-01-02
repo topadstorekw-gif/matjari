@@ -51,7 +51,7 @@ class SaleController extends Base
         ]);
     }
 
-    /** GET systempos/sell/products?q=&category=&brand=&page= — بحث ذكي (185) بالصور (33) */
+    /** GET systempos/sell/products?q=&category=&brand=&page=&group=1 — بحث ذكي (185) بالصور (33). group=1 = بطاقة واحدة للمنتج بخياراته (Sales::grouped) */
     public function products(Request $request): JsonResponse
     {
         $cfg = PosConfig::get();
@@ -66,9 +66,14 @@ class SaleController extends Base
         if ($b = $request->integer('brand')) {
             $q->where('p.brand_id', $b);
         }
-        $total = (clone $q)->count();
         $page = max(1, $request->integer('page', 1));
         $per = min(60, max(12, $request->integer('per', 36)));
+        if ($request->boolean('group')) {
+            $total = (clone $q)->distinct()->count('v.product_id');
+
+            return response()->json(['products' => Sales::grouped($q, $page, $per, $this->seesCost($request), $cfg, $t !== ''), 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per))]);
+        }
+        $total = (clone $q)->count();
         $rows = $q->orderByRaw('v.stock_qty = 0 AND p.is_service = 0')->orderByDesc('p.updated_at')->orderBy('v.sort_order')->orderBy('v.id')
             ->forPage($page, $per)->get(Sales::sellCols());
         $sees = $this->seesCost($request);

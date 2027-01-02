@@ -4,6 +4,7 @@ namespace App\Services\Systempos;
 
 use App\Services\Apns;
 use App\Services\External;
+use App\Services\ProductOptions;
 use App\Services\Settings;
 use App\Services\WhatsApp;
 use Illuminate\Support\Facades\DB;
@@ -132,6 +133,67 @@ class Sales
         unset($row);
 
         return $rows;
+    }
+
+    /**
+     * شاشة البيع ?group=1: بطاقة واحدة للمنتج بكل خياراته (ألوان، سعات…) والكاشير يحدد الخيار عند البيع.
+     * منتج بخيار واحد = صفه كما هو في القائمة العادية. المنتج بأكثر من خيار: variant_id = null (لا يُباع بدون اختيار)،
+     * stock = المجموع، price = أقل سعر متوفر و from = الأسعار تختلف، و
+     * options {groups [{name, type c|t, vals [{id, t, c?, image?}]}], variants [صف كامل + key مثل v1-v11], match (الخيار الوحيد المطابق للبحث)|null}.
+     * منتج قديم بمقاسات نقطة البيع (بدون option_key) ← مجموعة واحدة «الخيار» بأسماء الخيارات.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $q  variants() بعد الفلاتر
+     */
+    public static function grouped($q, int $page, int $per, bool $sees, array $cfg, bool $searching): array
+    {
+        $ids = (clone $q)->groupBy('v.product_id')->orderByRaw('MIN(v.stock_qty = 0 AND p.is_service = 0)')->orderByRaw('MAX(p.updated_at) DESC')->orderByDesc('v.product_id')
+            ->forPage($page, $per)->pluck('v.product_id')->all();
+        if (! $ids) {
+            return [];
+        }
+        $on = ProductOptions::enabled();
+        $raw = self::variants()->where('v.is_active', true)->whereIn('v.product_id', $ids)->orderBy('v.sort_order')->orderBy('v.id')
+            ->get([...self::sellCols(), 'v.sort_order', 'v.id', ...($on ? ['v.option_key', 'p.options'] : [])]);
+        $rows = collect(self::withUsed($raw->map(fn ($r) => self::variantRow($r, $sees, $cfg))->all(), $raw))->keyBy('variant_id');
+        $by = $raw->groupBy('product_id');
+        $multi = $by->filter(fn ($g) => $g->count() > 1)->keys()->all();
+        $pics = $multi && $on ? DB::table('product_images')->whereIn('product_id', $multi)->orderBy('sort_order')->orderBy('id')->get(['product_id', 'url', 'option_value'])->groupBy('product_id') : collect();
+        $hits = $searching && $multi ? (clone $q)->whereIn('v.product_id', $multi)->get(['v.id', 'v.product_id'])->groupBy('product_id') : collect();
+
+        return array_values(array_filter(array_map(function ($pid) use ($by, $rows, $pics, $hits) {
+            $vs = $by[$pid] ?? collect();
+            if ($vs->count() < 2) {
+                return $vs->isEmpty() ? null : $rows[$vs[0]->variant_id];
+            }
+            $o = ProductOptions::decode($vs[0]->options ?? null);
+            $keyed = $o && $vs->every(fn ($v) => count(explode('-', (string) $v->option_key)) === count($o['groups']));
+            $img = $pics[$pid] ?? collect();
+            if ($keyed) {
+                $used = $vs->flatMap(fn ($v) => explode('-', $v->option_key))->flip();
+                $groups = array_map(fn ($g) => ['name' => $g['name'], 'type' => $g['type'], 'vals' => array_values(array_map(
+                    fn ($x) => $x + (($u = $img->firstWhere('option_value', $x['id'])) ? ['image' => ltrim($u->url, '/')] : []),
+                    array_filter($g['vals'], fn ($x) => isset($used[$x['id']]))))], $o['groups']);
+            } else {
+                $groups = [['name' => 'الخيار', 'type' => 't', 'vals' => $vs->map(fn ($v) => ['id' => (string) $v->variant_id, 't' => $v->variant_name ?: ($v->sku ?: $v->name_ar)])->all()]];
+            }
+            $list = $vs->map(function ($v) use ($rows, $keyed, $img) {
+                $r = $rows[$v->variant_id];
+                $u = $keyed ? ProductOptions::imageOf($img, $v->option_key) : null;
+
+                return ['key' => $keyed ? $v->option_key : (string) $v->variant_id, 'image' => $u ? ltrim($u, '/') : $r['image']] + $r;
+            })->values();
+            $can = $list->filter(fn ($r) => $r['is_service'] || $r['stock'] > 0);
+            $can = $can->isEmpty() ? $list : $can;
+            $hit = $hits[$pid] ?? collect();
+            $first = $rows[$vs[0]->variant_id];
+            unset($first['cost'], $first['min_price'], $first['used']);
+
+            return array_merge($first, [
+                'variant_id' => null, 'variant' => null, 'sku' => null, 'barcode' => null, 'compare_at' => null,
+                'price' => $can->min('price'), 'web_price' => $can->min('web_price'), 'from' => $can->min('price') !== $can->max('price'), 'stock' => $list->sum(fn ($r) => max(0, $r['stock'])),
+                'options' => ['groups' => $groups, 'variants' => $list->all(), 'match' => $hit->count() === 1 ? (int) $hit[0]->id : null],
+            ]);
+        }, $ids)));
     }
 
     /** يجد عميل المحل بالجوال أو ينشئه (190). عملاء المحل منفصلون تماماً عن حسابات المتجر (customers) */

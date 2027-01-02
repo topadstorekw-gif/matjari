@@ -85,6 +85,68 @@ class ProductOptionsTest extends TestCase
         $this->assertSame(2, $this->qty($rows['v2']['id']));
     }
 
+    public function test_pos_sell_shows_one_card_per_product_with_its_options(): void
+    {
+        $plain = $this->save(['name_ar' => 'شاحن مسكة', 'price' => 3, 'stock_qty' => 2]);
+        $p = $this->grip();
+        // القائمة العادية كما كانت (المشتريات والملصقات والتطبيقات القديمة)
+        $this->getJson(self::POS.'/sell/products?q=مسكة')->assertOk()->assertJsonPath('total', 4)->assertJsonMissingPath('products.0.options');
+
+        $r = $this->getJson(self::POS.'/sell/products?group=1&q=مسكة')->assertOk()->assertJsonPath('total', 2)->assertJsonCount(2, 'products')->json('products');
+        $rows = collect($r)->keyBy('product_id');
+        $this->assertArrayNotHasKey('options', $rows[$plain['id']]);
+        $this->assertNotNull($rows[$plain['id']]['variant_id']);
+        $g = $rows[$p['id']];
+        // بدون اختيار لا يُباع، والكمية مجموع الألوان، والسعر الأقل
+        $this->assertNull($g['variant_id']);
+        $this->assertSame(7, $g['stock']);
+        $this->assertEquals([5, true], [$g['price'], $g['from']]);
+        $this->assertArrayNotHasKey('cost', $g);
+        $this->assertSame('uploads/a.webp', $g['image']);
+        $this->assertSame(['أسود', 'برتقالي', 'أصفر'], array_column($g['options']['groups'][0]['vals'], 't'));
+        $this->assertSame('uploads/k.webp', $g['options']['groups'][0]['vals'][0]['image']);
+        $this->assertArrayNotHasKey('image', $g['options']['groups'][0]['vals'][2]);
+        $v = collect($g['options']['variants'])->keyBy('key');
+        $this->assertSame([0, 4, 3], [$v['v1']['stock'], $v['v2']['stock'], $v['v3']['stock']]);
+        $this->assertEquals([6, 3, 'uploads/a.webp'], [$v['v3']['price'], $v['v3']['cost'], $v['v3']['image']]);
+        $this->assertSame('uploads/o.webp', $v['v2']['image']);
+        $this->assertSame($this->vid($p['id'], 'v2'), $v['v2']['variant_id']);
+        $this->assertNull($g['options']['match']);
+        // كتب اللون: الخيار معروف، والخيارات كلها تبقى في النافذة
+        $one = $this->getJson(self::POS.'/sell/products?group=1&q=مسكة برتقالي')->assertOk()->assertJsonPath('total', 1)->json('products.0.options');
+        $this->assertSame($v['v2']['variant_id'], $one['match']);
+        $this->assertCount(3, $one['variants']);
+
+        // البيع يخصم من اللون المختار فقط
+        $this->postJson(self::POS.'/sales', ['items' => [['variant_id' => $v['v2']['variant_id'], 'qty' => 1]], 'payments' => [['method' => 'cash', 'amount' => 5]]])->assertCreated();
+        $this->assertSame([0, 3, 3], [$this->qty($v['v1']['variant_id']), $this->qty($v['v2']['variant_id']), $this->qty($v['v3']['variant_id'])]);
+
+        // لون واحد مفعّل = صف عادي يُضاف بضغطة
+        DB::table('product_variants')->where('product_id', $p['id'])->where('option_key', '!=', 'v2')->update(['is_active' => false]);
+        $this->getJson(self::POS.'/sell/products?group=1&q=مسكة برتقالي')->assertOk()->assertJsonPath('products.0.variant_id', $v['v2']['variant_id'])->assertJsonMissingPath('products.0.options');
+    }
+
+    public function test_pos_sell_groups_old_sizes_and_pages_by_product(): void
+    {
+        $ids = [];
+        foreach (range(1, 14) as $i) {
+            $ids[] = $this->save(['name_ar' => "منتج $i", 'price' => 4, 'stock_qty' => $i === 3 ? 0 : 2])['id'];
+        }
+        // مقاس من شبكة نقطة البيع القديمة: صف ثانٍ بلا option_key
+        $row = (array) DB::table('product_variants')->where('product_id', $ids[0])->first();
+        DB::table('product_variants')->insert(['id' => $row['id'] + 1000, 'name_ar' => 'XL', 'sku' => 'OLD-XL', 'barcode' => null, 'stock_qty' => 5] + $row);
+        $a = $this->getJson(self::POS.'/sell/products?group=1&per=12')->assertOk()->assertJsonPath('total', 14)->assertJsonPath('pages', 2)->json('products');
+        $b = $this->getJson(self::POS.'/sell/products?group=1&per=12&page=2')->assertOk()->json('products');
+        $all = array_column(array_merge($a, $b), 'product_id');
+        $this->assertEqualsCanonicalizing($ids, $all);
+        $this->assertSame($ids[2], end($all), 'النافد آخر القائمة');
+        $old = collect(array_merge($a, $b))->firstWhere('product_id', $ids[0]);
+        $this->assertSame('الخيار', $old['options']['groups'][0]['name']);
+        $this->assertSame([7, false], [$old['stock'], $old['from']]);
+        $this->assertSame(array_column($old['options']['groups'][0]['vals'], 'id'), array_column($old['options']['variants'], 'key'));
+        $this->getJson(self::POS.'/sell/products?group=1&q=لا-يوجد')->assertOk()->assertJsonPath('total', 0)->assertJsonPath('products', []);
+    }
+
     public function test_client_without_options_field_keeps_them(): void
     {
         $p = $this->grip();

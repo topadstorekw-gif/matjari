@@ -109,6 +109,49 @@
     return null;
   }
 
+  // ===== منتج بخيارات: بطاقة واحدة، والكاشير يحدد اللون أو السعة عند البيع =====
+  const hex = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#888';
+  function optDots(p) {
+    const c = p.options.groups.find(g => g.type === 'c');
+    return `<span class="vo-d">${c ? c.vals.slice(0, 4).map(x => `<i style="background:${hex(x.c)}"></i>`).join('') + (c.vals.length > 4 ? `<em dir="ltr">+${c.vals.length - 4}</em>` : '') : `<em>${int(p.options.variants.length)} خيارات</em>`}</span>`;
+  }
+  function pickOption(p, add, closed) {
+    const { groups, variants } = p.options, last = groups.length - 1;
+    const sel = groups.map(g => g.vals.length === 1 && groups.length > 1 ? g.vals[0].id : null);   // نوع فيه قيمة وحدة محدد من نفسه
+    const can = v => v.is_service || v.stock > 0, keys = v => v.key.split('-');
+    const fits = (gi, id) => variants.filter(v => { const k = keys(v); return k[gi] === id && k.every((x, j) => j === gi || !sel[j] || sel[j] === x); });
+    document.activeElement?.blur?.();   // قارئ الباركود يكمل شغله والنافذة مفتوحة، وإدخاله لا يضغط بطاقة المنتج مرة ثانية
+    // متوفر لكن ليس مع باقي الاختيارات: الضغط يختاره ويلغي ما يخالفه (ليس «نفد»)
+    const other = (gi, id) => variants.some(v => keys(v)[gi] === id && can(v));
+    const s = sheet({ title: groups.length > 1 ? 'اختر الخيارات' : 'اختر ' + groups[0].name, onClose: () => { window.removeEventListener('hashchange', s.close); closed && closed(); } });
+    window.addEventListener('hashchange', s.close);   // الرجوع لصفحة ثانية في اللوحة يسكّر النافذة
+    s.el.classList.add('vo-s');
+    const draw = () => {
+      const top = s.body.scrollTop;
+      s.body.innerHTML = `<div class="vo-h"><span class="vo-i">${img(p)}</span><span><b>${esc(p.name)}</b><small>${groups.length > 1 ? 'آخر اختيار يضيفه للفاتورة' : 'اضغط الخيار ويدخل الفاتورة'}</small></span></div>
+        ${groups.map((g, gi) => `<div class="vo-g">${groups.length > 1 ? `<h4>${esc(g.name)}</h4>` : ''}<div class="vo-w">${g.vals.map(x => {
+          const f = fits(gi, x.id), ok = f.filter(can), n = f.reduce((a, v) => a + Math.max(0, v.stock), 0), low = ok.length && !p.is_external && !p.is_service && n <= Math.max(...f.map(v => v.low_stock || 0));
+          const pr = (ok.length ? ok : f).map(v => v.price);
+          return `<button type="button" class="vo-c ${ok.length ? '' : 'no'}" data-g="${gi}" data-o="${esc(x.id)}" aria-pressed="${sel[gi] === x.id}">
+            ${x.image ? `<span class="vo-t"><img src="/${esc(x.image)}" alt="" loading="lazy"></span>` : g.type === 'c' ? `<i style="background:${hex(x.c)}"></i>` : ''}
+            <span><b><bdi>${esc(x.t)}</bdi></b><small class="${low ? 'low' : ''}">${!ok.length ? (other(gi, x.id) ? 'غير متوفر مع اختيارك' : p.is_external ? 'غير متوفر' : 'نفد') : p.is_service ? 'خدمة' : p.is_external ? 'متوفر' : 'المتوفر ' + int(n)}${p.from && gi === last && pr.length && (ok.length || !other(gi, x.id)) ? ` · ${money(Math.min(...pr))}` : ''}</small></span></button>`;
+        }).join('')}</div></div>`).join('')}`;
+      s.body.scrollTop = top;
+      $$('[data-o]', s.body).forEach(b => b.onclick = () => {
+        const gi = +b.dataset.g, id = b.dataset.o;
+        if (sel[gi] === id) { if (groups[gi].vals.length > 1) { sel[gi] = null; draw(); } return; }   // ضغطة ثانية تلغي الاختيار
+        if (!other(gi, id)) { toast((p.is_external ? 'غير متوفر للبيع: ' : 'نفدت الكمية: ') + groups[gi].vals.find(x => x.id === id).t, 'err'); return; }
+        if (!fits(gi, id).some(can)) groups.forEach((g, j) => { if (g.vals.length > 1) sel[j] = null; });
+        sel[gi] = id;
+        if (sel.some(x => !x)) return draw();
+        const v = variants.find(x => x.key === sel.join('-'));
+        s.close();
+        v && add(v);
+      });
+    };
+    draw();
+  }
+
   // ===== الشاشة =====
   let root = null;
   async function Sell(v, _, __, alive) {
@@ -161,16 +204,18 @@
     bs.onchange = () => { brand = bs.value; bs.classList.toggle('on', !!brand); search().catch(fail); };
     let products = [];
     const showImg = T.boot.settings.show_images;
-    const cardHtml = p => `<button class="pcard ${!p.is_service && p.stock <= 0 ? 'out' : ''}" data-v="${p.variant_id}">
-      ${showImg ? `<span class="pimg">${img(p)}</span>` : ''}<b${p.variant ? ' class="pvn"' : ''}>${esc(p.name)}${p.variant ? ` <small>${esc(p.variant)}</small>` : ''}${p.used?.ram ? ` <small dir="ltr">${esc(p.used.ram)}</small>` : ''}</b>
-      <span class="pp"><span>${money(p.price)}</span>${p.is_external ? (p.stock > 0 ? '<small>متوفر</small>' : '<small class="neg">غير متوفر</small>') : p.is_service ? '<small>خدمة</small>' : `<small class="${p.stock <= 0 ? 'neg' : p.stock <= p.low_stock ? 'warn-t' : ''}">${int(p.stock)}</small>`}</span></button>`;
+    const cardHtml = p => `<button class="pcard ${!p.is_service && p.stock <= 0 ? 'out' : ''}" ${p.options ? `data-p="${p.product_id}"` : `data-v="${p.variant_id}"`}>
+      ${showImg ? `<span class="pimg">${img(p)}</span>` : ''}<b${p.variant ? ' class="pvn"' : ''}>${esc(p.name)}${p.variant ? ` <small>${esc(p.variant)}</small>` : ''}${p.used?.ram ? ` <small dir="ltr">${esc(p.used.ram)}</small>` : ''}</b>${p.options ? optDots(p) : ''}
+      <span class="pp"><span>${p.from ? '<small>من</small> ' : ''}${money(p.price)}</span>${p.is_external ? (p.stock > 0 ? '<small>متوفر</small>' : '<small class="neg">غير متوفر</small>') : p.is_service ? '<small>خدمة</small>' : `<small class="${p.stock <= 0 ? 'neg' : p.stock <= p.low_stock ? 'warn-t' : ''}">${int(p.stock)}</small>`}</span></button>`;
     function paint(list, empty) {
       products = list;
       grid.innerHTML = list.length ? list.map(cardHtml).join('') : emptyState(empty);
       bindCards();
     }
     function bindCards() {
-      $$('[data-v]', grid).forEach(b => b.onclick = () => { const p = products.find(x => x.variant_id == b.dataset.v); p && addProduct(p); if (matchMedia('(min-width: 900px)').matches) q.focus({ preventScroll: true }); });
+      const back = () => { if (root === v && v.isConnected && matchMedia('(min-width: 900px)').matches) q.focus({ preventScroll: true }); };
+      $$('[data-v]', grid).forEach(b => b.onclick = () => { const p = products.find(x => x.variant_id == b.dataset.v); p && addProduct(p); back(); });
+      $$('[data-p]', grid).forEach(b => b.onclick = () => { const p = products.find(x => x.options && x.product_id == b.dataset.p); p && pickOption(p, addProduct, back); });
     }
     let seq = 0, page = 1, pages = 1, more = null;
     // جميع المنتجات (مع البحث والقسم والعلامة)، والمزيد عند الوصول لآخر القائمة
@@ -178,7 +223,7 @@
       const term = q.value.trim().replace(/^\d{1,4}\*/, '');
       const my = ++seq;
       page = next ? page + 1 : 1;
-      const r = await Api.get('sell/products?' + qs({ q: term, category: cat, brand, per: 60, page }));
+      const r = await Api.get('sell/products?' + qs({ q: term, category: cat, brand, per: 60, page, group: 1 }));
       if (my !== seq || !alive()) return;
       pages = r.pages;
       if (next) { products = products.concat(r.products); grid.insertAdjacentHTML('beforeend', r.products.map(cardHtml).join('')); bindCards(); }
@@ -211,7 +256,13 @@
         if (tab().lines.length + (tab().lines[0]?.qty || 0) === before) { q.value = code.replace(/^\d{1,4}\*/, ''); search().catch(fail); }
         return;
       }
-      if (products.length === 1 || (products[0] && q.value.trim())) { addProduct(products[0]); q.value = ''; search().catch(fail); }
+      if (products.length === 1 || (products[0] && q.value.trim())) {
+        const p = products[0], clear = () => { q.value = ''; search().catch(fail); };
+        if (!p.options) { addProduct(p); clear(); return; }
+        // كتب اسم اللون نفسه («مسكة أسود»)، فالخيار معروف
+        const one = p.options.variants.find(x => x.variant_id === p.options.match && (x.is_service || x.stock > 0));
+        if (one) { addProduct(one); clear(); } else pickOption(p, x => { addProduct(x); clear(); }, () => q.isConnected && q.focus({ preventScroll: true }));
+      }
     };
     $('[data-scan]', v).onclick = () => P.scan({ title: 'مسح للبيع', continuous: true, onCode: c => addByCode(c).then(() => 'أُضيف ✓') });
     S.onScan = { fn: c => addByCode(c), continuous: true };
