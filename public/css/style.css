@@ -2981,6 +2981,9 @@ body:not(.drawer-open) .drawer .skel-box::before { animation: none; }
 /* صفحات القوائم (القسم/العروض/البحث/العلامات): الفوتر وما بعد الشبكة يظهران بعد رسم المنتجات، وفي كل الصفحات الفوتر يظهر بعد ما يكتمل محتواه من js/main.js — لا يظهر بنص الشاشة ثم ينزل أو يكبر */
 body:has(#cgGrid > .pc-skel, #spGrid > .pc-skel) .site-footer, .sp-layout:has(#cgGrid > .pc-skel, #spGrid > .pc-skel) ~ *, body:has(#bpGrid > .skel-box) .site-footer,
 html:not(.site-fail) .site-footer:has(#ftMid:empty) { display: none; }
+/* الرئيسية: ما بعد مربعات التحميل (العلامات والفوتر) يظهر في مكانه بعد ما يرسم home.js الأقسام ويحذف #productRows — كان يظهر فوق ثم ينزل لآخر الصفحة */
+html:not(.site-fail) .home > #productRows:not([data-empty]) ~ * { visibility: hidden; height: 0; min-height: 0; margin-block: 0; padding-block: 0; border-block-width: 0; overflow: hidden; }   /* ليس display: none — «منتج الأسبوع» يقيس عرضه قبل ظهوره (النقاط والتقليب) */
+html:not(.site-fail) body:has(.home > #productRows:not([data-empty])) .site-footer { display: none; }
 .skel-title { width: 180px; height: 22px; margin-bottom: 12px; }
 .ac-skel .ag span { display: block; aspect-ratio: 1; }
 .cat-skel { pointer-events: none; }

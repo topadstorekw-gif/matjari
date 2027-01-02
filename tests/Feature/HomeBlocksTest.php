@@ -57,4 +57,19 @@ class HomeBlocksTest extends TestCase
         $this->assertStringNotContainsString('تسوق حسب العلامة التجارية', $html);
         $this->assertStringContainsString('id="productRows" data-empty', $html);
     }
+
+    /** العلامات بعد مربعات التحميل في الصفحة، فالقاعدة في style.css تخفيها (والفوتر) حتى لا تظهر فوق ثم تنزل */
+    public function test_brands_after_loading_squares_wait_for_their_place(): void
+    {
+        $id = DB::table('products')->insertGetId(['slug' => 'hb-1', 'name_ar' => 'منتج', 'is_visible' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('product_variants')->insert(['product_id' => $id, 'sku' => 'hb-1', 'price' => 5, 'stock_qty' => 4, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('home_sections')->where('type', 'products')->update(['source' => 'latest']);
+        $this->hero(['enabled' => true, 'title' => 'مرحبا']);
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#id="productRows"(?! data-empty).*<section class="prow brands#s', $html);
+        $css = file_get_contents(public_path('css/style.css'));
+        $this->assertStringContainsString('.home > #productRows:not([data-empty]) ~ * { visibility: hidden; height: 0;', $css);
+        $this->assertStringContainsString('body:has(.home > #productRows:not([data-empty])) .site-footer { display: none; }', $css);
+        $this->assertStringContainsString('root.remove();', file_get_contents(public_path('js/home.js')));   // الحذف يظهرها
+    }
 }

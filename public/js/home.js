@@ -11,14 +11,18 @@
     brands: main.querySelector('.brands')?.closest('.rows-wrap')
   };
 
-  // 1) تحميل: صفّان رماديان بدون أي منتج تجريبي
-  const skelRow = () => `<section class="prow${root.hasAttribute('data-full') ? ' w-full' : ''}" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
+  // 1) تحميل: صفوف رمادية بدون أي منتج تجريبي
+  const skelRow = full => `<section class="prow${full ? ' w-full' : ''}" aria-hidden="true"><div class="prow-head"><span class="skel-box skel-title"></span></div><div class="prow-scroll"><div class="prow-track">${Catalog.skeleton(6)}</div></div></section>`;
   // window.__HOME__ = بيانات /api/home داخل الصفحة من الخادم (بدون انتظار طلب ثانٍ)، وإلا نجلبها كالسابق
   const inline = window.__HOME__ && typeof window.__HOME__ === 'object' ? window.__HOME__ : null;
   // بطلب المالك: المربعات تظهر نص ثانية حتى لو البيانات جاهزة. إلا عند الرجوع من صفحة ثانية، حتى يرجع العميل لنفس مكانه
   const back = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
   const hold = inline && !back && !root.hasAttribute('data-quick') ? 500 : 0;   // data-quick = أوقفها التاجر من لوحة التحكم
-  if (!root.hasAttribute('data-empty') && (!inline || hold)) root.innerHTML = skelRow() + skelRow();   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
+  // صف لكل قسم منتجات (حتى 4) بعرضه Box أو Full، وما بعدها (العلامات والفوتر) مخفي في style.css حتى يُرسم كل قسم في مكانه
+  if (!root.hasAttribute('data-empty') && (!inline || hold)) {   // data-empty = لا يوجد قسم منتجات مفعّل (من الخادم)
+    const list = (inline && Array.isArray(inline.sections) ? inline.sections : []).filter(s => ['products', 'deals', 'bundle', 'tabs'].includes(s.type)).slice(0, 4);
+    root.innerHTML = list.length ? list.map(s => skelRow(s.width === 'full')).join('') : skelRow(root.hasAttribute('data-full')).repeat(2);
+  }
   root.setAttribute('aria-busy', 'true');
 
   // شكل البطاقات من لوحة التحكم (classic = التصميم الأصلي)
